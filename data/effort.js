@@ -1,7 +1,7 @@
 // Corley's Island build-time tracking, read as data by build.html and the master dashboard. Add a version entry when one ships.
 window.EFFORT = {
  "project": "Corley's Island",
- "updated": "2026-11-29T20:12:00Z",
+ "updated": "2026-11-29T20:44:00Z",
  "rateUsd": 100,
  "method": {
   "dh": "Developer hours without AI: what one experienced three.js developer would need to build each version's features by hand, judged feature by feature.",
@@ -222,9 +222,9 @@ window.EFFORT = {
   },
   {
    "d": "2026-11-29",
-   "dh": 4,
-   "act": 1,
-   "versions": 2
+   "dh": 5,
+   "act": 1.5,
+   "versions": 3
   }
  ],
  "extra": [
@@ -4671,6 +4671,15 @@ window.EFFORT = {
    "tris": 5418799,
    "chars": 2941345,
    "what": "The island tour test now walks from the start spot to the bar on Main Street, in at its door and out again (the spot that froze in four load reports), timed as a leg of its own, and its results open with one summary line to compare versions by: when the loading cover lifted, the freezes and the longest, the 1% low and average frame rate, and the bar leg's own, with the earlier runs' lines under it"
+  },
+  {
+   "v": 494,
+   "asked": "2026-11-29T14:20:00-06:00",
+   "live": "2026-11-29T14:44:55-06:00",
+   "dh": 1,
+   "tris": 5538747,
+   "chars": 2942252,
+   "what": "The island tour test opened from its link no longer gets thrown to the town start spot when the loading cover lifts (it stopped the v493 run at the dock: the link takes its word out of the address, and the start-at-the-marina code then took the page for an ordinary visit; the dig and load test links had the same fault), and it now waits for the loading to finish before it starts, so the freezes it counts are play's, not the loading's"
   }
  ]
 };

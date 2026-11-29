@@ -46,6 +46,11 @@ addEventListener('resize',startLay);startLay();
 // counted from core.js and terrain.js with loadCount; up to 75%), then the shaders and texture uploads done behind the
 // cover (warmFrac, main.js; up to 100%), and the structures' pictures (brBusy, bridges.js). It is done when all three are, or after LOADP.cap seconds whatever is left
 const LOADP={js:0,mgr:[],warm:false,done:false,shown:0,cap:200};
+// the page was opened as a test (?tourtest, ?digtest, ?bhtest…): read here, in the page's first script, because each
+// test takes its word out of the address as it starts (so a reload does not run it again), and what asked the address
+// later (controls.js startAuto) then took the page for an ordinary visit: when the loading cover lifted the worker was
+// put at the town's start spot in the middle of the owner's v493 tour run, which then could not find the dock
+const PAGE_TEST=/test/.test(location.search);
 document.addEventListener('load',e=>{if(e.target.tagName==='SCRIPT'&&e.target.defer){LOADP.js++;PF_BOOT.js.push([e.target.getAttribute('src'),performance.now()])}},true);
 // for the Profiler (☰ → Dev, js/prof.js): when each game script finished running, and every stretch the page's main
 // thread was held up 50 ms or more (the browser's long tasks), from the start

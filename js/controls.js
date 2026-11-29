@@ -357,8 +357,9 @@ SPICK.go=()=>{const p=SPICK.pick;if(!p)return;if(!startReady()){$('#startMapHint
 // (?digtest, ?speedtest…) or the headless checks (play.test). START_AT: metres, on the boardwalk about 14 ft back from
 // where the pier starts (MAR, marina.js: x 72, z0 about 556.3), yaw π facing -z, north, out over the lake
 const START_AT={x:72,z:560.5,yaw:Math.PI};
-const startAuto=()=>!/test/.test(location.search)&&!/^(localhost|127\.|play\.test)/.test(location.hostname)&&!SPICK.pick;
-function startAt(){tpPick={x:START_AT.x,z:START_AT.z};wk.yaw=START_AT.yaw;tpGo('foot',true);tpSet(null);wk.yaw=START_AT.yaw;startIn('walk');toast(say('startBrew'),'good',2600)}
+const startAuto=()=>!PAGE_TEST&&!/^(localhost|127\.|play\.test)/.test(location.hostname)&&!SPICK.pick;
+function startAt(){if(bench.on||typeof tour==='object'&&tour.on)return;// (never under a test that is running)
+  tpPick={x:START_AT.x,z:START_AT.z};wk.yaw=START_AT.yaw;tpGo('foot',true);tpSet(null);wk.yaw=START_AT.yaw;startIn('walk');toast(say('startBrew'),'good',2600)}
 // (on the site, you are put at the start spot as soon as the game can move you, behind the loading cover: what is made
 // only near the camera (models, props, puddles, townsfolk; mdlTick, MDL_NEAR) is then made there while loading, and its
 // shaders built with the rest. Left at the dig site till the cover lifted, all of it arrived in the first frame there:
