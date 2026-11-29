@@ -1,7 +1,7 @@
 // Corley's Island build-time tracking, read as data by build.html and the master dashboard. Add a version entry when one ships.
 window.EFFORT = {
  "project": "Corley's Island",
- "updated": "2026-11-27T15:28:00Z",
+ "updated": "2026-11-29T03:36:00Z",
  "rateUsd": 100,
  "method": {
   "dh": "Developer hours without AI: what one experienced three.js developer would need to build each version's features by hand, judged feature by feature.",
@@ -211,6 +211,12 @@ window.EFFORT = {
   {
    "d": "2026-11-27",
    "dh": 4,
+   "act": 0.5,
+   "versions": 1
+  },
+  {
+   "d": "2026-11-28",
+   "dh": 0.5,
    "act": 0.5,
    "versions": 1
   }
@@ -4623,6 +4629,15 @@ window.EFFORT = {
    "tris": 5452964,
    "chars": 2930558,
    "what": "The loading on High is quick again (v488's took 112 s against v484's 74 on the owner's PC): the street reflected in the town's glass and puddles no longer draws behind the loading cover while shaders are being built (the 13 s freeze at 7 s, another at 48 s, about 180 wasted shaders, and the lamps' shaders slowed from 19 to 27 s); it takes its first picture as the loading's last step and in play is drawn with the frame, after the check that nothing waits for a shader, so the 12 and 16 s freezes near town go too. Reflections are the sky's size, so glass taking the street builds no new shader, and far small parts are no longer left out while the game loads"
+  },
+  {
+   "v": 490,
+   "asked": "2026-11-28T21:20:00-06:00",
+   "live": "2026-11-28T21:36:50-06:00",
+   "dh": 0.5,
+   "tris": 5430187,
+   "chars": 2930944,
+   "what": "The street reflected in the town's glass and puddles is off unless you turn it on in Graphics: on the owner's PC its first picture froze v489's loading for 45 and 29 s (the cover lifted at 149 s, everything else was built by 74 s) and the game for 19 and 37 s after"
   }
  ]
 };

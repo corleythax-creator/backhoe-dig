@@ -2,6 +2,10 @@
 
 Every version of Corley's Island, newest first, grouped by the day it went live (Central time). Made from `data/effort.js` by `tools/changelog.py`; don't edit it by hand. [Play any old version](https://corleys-island.vercel.app/versions/) · [Build log with charts](https://corleys-island.vercel.app/build.html)
 
+## Saturday, November 28, 2026
+
+- **v490** (9:36 PM) The street reflected in the town's glass and puddles is off unless you turn it on in Graphics: on the owner's PC its first picture froze v489's loading for 45 and 29 s (the cover lifted at 149 s, everything else was built by 74 s) and the game for 19 and 37 s after
+
 ## Friday, November 27, 2026
 
 - **v489** (9:28 AM) The loading on High is quick again (v488's took 112 s against v484's 74 on the owner's PC): the street reflected in the town's glass and puddles no longer draws behind the loading cover while shaders are being built (the 13 s freeze at 7 s, another at 48 s, about 180 wasted shaders, and the lamps' shaders slowed from 19 to 27 s); it takes its first picture as the loading's last step and in play is drawn with the frame, after the check that nothing waits for a shader, so the 12 and 16 s freezes near town go too. Reflections are the sky's size, so glass taking the street builds no new shader, and far small parts are no longer left out while the game loads
