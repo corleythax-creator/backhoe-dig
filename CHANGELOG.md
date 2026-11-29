@@ -2,6 +2,10 @@
 
 Every version of Corley's Island, newest first, grouped by the day it went live (Central time). Made from `data/effort.js` by `tools/changelog.py`; don't edit it by hand. [Play any old version](https://corleys-island.vercel.app/versions/) · [Build log with charts](https://corleys-island.vercel.app/build.html)
 
+## Sunday, November 29, 2026
+
+- **v492** (11:36 AM) High and Ultra keep one set of lamp shaders, lit, day and night: every switch between the two sets froze the owner's PC for 11 to 15 s (v490 and v491 reports), and drawing the other set ahead did not stop it. The other set is no longer built while loading (about 19 s less). The two whole-world draws v491 added to the loading are taken out: they froze the game twice for 5.8 s straight after the cover lifted. Away from town by day, frames cost more with the lamps kept in. The load report now marks each resolution step and how much picture memory the game asks of the graphics card
+
 ## Saturday, November 28, 2026
 
 - **v491** (10:29 PM) Fewer freezes after the loading cover lifts: the loading now also draws everything once with the sun's shadow pass and once with the lamps' other shader set (both were built while loading but drawn for the first time in play, where Windows stalls), and skinned models' bone numbers are kept as floats so Direct3D does not rebuild their shaders at the first draw. Every frame over 0.2 s is now named in the load report (two freezes in the v490 report had no name), each switch of the lamps' set is marked with the lamp that lit, and the report keeps 400 timeline entries
