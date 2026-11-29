@@ -611,11 +611,15 @@ const WARM_LAYER=30,warmDrawCam=new THREE.PerspectiveCamera();
 // (all: every part drawn, hidden ones too, then hidden again: a cat's close-up body and fur shells are hidden while it is
 // far, as it is behind the loading cover, so they were first drawn when you walked up to it, a 4.6 s freeze in the
 // owner's v472 report)
-function warmDraw(o,all){const fc=[],ls=[],hid=[];o.traverse(m=>{m.layers.enable(WARM_LAYER);if(m.frustumCulled){fc.push(m);m.frustumCulled=false}if(all&&!m.visible){hid.push(m);m.visible=true}});
+// (sh: the sun's shadow pass runs too, so the things' depth shaders are drawn with as well as built; other: with the
+// lamps' other set, gfx.js ltSl. Both only behind the loading cover: warmNearBoth)
+function warmDraw(o,all,sh,other){const fc=[],ls=[],hid=[];o.traverse(m=>{m.layers.enable(WARM_LAYER);if(m.frustumCulled){fc.push(m);m.frustumCulled=false}if(all&&!m.visible){hid.push(m);m.visible=true}});
   scene.traverse(l=>{if(l.isLight&&!l.layers.isEnabled(WARM_LAYER)){l.layers.enable(WARM_LAYER);ls.push(l)}});
   warmDrawCam.copy(camera);warmDrawCam.layers.set(WARM_LAYER);const t=renderer.getRenderTarget(),au=renderer.shadowMap.autoUpdate,nu=renderer.shadowMap.needsUpdate;
-  try{renderer.shadowMap.autoUpdate=false;if(postOn()&&postRT)renderer.setRenderTarget(postRT);renderer.render(scene,warmDrawCam)}
-  finally{renderer.setRenderTarget(t);renderer.shadowMap.autoUpdate=au;renderer.shadowMap.needsUpdate=nu;
+  const n0=ltSl.night;
+  try{renderer.shadowMap.autoUpdate=!!sh;if(sh)renderer.shadowMap.needsUpdate=true;if(postOn()&&postRT)renderer.setRenderTarget(postRT);
+    if(other){if(n0)ltHide(true);else ltSl.night=true}renderer.render(scene,warmDrawCam)}
+  finally{if(other){if(n0)ltShow();else ltSl.night=false}renderer.setRenderTarget(t);renderer.shadowMap.autoUpdate=au;renderer.shadowMap.needsUpdate=sh?true:nu;
     o.traverse(m=>m.layers.disable(WARM_LAYER));for(const m of fc)m.frustumCulled=true;for(const m of hid)m.visible=false;for(const l of ls)l.layers.disable(WARM_LAYER)}}
 // everything near too, behind the loading cover (owner's v478 report: the Main Street salon, the pebbles and a
 // person's skinned parts each froze 3 to 7 s the first time they were drawn in play, 0 new shaders: the far batches
@@ -623,18 +627,35 @@ function warmDraw(o,all){const fc=[],ls=[],hid=[];o.traverse(m=>{m.layers.enable
 // waits are done, each thing in the scene is drawn once, alone, hidden parts too and an empty instance set as one
 // instance, as many as fit in 40 ms a frame; the cover waits for it (warmNearDone, start.js). Things drawn are
 // remembered (by mesh), so whatever arrives later is drawn the same way behind the cover and nothing twice
-const warmNear={done:false,seen:new WeakSet(),L:null,t0:0};
+const warmNear={done:false,seen:new WeakSet(),L:null,t0:0,all:[]};
+// its last step (v491): each thing above was drawn alone, with the shaders for the lamps as they are and no shadow pass.
+// Two things were left for play to draw for the first time, and a first draw is where Windows stalls: the shadow pass
+// (the marina's shadow, 0.9 s as the cover lifted in the owner's v490 report) and the lamps' other set, built while
+// loading but never drawn with (a switch of set drew everything in view with it at once: the 15 s freeze of v484, the
+// 12 and 16 s ones of v488). So once the lamps' other set is built, the whole lot is drawn twice more in one go behind
+// the cover: with the sun's shadow pass, and with the other set. Not on phones or headsets (the whole world in a frame)
+// nor in the headless checks (software drawing takes minutes over it)
+function warmNearBoth(){const N=warmNear,L=N.all.filter(o=>o.parent),root={traverse(cb){for(const o of L)o.traverse(cb)}},zero=[];
+  root.traverse(m=>{if(m.isInstancedMesh&&m.count===0){zero.push(m);m.count=1}});
+  // (each waited out, a call that only returns once the graphics card has done all it was sent: the browser hands draws
+  // over and carries on, so without it the cover lifted while the card was still at them and the stall came after)
+  const wait=()=>{try{const gl=renderer.getContext();gl.finish();gl.getError()}catch(e){}};
+  try{let t=performance.now();warmDraw(root,true,true);wait();pfMark('Near world drawn with shadows',t,L.length+' things');
+    t=performance.now();warmDraw(root,true,false,true);wait();pfMark("Near world drawn with the lamps' other set",t,L.length+' things')}
+  catch(e){}finally{for(const m of zero)m.count=0}}
 function warmNearOne(o){const zero=[];o.traverse(m=>{if(m.isInstancedMesh&&m.count===0){zero.push(m);m.count=1}});
   try{warmDraw(o,true)}finally{for(const m of zero)m.count=0}o.traverse(m=>{if(m.isMesh||m.isPoints||m.isLine)warmNear.seen.add(m)})}
 function warmNearTick(){const N=warmNear;if(LOADP.done||N.done||vrOn()||edOn)return;
+  // (the last step waits for the lamps' other set to be built, 40 s at most: drawn while it builds, the frame would wait for all of it)
+  if(N.both){if(typeof ltOther==='object'&&(!ltOther.done||ltOther.busy)&&performance.now()-N.both<40000)return;if(!PHONE&&!IS_QUEST&&!navigator.webdriver)warmNearBoth();N.all=[];N.done=true;pfMark('Near world all drawn',N.t0,N.n+' looks');return}
   if(!N.L){const W=warmAll;if(!W||!warmCover()||typeof warmFar==='object'&&!warmFar.done)return;N.L=[];N.t0=performance.now();
     for(const o of scene.children){if(o.isLight||o.isCamera)continue;let fresh=false;o.traverse(m=>{if((m.isMesh||m.isPoints||m.isLine)&&!N.seen.has(m))fresh=true});if(fresh)N.L.push(o)}
     pfMark('Near world to draw',N.t0,N.L.length+' things')}
-  const T=performance.now();while(N.L.length&&performance.now()-T<40){const o=N.L.pop();if(o.parent)try{const t0=performance.now();warmNearOne(o);const ms=performance.now()-t0;if(ms>150)pfMark('Near thing first drawn',t0,(o.name||o.type)+' '+Math.round(ms)+' ms')}catch(e){}}
+  const T=performance.now();while(N.L.length&&performance.now()-T<40){const o=N.L.pop();N.all.push(o);if(o.parent)try{const t0=performance.now();warmNearOne(o);const ms=performance.now()-t0;if(ms>150)pfMark('Near thing first drawn',t0,(o.name||o.type)+' '+Math.round(ms)+' ms')}catch(e){}}
   // (then a look again for things added meanwhile; done when a look finds none)
   if(!N.L.length){N.L=null;let more=false;for(const o of scene.children){if(o.isLight||o.isCamera)continue;o.traverse(m=>{if(!more&&(m.isMesh||m.isPoints||m.isLine)&&!N.seen.has(m))more=true});if(more)break}
     // (at most 4 looks or 30 s: things that keep turning up are drawn ahead in play, as before)
-    N.n=(N.n||0)+1;if(!more||N.n>=4||performance.now()-N.t0>30000){N.done=true;pfMark('Near world all drawn',N.t0,N.n+' looks')}}}
+    N.n=(N.n||0)+1;if(!more||N.n>=4||performance.now()-N.t0>30000)N.both=performance.now()}}
 const warmNearDone=()=>warmNear.done;
 // (one a frame in play; behind the loading cover as many as fit in 30 ms)
 function warmDrawTick(){const F=warmFar;if(!F.pre)return;const T=performance.now();
@@ -652,10 +673,10 @@ function loadReportTick(){if(!LOADP.done||loadRep===2)return;const at=performanc
   if(typeof sync==='undefined'||!sync.on||typeof syncRpc!=='function'){repHud.st='off';return}
   try{const E=window.EFFORT,v=E&&E.versions?+E.versions[E.versions.length-1].v||0:0,gl=renderer.getContext();
     const d={at:loadRep===2?300:60,cover:Math.round(PF_BOOT.done),steps:PF_BOOT.steps,programs:renderer.info.programs.length,
-      parallel:!!gl.getExtension('KHR_parallel_shader_compile'),long:PF_BOOT.long.filter(l=>l[1]>=200).slice(0,80).map(l=>[Math.round(l[0]),Math.round(l[1])]),
-      tl:PF_BOOT.tl.filter(r=>r[2]>=200||/Far world|Shader pass|Slow frame|Street/.test(r[0])).slice(0,120),
+      parallel:!!gl.getExtension('KHR_parallel_shader_compile'),long:PF_BOOT.long.filter(l=>l[1]>=200).slice(0,200).map(l=>[Math.round(l[0]),Math.round(l[1])]),
+      tl:PF_BOOT.tl.filter(r=>r[2]>=200||/Far world|Near world|Shader pass|Slow frame|Street|Lamps/.test(r[0])).slice(0,400),
       // (what the browser says held each freeze over 0.3 s: prof.js's long animation frames, script and function)
-      loaf:typeof PF==='object'?PF.loaf.filter(l=>l.ms>=300).slice(0,60).map(l=>[Math.round(l.t),Math.round(l.ms),l.sc.join(' · ').slice(0,240)]):[]};
+      loaf:typeof PF==='object'?PF.loaf.filter(l=>l.ms>=300).slice(0,150).map(l=>[Math.round(l.t),Math.round(l.ms),l.sc.join(' · ').slice(0,240)]):[]};
     const dev=`${typeof gpuName==='function'?gpuName():''} · ${renderer.domElement.width}×${renderer.domElement.height} px · Graphics ${typeof gfxName==='function'?gfxName():''} · ${navigator.platform||''}`;
     syncRpc('island_tour_put',{p_v:v,p_device:dev,p_gfx:typeof gfxKey!=='undefined'?gfxKey:'',p_kind:'load',p_fps:null,p_data:d}).then(()=>{repHud.st='sent'},()=>{repHud.st='fail'})}catch(e){repHud.st='fail'}}
 // the report's readout (owner, Nov 19: he wants to see it go): across the top for 5 minutes after the cover lifts, the
@@ -738,4 +759,10 @@ if([texGrass,texDirt,texGrime].every(t=>t.image&&t.image.width))texReady();else 
 // every lit material gets its wet look before anything is drawn, so nothing compiles twice (rain.js)
 wetPatchAll();
 // the renderer runs the loop: a WebXR headset only draws frames asked for through it (vr.js)
-renderer.setAnimationLoop(frame);
+// (a frame of 0.2 s or more that put no mark of its own in the timeline is named here, v491: two freezes of 1.4 and
+// 5.7 s in the owner's v490 report were in neither the drawing's mark nor the parts' (prof.js), so nothing said what
+// they were. With what was up: the map editor, the start card, the mode, and the frame's slowest timed parts)
+function frameNamed(now){const t=performance.now(),n=PF_BOOT.tl.length;try{frame(now)}finally{const ms=performance.now()-t;
+  if(ms>=200&&PF_BOOT.tl.length===n&&LOADP.done)try{const A=typeof pfAlways==='object'?pfAlways.acc:{},top=Object.entries(A).filter(e=>e[1]>=5).sort((a,b)=>b[1]-a[1]).slice(0,5).map(e=>(typeof pfName==='function'?pfName(e[0]):e[0])+' '+Math.round(e[1])+' ms').join(', '),c=camera.position;
+    pfMark('Slow frame, no part named',t,`${typeof edOn!=='undefined'&&edOn?'map editor open':help.hidden?mode:'start card up'} @${Math.round(c.x)},${Math.round(c.z)} · ${top||'no timed part over 5 ms'} · ${renderer.info.programs.length} shaders, ${renderer.info.memory.geometries} meshes, ${renderer.info.memory.textures} pictures`)}catch(e){}}}
+renderer.setAnimationLoop(frameNamed);

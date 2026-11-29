@@ -16,6 +16,8 @@ const PF={on:false,runs:[],tab:'load',loaf:[]};
 try{new PerformanceObserver(l=>{for(const e of l.getEntries()){if(e.duration<100)continue;
   const sc=(e.scripts||[]).slice().sort((a,b)=>b.duration-a.duration).slice(0,3).map(s=>{const f=String(s.sourceURL||'').split('/').pop().split('?')[0];
     return (/^three\./.test(f)?'three.js drawing (building shaders, uploading to the graphics card)':(s.sourceFunctionName||s.invoker||s.invokerType||'script')+' ('+f+')')+' '+Math.round(s.duration)+' ms'});
+  // (and the part of it that ran no script at all: the browser itself waiting, mostly on the graphics card)
+  try{const run=(e.scripts||[]).reduce((a,s)=>a+s.duration,0),idle=e.duration-run;if(idle>=200)sc.push('no code running (the browser waiting on the graphics card) '+Math.round(idle)+' ms')}catch(x){}
   PF.loaf.push({t:e.startTime,ms:e.duration,sc});if(PF.loaf.length>600)PF.loaf.shift()}}).observe({type:'long-animation-frame',buffered:true})}catch(e){}
 // always on in play: every part of the game's frame is timed (two clock reads a part), and a frame that took over 80 ms
 // with under 80 of it in the drawing goes in the timeline with its slowest parts. (The owner's v471 report: a 5.3 s
