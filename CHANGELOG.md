@@ -4,6 +4,7 @@ Every version of Corley's Island, newest first, grouped by the day it went live 
 
 ## Sunday, November 29, 2026
 
+- **v493** (2:12 PM) The island tour test now walks from the start spot to the bar on Main Street, in at its door and out again (the spot that froze in four load reports), timed as a leg of its own, and its results open with one summary line to compare versions by: when the loading cover lifted, the freezes and the longest, the 1% low and average frame rate, and the bar leg's own, with the earlier runs' lines under it
 - **v492** (11:36 AM) High and Ultra keep one set of lamp shaders, lit, day and night: every switch between the two sets froze the owner's PC for 11 to 15 s (v490 and v491 reports), and drawing the other set ahead did not stop it. The other set is no longer built while loading (about 19 s less). The two whole-world draws v491 added to the loading are taken out: they froze the game twice for 5.8 s straight after the cover lifted. Away from town by day, frames cost more with the lamps kept in. The load report now marks each resolution step and how much picture memory the game asks of the graphics card
 
 ## Saturday, November 28, 2026
