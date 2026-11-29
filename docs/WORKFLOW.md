@@ -96,6 +96,16 @@ and paste the code (`view 40,-150,315,55,148`); Claude opens its headless screen
 - **Backhoe or excavator controls and loading speed**: open https://corleys-island.vercel.app/?bhtest=low for the backhoe or ?extest=low for the excavator (or ☰ → Backhoe load test / Excavator load test). From the cab it works each arm control, then digs and dumps six buckets into the dump truck by itself (about a minute), coming out behind the truck at each dump to watch the bucket empty, and shows which controls passed, how long a pass takes, cubic yards an hour, minutes to fill the truck and the cab's FPS. Copy results and paste them to Claude.
 - **Art prompts**: `docs/IMAGE_PROMPTS.md` has ready-to-paste ChatGPT prompts for textures, icons, sprites and concept art (Ultra source quality); `tools/make_tiers.py` cuts a saved image into the Ultra / High / Medium / Low sizes.
 
+### Is it getting better? One run, one line
+
+To judge a version the same way every time, don't walk or teleport by hand: run the **Island tour test**. It plays one fixed route by itself (the four-wheeler on Dexter's, the boat round the whole lake, a walk through town and into the bar and out), so two versions are compared on the same path.
+
+1. After a release, open the game once the usual way and let the loading cover lift. The first load after a release is always the slow one; it is not the one to judge.
+2. Then open `https://corleys-island.vercel.app/?tourtest=high` and leave it alone until the results show. Keep the browser window the same size each time.
+3. Read the **Summary line** at the top of the results: when the cover lifted, how many freezes and the longest, the 1% low and average frame rate, and the bar leg's own. The earlier runs' lines are listed under it, newest first. Freezes and the longest one matter most, then the 1% low; the average matters least.
+
+The run goes to the shared board by itself, so "check the tour" is all Claude needs.
+
 ## 4. Systems that would let you do more yourself
 
 Each is a one-time build that then saves asking Claude for that kind of change. All four from the first list (the

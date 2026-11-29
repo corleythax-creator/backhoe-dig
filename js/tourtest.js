@@ -3,7 +3,9 @@
 // / Get out: starts on Dexter's Island on foot, walks to the four-wheeler and climbs on, drives it to the boat dock,
 // climbs off, walks out along the dock into Dexter's boat and takes it right round the lake (under the Corley's–Family
 // bridge, round Jessica's, along the town waterfront and marina, under the mainland bridge past the crane barge, round
-// Dexter's and Corley's, up the north channel by the trestle and the hayfield) and back to Dexter's dock.
+// Dexter's and Corley's, up the north channel by the trestle and the hayfield) and back to Dexter's dock. At the town
+// stop he walks the promenade, Main Street and the cross street, then to the bar and in at its door (tourBarPts).
+// The results open with one summary line (cover, freezes, 1% low, average, the bar leg): the figure to compare versions by.
 // Unlike the load tests the game runs just as in play (weather, sound, effects, auto resolution), so the numbers are what
 // a player gets; only saving is held (syncHold) and the page reloads at the end to put the player's site back. For each
 // leg it measures the frame rate, 1% low, worst frame, stutters (frames over 50 ms and over twice the leg's usual one),
@@ -22,6 +24,19 @@ const TOUR_ATV=[[-196,228],[-200,203]],TOUR_DOCK=[[-200,193],[-200,186],[-200,17
 // the town stop: the boat ties up beside the marina pier (clear of the town's own boat), and he walks ashore, along the
 // boardwalk, up Main Street and back, along the cross street and down to the pier again
 const TOUR_MOOR=[[60,500],[64,526],[69.3,540]],TOUR_TOWN=[[72,550],[72,561],[40,563],[6,566],[0,580],[0,700],[0,652],[63,652],[63,600],[59,586],[58.5,561],[72,560],[72,556],[72,545]];
+// the bar leg (v493), walked from the start spot on Main Street before he goes back down to the pier: east to Harbor
+// Light Brewing Co. (barlife.js BAR_ID), in at its street door, a few steps into the room and out again. It is where
+// the owner's load reports froze 2 to 5 s in four versions, and the one building the tour goes into. Worked out from
+// the building as it stands (its place comes from Building Forge): the door nearest the start spot, a point 16 ft
+// outside it and one 11 ft inside. No leg where the building is not standing (a Graphics level without the Daylight town)
+const TOUR_BARLEG='On foot: to the bar and inside',TOUR_TOWNLEG='On foot through town: Main Street';
+function tourBarPts(){try{const L=typeof bf!=='undefined'&&bf.lots.find(l=>l.id===BAR_ID&&l.b&&l.b.g.visible);if(!L)return [];
+  const ds=(L.b.doors||[]).map(D=>D.d).filter(d=>d&&isFinite(d.x)&&isFinite(d.z));if(!ds.length)return [];
+  const d=ds.reduce((a,b)=>Math.hypot(b.x-72,b.z-560)<Math.hypot(a.x-72,a.z-560)?b:a),cx=L.b.g.position.x,cz=L.b.g.position.z,l=Math.hypot(d.x-cx,d.z-cz)||1,ux=(d.x-cx)/l,uz=(d.z-cz)/l;
+  const out=[d.x+ux*5,d.z+uz*5],inn=[d.x-ux*3.5,d.z-uz*3.5];return [out,[d.x,d.z],inn,[d.x,d.z],out]}catch(e){return []}}
+// the town walk with the bar leg in it: after the loop is back at the start spot (TOUR_TOWN's 12th point)
+function tourTownPts(){const bp=tourBarPts();if(!bp.length){tour.bar=null;return TOUR_TOWN}
+  tour.bar={i0:12,i1:12+bp.length+1,p:bp};return TOUR_TOWN.slice(0,12).concat(bp,[TOUR_TOWN[11]],TOUR_TOWN.slice(12))}
 // the boat's legs round the lake (x, z in m); the bridges are passed between their piers, never through a trestle
 const TOUR_LEGS=[
   {n:"Out from Dexter's dock",p:[[-200,145],[-130,122]]},
@@ -206,10 +221,16 @@ function tourStep(dt){if(!tour.on)return;tour.t+=dt;tour.pt+=dt;tour.dt=dt;SL.x=
     else if(tour.pt>60){tourCheck('Tied up at the marina',false,`${tourFt(d)} short after 60 s`);tour.ph='tstop';tour.pt=0}}
   else if(ph==='tstop'){const b=boats[3];if(b.v>0.2)SL.y=-0.5;
     if(Math.abs(b.v)<0.25&&tour.pt>0.5||tour.pt>5){seatToggle();tourCheck('Tied up at the marina and climbed out onto the pier',mode==='walk'&&!wk.inside&&wk.y>WATER+0.5,`at ${Math.round(wk.x)}, ${Math.round(wk.z)}`);
-      tour.walkSkip=0;tour.walkM=null;tourGo('town','On foot through town: Main Street')}}
-  else if(ph==='town'){const b=boats[3];
-    if(tour.wi<TOUR_TOWN.length){const [x,z]=TOUR_TOWN[tour.wi];if(tourWalkOn(x,z,1.2))tour.wi++}else tourWalkTo(b.x,b.z);
-    if(tour.wi>=TOUR_TOWN.length&&wkNear()==='boat3'){seatToggle();const sk=tour.walkSkip||0;
+      tour.walkSkip=0;tour.walkM=null;tour.townPts=tourTownPts();tourGo('town',TOUR_TOWNLEG);
+      if(!tour.bar)tourCheck('The bar leg',true,'left out: Harbor Light Brewing Co. is not standing on this run (a Graphics level without the Daylight town, or it had not come in yet)')}}
+  else if(ph==='town'){const b=boats[3],P=tour.townPts||TOUR_TOWN,B=tour.bar;
+    // (the bar leg is timed as a leg of its own, and checked: he got to the point inside, and no point was out of reach)
+    if(B&&tour.wi===B.i0&&tour.leg!==TOUR_BARLEG){B.sk=tour.walkSkip||0;B.t=tour.pt;tourLeg(TOUR_BARLEG)}
+    if(B&&tour.wi===B.i0+3&&B.in===undefined)B.in=Math.hypot(wk.x-B.p[2][0],wk.z-B.p[2][1])<2.5;
+    if(B&&tour.wi===B.i1&&tour.leg===TOUR_BARLEG){const sk=(tour.walkSkip||0)-B.sk;
+      tourCheck('Walked to the bar, in at its door and out again',!!B.in&&!sk,`${(tour.pt-B.t).toFixed(0)} s${B.in?'':', did not get inside'}${sk?`, ${sk} point${sk>1?'s':''} out of reach`:''}`);tourLeg(TOUR_TOWNLEG)}
+    if(tour.wi<P.length){const [x,z]=P[tour.wi];if(tourWalkOn(x,z,1.2))tour.wi++}else tourWalkTo(b.x,b.z);
+    if(tour.wi>=P.length&&wkNear()==='boat3'){seatToggle();const sk=tour.walkSkip||0;
       tourCheck('Walked through town (promenade, Main Street, the cross street) and back into the boat',mode==='boat'&&!sk,`${tour.pt.toFixed(0)} s on foot${sk?`, ${sk} point${sk>1?'s':''} out of reach`:''}`);
       if(mode!=='boat'){tourGo('done');return}
       if(++tour.li>=tour.route.length){tourGo('moor','Mooring');return}
@@ -298,7 +319,16 @@ function tourResults(){
     lapTxt=`Lap 2 ran at ${a2.toFixed(1)} FPS against ${a1.toFixed(1)} on lap 1 (busiest part ${b2.toFixed(1)} ms against ${b1.toFixed(1)} ms a frame)${a2<a1*0.9||b2>b1*1.15?': it slowed down as it went on, most likely the device warming up and holding itself back':': no slowdown from heat'}. `+
       `Between laps the meshes went ${grow>=0?'up':'down'} by ${Math.abs(grow)}${hg?` and JS memory by ${hg.toFixed(0)} MB`:''}${grow>20||hg>40?': something may be piling up (a leak)':': no sign of a leak'}.`}
   const bat=tour.bat&&tour.bat0!==null?`${Math.round(tour.bat0*100)}% to ${Math.round(tour.bat.level*100)}%${tour.bat.charging?' (charging)':''}`:'not reported by this browser';
-  let sum=`<div class="lbl">Frame rate over the tour</div><div class="big ${slow?cls(slow.avg):''}">${avg?avg.toFixed(1)+' FPS':'Not measured'}</div>`;
+  // the summary line (v493): the run in one line, the same figures each time, so one version is set against another at
+  // a glance. When the loading cover lifted on this page load, the freezes (frames over BHT_HITCH) and the longest, the
+  // 1% low and the average frame rate over the whole run, and the bar leg's own. Kept with the run (rec.line, the
+  // shared board's data.line) and shown with the earlier runs like this one on this device
+  const low1=allS.length?1/q(allS,0.99):0,frzMax=hs.reduce((a,x)=>Math.max(a,x.ms||0),0),barR=rows.find(r=>r.name===TOUR_BARLEG),cover=typeof PF_BOOT==='object'&&PF_BOOT.done?PF_BOOT.done/1000:0;
+  const line=`v${ver} · ${gfxName()} · ${w}×${h} · cover ${cover?'lifted at '+cover.toFixed(1)+' s':'not timed'} · ${hs.length} freeze${hs.length===1?'':'s'}${hs.length?' (longest '+(frzMax/1000).toFixed(1)+' s)':''} · 1% low ${low1.toFixed(0)} FPS · average ${avg.toFixed(1)} FPS · `+
+    (barR?`bar leg 1% low ${barR.low.toFixed(0)} FPS, worst frame ${Math.round(barR.worst)} ms`:'no bar leg');
+  const past=tourHist().filter(r=>r.kind===kind&&r.gfx===gfxKey&&r.gpu===gpuN).slice(-6).reverse().map(r=>r.line||`v${r.v} · average ${(+r.avg||0).toFixed(1)} FPS (an older run: freezes not kept)`);
+  let sum=`<div class="lbl">Summary line</div><p id="tourLine"><b>${line}</b></p>`+(past.length?`<p id="tourLinePast"><small>Earlier runs like this one, newest first:<br>${past.join('<br>')}</small></p>`:'')+
+    `<div class="lbl" style="margin-top:8px">Frame rate over the tour</div><div class="big ${slow?cls(slow.avg):''}">${avg?avg.toFixed(1)+' FPS':'Not measured'}</div>`;
   if(slow)sum+=`<p>Slowest leg: <b>${slow.name}</b>, ${slow.avg.toFixed(1)} FPS (1% low ${slow.low.toFixed(0)}).</p>`;
   if(rows.length)sum+=`<p>${stut} stutter${stut===1?'':'s'}, ${hs.length} freeze${hs.length===1?'':'s'} over ${BHT_HITCH} s. ${verdict.charAt(0).toUpperCase()+verdict.slice(1)}.</p>`;
   if(prev)sum+=`<p>Against your last run like this (version ${prev.v}, ${new Date(prev.t).toLocaleDateString()}): ${avg.toFixed(1)} FPS against ${prev.avg.toFixed(1)}, busiest part ${busyMed.toFixed(1)} ms against ${(prev.busy||0).toFixed(1)} ms a frame. The Vs last column has each leg.</p>`;
@@ -328,7 +358,7 @@ function tourResults(){
   const loafTxt=f=>`${(f.ms/1000).toFixed(1)} s, ${f.leg}: `+(f.scripts.length?f.scripts.map(sc=>`${sc.n}${sc.f?' ('+sc.f+')':''} ${sc.ms} ms`).join(', '):'no script ran: the browser or graphics card');
   if(hs.length||tour.loaf.length){table+='<tr><th colspan="8">Freezes (slow frames, with what was slow in them)</th></tr>';for(const x of hs.slice(0,12))table+=`<tr><td colspan="8">${bhtHitchTxt(x)}</td></tr>`;
     for(const f of tour.loaf.slice(0,12))table+=`<tr><td colspan="8">Scripts in a ${loafTxt(f)}</td></tr>`}
-  const text=[`Corley's Island tour test (${cond}), game version ${ver}`,`GPU: ${gpuN}`,`Graphics: ${gfxName()}${PHONE?' (phone)':''}`,`Resolution: ${w}x${h}`,
+  const text=[`Corley's Island tour test (${cond}), game version ${ver}`,`SUMMARY: ${line}`,...(past.length?['Earlier runs like this one, newest first:',...past]:[]),`GPU: ${gpuN}`,`Graphics: ${gfxName()}${PHONE?' (phone)':''}`,`Resolution: ${w}x${h}`,
     `Frame rate: ${avg?avg.toFixed(1)+' FPS average':'not measured'}${slow?`, slowest leg ${slow.name} at ${slow.avg.toFixed(1)}`:''}`,
     `Stutters: ${stut} · freezes over ${BHT_HITCH} s: ${hs.length} · ${verdict}`,
     prev?`Vs last run like this (v${prev.v}): ${avg.toFixed(1)} FPS against ${prev.avg.toFixed(1)}, busiest ${busyMed.toFixed(1)} ms against ${(prev.busy||0).toFixed(1)} ms`:'Vs last run: none like this on this device yet',
@@ -338,7 +368,7 @@ function tourResults(){
     ...rows.map(r=>`${r.name} | ${r.avg.toFixed(1)} avg FPS | ${r.low.toFixed(0)} 1% low | ${Math.round(r.worst)} ms worst | ${r.stut} stutters | main thread ${r.cpu.toFixed(1)} ms (95% ${r.cpu95.toFixed(1)})${r.gpu!==null?` | GPU ${r.gpu.toFixed(1)} ms (95% ${r.gpu95.toFixed(1)})`:''} | ${Math.round(r.use*100)}% of the frame busy | ${fmtTris(r.tris)} tris | ${Math.round(r.calls)} calls${r.stuck?' | stuck '+r.stuck+'x':''}${r.sys.length?' | '+r.sys.map(([k,ms])=>`${k} ${ms.toFixed(1)}`).join(', '):''}`),
     'Slowest spots:',...spots.map(s=>`${Math.round(s.ft*1000)} ms | ${mapPlace(s.x,s.z)} | ${Math.round(s.x)}, ${Math.round(s.z)} m | ${s.leg}`),
     `Freezes: ${hs.length?hs.length:'none'}`,...hs.slice(0,20).map(bhtHitchTxt),...tour.loaf.slice(0,20).map(f=>'Scripts in a '+loafTxt(f))].join('\n');
-  const rec={t:Date.now(),v:ver,kind,gfx:gfxKey,gpu:gpuN,avg,busy:busyMed,legs:Object.fromEntries(rows.map(r=>[r.name,{avg:+r.avg.toFixed(1),low:+r.low.toFixed(0),busy:+r.busy.toFixed(2),cpu:+r.cpu.toFixed(2),gpu:r.gpu===null?null:+r.gpu.toFixed(2),stut:r.stut}]))};
+  const rec={t:Date.now(),v:ver,kind,gfx:gfxKey,gpu:gpuN,avg,busy:busyMed,line,cover:+cover.toFixed(1),frz:hs.length,frzMax,low:+low1.toFixed(0),bar:barR?{avg:+barR.avg.toFixed(1),low:+barR.low.toFixed(0),worst:Math.round(barR.worst)}:null,legs:Object.fromEntries(rows.map(r=>[r.name,{avg:+r.avg.toFixed(1),low:+r.low.toFixed(0),busy:+r.busy.toFixed(2),cpu:+r.cpu.toFixed(2),gpu:r.gpu===null?null:+r.gpu.toFixed(2),stut:r.stut}]))};
   return {title:`Island tour test${tour.fp?', first person,':''} results`,sum,diag,table,device,text,fpsOk,checksOk:!bad.length&&!tour.errs.length,checks:tour.checks,rows,rec,tour:1}}
 
 // done: the run joins this device's history and the shared board, the results are kept for the reload (digtest.js
@@ -360,7 +390,7 @@ function tourQuit(){const S=tourSweepGet();if(!tour.on&&!S)return;tour.on=false;
   if(tour.obs)tour.obs.disconnect();if(tour.lo)tour.lo.disconnect();$('#benchBar').innerHTML='ISLAND TOUR TEST STOPPED<small>Putting your site back…</small>';setTimeout(()=>location.reload(),400)}
 $('#benchBar').addEventListener('click',()=>{if(tour.on||tourSweepGet())tourQuit()});
 // the shared board (Supabase, supabase/island_tour.sql; on the Vercel site only, as sync is): every finished run
-function tourPut(r){if(!sync.on)return;const d={legs:r.rec.legs,fails:r.checks.filter(c=>!c.ok).map(c=>c.name),busy:r.rec.busy,text:r.text.slice(0,20000)};
+function tourPut(r){if(!sync.on)return;const d={line:r.rec.line,sum:{cover:r.rec.cover,frz:r.rec.frz,frzMax:r.rec.frzMax,low:r.rec.low,bar:r.rec.bar,px:renderer.domElement.width+'×'+renderer.domElement.height},legs:r.rec.legs,fails:r.checks.filter(c=>!c.ok).map(c=>c.name),busy:r.rec.busy,text:r.text.slice(0,20000)};
   syncRpc('island_tour_put',{p_v:+r.rec.v||0,p_device:r.device,p_gfx:gfxKey,p_kind:r.rec.kind,p_fps:+r.rec.avg.toFixed(2),p_data:d},true).catch(()=>{})}
 
 // the graphics sweep: the tour once at each level (Low, Medium, High, Ultra), a reload between, then one table of all
