@@ -4,6 +4,7 @@ Every version of Corley's Island, newest first, grouped by the day it went live 
 
 ## Saturday, November 28, 2026
 
+- **v491** (10:29 PM) Fewer freezes after the loading cover lifts: the loading now also draws everything once with the sun's shadow pass and once with the lamps' other shader set (both were built while loading but drawn for the first time in play, where Windows stalls), and skinned models' bone numbers are kept as floats so Direct3D does not rebuild their shaders at the first draw. Every frame over 0.2 s is now named in the load report (two freezes in the v490 report had no name), each switch of the lamps' set is marked with the lamp that lit, and the report keeps 400 timeline entries
 - **v490** (9:36 PM) The street reflected in the town's glass and puddles is off unless you turn it on in Graphics: on the owner's PC its first picture froze v489's loading for 45 and 29 s (the cover lifted at 149 s, everything else was built by 74 s) and the game for 19 and 37 s after
 
 ## Friday, November 27, 2026
