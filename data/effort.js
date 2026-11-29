@@ -1,7 +1,7 @@
 // Corley's Island build-time tracking, read as data by build.html and the master dashboard. Add a version entry when one ships.
 window.EFFORT = {
  "project": "Corley's Island",
- "updated": "2026-11-29T20:44:00Z",
+ "updated": "2026-11-29T22:17:00Z",
  "rateUsd": 100,
  "method": {
   "dh": "Developer hours without AI: what one experienced three.js developer would need to build each version's features by hand, judged feature by feature.",
@@ -222,9 +222,9 @@ window.EFFORT = {
   },
   {
    "d": "2026-11-29",
-   "dh": 5,
-   "act": 1.5,
-   "versions": 3
+   "dh": 7,
+   "act": 2,
+   "versions": 4
   }
  ],
  "extra": [
@@ -4680,6 +4680,15 @@ window.EFFORT = {
    "tris": 5538747,
    "chars": 2942252,
    "what": "The island tour test opened from its link no longer gets thrown to the town start spot when the loading cover lifts (it stopped the v493 run at the dock: the link takes its word out of the address, and the start-at-the-marina code then took the page for an ordinary visit; the dig and load test links had the same fault), and it now waits for the loading to finish before it starts, so the freezes it counts are play's, not the loading's"
+  },
+  {
+   "v": 495,
+   "asked": "2026-11-29T15:40:00-06:00",
+   "live": "2026-11-29T16:17:43-06:00",
+   "dh": 2,
+   "tris": 5429837,
+   "chars": 2943829,
+   "what": "Town frame rate: the far shadow map was drawn again every third frame whatever happened, 835 draws each time in town (more than the picture's own 560), which held Main Street to 44 FPS with a jolt every third frame in the owner's v494 tour run. It is now drawn again only when you turn or walk far enough, when the sun moves, or every 20 frames for far-off moving things, and small parts (door leaves, fixtures: 354 of those draws) are left out of it"
   }
  ]
 };

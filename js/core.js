@@ -366,10 +366,14 @@ function sunNearTick(){if(!sun.castShadow)return;const p=sun.target.position,H=r
     p.copy(sunHold.p);D=sunHold.d}else sunHold.on=false;
   sunSnap(p,R,sun.shadow.mapSize.x,sunNearX,sunNearY,D);
   sun.position.copy(p).addScaledVector(D,SUN_D);sun.updateMatrixWorld();sun.target.updateMatrixWorld()}
-const sunFarC=new THREE.Vector3(),sunFarV=new THREE.Vector3(),sunFarX=new THREE.Vector3(),sunFarY=new THREE.Vector3(),sunFarL=new THREE.Vector3();let sunFarN=0,sunFarScanT=0;
+const sunFarC=new THREE.Vector3(),sunFarW=new THREE.Vector3(),sunFarH=new THREE.Vector3(1e9,0,1e9),sunFarV=new THREE.Vector3(),sunFarX=new THREE.Vector3(),sunFarY=new THREE.Vector3(),sunFarL=new THREE.Vector3();let sunFarN=0,sunFarScanT=0;
 // small instanced things (grass, tufts, pebbles: under 6 ft across) cast into the near map only; in the far one they
 // would be a few texels and cost as much as the rest of it. Looked for every 3 s, as scattering adds more
-function sunFarSmall(o){if(o.userData.csmSm||!o.isInstancedMesh||!o.castShadow)return;const g=o.geometry;if(!g.boundingSphere)g.computeBoundingSphere();
+// (and a small part that is not instanced, v495: marked farSm, and shadowproxy.js's draw hook leaves it out of the far
+// map. Not people or animals, skinned: their shadows are looked at)
+function sunFarSmall(o){if(o.isMesh&&!o.isInstancedMesh&&!o.isSkinnedMesh&&o.castShadow&&o.userData.farSm===undefined&&o.geometry){const g=o.geometry;if(!g.boundingSphere)g.computeBoundingSphere();
+    const e=o.matrixWorld.elements,s=Math.sqrt(Math.max(e[0]*e[0]+e[1]*e[1]+e[2]*e[2],e[4]*e[4]+e[5]*e[5]+e[6]*e[6],e[8]*e[8]+e[9]*e[9]+e[10]*e[10]));o.userData.farSm=g.boundingSphere.radius*s<1.2?1:0;return}
+  if(o.userData.csmSm||!o.isInstancedMesh||!o.castShadow)return;const g=o.geometry;if(!g.boundingSphere)g.computeBoundingSphere();
   o.userData.csmSm=1;if(g.boundingSphere.radius>=1)return;const b=o.onBeforeShadow,a=o.onAfterShadow;
   o.onBeforeShadow=function(r,ob,c,sc,ge,dm,gr){if(sc===sunFar.shadow.camera){this.userData.csmN=this.count;this.count=0}else b.call(this,r,ob,c,sc,ge,dm,gr)};
   o.onAfterShadow=function(r,ob,c,sc,ge,dm,gr){if(sc===sunFar.shadow.camera)this.count=this.userData.csmN;else a.call(this,r,ob,c,sc,ge,dm,gr)}}
@@ -378,10 +382,16 @@ function sunFarTick(){if(!sunFar.visible)return;
   // (the sun as the near map holds it, so the two maps' shadows fall the same way and the far one too is drawn again
   // for the sun only when the near one is: every TU.shTurn degrees, not each tenth of a degree, about every second)
   const D=sunHold.on?sunHold.d:LIGHT_DIR,fc=sunFar.shadow.camera,R=fc.right,turn=sunFarL.distanceToSquared(D)>4e-6;
-  if(!turn&&++sunFarN<TU.csmEvery)return;sunFarN=0;sunFarL.copy(D);
   // the middle: where the near map is, pushed ahead along the camera's view, where most of what you see lies
   camera.getWorldDirection(sunFarV);sunFarV.y=0;if(sunFarV.lengthSq()>1e-6)sunFarV.normalize();
-  sunFarC.copy(sun.target.position).addScaledVector(sunFarV,R*0.45);
+  sunFarW.copy(sun.target.position).addScaledVector(sunFarV,R*0.45);
+  // (drawn again when that middle has moved an eighth of its reach from where the map sits, as on a turn or a long
+  // walk, when the sun has turned, or every TU.csmEvery frames for what moves far off. It was every third frame
+  // whatever happened, v495: in town 835 draws each time, more than the picture itself, and the every-third-frame
+  // jolt that held Main Street to 44 FPS in the owner's v494 tour run)
+  const drift=sunFarW.distanceToSquared(sunFarH)>R*R*0.0156;
+  if(!turn&&!drift&&++sunFarN<TU.csmEvery)return;sunFarN=0;sunFarL.copy(D);sunFarH.copy(sunFarW);
+  sunFarC.copy(sunFarW);
   // held to the map's own texel grid (the shadow camera's sideways and up axes), so its edges don't crawl as you move
   sunSnap(sunFarC,R,sunFar.shadow.mapSize.x,sunFarX,sunFarY,D);
   sunFar.target.position.copy(sunFarC);sunFar.position.copy(sunFarC).addScaledVector(D,fc.far/2);
