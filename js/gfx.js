@@ -53,6 +53,8 @@ GFX.low.rmNear=25;GFX.med.rmNear=35;GFX.high.rmNear=45;
 GFX.low.extraLt=false;GFX.med.extraLt=GFX.high.extraLt=true;
 // four real spotlights from the lit lamps nearest the camera, placed ones and the street lamps alike (props.js); the glow and the pools of light are on every level
 GFX.low.propLt=GFX.med.propLt=false;GFX.high.propLt=true;
+// ltOne: one set of shaders for the lamps, the lamps-lit one, day and night (ltTick below). High and Ultra
+GFX.low.ltOne=GFX.med.ltOne=false;GFX.high.ltOne=true;
 // propLtN how many of them (up to 8), propLtSh how many of the nearest cast shadows (people, cars, posts in the pool)
 GFX.low.propLtN=GFX.med.propLtN=GFX.high.propLtN=4;GFX.low.propLtSh=GFX.med.propLtSh=GFX.high.propLtSh=0;
 // the headlights' shadows (daynight.js dnHeadGfx): the side of their shadow map in pixels, 0 for none
@@ -165,7 +167,11 @@ function gfxAway(cam){if(cam!==camera||edOn||renderer.xr.isPresenting)return;con
 const ltSl={L:[],t:0,night:false,hold:0,hid:[]};
 function ltTick(now){if(now>=ltSl.t){ltSl.t=now+1000;ltSl.L.length=0;scene.traverse(o=>{if(o.isSpotLight||o.isPointLight)ltSl.L.push(o)})}
   let lit=false;for(const l of ltSl.L)if(l.visible&&l.intensity>0&&!l.userData.flash){lit=true;break}
-  const was=ltSl.night;if(lit){ltSl.night=true;ltSl.hold=now+20000}else if(now>ltSl.hold)ltSl.night=false;
+  // (High and Ultra keep the lamps-lit set the whole visit, gfxCur.ltOne, v492: every switch of set froze the owner's PC
+  // for 11 to 15 s with no game code running, v490 and v491 reports, and drawing the other set ahead behind the loading
+  // cover, v491, did not stop it. Unlit lamps then cost about a third of a day frame away from town; in town the
+  // buildings' fixtures keep the set lit anyway. The other set is not built either: about 19 s less loading)
+  const was=ltSl.night;if(lit||gfxCur.ltOne){ltSl.night=true;ltSl.hold=now+20000}else if(now>ltSl.hold)ltSl.night=false;
   // (each switch in play goes in the timeline with the lamp that lit, v491: a switch draws everything in view with the
   // other set, and the load reports could not say when one happened or what lit)
   if(ltSl.night!==was&&typeof LOADP==='object'&&LOADP.done&&typeof pfMark==='function')try{let nm='';if(ltSl.night)for(const l of ltSl.L)if(l.visible&&l.intensity>0&&!l.userData.flash){let q=l;while(q&&!nm){nm=q.name||(q.userData&&q.userData.pfSrc)||'';q=q.parent}
