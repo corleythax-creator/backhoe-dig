@@ -122,7 +122,9 @@ let shcDraw=null;
     shc.on=(TU.shHold||0)>0&&!shc.broken&&!renderer.xr.isPresenting&&sun.castShadow&&!!sun.shadow.map;
     if(shc.on&&renderer.getRenderTarget()===sun.shadow.map){shcBegin();if(!shc.build){shcCopy(false);if(!shc.broken)return}}
     return clr(c,d,s)};
-  renderer.renderBufferDirect=function(cam,sc,g,mt,o,gr){if(!shc.in)return rbd(cam,sc,g,mt,o,gr);
+  // (a small part, under about 8 ft across, is not drawn into the far map at all: core.js sunFarSmall marks it. In town
+  // 354 of the far map's 835 draws were such parts, door leaves and fixtures a texel or two across, v495)
+  renderer.renderBufferDirect=function(cam,sc,g,mt,o,gr){if(!shc.in){if(o.userData.farSm&&sunFar.shadow.map&&renderer.getRenderTarget()===sunFar.shadow.map)return;return rbd(cam,sc,g,mt,o,gr)}
     const s=shcState(o,g);
     if(s.dyn||(!shc.build&&s.pass!==shc.gen)){shc.drawn++;if(shc.build){shc.defer.push([cam,sc,g,mt,o,gr]);return}return rbd(cam,sc,g,mt,o,gr)}
     shc.n++;if(shc.build){s.pass=shc.gen;shc.drawn++;return rbd(cam,sc,g,mt,o,gr)}
