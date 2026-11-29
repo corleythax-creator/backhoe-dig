@@ -12,6 +12,15 @@ const reduceMotion=matchMedia('(prefers-reduced-motion: reduce)').matches;
 // ---------- renderer / scene ----------
 const canvas=$('#view');
 const renderer=new THREE.WebGLRenderer({canvas,antialias:true});
+// a skinned model's bone numbers (skinIndex) are kept as floats, not the whole bytes its file holds: on Windows the
+// browser draws through Direct3D, where a shader fed whole-number vertex data is built a second time, there and then,
+// the first time it draws such a model (it cannot be built ahead: only the draw tells it), a freeze of a second or
+// more for each shader the worker, a pet or a townsperson is first drawn with. As floats the shader built while
+// loading is the one used. (About 3 MB more memory; every loader sets attributes through here.)
+{const sa=THREE.BufferGeometry.prototype.setAttribute;THREE.BufferGeometry.prototype.setAttribute=function(n,a){
+  try{if(n==='skinIndex'&&a&&!a.normalized&&a.gpuType!==THREE.IntType&&typeof a.getComponent==='function'){const arr=a.isInterleavedBufferAttribute?a.data.array:a.array;
+    if(arr&&!(arr instanceof Float32Array)){let f=a.f32;if(!f){const k=a.itemSize,o=new Float32Array(a.count*k);for(let i=0;i<a.count;i++)for(let c=0;c<k;c++)o[i*k+c]=a.getComponent(i,c);f=a.f32=new THREE.BufferAttribute(o,k)}a=f}}}catch(e){}
+  return sa.call(this,n,a)}}
 // GPU memory: WebGL never says how much the GPU really uses, so this counts what the game asks it to hold: every
 // texture level (and mip chain), vertex and index buffer and render buffer as it is made, resized or deleted, plus the
 // screen's own buffers. The Graphics panel shows it (gfx.js) as an estimate

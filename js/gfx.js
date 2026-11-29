@@ -165,7 +165,12 @@ function gfxAway(cam){if(cam!==camera||edOn||renderer.xr.isPresenting)return;con
 const ltSl={L:[],t:0,night:false,hold:0,hid:[]};
 function ltTick(now){if(now>=ltSl.t){ltSl.t=now+1000;ltSl.L.length=0;scene.traverse(o=>{if(o.isSpotLight||o.isPointLight)ltSl.L.push(o)})}
   let lit=false;for(const l of ltSl.L)if(l.visible&&l.intensity>0&&!l.userData.flash){lit=true;break}
-  if(lit){ltSl.night=true;ltSl.hold=now+20000}else if(now>ltSl.hold)ltSl.night=false}
+  const was=ltSl.night;if(lit){ltSl.night=true;ltSl.hold=now+20000}else if(now>ltSl.hold)ltSl.night=false;
+  // (each switch in play goes in the timeline with the lamp that lit, v491: a switch draws everything in view with the
+  // other set, and the load reports could not say when one happened or what lit)
+  if(ltSl.night!==was&&typeof LOADP==='object'&&LOADP.done&&typeof pfMark==='function')try{let nm='';if(ltSl.night)for(const l of ltSl.L)if(l.visible&&l.intensity>0&&!l.userData.flash){let q=l;while(q&&!nm){nm=q.name||(q.userData&&q.userData.pfSrc)||'';q=q.parent}
+      const p=l.getWorldPosition(new THREE.Vector3());nm=(nm||l.type)+' @'+Math.round(p.x)+','+Math.round(p.z);break}
+    pfMark("Lamps' shader set changed",performance.now(),ltSl.night?'to lamps lit: '+nm:'to lamps out')}catch(e){}}
 // hide the lamps for a draw or a shader pass (dark: true for the day set, false for none hidden); ltShow puts them back
 function ltHide(dark){if(dark)for(const l of ltSl.L)if(l.visible){l.visible=false;ltSl.hid.push(l)}}
 function ltShow(){while(ltSl.hid.length)ltSl.hid.pop().visible=true}
