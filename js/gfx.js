@@ -76,7 +76,10 @@ GFX.high.ao=GFX.high.skyLight=GFX.high.shSoft=true;
 // the mown lawn (mower.js lawnLod) in full detail within 120 m on High (it was everywhere: 234,000 triangles from town)
 GFX.high.lawnFar=120;
 // stProbe the street reflected in the town's glass and polished metal (forgetown.js stProbeDraw)
-GFX.low.stProbe=GFX.med.stProbe=false;GFX.high.stProbe=true;
+// (off on every level since v490, a row in Graphics turns it on: on the owner's Windows PC each side's first draw froze
+// the game 19 to 45 s, v489's load report id 258, which the test machine does not show. Not to be switched back on by
+// default until a load report from his PC shows it drawing without a freeze)
+GFX.low.stProbe=GFX.med.stProbe=GFX.high.stProbe=false;
 // Ultra: the few townsfolk nearest the camera (at most fgUltra, within TU.tfUltraR) swap to their ultra mesh (townfolk.js tfUh)
 GFX.ultra=Object.assign({},GFX.high,{csm:240,csmSh:4096,name:'Ultra',forge:'hi',fgUltra:3,wild:1,turfR:75,brushR:220,tuftD:14,lawnFar:200,propLtN:8,propLtSh:2,tuftQ:3,ao:true,bloom:true,grade:true,treeR:220,skyLight:true,shSoft:true,wetDrops:true,wetGround:true,cloudQ:3,inSh:true});
 GFX.ultra.cull=2;GFX.ultra.headSh=1024;
@@ -294,7 +297,7 @@ const GFX_ROWS=[
   ['Screen effects'],
   {id:'autoExp',label:'Eye adjusts to light',hint:'The picture brightens as you look into shade, under a bridge or into the woods, and darkens over bright water or open sky, as your eyes would. Draws the picture off-screen first, which costs a little.',opts:onOff},
   {id:'bounce',label:'Measured ground bounce',hint:'The light thrown up off the ground onto the undersides of things takes the colour and brightness of the ground round you (grass, dirt, the lake, shade), measured every second and a half.',opts:onOff},
-  {id:'stProbe',label:'Street in shop windows',hint:'The town\'s glass and polished metal reflect the street round you (buildings, cars, lamps), taken again every few seconds, instead of only the sky. Costs a little each frame near town.',opts:onOff},
+  {id:'stProbe',label:'Street in shop windows',hint:'The town\'s glass and polished metal reflect the street round you (buildings, cars, lamps), taken again every few seconds, instead of only the sky. Off unless you turn it on: on some Windows PCs its first pictures freeze the game for many seconds near town.',opts:onOff},
   {id:'aa',label:'Edge smoothing',hint:'Smooths the stair-steps and shimmer left on leaves, fences, wires and bright glints (anti-aliasing on the finished picture, on top of the 4x every level has). Costs little; strength is on the screen editor\'s Tuning tab (Screen effects).',opts:onOff},
   {id:'ao',label:'Contact shade',hint:'Soft shade where things meet the ground and in hollows (ambient occlusion), fine sun shadows where small things touch, and light bounced off nearby things in their colour. Costs a strong graphics card.',opts:onOff},
   {id:'bloom',label:'Glow',hint:'A soft glow round the sun, lamps and bright glints.',opts:onOff},
