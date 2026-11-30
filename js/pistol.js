@@ -5,7 +5,8 @@
 // Reload button) loads from the rounds carried. While one is out Fire (KEY gunShoot, the Fire button, or a click on the
 // view, pointer taken or not, ahead of blocks; the carbine fires while held) shoots the way he faces (first person: at
 // the crosshair, #gunCross; chase view: at the nearest person close to that way, gunAssist): he turns that way and
-// brings the gun up, and each shot (the shotgun's: nine pellets) is a ray that stops at the first townsperson
+// brings the gun up, and each shot (the shotgun's: nine pellets) is a ray that stops at the first townsperson (their
+// body as posed, gunPose: standing, seated, driving, cowering, crawling or lying),
 // (townfolk.js), wall or other solid (SOLIDS, terrain.js) or the ground, out to TU.gunRange times the gun's reach.
 // Townsfolk have TU.gunHp each, give or take; a shot takes the gun's damage (Tuning: Pistol) times where it hits (the
 // head TU.gunHeadX): dropped to nothing they fall (tfHitPose: over by where they were hit; the body stays TU.gunBody,
@@ -290,12 +291,8 @@ function gunRay(o,d,R,tmin){const hl=Math.hypot(d.x,d.z)||1,ux=d.x/hl,uz=d.z/hl,
     for(const c of [...tf.drive,...tf.parked,...gun.pcars]){if(!c.g||!c.g.visible&&Math.hypot(c.x-o.x,c.z-o.z)>R+5)continue;const cs=Math.cos(c.yaw),sn=Math.sin(c.yaw),q={x:c.x,z:c.z,cs,sn,lx:c.wid/2,lz:c.len/2,hx:9,hz:9};
       const t=gunSolidT(q,o.x,o.z,ux,uz)/hl;if(!(t<tw)||gunST1/hl<tmin)continue;const by=c.g.position.y,y=o.y+d.y*Math.max(t,tmin)-by;if(y<0.15||y>1.55)continue;
       E.push({t:Math.max(t,tmin),k:'car',c,cy:y,n:[gunSN[0],0,gunSN[1]]})}
-    for(const p of tf.people){if(p.inside||p.dead)continue;const ox=p.x-o.x,oz=p.z-o.z;if(ox*ox+oz*oz>(tw+2)**2)continue;
-      // a standing body as an upright cylinder, 11 in round (seated: 4 ft 3 in tall, from 17 in down; at the wheel, from
-      // the seat up)
-      const lie=p.hurt>0.6,r=lie?0.6:0.28*p.sc,a=d.x*d.x+d.z*d.z;if(a<1e-6)continue;const b=-(ox*d.x+oz*d.z),c=ox*ox+oz*oz-r*r,q=b*b-a*c;if(q<0)continue;
-      const t=(-b-Math.sqrt(q))/a,te=(-b+Math.sqrt(q))/a,lo=p.drv?p.y-0.05:p.sit||p.cower>0?p.y-0.42*p.sc:p.y,hi=lo+(lie?0.35:p.drv?0.95:p.sit||p.cower>0?1.3:1.72)*p.sc;
-      for(let i=0;i<5;i++){const u=t+(te-t)*i/4;if(u<tmin||u>=tw)continue;const y=o.y+d.y*u;if(y>=lo&&y<=hi){E.push({t:u,k:'p',p,hy:(y-lo)/(hi-lo)});break}}}}
+    for(const p of tf.people){if(p.inside)continue;const ox=p.x-o.x,oz=p.z-o.z;if(ox*ox+oz*oz>(tw+2.2)**2)continue;
+      const h=gunBodyHit(p,o,d,tmin,tw);if(h)E.push({t:h.t,k:'p',p,z:h.z,hy:h.hy})}}
   E.sort((a,b)=>a.t-b.t);let n=E.length;for(let i=0;i<n;i++)if(E[i].k==='ground'){n=i+1;break}E.length=n;return E}
 // a shot's way: d0 thrown off by up to sp (rad), into out
 function gunSpread(d0,sp,out){out.copy(d0);if(sp<=0)return out;gunR.crossVectors(d0,GUN_UP).normalize();gunU.crossVectors(gunR,d0);const r=sp*Math.sqrt(Math.random()),a=Math.random()*6.283;
@@ -321,7 +318,11 @@ function gunFire(){if(!gunHas()){if(mode==='walk'&&trim.on)toast(say('gunTrim',{
 const gunBA=new THREE.Vector3(),gunBB=new THREE.Vector3();
 function gunBulStep(b,dt){const sp=b.v.length(),L=Math.min(b.left,sp*dt);if(L<=0)return false;gunBA.copy(b.v).divideScalar(sp);const E=gunRay(b.p,gunBA,L,b.go),W=b.W;b.go=0;let stop=false,end=L;
   for(const e of E){const x=b.p.x+gunBA.x*e.t,y=b.p.y+gunBA.y*e.t,z=b.p.z+gunBA.z*e.t;
-    if(e.k==='p'){const p=e.p;if(b.hit.has(p)||p.dead)continue;b.hit.add(p);const k=p.drv?'slump':gunZone(p,e.hy,x,z),dm=TU[W.dm]*b.pw*(1-0.5*Math.max(0,(TU.gunRange*W.rng-b.left)/(TU.gunRange*W.rng)-0.5)*2)*GUN_ZX[k](),key=p,h=gunHits.get(key);
+    if(e.k==='p'){const p=e.p;if(b.hit.has(p))continue;b.hit.add(p);
+      // someone already dead: the body takes it (blood, a twitch), nothing more
+      if(p.dead){if(p.hit)p.hit.jolt=0.2;gunBleed(x,y,z,gunBA,TU[W.dm]*b.pw*0.5,p.y);gunSndN('flesh',x,y,z);if(W===GUNS.rifle&&b.pw>0.5){b.pw*=0.45;continue}stop=true;end=e.t;break}
+      // seated or at the wheel they slump where they sit, whatever the wound; it counts for where it lands
+      const zn=e.z,k=(p.drv||p.sit)&&!p.hurt?'slump':zn,dm=TU[W.dm]*b.pw*(1-0.5*Math.max(0,(TU.gunRange*W.rng-b.left)/(TU.gunRange*W.rng)-0.5)*2)*GUN_ZX[zn](),key=p,h=gunHits.get(key);
       if(!h)gunHits.set(key,{dm,k,top:dm,hy:e.hy,x,y,z,ux:gunBA.x,uz:gunBA.z,sid:b.sid});else{h.dm+=dm;if(dm>h.top){h.top=dm;h.k=k;h.hy=e.hy}}
       gunBleed(x,y,z,gunBA,dm,p.drv?p.y:p.y);
       if(W===GUNS.rifle&&b.pw>0.5){b.pw*=0.45;continue}
@@ -350,16 +351,65 @@ function gunGroundN(x,z){const a=surfAt(x-0.2,z)-surfAt(x+0.2,z),b=surfAt(x,z-0.
 // the chase view's aim: whoever is nearest the way he faces (within 6°, or 12° up close) and in the clear, at the chest,
 // or the head when he is right on them; [x, y, z] to shoot at, or null
 function gunAssist(o,y,R){let best=null,bs=1e9;const fx=Math.sin(y),fz=Math.cos(y);
-  if(tf.on)for(const p of tf.people){if(p.inside||p.drv||p.dead)continue;const dx=p.x-o.x,dz=p.z-o.z,f=dx*fx+dz*fz;if(f<0.5||f>R)continue;
+  if(tf.on)for(const p of tf.people){if(p.inside||p.dead)continue;const dx=p.x-o.x,dz=p.z-o.z,f=dx*fx+dz*fz;if(f<0.5||f>R)continue;
     const side=Math.abs(dx*fz-dz*fx),ang=Math.atan2(side,f),lim=f<15?0.21:0.105;if(ang>lim)continue;
     const L=Math.hypot(dx,dz);let clear=true;for(const s of SOLIDS)if(!s.foot&&gunSolidT(s,o.x,o.z,dx/L,dz/L)<L-0.4){clear=false;break}
     if(clear&&ang*f+f*0.01<bs){bs=ang*f+f*0.01;best={p,ang}}}
-  if(!best)return null;const p=best.p,lo=p.sit?p.y-0.42*p.sc:p.y,h=(p.sit?1.3:1.72)*p.sc;
-  return p.hurt>0.6?[p.x,p.y+0.15,p.z]:[p.x,lo+h*(best.ang<0.025?0.93:0.7),p.z]}
-// where on p a shot at height hy (0 their feet, 1 the top of their head) and x, z lands: head, chest, gut, leg, arm, or
-// slump (seated); and what each counts for
-function gunZone(p,hy,x,z){const fx=Math.sin(p.yaw),fz=Math.cos(p.yaw),lat=((x-p.x)*-fz+(z-p.z)*fx)/(0.28*p.sc);
-  return p.sit?'slump':hy>GUN_HEAD?'head':hy<0.48?'leg':Math.abs(lat)>0.62&&hy<0.84?'arm':hy<0.62?'gut':'chest'}
+  if(!best)return null;const S=gunPose(best.p),i=best.ang<0.025?0:1;return [(S[i*8]+S[i*8+3])/2,(S[i*8+1]+S[i*8+4])/2,(S[i*8+2]+S[i*8+5])/2]}
+// ---------- the body a shot meets: whoever is standing, walking, running, sitting, at the wheel, cowering, kneeling,
+// crawling or lying dead is a set of capsules (head, chest, gut, upper and lower arms and legs) laid out the way they
+// are drawn: the pose (gunPoseL, in their own frame: x across, y up, z the way they face, metres for a 6 ft person, the
+// origin on the floor under them) turned and lowered as townfolk.js draws them (tfHitPose's yaw, tilt and roll, 'YXZ',
+// on every Graphics level alike, so where a shot lands is the same on the phone as on the PC). A shot that meets a
+// capsule hits that part: the zone is where it lands, whatever way up they are
+const GUN_ZN=['head','chest','gut','arm','leg'],GUN_SEG=15,gunPS=new Float32Array(GUN_SEG*8),gunPL=new Float32Array(GUN_SEG*8);
+const gunPM=new THREE.Matrix4(),gunPE=new THREE.Euler(),gunPV=new THREE.Vector3();
+// one capsule into the local pose at slot i: a to b, radius r, zone z (GUN_ZN index)
+function gunSegL(i,ax,ay,az,bx,by,bz,r,z){const L=gunPL,j=i*8;L[j]=ax;L[j+1]=ay;L[j+2]=az;L[j+3]=bx;L[j+4]=by;L[j+5]=bz;L[j+6]=r;L[j+7]=z}
+// the pose in p's own frame, by what they are doing: k 'stand' (sw: the walk's swing, -1..1, wide: arms flung out, as
+// the dead lie), 'sit' (on a chair, the seat 18 in up; dy lowers it, as the kneeling are drawn), 'drive' (the seat 14
+// in up, hands on the wheel), 'cower' (crouched, hands over the head). Slots 0 head, 1 chest (aimed at), 2 gut, then
+// arms and legs. Returns the number of capsules
+function gunPoseL(k,sw,wide,dy){
+  if(k==='stand'){gunSegL(0,0,1.56,0.02,0,1.67,0.02,0.105,0);gunSegL(1,0,1.13,0,0,1.4,0,0.165,1);gunSegL(2,0,0.86,0,0,1.1,0,0.15,2);let i=3;
+    for(const s of [1,-1]){const w=sw*s;
+      if(wide){gunSegL(i++,s*0.2,1.4,0,s*0.45,1.46,0,0.055,3);gunSegL(i++,s*0.45,1.46,0,s*0.7,1.52,0.02,0.045,3)}
+      else{gunSegL(i++,s*0.21,1.4,0,s*0.24,1.12,-0.02-w*0.12,0.055,3);gunSegL(i++,s*0.24,1.12,-0.02-w*0.12,s*0.25,0.85,0.03-w*0.25,0.045,3)}
+      gunSegL(i++,s*0.1,0.88,0,s*0.1,0.48,0.01+w*0.18,0.085,4);gunSegL(i++,s*0.1,0.48,0.01+w*0.18,s*0.1,0.07,-0.02+w*0.32,0.06,4)}
+    return i}
+  if(k==='sit'||k==='drive'){const dr=k==='drive',y=(dr?-0.04:0)-(dy||0),z=dr?0:0.05;
+    gunSegL(0,0,1.2+y,-0.05+z,0,1.32+y,-0.04+z,0.105,0);gunSegL(1,0,0.78+y,-0.07+z,0,1.06+y,-0.08+z,0.165,1);gunSegL(2,0,0.52+y,-0.05+z,0,0.78+y,-0.07+z,0.15,2);let i=3;
+    for(const s of [1,-1]){
+      if(dr){gunSegL(i++,s*0.21,1.04+y,-0.08,s*0.22,0.88+y,0.18,0.055,3);gunSegL(i++,s*0.22,0.88+y,0.18,s*0.18,1.0+y,0.42,0.045,3)}
+      else{gunSegL(i++,s*0.21,1.04+y,-0.08+z,s*0.24,0.8+y,0+z,0.055,3);gunSegL(i++,s*0.24,0.8+y,0+z,s*0.17,0.62+y,0.3+z,0.045,3)}
+      gunSegL(i++,s*0.1,0.5+y,-0.02+z,s*0.11,0.52+y,0.42+z,0.085,4);gunSegL(i++,s*0.11,0.52+y,0.42+z,s*0.11,0.08+y,dr?0.62:0.45+z,0.06,4)}
+    return i}
+  // cower: crouched on their heels, bent over the knees, arms up round the head
+  gunSegL(0,0,0.95,0.22,0,1.03,0.26,0.105,0);gunSegL(1,0,0.68,0,0,0.92,0.14,0.165,1);gunSegL(2,0,0.45,-0.1,0,0.68,0,0.15,2);let i=3;
+  for(const s of [1,-1]){gunSegL(i++,s*0.19,0.92,0.12,s*0.2,1.05,0.3,0.055,3);gunSegL(i++,s*0.2,1.05,0.3,s*0.07,1.12,0.2,0.045,3);
+    gunSegL(i++,s*0.12,0.45,-0.1,s*0.13,0.55,0.25,0.085,4);gunSegL(i++,s*0.13,0.55,0.25,s*0.12,0.07,0.12,0.06,4)}
+  return i}
+// p's capsules in the world (gunPS, 8 numbers each: a, b, radius, zone); gunPS.n of them
+function gunPose(p){let n,ty=p.y;const hp=p.dead||p.hurt||p.hit?tfHitPose(p):null;
+  if(hp){n=p.drv?gunPoseL('drive',0,0,0):p.sit?gunPoseL('sit',0,0,0):hp.kneel?gunPoseL('sit',0,0,0.32):gunPoseL('stand',0,!!p.dead,0);ty+=hp.dy;gunPE.set(hp.tilt,hp.yaw,hp.roll,'YXZ')}
+  else{n=p.drv?gunPoseL('drive',0,0,0):p.cower>0?gunPoseL('cower',0,0,0):p.sit?gunPoseL('sit',0,0,0):gunPoseL('stand',clamp(Math.sin(p.ph||0)*(p.amp||0)*1.6,-1,1),0,0);
+    if(p.drv)ty+=0.1;gunPE.set(0,p.yaw,0,'YXZ')}
+  gunPM.makeRotationFromEuler(gunPE).scale(gunPV.setScalar(p.sc||1)).setPosition(p.x,ty,p.z);const L=gunPL,S=gunPS;
+  for(let i=0;i<n;i++){const j=i*8;for(const o of [0,3]){gunPV.set(L[j+o],L[j+o+1],L[j+o+2]).applyMatrix4(gunPM);S[j+o]=gunPV.x;S[j+o+1]=gunPV.y;S[j+o+2]=gunPV.z}S[j+6]=L[j+6]*(p.sc||1);S[j+7]=L[j+7]}
+  S.n=n;return S}
+// the ray o + t d (d a unit vector) against p's body between tmin and tmax: the nearest capsule it meets, as { t, z
+// (its zone), hy (how high on the body, 0 feet to 1 head, for the record) }, or null
+const gunBH={t:0,z:'chest',hy:0};
+function gunBodyHit(p,o,d,tmin,tmax){
+  // first a sphere round all of them (2 m from their middle covers anyone lying down)
+  const cx=p.x-o.x,cy=p.y+0.6-o.y,cz=p.z-o.z,tc=cx*d.x+cy*d.y+cz*d.z,R=2*(p.sc||1);if(tc<tmin-R||tc>tmax+R||cx*cx+cy*cy+cz*cz-tc*tc>R*R)return null;
+  const S=gunPose(p);let best=Infinity,bz=1,by=0;
+  for(let i=0;i<S.n;i++){const j=i*8,ax=S[j]-o.x,ay=S[j+1]-o.y,az=S[j+2]-o.z,ux=S[j+3]-S[j],uy=S[j+4]-S[j+1],uz=S[j+5]-S[j+2],r=S[j+6];
+    // closest approach of the ray and the segment a + s u
+    const uu=ux*ux+uy*uy+uz*uz,ud=ux*d.x+uy*d.y+uz*d.z,ad=ax*d.x+ay*d.y+az*d.z,au=ax*ux+ay*uy+az*uz,den=uu-ud*ud;
+    let s=den>1e-9?(ad*ud-au)/den:0;s=clamp(s,0,1);const px=ax+ux*s,py=ay+uy*s,pz=az+uz*s,t=px*d.x+py*d.y+pz*d.z,qx=px-d.x*t,qy=py-d.y*t,qz=pz-d.z*t,q2=qx*qx+qy*qy+qz*qz;
+    if(q2>r*r)continue;const te=t-Math.sqrt(r*r-q2);if(te<tmin-r||te>=tmax||te>=best)continue;best=Math.max(te,tmin);bz=S[j+7];by=(S[j+1]+S[j+4])/2}
+  if(best===Infinity)return null;gunBH.t=best;gunBH.z=GUN_ZN[bz];gunBH.hy=clamp((by-p.y)/(1.72*(p.sc||1)),0,1);return gunBH}
 const GUN_ZX={head:()=>TU.gunHeadX,chest:()=>1.15,gut:()=>1,arm:()=>0.55,leg:()=>0.6,slump:()=>1.1};
 // p shot (e: the damage dm, where k, at x, y, z, the shot going along ux, uz). Where it hits decides what they do
 // (tfHitPose, townfolk.js): the head drops them where they stand; the chest staggers them back and over; the gut
