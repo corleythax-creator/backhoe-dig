@@ -4,6 +4,7 @@ Every version of Corley's Island, newest first, grouped by the day it went live 
 
 ## Sunday, November 29, 2026
 
+- **v497** (9:25 PM) The tour test no longer counts standing in the brewery, under its upper floor, as falling through the ground (the one failed check in the v496 run).
 - **v496** (8:52 PM) Walking into a building no longer takes its room's light picture ahead of the shader check (the 6 s freeze at the brewery in the v495 tour); the tour test names a freeze by the right part, ties up at a free berth and walks the promenade clear of the fish shack.
 - **v495** (4:17 PM) Town frame rate: the far shadow map was drawn again every third frame whatever happened, 835 draws each time in town (more than the picture's own 560), which held Main Street to 44 FPS with a jolt every third frame in the owner's v494 tour run. It is now drawn again only when you turn or walk far enough, when the sun moves, or every 20 frames for far-off moving things, and small parts (door leaves, fixtures: 354 of those draws) are left out of it
 - **v494** (2:44 PM) The island tour test opened from its link no longer gets thrown to the town start spot when the loading cover lifts (it stopped the v493 run at the dock: the link takes its word out of the address, and the start-at-the-marina code then took the page for an ordinary visit; the dig and load test links had the same fault), and it now waits for the loading to finish before it starts, so the freezes it counts are play's, not the loading's

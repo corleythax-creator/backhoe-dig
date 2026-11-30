@@ -258,7 +258,9 @@ function tourStep(dt){if(!tour.on)return;tour.t+=dt;tour.pt+=dt;tour.dt=dt;SL.x=
   // the boat under, the sound stopped while it is switched on
   if(ph!=='start'&&ph!=='done'&&ph!=='ready'){const C=tour.cnt,c=camera.position;C.n++;
     if(c.y<lakeY(c.x,c.z)-0.05&&!(mode==='walk'&&wk.swim))C.under++;
-    if(mode==='walk'&&!wk.inside&&!wk.swim&&wk.y<surfAt(wk.x,wk.z)-1)C.fell++;
+    // (the ground within a step of his feet, as he stands on it: measured against the top surface, he was "below the
+    // ground" for every frame under the brewery's upper floor, 23 ft up: 111 frames in the owner's v496 run)
+    if(mode==='walk'&&!wk.inside&&!wk.swim&&wk.y<surfAt(wk.x,wk.z,wk.y+WK_STEP)-1)C.fell++;
     if(mode==='heavy'){const h=hvCur();if(h.y<surfAt(h.x,h.z)-1)C.fell++}
     if(mode==='boat'&&btCur().y<WATER-0.8)C.sank++;
     if(sndCfg.on&&actx&&!document.hidden){C.snd++;if(actx.state!=='running')C.mute++}}
