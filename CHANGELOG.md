@@ -4,6 +4,7 @@ Every version of Corley's Island, newest first, grouped by the day it went live 
 
 ## Sunday, November 29, 2026
 
+- **v498** (9:49 PM) The four-wheeler no longer flips in every hard turn or over a bump: it slides in a turn too hard for its tyres, and only goes over on a real side slope held for a moment.
 - **v497** (9:25 PM) The tour test no longer counts standing in the brewery, under its upper floor, as falling through the ground (the one failed check in the v496 run).
 - **v496** (8:52 PM) Walking into a building no longer takes its room's light picture ahead of the shader check (the 6 s freeze at the brewery in the v495 tour); the tour test names a freeze by the right part, ties up at a free berth and walks the promenade clear of the fish shack.
 - **v495** (4:17 PM) Town frame rate: the far shadow map was drawn again every third frame whatever happened, 835 draws each time in town (more than the picture's own 560), which held Main Street to 44 FPS with a jolt every third frame in the owner's v494 tour run. It is now drawn again only when you turn or walk far enough, when the sun moves, or every 20 frames for far-off moving things, and small parts (door leaves, fixtures: 354 of those draws) are left out of it
