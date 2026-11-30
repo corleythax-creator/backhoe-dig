@@ -1,7 +1,7 @@
 // Corley's Island build-time tracking, read as data by build.html and the master dashboard. Add a version entry when one ships.
 window.EFFORT = {
  "project": "Corley's Island",
- "updated": "2026-11-30T03:25:00Z",
+ "updated": "2026-11-30T03:49:00Z",
  "rateUsd": 100,
  "method": {
   "dh": "Developer hours without AI: what one experienced three.js developer would need to build each version's features by hand, judged feature by feature.",
@@ -222,9 +222,9 @@ window.EFFORT = {
   },
   {
    "d": "2026-11-29",
-   "dh": 15,
-   "act": 3,
-   "versions": 6
+   "dh": 17,
+   "act": 3.5,
+   "versions": 7
   }
  ],
  "extra": [
@@ -4707,6 +4707,15 @@ window.EFFORT = {
    "tris": 5584891,
    "chars": 2946466,
    "what": "The tour test no longer counts standing in the brewery, under its upper floor, as falling through the ground (the one failed check in the v496 run)."
+  },
+  {
+   "v": 498,
+   "asked": "2026-11-29T21:13:00-06:00",
+   "live": "2026-11-29T21:49:08-06:00",
+   "dh": 2,
+   "tris": 5484600,
+   "chars": 2947264,
+   "what": "The four-wheeler no longer flips in every hard turn or over a bump: it slides in a turn too hard for its tyres, and only goes over on a real side slope held for a moment."
   }
  ]
 };
