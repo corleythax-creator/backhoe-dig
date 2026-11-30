@@ -276,13 +276,22 @@ function inMats(B,tex){if(!tex){for(const m of inRL.mats){m.envMap=m.userData.en
     for(const m of [].concat(o.material)){if(!m||!m.isMeshStandardMaterial)continue;
       if(!inRL.mats.has(m)){m.userData.env0=m.envMap;m.userData.envI0=m.envMapIntensity;inRL.mats.add(m)}
       m.envMap=tex;m.envMapIntensity=(m.userData.envI0??TU.bfEnv)*(TU.inBounce??1)}})}
-function inRoomOut(){if(inRL.B)inRecv(inRL.B,false);inMats(null);inRL.B=inRL.R=null;inRL.n=0;inRL.k=0}
+function inRoomOut(){if(inRL.B)inRecv(inRL.B,false);inMats(null);inRL.B=inRL.R=null;inRL.n=0;inRL.k=0;inRL.due=false}
 function inRoomTick(dt){let R=null,B=null;
   if(inRL.on&&!renderer.xr.isPresenting){const c=camera.position,r=rmRoomAt(c.x,c.z,c.y);if(r&&r.bf&&r.bfL&&r.bfL.b&&r.bfL.b.g.visible){R=r;B=r.bfL.b}}
   if(B!==inRL.B){if(inRL.B)inRecv(inRL.B,false);inMats(null);inRL.B=B;inRL.n=0;inRL.t=0;if(B)inRecv(B,true)}
   if(R!==inRL.R){inRL.R=R;inRL.t=0}
   inRL.k+=((B&&inRL.n?1:0)-inRL.k)*Math.min(1,dt*3);if(inRL.k<0.002)inRL.k=0;
-  if(R&&(inRL.t-=dt)<=0){inRL.t=inRL.n<2?0.15:Math.max(1,TU.inEvery||4);try{inCapture(R,B)}catch(e){console.warn('room light',e);inRL.t=5}}}
+  if(!R)inRL.due=false;else if(!inRL.due&&(inRL.t-=dt)<=0)inRL.due=true}
+// the room's picture is taken from the frame, beside the drawing and after the shader gate (main.js), never from the
+// tick above: that runs inside the rain's tick, ahead of the gate, so the first picture of a room just walked into
+// drew its inside and furniture from six sides before any of it had a shader, and the frame waited out the building of
+// them all (the owner's v495 tour: 6.0 s walking into Harbor Light Brewing Co., 1.8 s in v494, all of it in "Rain").
+// The gate has kept back what has no shader yet; while it is still building some (3 s at most) the picture waits, so
+// the room is caught whole, and the room stands in the sky's light until then, as it did before its first picture
+function inRoomDraw(){if(!inRL.due)return;const R=inRL.R,B=inRL.B;if(!R||!B){inRL.due=false;return}
+  const now=performance.now();if(typeof shGate==='object'&&shGate.busy){if(!inRL.w0)inRL.w0=now;if(now-inRL.w0<3000)return}
+  inRL.due=false;inRL.w0=0;inRL.t=inRL.n<2?0.15:Math.max(1,TU.inEvery||4);try{inCapture(R,B)}catch(e){console.warn('room light',e);inRL.t=5}}
 function inCapture(R,B){
   // (its cube the sky's size, envCubeRT below: at 128 px every material of a room was built again as you first walked in)
   inRL.rt=envCubeRT(inRL.rt);
