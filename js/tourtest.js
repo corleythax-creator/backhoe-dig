@@ -23,7 +23,13 @@ const TOUR_STUT=0.05;
 const TOUR_ATV=[[-196,228],[-200,203]],TOUR_DOCK=[[-200,193],[-200,186],[-200,178]];
 // the town stop: the boat ties up beside the marina pier (clear of the town's own boat), and he walks ashore, along the
 // boardwalk, up Main Street and back, along the cross street and down to the pier again
-const TOUR_MOOR=[[60,500],[64,526],[69.3,540]],TOUR_TOWN=[[72,550],[72,561],[40,563],[6,566],[0,580],[0,700],[0,652],[63,652],[63,600],[59,586],[58.5,561],[72,560],[72,556],[72,545]];
+// (the berth: the pier's west side between the marina's own third and fourth boats, boats.js, 16 ft from each. Up to
+// v495 it was the fourth boat's own berth: with a hull there no spot on the pier beside it was free, so he stepped out
+// into the lake, 67, 539, and the run failed three checks from that one step: the climb out, the pier's first point
+// out of reach, and "below the ground" while he waded under the deck. The promenade is walked down its
+// middle, between the benches and the lamp posts: the old line to 6, 566 ran into the Salt & Line fish shack's wall at
+// 21, 566, the "1 point out of reach")
+const TOUR_MOOR=[[60,500],[64,526],[69.3,534.3]],TOUR_TOWN=[[72,550],[72,561],[40,560.5],[5,560.5],[0,580],[0,700],[0,652],[63,652],[63,600],[59,586],[58.5,561],[72,560],[72,556],[72,545],[71.6,536]];
 // the bar leg (v493), walked from the start spot on Main Street before he goes back down to the pier: east to Harbor
 // Light Brewing Co. (barlife.js BAR_ID), in at its street door, a few steps into the room and out again. It is where
 // the owner's load reports froze 2 to 5 s in four versions, and the one building the tour goes into. Worked out from
@@ -183,7 +189,7 @@ function tourBegin(){tour.readyT=tour.pt;startOn('dexter','foot');camSet(tour.fp
 function tourWalkOn(x,z,near){const d=tourWalkTo(x,z),m=tour.walkM||(tour.walkM={x:wk.x,z:wk.z,t:tour.t});
   if(Math.hypot(wk.x-m.x,wk.z-m.z)>1){m.x=wk.x;m.z=wk.z;m.t=tour.t}
   if(d<(near||0.8)){tour.walkM=null;return true}
-  if(tour.t-m.t>5){tour.walkM=null;tour.walkSkip=(tour.walkSkip||0)+1;return true}return false}
+  if(tour.t-m.t>5){tour.walkM=null;tour.walkSkip=(tour.walkSkip||0)+1;(tour.walkMiss||(tour.walkMiss=[])).push(`${Math.round(x)}, ${Math.round(z)} (stopped at ${Math.round(wk.x)}, ${Math.round(wk.z)})`);return true}return false}
 
 // each frame, before the inputs are read (main.js): what the thumb does now
 function tourStep(dt){if(!tour.on)return;tour.t+=dt;tour.pt+=dt;tour.dt=dt;SL.x=SL.y=0;const ph=tour.ph;
@@ -223,7 +229,7 @@ function tourStep(dt){if(!tour.on)return;tour.t+=dt;tour.pt+=dt;tour.dt=dt;SL.x=
     else if(tour.pt>60){tourCheck('Tied up at the marina',false,`${tourFt(d)} short after 60 s`);tour.ph='tstop';tour.pt=0}}
   else if(ph==='tstop'){const b=boats[3];if(b.v>0.2)SL.y=-0.5;
     if(Math.abs(b.v)<0.25&&tour.pt>0.5||tour.pt>5){seatToggle();tourCheck('Tied up at the marina and climbed out onto the pier',mode==='walk'&&!wk.inside&&wk.y>WATER+0.5,`at ${Math.round(wk.x)}, ${Math.round(wk.z)}`);
-      tour.walkSkip=0;tour.walkM=null;tour.townPts=tourTownPts();tourGo('town',TOUR_TOWNLEG);
+      tour.walkSkip=0;tour.walkMiss=[];tour.walkM=null;tour.townPts=tourTownPts();tourGo('town',TOUR_TOWNLEG);
       if(!tour.bar)tourCheck('The bar leg',true,'left out: Harbor Light Brewing Co. is not standing on this run (a Graphics level without the Daylight town, or it had not come in yet)')}}
   else if(ph==='town'){const b=boats[3],P=tour.townPts||TOUR_TOWN,B=tour.bar;
     // (the bar leg is timed as a leg of its own, and checked: he got to the point inside, and no point was out of reach)
@@ -233,7 +239,7 @@ function tourStep(dt){if(!tour.on)return;tour.t+=dt;tour.pt+=dt;tour.dt=dt;SL.x=
       tourCheck('Walked to the bar, in at its door and out again',!!B.in&&!sk,`${(tour.pt-B.t).toFixed(0)} s${B.in?'':', did not get inside'}${sk?`, ${sk} point${sk>1?'s':''} out of reach`:''}`);tourLeg(TOUR_TOWNLEG)}
     if(tour.wi<P.length){const [x,z]=P[tour.wi];if(tourWalkOn(x,z,1.2))tour.wi++}else tourWalkTo(b.x,b.z);
     if(tour.wi>=P.length&&wkNear()==='boat3'){seatToggle();const sk=tour.walkSkip||0;
-      tourCheck('Walked through town (promenade, Main Street, the cross street) and back into the boat',mode==='boat'&&!sk,`${tour.pt.toFixed(0)} s on foot${sk?`, ${sk} point${sk>1?'s':''} out of reach`:''}`);
+      tourCheck('Walked through town (promenade, Main Street, the cross street) and back into the boat',mode==='boat'&&!sk,`${tour.pt.toFixed(0)} s on foot${sk?`, ${sk} point${sk>1?'s':''} out of reach: ${(tour.walkMiss||[]).join('; ')}`:''}`);
       if(mode!=='boat'){tourGo('done');return}
       if(++tour.li>=tour.route.length){tourGo('moor','Mooring');return}
       // out the way it came in, clear of the pier and the town's boat, before the next leg
@@ -267,8 +273,12 @@ function tourGpuPoll(){const G=tour.gq;if(!G)return;const {gl,ext}=G;let dis=fal
 // after each drawn frame (the timed loop in tourStart): the frame's time, the main thread's and the graphics card's
 // share of it, what the main thread spent it on, and where the player was
 function tourSample(now){const ft=tour.prevNow?(now-tour.prevNow)/1000:0;tour.prevNow=now;tourGpuPoll();
-  if(tour.ph==='ready'||document.hidden||tour.hidSkip){tour.hidSkip=false;bht.sec={};bhtNew();if(tour.ph==='ready'){tour.barT-=ft;if(tour.barT<=0){tour.barT=0.25;$('#benchBar').innerHTML=`ISLAND TOUR TEST${tourSweepLbl()}<small>${LOADP.done?'Getting the game ready (shaders, textures, detailed machines)':'Waiting for the game to finish loading'}… ${Math.round(tour.pt)} s</small>`}}return}
+  if(tour.ph==='ready'||document.hidden||tour.hidSkip){tour.hidSkip=false;bht.sec={};tour.secPrev=null;bhtNew();if(tour.ph==='ready'){tour.barT-=ft;if(tour.barT<=0){tour.barT=0.25;$('#benchBar').innerHTML=`ISLAND TOUR TEST${tourSweepLbl()}<small>${LOADP.done?'Getting the game ready (shaders, textures, detailed machines)':'Waiting for the game to finish loading'}… ${Math.round(tour.pt)} s</small>`}}return}
   const L=tour.legs[tour.leg];if(L){if(!L.sys)L.sys={};for(const n in bht.sec)L.sys[n]=(L.sys[n]||0)+bht.sec[n]}
+  // (ft is the time from the frame before this one to this one, so a freeze in it was in that frame's parts, timed and
+  // handed over a sample ago: named with this frame's, the v495 run's 6.0 s in the rain's tick read as "6019 ms outside
+  // the game's code" beside 10 ms of drawing, while the leg's own parts showed Rain at 5 ms a frame)
+  {const cur=bht.sec;bht.sec=tour.secPrev||{};tour.secPrev=cur}
   bhtHitch(ft,tour.leg);if(!ft||!L||tour.ph==='start'&&tour.pt<1)return;
   L.ft.push(ft);L.cpu.push(tour.cpu);L.tris+=renderer.info.render.triangles;L.calls+=renderer.info.render.calls;L.k++;
   const P=tourPos();tour.pathT-=ft;if(tour.pathT<=0){tour.pathT=0.5;tour.path.push([Math.round(P.x),Math.round(P.z)])}
@@ -347,7 +357,7 @@ function tourResults(){
     ['JS memory',tour.heap?`${mb(tour.heap[0])} at the start, ${mb(tour.heap[1])} at the most, ${mb(performance.memory.usedJSHeapSize)} at the end`:'not reported by this browser'],
     ['Graphics memory',`${m.geometries} meshes (${m.geometries-o.geometries>=0?'+':''}${m.geometries-o.geometries}), ${m.textures} textures (${m.textures-o.textures>=0?'+':''}${m.textures-o.textures}), ${progs} new shaders`],
     ['Getting ready',`${tour.readyT.toFixed(1)} s before the run (shaders, textures and detailed machines got ready; not counted in the run)`],['Window hidden',tour.hidMs>500?`${(tour.hidMs/1000).toFixed(0)} s, left out`:'never'],
-    ['Boat stuck at',tour.stuckAt.length?tour.stuckAt.map(([x,z,l])=>`${x}, ${z} m (${l})`).join('; '):'nowhere'],['Battery',bat],['Script errors',tour.errs.length?tour.errs.slice(0,5).join(' | '):'none']];
+    ['Stuck at',tour.stuckAt.length?tour.stuckAt.map(([x,z,l])=>`${x}, ${z} m (${l})`).join('; '):'nowhere'],['Battery',bat],['Script errors',tour.errs.length?tour.errs.slice(0,5).join(' | '):'none']];
   for(const [k,v] of sys)diag+=`<tr><td>${k}</td><td>${v}</td></tr>`;
   const busyTd=r=>`${r.cpu.toFixed(1)}${r.gpu!==null?' · '+r.gpu.toFixed(1):''} ms <small>(${Math.round(r.use*100)}%)</small>`;
   let table=`<tr><th>Leg</th><th>Avg FPS</th><th>1% low</th><th>Worst</th><th>Stutters</th><th>${hasGpu?'Main · GPU':'Main thread'}</th><th>Tris · calls</th><th>Vs last</th></tr>`;

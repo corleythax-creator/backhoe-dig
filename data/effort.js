@@ -1,7 +1,7 @@
 // Corley's Island build-time tracking, read as data by build.html and the master dashboard. Add a version entry when one ships.
 window.EFFORT = {
  "project": "Corley's Island",
- "updated": "2026-11-29T22:17:00Z",
+ "updated": "2026-11-30T02:52:00Z",
  "rateUsd": 100,
  "method": {
   "dh": "Developer hours without AI: what one experienced three.js developer would need to build each version's features by hand, judged feature by feature.",
@@ -222,9 +222,9 @@ window.EFFORT = {
   },
   {
    "d": "2026-11-29",
-   "dh": 7,
-   "act": 2,
-   "versions": 4
+   "dh": 14,
+   "act": 2.5,
+   "versions": 5
   }
  ],
  "extra": [
@@ -4689,6 +4689,15 @@ window.EFFORT = {
    "tris": 5429837,
    "chars": 2943829,
    "what": "Town frame rate: the far shadow map was drawn again every third frame whatever happened, 835 draws each time in town (more than the picture's own 560), which held Main Street to 44 FPS with a jolt every third frame in the owner's v494 tour run. It is now drawn again only when you turn or walk far enough, when the sun moves, or every 20 frames for far-off moving things, and small parts (door leaves, fixtures: 354 of those draws) are left out of it"
+  },
+  {
+   "v": 496,
+   "asked": "2026-11-29T19:15:00-06:00",
+   "live": "2026-11-29T20:52:50-06:00",
+   "dh": 7,
+   "tris": 5600575,
+   "chars": 2946225,
+   "what": "Walking into a building no longer takes its room's light picture ahead of the shader check (the 6 s freeze at the brewery in the v495 tour); the tour test names a freeze by the right part, ties up at a free berth and walks the promenade clear of the fish shack."
   }
  ]
 };

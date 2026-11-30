@@ -25,7 +25,7 @@ try{new PerformanceObserver(l=>{for(const e of l.getEntries()){if(e.duration<100
 // names three.js, whose loop calls the whole frame.) gfxFrame is the frame's first call: it closes the frame before
 const pfAlways={acc:{},on:false,t0:0,t1:0};
 function pfAlwaysOn(){const A=pfAlways;if(A.on||typeof frame!=='function')return;A.on=true;
-  for(const n of pfParts()){const f=window[n];if(typeof f!=='function'||f.pfA||f.pfW||!/Tick$|^update|Frame$|Step$|Lod$|^(postRender|rainCover|pollPad|vrPoll|resize|blkPush|keyAxes|warmPre|drawSlow|wkMdlPose|fpEye|rmCamClip|viewPinApply)$/.test(n))continue;// (the big parts only: not the small helpers the whole game calls, hAt, toast, setTimeout)
+  for(const n of pfParts()){const f=window[n];if(typeof f!=='function'||f.pfA||f.pfW||!/Tick$|^update|Frame$|Step$|Lod$|^(postRender|rainCover|inRoomDraw|stProbeDraw|pollPad|vrPoll|resize|blkPush|keyAxes|warmPre|drawSlow|wkMdlPose|fpEye|rmCamClip|viewPinApply)$/.test(n))continue;// (the big parts only: not the small helpers the whole game calls, hAt, toast, setTimeout)
     const w=n==='gfxFrame'?function(){const t=performance.now();
         try{const d=A.t1-A.t0,dr=A.acc.postRender||0;if(A.t0&&d>80&&dr<80&&!PF.on){const top=Object.entries(A.acc).filter(e=>e[1]>=5).sort((a,b)=>b[1]-a[1]).slice(0,5).map(e=>pfName(e[0])+' '+Math.round(e[1])+' ms').join(', '),c=camera.position;
           const T=PF_BOOT.tl;if(T.length<900)T.push(['Slow frame, not the drawing',Math.round(A.t0),Math.round(d),`${top||'no part over 5 ms'} · ${mode} @${Math.round(c.x)},${Math.round(c.z)}`])}}catch(e){}

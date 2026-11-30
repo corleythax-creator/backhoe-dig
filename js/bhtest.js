@@ -176,7 +176,7 @@ function bhtCam(){if(bht.ph==='in'&&bht.pt<0.05)return;const M=bhtM(),m=M.mid(bh
 const BHT_HITCH=0.2,BHT_LONG=0.5,BHT_TIMED={postRender:'Drawing the frame',updateTerrain:'Rebuilding the dug ground',updateTufts:'Grass on the dug ground',
   dig:'Digging',deposit:'Dumping on the ground',pourStream:'The pour stream',spawn:'Flying dirt',dropMix:'Clods',dustPuff:'Dust',slopeTick:'Slopes settling',caveTick:'Cave-ins',
   digTilesTick:'Moving the dig grid',updateTruck:'The truck',hvTick:'Heavy machines',mudTick:'Mud',rainTick:'Rain',grassTick:'Grass',waterTick:'Water',updateSound:'Sound',
-  dirtSndTick:'Dirt sounds',dirtThud:'Dump thud',shadowProxyTick:'Shadows',lawnLod:'Lawn detail',tuftLod:'Grass detail',rainCover:'Rain cover',treesTick:'Trees',mainTick:'Gas main',
+  dirtSndTick:'Dirt sounds',dirtThud:'Dump thud',shadowProxyTick:'Shadows',lawnLod:'Lawn detail',tuftLod:'Grass detail',rainCover:'Rain cover',inRoomDraw:"A room's light",stProbeDraw:"The street's reflections",treesTick:'Trees',mainTick:'Gas main',
   updateWalker:'The worker',updateSkid:'Skid steer',updateMower:'Mower',boatTick:'Boats',bikeTick:'Dirt bike',updateRams:'Rams',updateHoses:'Hoses',updateLinkage:'Linkage',
   blkTick:'Blocks',cplTick:'Coupler',updateBox:'Trench box',fpTick:'Cab view',statTick:'Stats',bhtPlan:'The test working out its poses'};
 const bhtOrig={};
