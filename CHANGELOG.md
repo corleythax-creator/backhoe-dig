@@ -4,6 +4,7 @@ Every version of Corley's Island, newest first, grouped by the day it went live 
 
 ## Sunday, November 29, 2026
 
+- **v499** (10:03 PM) Townsfolk are hit as they are drawn: seated, driving, cowering, kneeling, crawling and lying dead people each have a head, chest, gut, arms and legs where they really are, so head shots work at a table or a wheel and the dead take shots too
 - **v498** (9:49 PM) The four-wheeler no longer flips in every hard turn or over a bump: it slides in a turn too hard for its tyres, and only goes over on a real side slope held for a moment.
 - **v497** (9:25 PM) The tour test no longer counts standing in the brewery, under its upper floor, as falling through the ground (the one failed check in the v496 run).
 - **v496** (8:52 PM) Walking into a building no longer takes its room's light picture ahead of the shader check (the 6 s freeze at the brewery in the v495 tour); the tour test names a freeze by the right part, ties up at a free berth and walks the promenade clear of the fish shack.

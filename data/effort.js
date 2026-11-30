@@ -1,7 +1,7 @@
 // Corley's Island build-time tracking, read as data by build.html and the master dashboard. Add a version entry when one ships.
 window.EFFORT = {
  "project": "Corley's Island",
- "updated": "2026-11-30T03:49:00Z",
+ "updated": "2026-11-30T04:03:00Z",
  "rateUsd": 100,
  "method": {
   "dh": "Developer hours without AI: what one experienced three.js developer would need to build each version's features by hand, judged feature by feature.",
@@ -222,9 +222,9 @@ window.EFFORT = {
   },
   {
    "d": "2026-11-29",
-   "dh": 17,
-   "act": 3.5,
-   "versions": 7
+   "dh": 22,
+   "act": 4,
+   "versions": 8
   }
  ],
  "extra": [
@@ -4716,6 +4716,15 @@ window.EFFORT = {
    "tris": 5484600,
    "chars": 2947264,
    "what": "The four-wheeler no longer flips in every hard turn or over a bump: it slides in a turn too hard for its tyres, and only goes over on a real side slope held for a moment."
+  },
+  {
+   "v": 499,
+   "asked": "2026-11-29T21:15:00-06:00",
+   "live": "2026-11-29T22:03:51-06:00",
+   "dh": 5,
+   "tris": 5447167,
+   "chars": 2952286,
+   "what": "Townsfolk are hit as they are drawn: seated, driving, cowering, kneeling, crawling and lying dead people each have a head, chest, gut, arms and legs where they really are, so head shots work at a table or a wheel and the dead take shots too"
   }
  ]
 };
