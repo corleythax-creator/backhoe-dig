@@ -92,11 +92,17 @@ function crLand(o,s){if(s<1.2)return;const me=blkRidden(o);
 // the centre of mass (m above the ground) of each kind, for when a side slope or a hard turn rolls it over: past the
 // angle whose tangent is half the track over that height it goes over on its side (Tuning crTipAt scales it, 0: never)
 const CR_CG={dozer:1.0,loader:1.35,semi:1.55,pickup:0.9,atv:0.6,backhoe:1.3,golf:0.65,kart:0.3};
+// the hardest turn (in g) the tyres hold before it slides, with its rider leaning in: the four-wheeler's knobbly tyres on dirt
+const CR_GRIP={atv:0.5};
 // roll: the ground's roll under it (+: its right side, +x along it, higher), hw half its track, w how fast it turns;
 // gives the extra roll to draw (T.a) and how far to lift it (T.lift) so it lies on its side rather than in the ground
 function crTip(o,roll,dt,hw,cg,w){const T=o.crTp||(o.crTp={a:0,av:0,s:0,t:0,on:0,lift:0});if(!dt){T.on=0;T.a=0;T.lift=0;return T}
-  if(!T.on){const eff=roll+Math.atan((o.v||0)*(w||0)/9.8),lim=Math.atan(hw/cg)*TU.crTipAt;
-    if(TU.crTipAt>0&&Math.abs(eff)>lim&&!o.crFl){T.on=1;T.s=Math.sign(eff);T.t=0;T.av=0.6;if(blkRidden(o))say('crTipped',{m:crName(o)})}}
+  // (a turn can push it over only as hard as its tyres grip, CR_GRIP: past that it slides. And it has to lean past the
+  // limit for a fifth of a second: one wheel over a rut or a curb for a frame is not a roll-over. The four-wheeler, 3 ft
+  // wide, went over in any hard turn at speed and on every bump taken at an angle: owner, v497, "flips far too easily")
+  if(!T.on){const G=CR_GRIP[o.k],lat0=(o.v||0)*(w||0)/9.8,lat=G===undefined?lat0:Math.max(-G*TU.crAtvGrip,Math.min(G*TU.crAtvGrip,lat0)),eff=roll+Math.atan(lat),lim=Math.atan(hw/cg)*TU.crTipAt;
+    T.h=TU.crTipAt>0&&Math.abs(eff)>lim&&!o.crFl?(T.h||0)+dt:0;
+    if(T.h>=0.2){T.h=0;T.on=1;T.s=Math.sign(eff);T.t=0;T.av=0.6;if(blkRidden(o))say('crTipped',{m:crName(o)})}}
   if(T.on===1){T.av+=dt*5;T.a+=T.s*T.av*dt;o.v=0;o.w=0;
     if(Math.abs(T.a)>=Math.PI/2-0.05){T.a=T.s*(Math.PI/2-0.05);T.on=2;T.t=0;crSound(o.x,o.z,blkRidden(o),'gate',0.9,0.6);crDamage(o,3);{const hw=1.1,px=Math.cos(o.yaw),pz=-Math.sin(o.yaw);crDent(crGroup(o),o.x-px*T.s*hw,(o.y||0)+1.2,o.z-pz*T.s*hw,0.15,1.0)}
       if(blkRidden(o)){shake=Math.max(shake,reduceMotion?0:0.3);rumble(300,1)}}}
