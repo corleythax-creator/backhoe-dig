@@ -1,7 +1,7 @@
 // Corley's Island build-time tracking, read as data by build.html and the master dashboard. Add a version entry when one ships.
 window.EFFORT = {
  "project": "Corley's Island",
- "updated": "2026-11-30T02:52:00Z",
+ "updated": "2026-11-30T03:25:00Z",
  "rateUsd": 100,
  "method": {
   "dh": "Developer hours without AI: what one experienced three.js developer would need to build each version's features by hand, judged feature by feature.",
@@ -222,9 +222,9 @@ window.EFFORT = {
   },
   {
    "d": "2026-11-29",
-   "dh": 14,
-   "act": 2.5,
-   "versions": 5
+   "dh": 15,
+   "act": 3,
+   "versions": 6
   }
  ],
  "extra": [
@@ -4698,6 +4698,15 @@ window.EFFORT = {
    "tris": 5600575,
    "chars": 2946225,
    "what": "Walking into a building no longer takes its room's light picture ahead of the shader check (the 6 s freeze at the brewery in the v495 tour); the tour test names a freeze by the right part, ties up at a free berth and walks the promenade clear of the fish shack."
+  },
+  {
+   "v": 497,
+   "asked": "2026-11-29T21:05:00-06:00",
+   "live": "2026-11-29T21:25:27-06:00",
+   "dh": 1,
+   "tris": 5584891,
+   "chars": 2946466,
+   "what": "The tour test no longer counts standing in the brewery, under its upper floor, as falling through the ground (the one failed check in the v496 run)."
   }
  ]
 };
