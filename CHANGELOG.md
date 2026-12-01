@@ -4,6 +4,7 @@ Every version of Corley's Island, newest first, grouped by the day it went live 
 
 ## Monday, November 30, 2026
 
+- **v503** (9:19 PM) Townsfolk up close on Ultra blink, look at whoever they're talking with (or at you when they glance) and look about otherwise, and their lips part and move as they talk; the dead's eyes are shut. Their faces are rigged as they load, by Human Forge's new face add-on.
 - **v502** (8:23 PM) No more invisible walls: umbrellas and pergolas stop shots only at the pole, roof-deck guards and stair rails are as tall as drawn, waterfront railings, benches and planters have their real heights; each person is hit at their own height (children, tall men); quick shots spread less and the crosshair ring shows it
 - **v501** (8:14 PM) Townsfolk ease from one movement into the next instead of snapping, walk five different ways (brisk, easy, hip sway, elderly, plain), turn at a walking pace and slow into corners, lean with their pace and into turns, and close up on Ultra set their feet on steps, curbs and slopes and glance at you as you pass. The bar's band plays eight songs in five styles (fingerpicked, strummed with a stomp, blues shuffle, waltz, jig) with a second guitar on the tune and applause between; on other nights a record plays on the taproom's speakers.
 - **v500** (7:10 PM) The police aiming, shoppers reaching up or bending down are hit where they are drawn; someone dead on their side no longer has an arm in the air to hit

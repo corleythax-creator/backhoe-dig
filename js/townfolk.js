@@ -187,6 +187,7 @@ function tfTex(B){if(B.texing)return;B.texing=1;new THREE.TextureLoader().load(B
 const TF_FG_CLIPS=['walk','walk_brisk','walk_easy','walk_sway','walk_old','idle','talk','sit','drive','run','point','die_b','die_f','cower',...AC_CLIPS],TF_ONCE=new Set(['reach_high','pick_up_low','sit_down','stand_up']);
 function tfForge(){const F=tf.F||(tf.F={st:0});if(F.st||!gfxCur.forge)return;F.st=1;
   const go=()=>HumanForge.load(THREE,'models/people/').then(f=>{F.f=f;F.ref=f.library.anims.ref_pelvis||0.97;F.st=2}).catch(e=>{console.warn('townsfolk forge:',e);F.st=-1});
+  if(!window.HumanForgeFace){const q=document.createElement('script');q.src='models/people/human-forge-face.js';document.head.appendChild(q)}
   if(window.HumanForge)return go();const s=document.createElement('script');s.src='models/people/human-forge.js';s.onload=go;s.onerror=()=>{F.st=-1};document.head.appendChild(s)}
 // a character's crowd, the first time someone in view wears that look; the walk's ground speed scales with the
 // person's size (the clip's own speed is a 6 ft person's)
@@ -289,6 +290,7 @@ function tfUhBoot(){const F=tf.F;if(!tfUhOn()||F.uhBoot||!tf.chars||!tf.chars.le
 function tfUhUse(id){const U=tf.F.uh,i=U.res.indexOf(id);if(i>=0)U.res.splice(i,1);U.res.push(id)}
 function tfUhLoad(body,done){const F=tf.F,U=F.uh,id='island_'+body,fin=()=>{if(done)done()};U.busy=1;tfUhUse(id);
   F.f.hero(id,{ultra:true,autoLod:false,castShadow:!!gfxCur.pbr,receiveShadow:true}).then(h=>{U.busy=0;if(!h.ultra){h.dispose();fin();return}
+    if(window.HumanForgeFace)try{HumanForgeFace.rig(THREE,h)}catch(e){console.warn('townsfolk face:',e)}
     h.object.traverse(o=>{if(o.isMesh){const M=o.material;M.envMap=skyEnv;M.envMapIntensity=0.5;tfSkinLook(M);o.castShadow=!!gfxCur.pbr}});h.object.visible=false;scene.add(h.object);(U.types||(U.types={}))[id]=h.type;
     U.busy=1;return gpuWarm(h.object).then(()=>{U.busy=0;tfUhPool(h);fin()})})
     .catch(e=>{U.busy=0;fin();console.warn('townsfolk ultra:',id,e)})}
@@ -324,11 +326,20 @@ function tfFootIK(p,h,dt){const k=TU.tfFeet??1,g=h.object,B=h._ik||(h._ik=['l','
     I.n.set(1,0,0).applyQuaternion(g.getWorldQuaternion(I.r));tfIkTurn(L.c,I.q.setFromAxisAngle(I.n,th0-th1));L.f.getWorldPosition(I.A);
     I.u.subVectors(I.A,I.H).normalize();I.v.subVectors(I.T,I.H).normalize();tfIkTurn(L.t,I.q.setFromUnitVectors(I.u,I.v));
     const pq=L.f.parent.getWorldQuaternion(I.r).invert();L.f.quaternion.copy(pq.multiply(fq));L.f.updateMatrixWorld(true);for(const d of o){d[1]=d[0].quaternion.clone();Dn.push(d)}})}
+// the face (Human Forge's face add-on, the close-up people only): blinks, the eyes on whoever they talk with (or on
+// you, glancing: talkBend), looking about otherwise, the lips moving as they speak (TU.tfFace); the dead's eyes shut
+const _tfFv=new THREE.Vector3();
+function tfFace(p,h,dt){const F=h.face;if(!F)return;const k=TU.tfFace??1;if(k<=0){F.set({blink:0,jaw:0,yaw:0,pitch:0});return}
+  if(p.dead){F.tick(dt,{blink:1});return}
+  const n=performance.now()/1000,S=p.tkB,say=p.tkSay>n,o=say?p.tkTo:p.tkHear>n?p.tkBy:null,V=_tfFv;let look=null;
+  if(o&&!o.dead&&isFinite(o.x)){V.set(o.x,o.y+1.55*(o.sc||1),o.z);look=V}
+  else if(S&&S.gw>0.35){if(mode==='walk')V.set(wk.x,wk.y+1.6,wk.z);else V.copy(camera.position);look=V}
+  F.tick(dt,{talk:say?Math.min(1,k):0,look,lids:p.hurt?0.5:0})}
 // person p on their hero: the crowd copy's clip, clip time and place (false, and back on the crowd, for a clip it lacks)
 function tfUhPose(p,c,dt){const h=p.uh,hp=p.dead||p.hurt||p.hit?tfHitPose(p):null,die=tfDieFor(p,c),k=tfFgClip(p,c,dt,hp,die),o=tfFgAt(p,hp,die),g=h.object;
   _tfQ.setFromAxisAngle(_tfUp,o.heading);if(o.tilt||o.roll)_tfQ.multiply(_tfQ2.setFromEuler(_tfE.set(o.tilt,0,o.roll,'XYZ')));
   g.position.set(o.x,o.y,o.z);g.quaternion.copy(_tfQ);g.scale.setScalar(o.scale);
-  const a=h.actions[k];if(!a){tfUhFree(p);return false}if(h.clip!==k)h.play(k,{fade:p.dead?0:TU.tfBlend??0.3});a.time=Math.max(0,p.ct-dt);h.mixer.update(dt);p.bw=1;tfFootIK(p,h,dt);if(typeof talkBend==='function')talkBend(p,h);h.lod('ultra');g.visible=tf.on;return true}
+  const a=h.actions[k];if(!a){tfUhFree(p);return false}if(h.clip!==k)h.play(k,{fade:p.dead?0:TU.tfBlend??0.3});a.time=Math.max(0,p.ct-dt);h.mixer.update(dt);p.bw=1;tfFootIK(p,h,dt);if(typeof talkBend==='function')talkBend(p,h);tfFace(p,h,dt);h.lod('ultra');g.visible=tf.on;return true}
 // a car model (a node of models/cars.glb, standing on y = 0, nose to +z) on the game's materials; its paint is set per
 // car (tfCarPaint), its own:<name> materials keep the model's textures, and its wheels (wheel_* nodes, their origins at the hubs) turn about x. Each car holds the detailed
 // model and its light one (<kind>_lo), and shows the light one past TF_CAR_HI (tfDraw)
