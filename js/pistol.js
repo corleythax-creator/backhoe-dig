@@ -366,16 +366,25 @@ const GUN_ZN=['head','chest','gut','arm','leg'],GUN_SEG=15,gunPS=new Float32Arra
 const gunPM=new THREE.Matrix4(),gunPE=new THREE.Euler(),gunPV=new THREE.Vector3();
 // one capsule into the local pose at slot i: a to b, radius r, zone z (GUN_ZN index)
 function gunSegL(i,ax,ay,az,bx,by,bz,r,z){const L=gunPL,j=i*8;L[j]=ax;L[j+1]=ay;L[j+2]=az;L[j+3]=bx;L[j+4]=by;L[j+5]=bz;L[j+6]=r;L[j+7]=z}
-// the pose in p's own frame, by what they are doing: k 'stand' (sw: the walk's swing, -1..1, wide: arms flung out, as
-// the dead lie), 'sit' (on a chair, the seat 18 in up; dy lowers it, as the kneeling are drawn), 'drive' (the seat 14
+// the pose in p's own frame, by what they are doing: k 'stand' (sw: the walk's swing, -1..1; wide: the arms, 1 flung
+// out as the dead lie on their back or face, 2 aiming, 3 reaching up), 'bend' (picking something up), 'sit' (on a chair, the seat 18 in up; dy lowers it, as the kneeling are drawn), 'drive' (the seat 14
 // in up, hands on the wheel), 'cower' (crouched, hands over the head). Slots 0 head, 1 chest (aimed at), 2 gut, then
 // arms and legs. Returns the number of capsules
 function gunPoseL(k,sw,wide,dy){
   if(k==='stand'){gunSegL(0,0,1.56,0.02,0,1.67,0.02,0.105,0);gunSegL(1,0,1.13,0,0,1.4,0,0.165,1);gunSegL(2,0,0.86,0,0,1.1,0,0.15,2);let i=3;
     for(const s of [1,-1]){const w=sw*s;
-      if(wide){gunSegL(i++,s*0.2,1.4,0,s*0.45,1.46,0,0.055,3);gunSegL(i++,s*0.45,1.46,0,s*0.7,1.52,0.02,0.045,3)}
+      if(wide===1){gunSegL(i++,s*0.2,1.4,0,s*0.45,1.46,0,0.055,3);gunSegL(i++,s*0.45,1.46,0,s*0.7,1.52,0.02,0.045,3)}
+      // aiming (the police's point: both hands out ahead at the shoulder, the right one forward)
+      else if(wide===2){gunSegL(i++,s*0.21,1.4,0,s*0.13,1.38,0.28,0.055,3);gunSegL(i++,s*0.13,1.38,0.28,s*0.03,1.4,s<0?0.56:0.5,0.045,3)}
+      // reaching up to a high shelf
+      else if(wide===3){gunSegL(i++,s*0.21,1.4,0,s*0.22,1.68,0.08,0.055,3);gunSegL(i++,s*0.22,1.68,0.08,s*0.18,1.95,0.14,0.045,3)}
       else{gunSegL(i++,s*0.21,1.4,0,s*0.24,1.12,-0.02-w*0.12,0.055,3);gunSegL(i++,s*0.24,1.12,-0.02-w*0.12,s*0.25,0.85,0.03-w*0.25,0.045,3)}
       gunSegL(i++,s*0.1,0.88,0,s*0.1,0.48,0.01+w*0.18,0.085,4);gunSegL(i++,s*0.1,0.48,0.01+w*0.18,s*0.1,0.07,-0.02+w*0.32,0.06,4)}
+    return i}
+  // bent over to pick something up from the floor: hips back, the back near level, head down, hands at the ankles
+  if(k==='bend'){gunSegL(0,0,0.98,0.6,0,1.06,0.68,0.105,0);gunSegL(1,0,1.0,0.16,0,1.02,0.5,0.165,1);gunSegL(2,0,0.9,-0.08,0,1.0,0.16,0.15,2);let i=3;
+    for(const s of [1,-1]){gunSegL(i++,s*0.21,1.0,0.45,s*0.22,0.7,0.5,0.055,3);gunSegL(i++,s*0.22,0.7,0.5,s*0.18,0.35,0.42,0.045,3);
+      gunSegL(i++,s*0.1,0.88,-0.08,s*0.1,0.48,0.08,0.085,4);gunSegL(i++,s*0.1,0.48,0.08,s*0.1,0.07,0,0.06,4)}
     return i}
   if(k==='sit'||k==='drive'){const dr=k==='drive',y=(dr?-0.04:0)-(dy||0),z=dr?0:0.05;
     gunSegL(0,0,1.2+y,-0.05+z,0,1.32+y,-0.04+z,0.105,0);gunSegL(1,0,0.78+y,-0.07+z,0,1.06+y,-0.08+z,0.165,1);gunSegL(2,0,0.52+y,-0.05+z,0,0.78+y,-0.07+z,0.15,2);let i=3;
@@ -390,9 +399,9 @@ function gunPoseL(k,sw,wide,dy){
     gunSegL(i++,s*0.12,0.45,-0.1,s*0.13,0.55,0.25,0.085,4);gunSegL(i++,s*0.13,0.55,0.25,s*0.12,0.07,0.12,0.06,4)}
   return i}
 // p's capsules in the world (gunPS, 8 numbers each: a, b, radius, zone); gunPS.n of them
-function gunPose(p){let n,ty=p.y;const hp=p.dead||p.hurt||p.hit?tfHitPose(p):null;
-  if(hp){n=p.drv?gunPoseL('drive',0,0,0):p.sit?gunPoseL('sit',0,0,0):hp.kneel?gunPoseL('sit',0,0,0.32):gunPoseL('stand',0,!!p.dead,0);ty+=hp.dy;gunPE.set(hp.tilt,hp.yaw,hp.roll,'YXZ')}
-  else{n=p.drv?gunPoseL('drive',0,0,0):p.cower>0?gunPoseL('cower',0,0,0):p.sit?gunPoseL('sit',0,0,0):gunPoseL('stand',clamp(Math.sin(p.ph||0)*(p.amp||0)*1.6,-1,1),0,0);
+function gunPose(p){let n,ty=p.y;const fg=gfxCur.forge&&tf.F&&tf.F.st===2;const hp=p.dead||p.hurt||p.hit?tfHitPose(p):null;
+  if(hp){n=p.drv?gunPoseL('drive',0,0,0):p.sit?gunPoseL('sit',0,0,0):hp.kneel?gunPoseL('sit',0,0,0.32):gunPoseL('stand',0,p.dead&&Math.abs(hp.tilt)>=Math.abs(hp.roll)?1:0,0);ty+=hp.dy;gunPE.set(hp.tilt,hp.yaw,hp.roll,'YXZ')}
+  else{n=p.drv?gunPoseL('drive',0,0,0):p.cower>0?gunPoseL('cower',0,0,0):p.sit?gunPoseL('sit',0,0,0):fg&&p.act==='pick_up_low'&&!(p.spd>0.15)?gunPoseL('bend',0,0,0):gunPoseL('stand',clamp(Math.sin(p.ph||0)*(p.amp||0)*1.6,-1,1),fg&&p.cop&&p.aim>0?2:fg&&p.act==='reach_high'&&!(p.spd>0.15)?3:0,0);
     if(p.drv)ty+=0.1;gunPE.set(0,p.yaw,0,'YXZ')}
   gunPM.makeRotationFromEuler(gunPE).scale(gunPV.setScalar(p.sc||1)).setPosition(p.x,ty,p.z);const L=gunPL,S=gunPS;
   for(let i=0;i<n;i++){const j=i*8;for(const o of [0,3]){gunPV.set(L[j+o],L[j+o+1],L[j+o+2]).applyMatrix4(gunPM);S[j+o]=gunPV.x;S[j+o+1]=gunPV.y;S[j+o+2]=gunPV.z}S[j+6]=L[j+6]*(p.sc||1);S[j+7]=L[j+7]}
