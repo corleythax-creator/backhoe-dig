@@ -38,28 +38,29 @@ function wfLift(x,z){if(x<4.4||x>104||z<514||z>600)return null;const G=baseHeigh
   const room=(x,z,r,hrs)=>{const R={x,z,r,spots:[],ground:1};if(hrs)R.hrs=hrs;return R},RW=room(30,548,44),RE=room(72,561,32),RP=room(0,588,24),
     RB=room(26,582,12,[6,15]),RF=room(25,569,10,[11,21]),RA=room(71,565,8,[11,24]);
   const spot=(R,x,z,y,yaw,k)=>{const sp=Object.assign({x,z,y,yaw},k||{});R.spots.push(sp);return sp},roomOf=x=>x<46?RW:RE;
+  // (a solid's h: how tall it is drawn over what it stands on, for shots over it: pistol.js gunRay)
   // pieces: a bench (yaw: the way its sitters face), a lamp, a planter of shrubs, a café table and its chairs, a picnic table
   const bench=(R,x,z,y,yaw)=>{const c=Math.abs(Math.cos(yaw))>0.5;BK.box(1.6,0.45,0.5,0x5c4632,x,y+0.225,z,yaw);famSpot('bench',x,y,z,yaw,0.9);
-    SOLIDS.push({x,z,hx:c?0.8:0.25,hz:c?0.25:0.8});for(const s of [-0.4,0.4])spot(R,x+Math.cos(yaw)*s,z-Math.sin(yaw)*s,y,yaw,{sit:1})};
+    SOLIDS.push({x,z,hx:c?0.8:0.25,hz:c?0.25:0.8,h:0.5});for(const s of [-0.4,0.4])spot(R,x+Math.cos(yaw)*s,z-Math.sin(yaw)*s,y,yaw,{sit:1})};
   const lamp=(x,z,y)=>{LK.cyl(0.07,0.1,5,8,0x2f3236,x,y+2.5,z);LK.box(0.5,0.2,0.5,0x2f3236,x,y+5.05,z);LK.lit(new THREE.BoxGeometry(0.4,0.05,0.4),0xfff1c8,x,y+4.93,z);
-    famSpot('lamp',x,y,z,0);SOLIDS.push({x,z,hx:0.15,hz:0.15})};
+    famSpot('lamp',x,y,z,0);SOLIDS.push({x,z,hx:0.15,hz:0.15,h:4.5})};
   const planter=(x,z,y,yaw)=>{const c=Math.abs(Math.cos(yaw||0))>0.5;F.box(2.0,0.5,0.9,'brick',x,y+0.25,z,yaw||0);F.box(1.84,0.04,0.74,0x3b2a1e,x,y+0.49,z,yaw||0);
     for(const s of [-0.6,0,0.6]){const a=x+Math.cos(yaw||0)*s,b=z-Math.sin(yaw||0)*s;F.geo(new THREE.IcosahedronGeometry(0.3+0.06*(s===0),1),s?0x3f6b34:0x4d7a3a,a,y+0.72,b);
       for(let i=0;i<3;i++)F.box(0.07,0.07,0.07,[0xc94c6a,0xe8b923,0xf2efe6][i],a+Math.cos(i*2.1)*0.2,y+0.95,b+Math.sin(i*2.1)*0.2)}
-    SOLIDS.push({x,z,hx:c?1.0:0.45,hz:c?0.45:1.0})};
+    SOLIDS.push({x,z,hx:c?1.0:0.45,hz:c?0.45:1.0,h:1.05})};
   const table=(R,x,z,y,umb,col)=>{T.cyl(0.33,0.33,0.04,14,0xd9d2bf,x,y+0.74,z);T.cyl(0.04,0.05,0.72,6,DK,x,y+0.37,z);T.cyl(0.22,0.22,0.03,10,DK,x,y+0.015,z);
     for(const s of [-1,1]){const cx=x+s*0.62;T.box(0.42,0.05,0.42,col||0x2f4a3a,cx,y+0.45,z);T.box(0.05,0.45,0.42,col||0x2f4a3a,cx+s*0.2,y+0.7,z);T.box(0.36,0.43,0.04,DK,cx,y+0.22,z);
       spot(R,cx-s*0.05,z,y,-s*Math.PI/2,{sit:1})}
-    if(umb){T.cyl(0.02,0.02,2.3,4,0xe9e6dc,x,y+1.15,z);T.cyl(0.02,1.2,0.42,8,umb,x,y+2.2,z)}SOLIDS.push({x,z,hx:0.95,hz:0.35})};
-  const picnic=(R,tx,tz)=>{const ty=G(tx,tz);famSpot('picnic',tx,ty,tz,0);SOLIDS.push({x:tx,z:tz,hx:0.95,hz:0.8});
+    if(umb){T.cyl(0.02,0.02,2.3,4,0xe9e6dc,x,y+1.15,z);T.cyl(0.02,1.2,0.42,8,umb,x,y+2.2,z)}SOLIDS.push({x,z,hx:0.95,hz:0.35,h:0.8})};
+  const picnic=(R,tx,tz)=>{const ty=G(tx,tz);famSpot('picnic',tx,ty,tz,0);SOLIDS.push({x:tx,z:tz,hx:0.95,hz:0.8,h:0.8});
     PK.box(1.8,0.05,0.75,0xa6743e,tx,ty+0.76,tz);for(const sz of [-0.6,0.6])PK.box(1.8,0.05,0.28,0xa6743e,tx,ty+0.45,tz+sz);for(const lx of [-0.7,0.7])PK.box(0.07,0.76,1.4,0x8a5e30,tx+lx,ty+0.38,tz);
     for(const k of [-0.55,0.55]){spot(R,tx+k,tz-0.64,ty,0,{sit:1});spot(R,tx+k,tz+0.64,ty,Math.PI,{sit:1})}};
   // an iron rail like the square's along z from x a to b (or along x at a fixed x, from z a to b), y its foot
   const railX=(a,b,z,yf)=>{const n=Math.max(1,Math.round((b-a)/2));for(let i=0;i<=n;i++){const x=a+(b-a)*i/n,y=yf(x);F.box(0.05,1.0,0.05,IRON,x,y+0.5,z);if(!(i%4))F.cyl(0.05,0.05,0.08,8,0xb08d3a,x,y+1.04,z)}
       for(let i=0;i<n;i++){const x0=a+(b-a)*i/n,x1=a+(b-a)*(i+1)/n,y=(yf(x0)+yf(x1))/2;for(const dy of [0.96,0.46])F.box(x1-x0,0.05,0.06,IRON,(x0+x1)/2,y+dy,z)}
-      SOLIDS.push({x:(a+b)/2,z,hx:(b-a)/2,hz:0.2})},
+      SOLIDS.push({x:(a+b)/2,z,hx:(b-a)/2,hz:0.2,h:1.05})},
     railZ=(a,b,x,y)=>{const n=Math.max(1,Math.round(Math.abs(b-a)/2));for(let i=0;i<=n;i++)F.box(0.05,1.0,0.05,IRON,x,y+0.5,a+(b-a)*i/n);
-      for(const dy of [0.96,0.46])F.box(0.06,0.05,Math.abs(b-a),IRON,x,y+dy,(a+b)/2);SOLIDS.push({x,z:(a+b)/2,hx:0.2,hz:Math.abs(b-a)/2})};
+      for(const dy of [0.96,0.46])F.box(0.06,0.05,Math.abs(b-a),IRON,x,y+dy,(a+b)/2);SOLIDS.push({x,z:(a+b)/2,hx:0.2,hz:Math.abs(b-a)/2,h:1.05})};
 
   // ---------- the promenade ----------
   // pavers from the coping back to its land side, a granite coping along the water, the rail on it; open at the steps
@@ -102,14 +103,14 @@ function wfLift(x,z){if(x<4.4||x>104||z<514||z>600)return null;const G=baseHeigh
     const pile=(x,z,y)=>{const g=Math.min(G(x,z),WATER)-0.8;F.cyl(0.13,0.15,y+1.05-g,8,0x4d3f30,x,(y+1.05+g)/2,z);F.cyl(0.14,0.14,0.04,8,0xe8e6e0,x,y+1.07,z)};
     const zs=[];for(let z=ZA-0.15;z>ZC+1.5;z-=2.4)zs.push(z);zs.push(ZC+1.5);
     for(const s of [-1,1]){const x=X+s*1.25;zs.forEach(z=>pile(x,z,yAt(z)));for(let i=0;i<zs.length-1;i++)for(const dy of [1.0,0.55])mainRod(F,[x,yAt(zs[i])+dy,zs[i]],[x,yAt(zs[i+1])+dy,zs[i+1]],0.04,WD,4);
-      SOLIDS.push({x,z:(ZA+ZC+1.5)/2,hx:0.08,hz:(ZA-ZC-1.5)/2})}
+      SOLIDS.push({x,z:(ZA+ZC+1.5)/2,hx:0.08,hz:(ZA-ZC-1.5)/2,h:1.05})}
     const tp=(x0,z0,x1,z1)=>{const n=Math.max(1,Math.round(Math.hypot(x1-x0,z1-z0)/2.4));for(let i=0;i<=n;i++)pile(x0+(x1-x0)*i/n,z0+(z1-z0)*i/n,YD);
-      for(const dy of [1.0,0.55])mainRod(F,[x0,YD+dy,z0],[x1,YD+dy,z1],0.04,WD,4);SOLIDS.push({x:(x0+x1)/2,z:(z0+z1)/2,hx:Math.abs(x1-x0)/2+0.08,hz:Math.abs(z1-z0)/2+0.08})};
+      for(const dy of [1.0,0.55])mainRod(F,[x0,YD+dy,z0],[x1,YD+dy,z1],0.04,WD,4);SOLIDS.push({x:(x0+x1)/2,z:(z0+z1)/2,hx:Math.abs(x1-x0)/2+0.08,hz:Math.abs(z1-z0)/2+0.08,h:1.05})};
     tp(T0+0.1,ZC-1.5,T1-0.1,ZC-1.5);tp(T0+0.1,ZC-1.5,T0+0.1,ZC+1.5);tp(T1-0.1,ZC-1.5,T1-0.1,ZC+1.5);tp(T0+0.1,ZC+1.5,X-1.25,ZC+1.5);tp(X+1.25,ZC+1.5,T1-0.1,ZC+1.5);
     // lamps on the rail, a life ring, a bench on the T-head, the sign over the way on
     for(const [x,z] of [[X+1.25,538],[X-1.25,527],[T0+0.5,ZC-1.2],[T1-0.5,ZC-1.2]]){F.cyl(0.05,0.06,2.6,8,0x2f3236,x,YD+1.3+1.05,z);F.lit(new THREE.SphereGeometry(0.16,8,6),0xffd27a,x,YD+3.75,z)}
     F.geo(new THREE.TorusGeometry(0.33,0.07,6,14),0xe8641c,X-1.32,YD+0.75,532,Math.PI/2);
-    bench(RW,X,ZC-0.7,YD,Math.PI);for(const s of [-1,1]){F.box(0.14,3.1,0.14,WD,X+s*1.45,Y0+1.55,ZA+0.35);SOLIDS.push({x:X+s*1.45,z:ZA+0.35,hx:0.1,hz:0.1})}F.box(3.2,0.18,0.18,WD,X,Y0+3.0,ZA+0.35);
+    bench(RW,X,ZC-0.7,YD,Math.PI);for(const s of [-1,1]){F.box(0.14,3.1,0.14,WD,X+s*1.45,Y0+1.55,ZA+0.35);SOLIDS.push({x:X+s*1.45,z:ZA+0.35,hx:0.1,hz:0.1,h:3.1})}F.box(3.2,0.18,0.18,WD,X,Y0+3.0,ZA+0.35);
     famSign(['FISHING PIER','No Swimming · No Diving'],2.6,0.7,X,Y0+2.55,ZA+0.35,0,'#1f3a5f','#f1ead8');
     // anglers along the rails and at the T-head looking out; a rod or two leaning on the rail
     for(const z of [550,541,533,524])spot(RW,X+(z%2?1:-1)*0.85,z,yAt(z),(z%2?1:-1)*Math.PI/2);for(const x of [23,26,30,33])spot(RW,x,ZC-1.0,YD,Math.PI);
@@ -129,13 +130,13 @@ function wfLift(x,z){if(x<4.4||x>104||z<514||z>600)return null;const G=baseHeigh
     const wd=new THREE.Mesh(new THREE.CircleGeometry(2.2,24).rotateX(-Math.PI/2),wm);wd.position.set(fx,y+0.4,fz);scene.add(wd);
     const fm=new THREE.Mesh(new THREE.CylinderGeometry(1.05,1.12,1.1,20,1,true),fall);fm.position.set(fx,y+0.95,fz);scene.add(fm);
     for(let i=0;i<5;i++){const a=i*1.257+0.3;spot(RP,fx+Math.cos(a)*2.45,fz+Math.sin(a)*2.45,y+0.12,Math.atan2(Math.cos(a),Math.sin(a)),{sit:1})}
-    SOLIDS.push({x:fx,z:fz,hx:2.4,hz:2.4});fxDecl('Plaza fountain',fx,fz,2.6,2.6);
+    SOLIDS.push({x:fx,z:fz,hx:2.4,hz:2.4,h:1.5});fxDecl('Plaza fountain',fx,fz,2.6,2.6);
     bench(RP,fx,583.4,y,0);bench(RP,fx,592.6,y,Math.PI);lamp(16.3,581.5,y);lamp(16.3,594.5,y);planter(8.5,596.3,y,0);planter(14.5,596.3,y,0);
     TREES.push(treeEntry('leafy',8.5,596.3,0.7,0.42,3,1.1),treeEntry('leafy',14.5,596.3,2.2,0.4,5,1.1))}
   {const y=G(-15,589)+0.06;for(const [x,z] of [[-10.5,584.5],[-19.5,584.5],[-10.5,594],[-19.5,594]]){TREES.push(treeEntry('leafy',x,z,(x*z)%6.3,0.6,((x+z)|0)&3,1.1));
       F.box(1.2,0.04,1.2,0x8a4a36,x,G(x,z)+0.08,z);F.box(1.0,0.03,1.0,DK,x,G(x,z)+0.1,z);walkPad(x,z,0.6,0.6,0,G(x,z)+0.1)}
     F.cyl(1.7,1.75,0.45,24,'brick',-15,y+0.22,589.25);F.cyl(1.55,1.55,0.04,20,0x3b2a1e,-15,y+0.45,589.25);for(let i=0;i<14;i++){const a=i*0.449;F.geo(new THREE.IcosahedronGeometry(0.28,1),i%3?0x4d7a3a:0xc94c6a,-15+Math.cos(a)*1.05,y+0.62,589.25+Math.sin(a)*1.05)}
-    F.geo(new THREE.IcosahedronGeometry(0.55,1),0x3f6b34,-15,y+0.85,589.25);SOLIDS.push({x:-15,z:589.25,hx:1.75,hz:1.75});
+    F.geo(new THREE.IcosahedronGeometry(0.55,1),0x3f6b34,-15,y+0.85,589.25);SOLIDS.push({x:-15,z:589.25,hx:1.75,hz:1.75,h:1.4});
     bench(RP,-15,584.6,y,0);bench(RP,-15,593.9,y,Math.PI);bench(RP,-21.5,589.25,y,Math.PI/2);lamp(-22.6,581.3,y);lamp(-22.6,596.6,y);lamp(-7.4,596.6,y)}
 
   // ---------- the shops ----------
@@ -164,8 +165,8 @@ function wfLift(x,z){if(x<4.4||x>104||z<514||z>600)return null;const G=baseHeigh
   {const L=23,g=new THREE.PlaneGeometry(L,3,Math.ceil(L/1.5),2);g.rotateX(-Math.PI/2);const p=g.attributes.position;
     for(let i=0;i<p.count;i++){const [x,z]=at2(p.getX(i)+L/2,p.getZ(i)+4);p.setXYZ(i,x,on(x,z)-0.01,z)}K.put(walk,g);const [mx,mz]=at2(L/2,4);walkPad(mx,mz,1.5,L/2,Math.atan2(U2[0],U2[1]),0,{l:0.05});
     // out front: postcard spinners and a rack of tees at the gift shop, a sandwich board at the pharmacy
-    for(const t of [16,22.2]){const [x,z]=at2(t,4.55),y=on(x,z);T.cyl(0.04,0.04,1.5,6,DK,x,y+0.75,z);for(let k=0;k<4;k++)T.box(0.32,0.42,0.32,[0xe0b83a,0x2f6db0,0xc8402e,0xece6d6][k],x,y+0.55+k*0.25,z,k*0.4);SOLIDS.push({x,z,hx:0.25,hz:0.25})}
-    {const [x,z]=at2(9.3,4.6),y=on(x,z);T.box(0.6,0.9,0.5,0x23402f,x,y+0.45,z,F2,0.2);SOLIDS.push({x,z,hx:0.3,hz:0.3})}}
+    for(const t of [16,22.2]){const [x,z]=at2(t,4.55),y=on(x,z);T.cyl(0.04,0.04,1.5,6,DK,x,y+0.75,z);for(let k=0;k<4;k++)T.box(0.32,0.42,0.32,[0xe0b83a,0x2f6db0,0xc8402e,0xece6d6][k],x,y+0.55+k*0.25,z,k*0.4);SOLIDS.push({x,z,hx:0.25,hz:0.25,h:1.55})}
+    {const [x,z]=at2(9.3,4.6),y=on(x,z);T.box(0.6,0.9,0.5,0x23402f,x,y+0.45,z,F2,0.2);SOLIDS.push({x,z,hx:0.3,hz:0.3,h:0.9})}}
   // the corner between the bakery and the pharmacy: a pocket of pavers with a shade tree, a bench and two café tables
   {const S=new THREE.Shape([[26.25,577.45],[35.5,584.45],[34.6,591.5],[26.25,591.5]].map(([x,z])=>new THREE.Vector2(x,-z))),g=new THREE.ShapeGeometry(S);g.rotateX(-Math.PI/2);
     const p=g.attributes.position;for(let i=0;i<p.count;i++)p.setY(i,on(p.getX(i),p.getZ(i))+0.01);K.put(pav,g);walkPad(30.43,587.25,4.18,4.25,0,0,{l:0.07});walkPad(30.04,582.07,1.4,5.0,0.923,0,{l:0.07});
@@ -178,11 +179,11 @@ function wfLift(x,z){if(x<4.4||x>104||z<514||z>600)return null;const G=baseHeigh
   sqSheet(K,pav,66.6,84.4,zS,566,py,1.5);walkPad(75.5,564.5,8.9,1.5,0,0,{l:0.06});
   for(const x of [68.4,73.6]){table(RA,x,564.4,py(x,564.4),x<71?0x1f3a5f:0xb8322a,0x3a3d40)}
   {const y=py(77.8,564.3);for(const s of [-1,1])for(const t of [-1,1]){T.box(0.06,1.5,0.06,0x9aa0a4,77.8+s*1.2,y+0.75,564.3+t*0.4)}for(const h of [0.5,1.05])for(const t of [-1,1])T.box(2.5,0.05,0.05,0x9aa0a4,77.8,y+h,564.3+t*0.4);
-    [[0.62,0xd8452a],[1.17,0xe8b923],[1.6,0x2a8a8a]].forEach(([h,c])=>{const g=new THREE.SphereGeometry(1,14,6);g.scale(1.8,0.17,0.32);T.geo(g,c,77.8,y+h,564.3)});SOLIDS.push({x:77.8,z:564.3,hx:1.4,hz:0.5})}
+    [[0.62,0xd8452a],[1.17,0xe8b923],[1.6,0x2a8a8a]].forEach(([h,c])=>{const g=new THREE.SphereGeometry(1,14,6);g.scale(1.8,0.17,0.32);T.geo(g,c,77.8,y+h,564.3)});SOLIDS.push({x:77.8,z:564.3,hx:1.4,hz:0.5,h:1.8})}
   {const bx=82.4,y=py(bx,564.4);T.box(2.2,0.05,0.05,0x9aa0a4,bx,y+0.4,564.5);for(let i=0;i<3;i++){const x=bx-0.8+i*0.8,c=[0x1f3a5f,0xb8322a,0x2f6b4f][i];
       for(const dz of [-0.48,0.48])T.geo(new THREE.TorusGeometry(0.33,0.03,6,16),0x1e1f21,x,y+0.34,564.4+dz,Math.PI/2);
       mainRod(T,[x,y+0.34,563.92],[x,y+0.75,564.35],0.025,c,4);mainRod(T,[x,y+0.75,564.35],[x,y+0.34,564.88],0.025,c,4);mainRod(T,[x,y+0.34,563.92],[x,y+0.34,564.5],0.025,c,4);
-      T.box(0.12,0.05,0.24,DK,x,y+0.85,564.55);T.box(0.45,0.03,0.03,DK,x,y+0.95,564.0)}SOLIDS.push({x:bx,z:564.4,hx:1.2,hz:0.6})}
+      T.box(0.12,0.05,0.24,DK,x,y+0.85,564.55);T.box(0.45,0.03,0.03,DK,x,y+0.95,564.0)}SOLIDS.push({x:bx,z:564.4,hx:1.2,hz:0.6,h:1.0})}
 
   // ---------- the park ----------
   // lawn between the promenade and the beach road: brick paths across it, shade trees, picnic tables and benches, its sign

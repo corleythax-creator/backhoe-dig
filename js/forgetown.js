@@ -480,18 +480,23 @@ function bfBuild(L,K,item){const it=bf.lib[L.id],face=L.turn*Math.PI/180,c=Math.
     // round a landing's open edges, and the whole of it the hole in the floor above
     if(st.runs){const ends=[];for(const q of st.runs)ends.push([q,q.a],[q,q.b]);
       const near=(q,px,pz,qx,qz)=>ends.some(([o,e])=>{if(o===q)return false;const vx=qx-px,vz=qz-pz,L2=vx*vx+vz*vz||1,k=Math.max(0,Math.min(1,((e[0]-px)*vx+(e[1]-pz)*vz)/L2));return Math.hypot(e[0]-px-vx*k,e[1]-pz-vz*k)<0.15});
-      const rail=(px,pz,qx,qz,lo,hi)=>{const vx=qx-px,vz=qz-pz,L=Math.hypot(vx,vz);if(L<0.05)return;const wx=vx*c+vz*s,wz=-vx*s+vz*c;solid((px+qx)/2,(pz+qz)/2,Math.atan2(-wz,wx),L/2,0.04,lo,hi)};
+      const rail=(px,pz,qx,qz,lo,hi,ya,yb)=>{const vx=qx-px,vz=qz-pz,L=Math.hypot(vx,vz);if(L<0.05)return;const wx=vx*c+vz*s,wz=-vx*s+vz*c;solid((px+qx)/2,(pz+qz)/2,Math.atan2(-wz,wx),L/2,0.04,lo,hi);
+        // for shots (pistol.js gunRay): the rail's top rises with the flight, ya at p and yb at q, kept over the solid's
+        // foot as they run along its length (local x), so it follows the building when it is moved
+        const S=SOLIDS[SOLIDS.length-1];if(ya!==undefined){const k=((X(qx,qz)-S.x)*S.cs-(Z(qx,qz)-S.z)*S.sn)>0;S.ry=k?[ya-lo,yb-lo]:[yb-lo,ya-lo]}};
       for(const q of st.runs){const [ax,az]=q.a,[bx,bz]=q.b,ux=bx-ax,uz=bz-az,len=Math.hypot(ux,uz)||1,wx=ux*c+uz*s,wz=-ux*s+uz*c,nx=-uz/len*q.width/2,nz=ux/len*q.width/2,lo=a+Math.min(q.y0,q.y1)-0.05,hi=a+Math.max(q.y0,q.y1)+1.1;
         // (a landing reaches 2 in back under the flight that comes onto it, so there is no seam to step into)
         const e=q.land?0.05:0;pad((ax+bx)/2-ux/len*e/2,(az+bz)/2-uz/len*e/2,q.width/2+e,len/2+e/2,Math.atan2(wx,wz),a+q.y0,{up:1,rise:q.y1-q.y0});
-        for(const [px,pz,qx,qz] of [[ax+nx,az+nz,bx+nx,bz+nz],[ax-nx,az-nz,bx-nx,bz-nz]].concat(q.land?[[bx+nx,bz+nz,bx-nx,bz-nz],[ax+nx,az+nz,ax-nx,az-nz]]:[]))if(!q.land||!near(q,px,pz,qx,qz))rail(px,pz,qx,qz,lo,hi)}
+        for(const [px,pz,qx,qz] of [[ax+nx,az+nz,bx+nx,bz+nz],[ax-nx,az-nz,bx-nx,bz-nz]].concat(q.land?[[bx+nx,bz+nz,bx-nx,bz-nz],[ax+nx,az+nz,ax-nx,az-nz]]:[]))if(!q.land||!near(q,px,pz,qx,qz)){const along=Math.abs((qx-px)*ux+(qz-pz)*uz)>0.5*Math.hypot(qx-px,qz-pz)*len,ta=a+q.y0+1.0,tb=a+q.y1+1.0,fa=((px-ax)*ux+(pz-az)*uz)/(len*len)<0.5;rail(px,pz,qx,qz,lo,hi,along?(fa?ta:tb):ta+(tb-ta)*(((px+qx)/2-ax)*ux+((pz+qz)/2-az)*uz)/(len*len),along?(fa?tb:ta):ta+(tb-ta)*(((px+qx)/2-ax)*ux+((pz+qz)/2-az)*uz)/(len*len))}}
       const B=bfStBox(st);wells.push({up:st.up,p:pad(B[0],B[1],B[2],B[3],face,-1e5)});continue}
     const [fx,fz]=st.foot,[hx,hz]=st.head,ux=hx-fx,uz=hz-fz,len=Math.hypot(ux,uz),wx=ux*c+uz*s,wz=-ux*s+uz*c;
     wells.push({up:st.up,p:pad((fx+hx)/2,(fz+hz)/2,st.width/2,len/2,Math.atan2(wx,wz),a,{rise:b-a})})}
   for(let lv=0;lv<nl;lv++){const W=it.walls.filter(w=>(w[5]||0)===lv);if(!W.length)continue;
     // the floor's walls, standing from it to the next (the ground floor's from below the ground)
     const lo=lv?fy(lv):y0-2,hi=lv+1<nl?fy(lv+1):fy(lv)+it.levels[lv].height+0.3;
-    for(const [x0,z0,x1,z1,t] of W){const ux=x1-x0,uz=z1-z0,len=Math.hypot(ux,uz);if(len<0.05)continue;const wx=ux*c+uz*s,wz=-ux*s+uz*c;solid((x0+x1)/2,(z0+z1)/2,Math.atan2(-wz,wx),len/2,t/2+0.04,lo,hi)}
+    // (the top floor's walls stop walkers a foot over their tops; a shot only at the wall itself, gh over the solid's foot:
+    // a roof deck's guard is as high as it is drawn)
+    for(const [x0,z0,x1,z1,t] of W){const ux=x1-x0,uz=z1-z0,len=Math.hypot(ux,uz);if(len<0.05)continue;const wx=ux*c+uz*s,wz=-ux*s+uz*c;solid((x0+x1)/2,(z0+z1)/2,Math.atan2(-wz,wx),len/2,t/2+0.04,lo,hi);if(lv+1>=nl)SOLIDS[SOLIDS.length-1].gh=hi-0.3-lo}
     // its floor (the upper ones stood on only from within a step) and rooms
     const xs=W.flatMap(w=>[w[0],w[2]]),zs=W.flatMap(w=>[w[1],w[3]]),ax=(Math.min(...xs)+Math.max(...xs))/2,az=(Math.min(...zs)+Math.max(...zs))/2;
     pad(ax,az,(Math.max(...xs)-Math.min(...xs))/2,(Math.max(...zs)-Math.min(...zs))/2,face,fy(lv),lv?{up:1,holes:wells.filter(w=>w.up===lv).map(w=>w.p)}:null);
@@ -502,7 +507,12 @@ function bfBuild(L,K,item){const it=bf.lib[L.id],face=L.turn*Math.PI/180,c=Math.
     for(const P of K.items){if(P.lvl!==lv)continue;const [x,z,hx,hz,b0,b1]=P.box;
       if(P.kind==='porch'||P.kind==='deck'){if(!lv)pad(x,z,hx,hz,face,fy(0));continue}
       if(P.kind==='platform'&&!lv&&b1<it.levels[0].floorY+0.05){pad(x,z,hx,hz,face,y0+b1);continue}   // a step up to the porch: stood on at its own height
-      if(P.kind==='stairs'||P.kind==='rug'||b1-b0<0.3||hx>3||hz>3)continue;solid(x,z,face,hx,hz,y0+b0-0.05,y0+b1,y0+b1)}}
+      if(P.kind==='stairs'||P.kind==='rug'||b1-b0<0.3||hx>3||hz>3)continue;
+      // overhead pieces (BF_OVER: an umbrella, a pergola) only stand on their pole or posts: their box is the canopy, and
+      // under it is open to walk and to shoot through (the rooftop bar's umbrellas were an invisible wall)
+      if(P.kind==='umbrella'){solid(x,z,face,0.06,0.06,y0+b0-0.05,y0+b1,y0+b1);continue}
+      if(P.kind==='pergola'){for(const [sx,sz] of [[1,1],[1,-1],[-1,1],[-1,-1]]){const px=x+sx*Math.max(0,hx-0.1),pz=z+sz*Math.max(0,hz-0.1);solid(px,pz,face,0.1,0.1,y0+b0-0.05,y0+b1,y0+b1)}continue}
+      solid(x,z,face,hx,hz,y0+b0-0.05,y0+b1,y0+b1)}}
   // the doors with leaves: each one of RM_DOORS (kind bf: its hinge's foot and the way it faces out), its leaves following
   const doors=[];for(const d of it.doors){const ls=leaves.get(d.id);if(!ls)continue;const n=d.normal,fo=face+Math.atan2(n[0],n[2]),hw=d.width/2;
     const mx=X(d.center[0],d.center[2]),mz=Z(d.center[0],d.center[2]),D=rmDoor('bf',mx-Math.cos(fo)*hw,fy(d.level||0),mz+Math.sin(fo)*hw,fo,d.width);D.bf=1;
