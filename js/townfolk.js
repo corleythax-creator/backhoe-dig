@@ -223,7 +223,14 @@ function tfFgClip(p,c,dt,hp,die){let k=die?die.k:p.cower>0&&!hp&&c.clips.cower?'
 const TF_PL={x:0,y:0,z:0,heading:0,tilt:0,roll:0,scale:1};
 function tfFgAt(p,hp,die){const o=TF_PL,f=p.sit&&!p.drv?0.05:0;o.scale=p.sc;
   if(hp){o.x=p.x;o.y=p.y+hp.dy-(hp.kneel&&!p.sit&&!die?0.32*p.sc:0);o.z=p.z;o.heading=hp.yaw;o.tilt=hp.tilt;o.roll=hp.roll}
-  else{o.x=p.x+Math.sin(p.yaw)*f;o.y=p.y+(p.drv?0.1:0);o.z=p.z+Math.cos(p.yaw)*f;o.heading=p.yaw;o.tilt=o.roll=0}return o}
+  else{o.x=p.x+Math.sin(p.yaw)*f;o.y=p.y+(p.drv?0.1:0);o.z=p.z+Math.cos(p.yaw)*f;o.heading=p.yaw;tfLean(p);o.tilt=p.lnF;o.roll=p.lnS}return o}
+// the body's lean on foot (on top of the clip's own): into a turn as the speed and the turn ask (the way a cyclist leans,
+// a fraction of it), forward with the pace and while speeding up, back a touch slowing down; eased, so it never snaps
+function tfLean(p){const n=performance.now()/1000,dt=Math.min(0.1,n-(p.lnT||n));p.lnT=n;if(p.lnF===undefined){p.lnF=p.lnS=0;p.lnY=p.yaw;p.lnV=p.spd||0}
+  const k=TU.tfLean??1,on=k>0&&!p.sit&&!p.drv&&dt>0;let w=0,acc=0;
+  if(on){let d=p.yaw-p.lnY;d=Math.atan2(Math.sin(d),Math.cos(d));w=Math.abs(d)<0.6?d/dt:0;acc=((p.spd||0)-p.lnV)/dt}
+  p.lnY=p.yaw;p.lnV=p.spd||0;const v=on?p.spd||0:0,e=Math.min(1,dt*5);
+  p.lnS+=(clamp(-v*w/9.8*0.3*k,-0.06,0.06)-p.lnS)*e;p.lnF+=(clamp((0.011*v+0.012*clamp(acc,-2,2))*k,-0.03,0.07)-p.lnF)*e}
 const tfDieFor=(p,c)=>p.dead&&!p.sit&&c.clips.die_b?tfDieOf(p):null;
 function tfFgPose(p,c,i,dt){const hp=p.dead||p.hurt||p.hit?tfHitPose(p):null,die=tfDieFor(p,c),k=tfFgClip(p,c,dt,hp,die);c.place(i,tfFgAt(p,hp,die));c.anim(i,k,{offset:p.ct})}
 // ---------- Ultra graphics close up (gfxCur.fgUltra, not phones): the few townsfolk nearest the camera, within
@@ -417,6 +424,8 @@ function tfBlocked(p,dx,dz,reach){const rx=-dz,rz=dx;
 // a crosswalk is clear to step onto: no car on it or at its edge, none headed over it that could not stop short of it
 function tfXOk(w){const [mx,mz]=tfAt(w,w.len/2);for(const c of tf.drive){const ox=mx-c.x,oz=mz-c.z,d=Math.hypot(ox,oz);if(d<c.len/2+2.2)return false;
     if(c.v>0.6){const fx=Math.sin(c.yaw),fz=Math.cos(c.yaw),f=ox*fx+oz*fz;if(f>-c.len/2&&f<c.len/2+8+c.v*3.5&&Math.abs(ox*fz-oz*fx)<4)return false}}return true}
+// turning as people do: no faster than TU.tfTurn, and slowing into a sharp corner (back up to pace once they face the way)
+function tfTurn(p,a,dt){a=Math.atan2(Math.sin(a),Math.cos(a));const r=(TU.tfTurn??3.5)*dt;p.yaw+=clamp(a*Math.min(1,dt*7),-r,r);return Math.max(0.35,1-Math.max(0,Math.abs(a)-0.35)*0.55)}
 function tfWalkStep(p,dt){
   if(p.inside>0){p.inside-=dt;if(p.inside<=0){p.inside=0;if(p.car){p.path=tfLine(p.path.p.slice().reverse());p.s=0;p.back=true}}return}
   let dx,dz,x,z;
@@ -435,10 +444,9 @@ function tfWalkStep(p,dt){
   if(p.wait>0){p.wait-=dt;p.spd=0;p.amp+=(0-p.amp)*Math.min(1,dt*6);let d=p.look-p.yaw;d=Math.atan2(Math.sin(d),Math.cos(d));p.yaw+=d*Math.min(1,dt*3);return}
   // held up a while by someone in the way: step to the other side, and if that does not do it, edge round them
   if(p.ghost>0)p.ghost-=dt;const bl=tfBlocked(p,dx,dz,0.9);p.blk=bl?p.blk+dt:0;if(p.blk>2){if(!p.path&&!p.flip){p.side=-p.side;p.flip=1}else{p.ghost=2.5;p.flip=0}p.blk=0}
-  p.spd+=((bl?0:p.vt)-p.spd)*Math.min(1,dt*(bl?8:2));const ds=p.spd*dt;
+  const tk=tfTurn(p,Math.atan2(dx,dz)-p.yaw,dt);p.spd+=((bl?0:p.vt*tk)-p.spd)*Math.min(1,dt*(bl?8:2));const ds=p.spd*dt;
   if(p.path)p.s+=ds;else{const s0=p.s;p.s=Math.min(p.w.len,Math.max(0,p.s+ds*p.dir));if(p.w.ents&&p.w.ents.length)tfEntCross(p,s0)}
   p.x+=(x-p.x)*Math.min(1,dt*8);p.z+=(z-p.z)*Math.min(1,dt*8);
-  let d=Math.atan2(dx,dz)-p.yaw;d=Math.atan2(Math.sin(d),Math.cos(d));p.yaw+=d*Math.min(1,dt*7);
   p.amp+=(Math.min(1,p.spd/1.2)*0.42-p.amp)*Math.min(1,dt*6);p.ph+=p.spd*dt*Math.PI*2/(1.5*p.sc)}
 // at node n (come by walk w): the next walk, not straight back unless it is a dead end (where they may stop a moment)
 // On an errand (p.goal, talk.js talkErrand) they take the walk that leads to its node soonest, and mark it reached there.
@@ -727,8 +735,7 @@ function tfGoStep(p,dt){const G=p.go,P=G.path,E=G.E;
     const R=G.R,sp=G.sp;p.go=null;tf.trans=Math.max(0,(tf.trans||0)-1);if(!sp.staff)R.cInc=Math.max(0,(R.cInc||0)-1);if(sp.who!==p){tfDrop(p);return}
     Object.assign(p,{room:R,spot:sp,sit:sp.sit?1:0,t:sp.staff?6+Math.random()*25:(TU.tfShopStay??45)*(0.5+Math.random()),look:0,spd:0,x:sp.x,z:sp.z,y:sp.y});R.n++;tf.ins=(tf.ins||0)+1;return}
   const [x,z,dx,dz]=tfAt(P,G.s);if(p.ghost>0)p.ghost-=dt;const bl=tfBlocked(p,dx,dz,0.7);p.blk=bl?p.blk+dt:0;if(p.blk>1.2){p.ghost=2;p.blk=0}
-  p.spd+=((bl?0:p.vt)-p.spd)*Math.min(1,dt*(bl?8:3));G.s+=p.spd*dt;p.x+=(x-p.x)*Math.min(1,dt*10);p.z+=(z-p.z)*Math.min(1,dt*10);
-  let a=Math.atan2(dx,dz)-p.yaw;a=Math.atan2(Math.sin(a),Math.cos(a));p.yaw+=a*Math.min(1,dt*7);
+  const tk=tfTurn(p,Math.atan2(dx,dz)-p.yaw,dt);p.spd+=((bl?0:p.vt*tk)-p.spd)*Math.min(1,dt*(bl?8:3));G.s+=p.spd*dt;p.x+=(x-p.x)*Math.min(1,dt*10);p.z+=(z-p.z)*Math.min(1,dt*10);
   p.amp+=(Math.min(1,p.spd/1.2)*0.42-p.amp)*Math.min(1,dt*6);p.ph+=p.spd*dt*Math.PI*2/(1.5*p.sc);
   let gy=baseHeight(p.x,p.z)+tfLift(p.x,p.z);if(E.via){const q=padAt(p.x,p.z);if(q>gy)gy=q}if(E.d){const ox=p.x-E.mx,oz=p.z-E.mz;if(ox*ox+oz*oz<6.8)E.d.hold=Math.max(E.d.hold,0.5);if(ox*E.ux+oz*E.uz<0)gy=G.sp.up?Math.max(E.d.y,padAt(p.x,p.z,p.y+0.4)):E.d.y}   // (bound upstairs: the flight's and that floor's own height)
   p.y+=(gy-p.y)*Math.min(1,dt*8)}
