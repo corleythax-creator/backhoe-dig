@@ -1,7 +1,7 @@
 // Corley's Island build-time tracking, read as data by build.html and the master dashboard. Add a version entry when one ships.
 window.EFFORT = {
  "project": "Corley's Island",
- "updated": "2026-12-01T01:10:00Z",
+ "updated": "2026-12-01T02:14:00Z",
  "rateUsd": 100,
  "method": {
   "dh": "Developer hours without AI: what one experienced three.js developer would need to build each version's features by hand, judged feature by feature.",
@@ -228,9 +228,9 @@ window.EFFORT = {
   },
   {
    "d": "2026-11-30",
-   "dh": 1.5,
-   "act": 0.5,
-   "versions": 1
+   "dh": 27.5,
+   "act": 1,
+   "versions": 2
   }
  ],
  "extra": [
@@ -4740,6 +4740,15 @@ window.EFFORT = {
    "tris": 5432499,
    "chars": 2953508,
    "what": "The police aiming, shoppers reaching up or bending down are hit where they are drawn; someone dead on their side no longer has an arm in the air to hit"
+  },
+  {
+   "v": 501,
+   "asked": "2026-11-30T18:35:00-06:00",
+   "live": "2026-11-30T20:14:41-06:00",
+   "dh": 26,
+   "tris": 5730224,
+   "chars": 2973835,
+   "what": "Townsfolk ease from one movement into the next instead of snapping, walk five different ways (brisk, easy, hip sway, elderly, plain), turn at a walking pace and slow into corners, lean with their pace and into turns, and close up on Ultra set their feet on steps, curbs and slopes and glance at you as you pass. The bar's band plays eight songs in five styles (fingerpicked, strummed with a stomp, blues shuffle, waltz, jig) with a second guitar on the tune and applause between; on other nights a record plays on the taproom's speakers."
   }
  ]
 };
