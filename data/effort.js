@@ -1,7 +1,7 @@
 // Corley's Island build-time tracking, read as data by build.html and the master dashboard. Add a version entry when one ships.
 window.EFFORT = {
  "project": "Corley's Island",
- "updated": "2026-12-01T03:19:00Z",
+ "updated": "2026-12-01T04:03:00Z",
  "rateUsd": 100,
  "method": {
   "dh": "Developer hours without AI: what one experienced three.js developer would need to build each version's features by hand, judged feature by feature.",
@@ -228,9 +228,9 @@ window.EFFORT = {
   },
   {
    "d": "2026-11-30",
-   "dh": 47.5,
-   "act": 1.5,
-   "versions": 4
+   "dh": 52.5,
+   "act": 2,
+   "versions": 5
   }
  ],
  "extra": [
@@ -4767,6 +4767,15 @@ window.EFFORT = {
    "tris": 5732362,
    "chars": 2978557,
    "what": "Townsfolk up close on Ultra blink, look at whoever they're talking with (or at you when they glance) and look about otherwise, and their lips part and move as they talk; the dead's eyes are shut. Their faces are rigged as they load, by Human Forge's new face add-on."
+  },
+  {
+   "v": 504,
+   "asked": "2026-11-30T21:00:00-06:00",
+   "live": "2026-11-30T22:03:33-06:00",
+   "dh": 5,
+   "tris": 5212607,
+   "chars": 2981917,
+   "what": "The marina's boats draw a lighter model up close and a far one past 150 ft (Tuning), the dig site's ground is coarse from the town, and far heavy machines show their plain shapes: 21% fewer triangles from the waterfront"
   }
  ]
 };
