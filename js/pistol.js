@@ -26,7 +26,7 @@ const GUN_GRIP=0.004,GUN_HEAD=0.84;
 // case (cs), and when (after the pump or the bolt: ejT); the bullet's speed (m/s), the range it is sighted in at (m)
 // and how much wall it goes through (m)
 const GUNS={
-  pistol:{n:'Service pistol',s:'Pistol',mag:15,max:150,dm:'gunDmgP',rt:0,spr:0.004,bl:0.012,pel:1,rng:1,rl:1.7,muz:[0,0.05,0.18],fore:[0.012,-0.022,-0.025],mg:[0,-0.07,-0.012],
+  pistol:{n:'Service pistol',s:'Pistol',mag:15,max:150,dm:'gunDmgP',rt:0,spr:0.004,bl:0.006,pel:1,rng:1,rl:1.7,muz:[0,0.05,0.18],fore:[0.012,-0.022,-0.025],mg:[0,-0.07,-0.012],
     bang:{lp:7500,hp:180,r:1,th:120,v:1.6,e:0.9,dk:9},rc:0.04,rk:0.012,sh:0.35,v:360,zero:25,pen:0.15,ej:[-0.012,0.045,0.06],cs:'p',ejT:0,d:'15 rounds a magazine. Quick and handy'},
   shotgun:{n:'Pump shotgun',s:'Shotgun',mag:6,max:60,dm:'gunDmgS',rt:0.95,spr:0.05,bl:0,pel:9,rng:0.45,rl:0.55,shell:1,long:1,muz:[0,0.06,0.77],fore:[0,0.008,0.36],mg:[0,0.0,0.14],
     bang:{lp:4800,hp:90,r:0.72,th:75,v:2.1,e:1.2,dk:6},rc:0.1,rk:0.03,sh:1,v:400,zero:30,pen:0.04,ej:[-0.025,0.05,0.13],cs:'s',ejT:0.42,d:'6 shells of 9 pellets. Brutal up close'},
@@ -102,12 +102,14 @@ const gunV=new THREE.Vector3(),gunE=new THREE.Vector3(),gunH=new THREE.Vector3()
 // the way he aims: where the camera looks, level with the view
 function gunYaw(){return camMode==='cab'?wk.view:wk.view+orbitYaw}
 // after updateWalker: while aiming he faces the shot and holds the gun out at the shoulder (right arm, wkArms[0])
-function gunTick(dt){gun.cool=Math.max(0,gun.cool-dt);gun.flash=Math.max(0,gun.flash-dt);gun.kick=Math.max(0,gun.kick-dt*6);gun.bl=Math.max(0,gun.bl-dt*0.08);
+function gunTick(dt){gun.cool=Math.max(0,gun.cool-dt);gun.flash=Math.max(0,gun.flash-dt);gun.kick=Math.max(0,gun.kick-dt*6);gun.bl*=Math.exp(-dt*6);if(gun.bl<1e-4)gun.bl=0;
   for(const p of tf.people)if(p.flee>0){p.flee-=dt;if(p.flee<=0){p.flee=0;if(p.vt0){p.vt=p.vt0;p.vt0=0}}}
   gunFxTick(dt);gunCsTick(dt);gunLightTick(dt);gunBulTick(dt);gunTrTick(dt);gunPoliceTick(dt);
   gun.dr=Math.min(1,gun.dr+dt/(gunW().long?0.7:0.5));gun.hol=Math.max(0,gun.hol-dt);if(gun.pmp>0)gun.pmp=gun.pmp>0.7?0:gun.pmp+dt;if(gun.bolt>0)gun.bolt=gun.bolt>0.8?0:gun.bolt+dt;if(gun.racked<GUN_SHOPS.length)gunRackFill();
   if(gun.shop&&(mode!=='walk'||Math.hypot(wk.x-gun.shop.x,wk.z-gun.shop.z)>3))gunShopClose();
   const on=gunHas(),fp=on&&camMode==='cab';if(gun.on!==on){gun.on=on;$('#gunHud').hidden=!on;if(on)gunHudDraw()}if(gun.fp!==fp){gun.fp=fp;$('#gunCross').hidden=!fp}
+  // the crosshair's ring opens with the spread quick shots add, so a shot that will not go dead centre shows it
+  if(fp){const k=Math.round((1+gun.bl*45)*20)/20;if(k!==gun.xs){gun.xs=k;$('#gunCross').style.transform=k===1?'':'scale('+k+')'}}
   if(on&&!gun.told&&tf.on){gun.told=true;toast(say('gunTip',{}),'',4200)}
   if(!on){gun.aim=0;gun.rl=0;gun.trig=false;return}
   const W=gunW();if(W.auto&&(gun.trig||held('gunShoot'))&&gun.cool<=0)gunFire();
@@ -283,7 +285,12 @@ function gunSolidT(s,ox,oz,dx,dz){let x=ox-s.x,z=oz-s.z,ux=dx,uz=dz,hx=s.hx,hz=s
 const gunEv=[];
 function gunRay(o,d,R,tmin){const hl=Math.hypot(d.x,d.z)||1,ux=d.x/hl,uz=d.z/hl,E=gunEv;E.length=0;let tw=R;
   for(const s of SOLIDS){if(s.foot)continue;let t=gunSolidT(s,o.x,o.z,ux,uz)/hl;if(!(t<tw))continue;let t1=gunST1/hl,nx=gunSN[0],ny=0,nz=gunSN[1];
-    if(s.top!==undefined){const y0=o.y+d.y*t,y1=o.y+d.y*t1;if(y0>s.top&&y1>s.top)continue;if(y0>s.top){t=(s.top-o.y)/d.y;nx=nz=0;ny=1}}
+    // how high it stands: a top (a counter, a shelf), and a Building Forge solid's y0..y1 (one floor's walls: the
+    // taproom's under the roof deck stop nothing up on the deck); the shot meets its top or underside when it comes in
+    // over or under it
+    const hi=Math.min(s.top??Infinity,s.y1??Infinity),lo=s.y0??-Infinity;
+    if(hi<Infinity||lo>-Infinity){const y0=o.y+d.y*t,y1=o.y+d.y*t1;if(y0>hi&&y1>hi||y0<lo&&y1<lo)continue;
+      if(y0>hi){t=(hi-o.y)/d.y;nx=nz=0;ny=1}else if(y0<lo){t=(lo-o.y)/d.y;nx=nz=0;ny=-1}}
     if(t1<tmin)continue;E.push({t:Math.max(t,tmin),t1,k:'wall',s,n:[nx,ny,nz]})}
   // the ground, half a metre at a time, then found to an inch
   for(let t=tmin;t<R;t+=0.5){const x=o.x+d.x*t,z=o.z+d.z*t;if(o.y+d.y*t<surfAt(x,z)){let a=Math.max(tmin,t-0.5),b=t;for(let i=0;i<5;i++){const m=(a+b)/2;if(o.y+d.y*m<surfAt(o.x+d.x*m,o.z+d.z*m))b=m;else a=m}tw=b;E.push({t:b,k:'ground'});break}}
@@ -353,7 +360,7 @@ function gunGroundN(x,z){const a=surfAt(x-0.2,z)-surfAt(x+0.2,z),b=surfAt(x,z-0.
 function gunAssist(o,y,R){let best=null,bs=1e9;const fx=Math.sin(y),fz=Math.cos(y);
   if(tf.on)for(const p of tf.people){if(p.inside||p.dead)continue;const dx=p.x-o.x,dz=p.z-o.z,f=dx*fx+dz*fz;if(f<0.5||f>R)continue;
     const side=Math.abs(dx*fz-dz*fx),ang=Math.atan2(side,f),lim=f<15?0.21:0.105;if(ang>lim)continue;
-    const L=Math.hypot(dx,dz);let clear=true;for(const s of SOLIDS)if(!s.foot&&gunSolidT(s,o.x,o.z,dx/L,dz/L)<L-0.4){clear=false;break}
+    const L=Math.hypot(dx,dz);let clear=true;const ty=p.y+0.9;for(const s of SOLIDS)if(!s.foot&&!(s.y1<Math.min(o.y,ty)||s.y0>Math.max(o.y,ty)||s.top<Math.min(o.y,ty))&&gunSolidT(s,o.x,o.z,dx/L,dz/L)<L-0.4){clear=false;break}
     if(clear&&ang*f+f*0.01<bs){bs=ang*f+f*0.01;best={p,ang}}}
   if(!best)return null;const S=gunPose(best.p),i=best.ang<0.025?0:1;return [(S[i*8]+S[i*8+3])/2,(S[i*8+1]+S[i*8+4])/2,(S[i*8+2]+S[i*8+5])/2]}
 // ---------- the body a shot meets: whoever is standing, walking, running, sitting, at the wheel, cowering, kneeling,
@@ -398,27 +405,31 @@ function gunPoseL(k,sw,wide,dy){
   for(const s of [1,-1]){gunSegL(i++,s*0.19,0.92,0.12,s*0.2,1.05,0.3,0.055,3);gunSegL(i++,s*0.2,1.05,0.3,s*0.07,1.12,0.2,0.045,3);
     gunSegL(i++,s*0.12,0.45,-0.1,s*0.13,0.55,0.25,0.085,4);gunSegL(i++,s*0.13,0.55,0.25,s*0.12,0.07,0.12,0.06,4)}
   return i}
+// how much bigger p is than the pose (a 5 ft 10 in body, head to toe 1.775 m): their character's own height (peds.json's
+// h, the same people on every Graphics level: a 7-year-old 4 ft, the tallest man 6 ft 1 in) times their own size p.sc
+function gunTall(p){if(p.gunH===undefined){const C=tf.chars||[],c=C[p.ci]&&C[p.ci].id===p.body?C[p.ci]:C.find(c=>c.id===p.body);if(!c||!c.h)return p.sc||1;p.gunH=c.h/1.775}return p.gunH*(p.sc||1)}
 // p's capsules in the world (gunPS, 8 numbers each: a, b, radius, zone); gunPS.n of them
 function gunPose(p){let n,ty=p.y;const fg=gfxCur.forge&&tf.F&&tf.F.st===2;const hp=p.dead||p.hurt||p.hit?tfHitPose(p):null;
   if(hp){n=p.drv?gunPoseL('drive',0,0,0):p.sit?gunPoseL('sit',0,0,0):hp.kneel?gunPoseL('sit',0,0,0.32):gunPoseL('stand',0,p.dead&&Math.abs(hp.tilt)>=Math.abs(hp.roll)?1:0,0);ty+=hp.dy;gunPE.set(hp.tilt,hp.yaw,hp.roll,'YXZ')}
   else{n=p.drv?gunPoseL('drive',0,0,0):p.cower>0?gunPoseL('cower',0,0,0):p.sit?gunPoseL('sit',0,0,0):fg&&p.act==='pick_up_low'&&!(p.spd>0.15)?gunPoseL('bend',0,0,0):gunPoseL('stand',clamp(Math.sin(p.ph||0)*(p.amp||0)*1.6,-1,1),fg&&p.cop&&p.aim>0?2:fg&&p.act==='reach_high'&&!(p.spd>0.15)?3:0,0);
     if(p.drv)ty+=0.1;gunPE.set(0,p.yaw,0,'YXZ')}
-  gunPM.makeRotationFromEuler(gunPE).scale(gunPV.setScalar(p.sc||1)).setPosition(p.x,ty,p.z);const L=gunPL,S=gunPS;
-  for(let i=0;i<n;i++){const j=i*8;for(const o of [0,3]){gunPV.set(L[j+o],L[j+o+1],L[j+o+2]).applyMatrix4(gunPM);S[j+o]=gunPV.x;S[j+o+1]=gunPV.y;S[j+o+2]=gunPV.z}S[j+6]=L[j+6]*(p.sc||1);S[j+7]=L[j+7]}
+  const k=gunTall(p);
+  gunPM.makeRotationFromEuler(gunPE).scale(gunPV.setScalar(k)).setPosition(p.x,ty,p.z);const L=gunPL,S=gunPS;
+  for(let i=0;i<n;i++){const j=i*8;for(const o of [0,3]){gunPV.set(L[j+o],L[j+o+1],L[j+o+2]).applyMatrix4(gunPM);S[j+o]=gunPV.x;S[j+o+1]=gunPV.y;S[j+o+2]=gunPV.z}S[j+6]=L[j+6]*k;S[j+7]=L[j+7]}
   S.n=n;return S}
 // the ray o + t d (d a unit vector) against p's body between tmin and tmax: the nearest capsule it meets, as { t, z
 // (its zone), hy (how high on the body, 0 feet to 1 head, for the record) }, or null
 const gunBH={t:0,z:'chest',hy:0};
 function gunBodyHit(p,o,d,tmin,tmax){
   // first a sphere round all of them (2 m from their middle covers anyone lying down)
-  const cx=p.x-o.x,cy=p.y+0.6-o.y,cz=p.z-o.z,tc=cx*d.x+cy*d.y+cz*d.z,R=2*(p.sc||1);if(tc<tmin-R||tc>tmax+R||cx*cx+cy*cy+cz*cz-tc*tc>R*R)return null;
+  const cx=p.x-o.x,cy=p.y+0.6-o.y,cz=p.z-o.z,tc=cx*d.x+cy*d.y+cz*d.z,R=2*gunTall(p);if(tc<tmin-R||tc>tmax+R||cx*cx+cy*cy+cz*cz-tc*tc>R*R)return null;
   const S=gunPose(p);let best=Infinity,bz=1,by=0;
   for(let i=0;i<S.n;i++){const j=i*8,ax=S[j]-o.x,ay=S[j+1]-o.y,az=S[j+2]-o.z,ux=S[j+3]-S[j],uy=S[j+4]-S[j+1],uz=S[j+5]-S[j+2],r=S[j+6];
     // closest approach of the ray and the segment a + s u
     const uu=ux*ux+uy*uy+uz*uz,ud=ux*d.x+uy*d.y+uz*d.z,ad=ax*d.x+ay*d.y+az*d.z,au=ax*ux+ay*uy+az*uz,den=uu-ud*ud;
     let s=den>1e-9?(ad*ud-au)/den:0;s=clamp(s,0,1);const px=ax+ux*s,py=ay+uy*s,pz=az+uz*s,t=px*d.x+py*d.y+pz*d.z,qx=px-d.x*t,qy=py-d.y*t,qz=pz-d.z*t,q2=qx*qx+qy*qy+qz*qz;
     if(q2>r*r)continue;const te=t-Math.sqrt(r*r-q2);if(te<tmin-r||te>=tmax||te>=best)continue;best=Math.max(te,tmin);bz=S[j+7];by=(S[j+1]+S[j+4])/2}
-  if(best===Infinity)return null;gunBH.t=best;gunBH.z=GUN_ZN[bz];gunBH.hy=clamp((by-p.y)/(1.72*(p.sc||1)),0,1);return gunBH}
+  if(best===Infinity)return null;gunBH.t=best;gunBH.z=GUN_ZN[bz];gunBH.hy=clamp((by-p.y)/(1.775*gunTall(p)),0,1);return gunBH}
 const GUN_ZX={head:()=>TU.gunHeadX,chest:()=>1.15,gut:()=>1,arm:()=>0.55,leg:()=>0.6,slump:()=>1.1};
 // p shot (e: the damage dm, where k, at x, y, z, the shot going along ux, uz). Where it hits decides what they do
 // (tfHitPose, townfolk.js): the head drops them where they stand; the chest staggers them back and over; the gut
