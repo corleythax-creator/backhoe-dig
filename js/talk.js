@@ -233,8 +233,17 @@ const _tbQ=[new THREE.Quaternion(),new THREE.Quaternion(),new THREE.Quaternion()
 function talkBend(p,h){const g=h.object,B=h._tb||(h._tb={neck:g.getObjectByName('neck_01'),head:g.getObjectByName('head'),done:[]});
   for(const d of B.done)if(d[0].quaternion.equals(d[1]))d[0].quaternion.copy(d[2]);B.done.length=0;
   if(!B.head||!B.neck)return;const t=performance.now()/1000,say=p.tkSay>t,hear=!say&&p.tkHear>t&&p.tkBy&&!p.tkBy.dead,S=p.tkB||(p.tkB={sw:0,lw:0,ph:Math.random()*9,nodAt:0,nod:null,tilt:(Math.random()<0.5?-1:1)*(0.04+Math.random()*0.05),t:t});
-  const dt=Math.min(0.1,t-S.t);S.t=t;S.sw+=((say?1:0)-S.sw)*Math.min(1,dt*4);S.lw+=((hear?1:0)-S.lw)*Math.min(1,dt*3);if(S.sw<0.01&&S.lw<0.01){S.nod=null;return}
-  let pt=S.sw*(0.05*Math.abs(Math.sin(t*5.3+S.ph))+0.03*Math.sin(t*2.3+S.ph)),yw=S.sw*0.07*Math.sin(t*0.7+S.ph),rl=S.sw*0.025*Math.sin(t*1.1+S.ph);
+  const dt=Math.min(0.1,t-S.t);S.t=t;S.sw+=((say?1:0)-S.sw)*Math.min(1,dt*4);S.lw+=((hear?1:0)-S.lw)*Math.min(1,dt*3);
+  // a glance at you (or the machine you drive) when you come near and are before them: a few seconds, then away again
+  // (TU.tfGlance how often), the head and neck turning to it and easing back; the one they are talking with comes first
+  const gk=TU.tfGlance??1,me=mode==='walk'?wk:camera.position,gx=me.x-p.x,gz=me.z-p.z,gd=Math.hypot(gx,gz);let ga=Math.atan2(gx,gz)-p.yaw;ga=Math.atan2(Math.sin(ga),Math.cos(ga));
+  const can=gk>0&&!say&&!hear&&!p.dead&&!p.hurt&&gd>0.6&&gd<7&&Math.abs(ga)<1.9;
+  if(!can)S.gl=0;else if(!S.gl&&t>(S.glAt||0)){if(Math.random()<dt*gk*(gd<3?0.9:0.35)){S.gl=t+1.2+Math.random()*2.8}else S.glAt=t+0.25}
+  if(S.gl&&t>S.gl){S.gl=0;S.glAt=t+(4+Math.random()*10)/Math.max(0.2,gk)}
+  S.gw=(S.gw||0)+((S.gl?1:0)-(S.gw||0))*Math.min(1,dt*(S.gl?3.5:2.2));S.ga=(S.ga??ga)+(clamp(ga,-1.15,1.15)-(S.ga??ga))*Math.min(1,dt*6);
+  const gp=clamp(Math.atan2((p.y+1.55*(p.sc||1))-((me===wk?wk.y+1.6:me.y)),Math.max(0.5,gd)),-0.35,0.35);
+  if(S.sw<0.01&&S.lw<0.01&&S.gw<0.01){S.nod=null;return}
+  let pt=S.sw*(0.05*Math.abs(Math.sin(t*5.3+S.ph))+0.03*Math.sin(t*2.3+S.ph))+S.gw*gp,yw=S.sw*0.07*Math.sin(t*0.7+S.ph)+S.gw*S.ga,rl=S.sw*0.025*Math.sin(t*1.1+S.ph);
   if(S.lw>0.01){if(!S.nod&&t>S.nodAt)S.nod={t0:t,n:Math.random()<0.3?2:1,a:0.08+Math.random()*0.07};
     if(S.nod){const u=(t-S.nod.t0)/0.5;if(u>=S.nod.n){S.nod=null;S.nodAt=t+1.3+Math.random()*2.6}else pt+=S.lw*S.nod.a*(u>=1?0.6:1)*Math.sin(Math.PI*(u%1))}
     rl+=S.lw*S.tilt;pt+=S.lw*0.03}

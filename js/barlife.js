@@ -2,7 +2,9 @@
 // string lights over the rooftop bar and the porch, lit with the town's lamps (their bulbs glow as the building's own
 // fixtures do, and a few of them give real light: K.lights); a band on the roof some nights (TU.barBand nights a week,
 // Friday and Saturday first, seven till ten: two townsfolk on stools in the back corner with guitars), heard down the
-// promenade; and the sound of the room, a murmur that grows with the people in it and the clink of a glass. The music
+// promenade (eight songs: fingerpicked, strummed with a boot keeping time, a blues shuffle, a waltz and a jig, the second
+// guitar playing a tune over the chords, the room clapping after each); on other nights a record on the taproom's
+// speakers while anyone is in (TU.barHouse); and the sound of the room, a murmur that grows with the people in it and the clink of a glass. The music
 // and the murmur are made here by the game (plucked strings and voices worked out in a few frames the first time you
 // come near), so there are no sound files to load.
 // At any brewery's bar: a beer or a soft drink bought at the counter (town.js, the menu's 'd' and 'c') is a glass in
@@ -12,7 +14,7 @@
 // Game scripts share one global scope and load in index.html order; see CLAUDE.md.
 const BAR_ID='harbor_brewery';
 const bar={L:null,g:null,R:null,band:[null,null],bsp:[],seat:null,me:{me:1},drink:null,sipT:-1,buzz:0,buzzTold:0,t1:0,glass:null,gtr:[],v:new THREE.Vector3(),
-  snd:null,job:null,crowdBuf:null,songs:[],song:0,songEnd:0,nextT:0,clinkT:5,told:0};
+  snd:null,job:null,crowdBuf:null,songs:{},song:0,houseOk:0,claps:null,setDay:-1,wasBand:0,songEnd:0,nextT:0,clinkT:5,told:0};
 // ---------- the lights, and the band's corner ----------
 function barMat(c,r,m){return new THREE.MeshStandardMaterial({color:c,roughness:r,metalness:m||0,envMap:skyEnv,envMapIntensity:0.5})}
 function barSetup(L){const B=L.b,it=bf.lib[L.id],K=B.K,lv=it.levels&&it.levels[1];if(!lv||!Array.isArray(it.walls))return;
@@ -150,17 +152,83 @@ function barPluck(out,at,f,len,amp,bright,sr){const N=Math.max(2,Math.round(sr/f
   for(let i=0;i<n;i++){const v=d[k],k2=k+1===N?0:k+1;d[k]=(v+d[k2])*0.5*dec;out[j]+=v*a*(i<32?i/32:i>n-rel?(n-i)/rel:1);k=k2;if(++j===L)j=0}}
 const barHz=m=>440*Math.pow(2,(m-69)/12);
 // chords for the picking hand: [bass, the other bass, three strings above them]
-const BAR_CH={G:[43,50,55,59,62],Em:[40,47,52,55,59],C:[48,43,52,55,60],D:[50,45,57,62,66],Am:[45,40,52,57,60],F:[41,48,53,57,60],A:[45,52,57,61,64],Bm:[47,42,54,59,62],E:[40,47,52,56,59]};
-const BAR_SONGS=[{bpm:104,ch:['G','G','Em','Em','C','C','D','D']},{bpm:92,ch:['C','Am','F','G','C','Am','F','G']},{bpm:112,ch:['D','A','Bm','G','D','A','G','A']},{bpm:96,ch:['Em','C','G','D','Em','C','D','D']}];
-// a song's notes: a thumb going between the two basses on the beats, fingers between them, a second guitar brushing the
-// chord on two and four; [seconds, Hz, length, loudness, brightness]
-function barNotes(S){const e=30/S.bpm,N=[],H=()=>(Math.random()-0.5)*0.014;
-  S.ch.forEach((c,b)=>{const C=BAR_CH[c],t0=b*8*e,alt=b%2,F=alt?[3,2,4,2]:[2,4,3,4];
-    for(let k=0;k<8;k++){const t=t0+k*e;
-      if(k%2===0)N.push([t+H(),barHz(C[k%4===0?0:1]),e*3.2,0.5,0.38]);else N.push([t+H(),barHz(C[F[(k-1)/2]]),e*2.6,0.3*(0.85+0.3*Math.random()),0.55]);
-      if(k===0||alt&&k===4)N.push([t+H(),barHz(C[4]+(k?0:12)),e*3,0.26,0.6]);
-      if(k===2||k===6)for(let j=0;j<3;j++)N.push([t+0.013*j+H(),barHz(C[2+j]),e*1.6,0.13,0.3])}});
-  return {N,len:S.ch.length*8*e}}
+const BAR_CH={G:[43,50,55,59,62],Em:[40,47,52,55,59],C:[48,43,52,55,60],D:[50,45,57,62,66],Am:[45,40,52,57,60],F:[41,48,53,57,60],A:[45,52,57,61,64],Bm:[47,42,54,59,62],E:[40,47,52,56,59],
+  Dm:[50,45,57,62,65],E7:[40,47,50,56,59],A7:[45,52,55,61,64],B7:[47,42,51,57,59]};
+// the band's songs, each in its own way of playing (st): fingerpicked (pick), strummed with a foot keeping time (strum),
+// a twelve-bar shuffle (blues), a waltz (waltz) and a jig (jig); the second guitar plays a tune over the chords (lead:
+// how busy, in the song's scale, the same every time the song comes round: seed). The house music between band nights
+// (house) is a record on the taproom's speakers: electric piano, a bass and brushes.
+const BAR_MAJ=[0,2,4,5,7,9,11],BAR_PEN=[0,3,5,7,10];
+const BAR_SONGS=[{st:'pick',bpm:104,ch:['G','G','Em','Em','C','C','D','D'],key:43,sc:BAR_MAJ,lead:0.35,seed:1},
+  {st:'strum',bpm:118,ch:['C','G','Am','F','C','G','F','C'],key:48,sc:BAR_MAJ,lead:0.5,seed:2},
+  {st:'blues',bpm:96,ch:['E7','E7','E7','E7','A7','A7','E7','E7','B7','A7','E7','B7'],key:40,sc:BAR_PEN,lead:0.6,seed:3},
+  {st:'pick',bpm:92,ch:['C','Am','F','G','C','Am','F','G'],key:48,sc:BAR_MAJ,lead:0.3,seed:4},
+  {st:'waltz',bpm:84,ch:['G','D','Em','C','G','D','C','D'],key:43,sc:BAR_MAJ,lead:0.55,seed:5},
+  {st:'strum',bpm:126,ch:['D','A','Bm','G','D','A','G','A'],key:50,sc:BAR_MAJ,lead:0.45,seed:6},
+  {st:'jig',bpm:112,ch:['D','D','G','A','D','D','G','A','D','G','D','A','D','G','A','D'],key:50,sc:BAR_MAJ,lead:0.95,seed:7},
+  {st:'pick',bpm:96,ch:['Em','C','G','D','Em','C','D','D'],key:40,sc:BAR_MAJ,lead:0.4,seed:8}];
+const BAR_HOUSE=[{st:'house',bpm:88,ch:[[43,[55,58,62,65]],[48,[52,58,62,64]],[41,[57,60,64,65]],[50,[57,60,62,65]]],seed:11},
+  {st:'house',bpm:74,ch:[[48,[52,55,59,62]],[45,[55,60,64,67]],[41,[57,60,64,65]],[43,[53,59,62,65]]],seed:12}];
+const barRng=a=>()=>{a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296};
+// a tune over the chords: eighths in the song's scale, landing on a note of the chord on the strong ones, a breath at the
+// end of every other bar; [seconds, Hz, length, loudness, brightness]
+function barLead(S,N,e,per,swing,rnd){const sc=S.sc,deg=[];for(let o=0;o<4;o++)for(const k of sc){const m=S.key%12+48+o*12+k;if(m>=62&&m<=81)deg.push(m)}
+  let at=deg.indexOf(deg.reduce((a,m)=>Math.abs(m-69)<Math.abs(a-69)?m:a,deg[0]));
+  S.ch.forEach((c,b)=>{const C=BAR_CH[c],tones=new Set(C.map(m=>m%12)),t0=b*per*e,rest=b%2===1?2:0;
+    for(let k=0;k<per-rest;k++){if(rnd()>S.lead*(k%2?0.8:1.1))continue;const strong=per===6?k%3===0:k%2===0;
+      if(strong){let best=at,bd=99;deg.forEach((m,i)=>{if(tones.has(m%12)&&Math.abs(i-at)<bd&&rnd()<0.85){bd=Math.abs(i-at);best=i}});at=best}
+      else at=clamp(at+(rnd()<0.5?-1:1)*(rnd()<0.75?1:2),0,deg.length-1);
+      if(at<=1)at+=2;if(at>=deg.length-2)at-=2;const t=t0+(k+(swing&&k%2?swing:0))*e;N.push([t,barHz(deg[at]),e*(1.4+rnd()),0.22*(strong?1.1:0.85),0.7])}})}
+// a strum across the five strings: down from the bass, up from the top (the top three, lighter and brighter)
+function barStrum(N,t,C,up,amp,e,H){if(up){for(let j=0;j<3;j++)N.push([t+0.009*j+H(),barHz(C[4-j]),e*1.5,amp*0.7,0.62])}else for(let j=0;j<5;j++)N.push([t+0.011*j+H(),barHz(C[j]),e*2.4,amp*(j<2?1.1:0.9),0.48])}
+// a song's notes; entries with a sixth item are not strings: 'kick' a boot on the stage, 'ep' the electric piano, 'hh' a brush
+function barNotes(S){const H=()=>(Math.random()-0.5)*0.014,N=[],rnd=barRng(S.seed*7919);
+  if(S.st==='house'){const e=30/S.bpm,bars=S.ch.length*2;
+    for(let b=0;b<bars;b++){const [bs,V]=S.ch[b%S.ch.length],t0=b*8*e;
+      for(const [k,a] of [[0,0.3],[3,0.22],[6,0.16]])if(k===0||rnd()<0.7)V.forEach((m,j)=>N.push([t0+k*e+0.006*j+H(),barHz(m),e*(k?2.5:3.8),a,0,'ep']));
+      for(let q=0;q<4;q++){const m=q===0?bs:q===2?bs+7:bs+[0,3,4,7,10,12][(rnd()*6)|0];N.push([t0+q*2*e,barHz(m),e*1.9,0.5,0.22])}
+      for(let k=0;k<8;k++)N.push([t0+(k+(k%2?0.33:0))*e+H(),0,0.08,k%2?0.05:0.08,0,'hh'])}
+    return {N,len:bars*8*e}}
+  if(S.st==='pick'){const e=30/S.bpm;
+    S.ch.forEach((c,b)=>{const C=BAR_CH[c],t0=b*8*e,alt=b%2,F=alt?[3,2,4,2]:[2,4,3,4];
+      for(let k=0;k<8;k++){const t=t0+k*e;
+        if(k%2===0)N.push([t+H(),barHz(C[k%4===0?0:1]),e*3.2,0.5,0.38]);else N.push([t+H(),barHz(C[F[(k-1)/2]]),e*2.6,0.3*(0.85+0.3*Math.random()),0.55]);
+        if(k===0||alt&&k===4)N.push([t+H(),barHz(C[4]+(k?0:12)),e*3,0.26,0.6]);
+        if(S.lead<0.33&&(k===2||k===6))for(let j=0;j<3;j++)N.push([t+0.013*j+H(),barHz(C[2+j]),e*1.6,0.13,0.3])}});
+    if(S.lead>=0.33)barLead(S,N,e,8,0,rnd);return {N,len:S.ch.length*8*e}}
+  if(S.st==='strum'){const e=30/S.bpm;
+    S.ch.forEach((c,b)=>{const C=BAR_CH[c],t0=b*8*e;
+      [[0,0,0.2],[2,0,0.15],[3,1,0.12],[5,1,0.12],[6,0,0.15],[7,1,0.11]].forEach(([k,up,a])=>barStrum(N,t0+k*e,C,up,a,e,H));
+      N.push([t0+H(),barHz(C[0]),e*3.5,0.42,0.35]);N.push([t0+4*e+H(),barHz(C[1]),e*3.5,0.36,0.35]);
+      N.push([t0,0,0.2,0.5,0,'kick']);N.push([t0+4*e,0,0.2,0.42,0,'kick'])});
+    barLead(S,N,e,8,0,rnd);return {N,len:S.ch.length*8*e}}
+  if(S.st==='blues'){const e=30/S.bpm,sw=0.33,shuf=[7,7,9,9,10,10,9,9];
+    S.ch.forEach((c,b)=>{const C=BAR_CH[c],r=C[0],t0=b*8*e;
+      for(let k=0;k<8;k++){const t=t0+(k+(k%2?sw:0))*e+H();N.push([t,barHz(r),e*1.3,0.4,0.3]);N.push([t+0.008,barHz(r+shuf[k]),e*1.3,0.3,0.34])}
+      for(let q=0;q<4;q++)N.push([t0+q*2*e,0,0.2,q%2?0.3:0.45,0,'kick']);
+      if(b===S.ch.length-1)for(let j=0;j<4;j++)N.push([t0+(4+j)*e,barHz(C[4]+12-j),e*1.2,0.24,0.7])});
+    barLead(S,N,e,8,sw,rnd);return {N,len:S.ch.length*8*e}}
+  if(S.st==='waltz'){const e=30/S.bpm;
+    S.ch.forEach((c,b)=>{const C=BAR_CH[c],t0=b*6*e;N.push([t0+H(),barHz(C[0]),e*5,0.5,0.36]);
+      for(const k of [2,4])for(let j=0;j<3;j++)N.push([t0+k*e+0.015*j+H(),barHz(C[2+j]),e*2.2,0.15,0.42])});
+    barLead(S,N,e,6,0,rnd);return {N,len:S.ch.length*6*e}}
+  // jig: six eighths a bar, a dotted quarter to the beat
+  const e=20/S.bpm;
+  S.ch.forEach((c,b)=>{const C=BAR_CH[c],t0=b*6*e;[[0,0,0.19],[2,1,0.1],[3,0,0.16],[5,1,0.1]].forEach(([k,up,a])=>barStrum(N,t0+k*e,C,up,a,e*1.5,H));
+    N.push([t0+H(),barHz(C[0]),e*2.5,0.4,0.35]);N.push([t0+3*e+H(),barHz(C[1]),e*2.5,0.34,0.35]);N.push([t0,0,0.18,0.45,0,'kick']);N.push([t0+3*e,0,0.18,0.35,0,'kick'])});
+  barLead(S,N,e,6,0,rnd);return {N,len:S.ch.length*6*e}}
+// a boot on the stage's boards: a low thud falling in pitch, with the knock of the heel
+function barKick(out,at,len,amp,sr){const L=out.length,n=Math.round(len*sr);let ph=0,j=at%L;
+  for(let i=0;i<n;i++){const t=i/sr;ph+=(55+70*Math.exp(-t*35))/sr;out[j]+=amp*(Math.sin(ph*Math.PI*2)*Math.exp(-t*20)+(i<sr*0.004?(Math.random()-0.5)*0.6:0));if(++j===L)j=0}}
+// an electric piano's tine: a sine bent by another at its own pitch, the bend fading faster than the note, a knock at the start
+function barEp(out,at,f,len,amp,sr){const L=out.length,n=Math.round(len*sr),w=2*Math.PI*f/sr,dk=1.6+f/400;let j=at%L;
+  for(let i=0;i<n;i++){const t=i/sr,I=1.4*Math.exp(-t*5)+0.25,env=Math.exp(-t*dk)*Math.min(1,i/(sr*0.003))*(i>n-400?(n-i)/400:1);
+    out[j]+=amp*env*(Math.sin(w*i+I*Math.sin(w*i))+0.2*Math.sin(w*i*7.1)*Math.exp(-t*40));if(++j===L)j=0}}
+// a brush on the snare: a short hiss
+function barHat(out,at,len,amp,sr){const L=out.length,n=Math.round(len*sr);let j=at%L,p=0;for(let i=0;i<n;i++){const x=Math.random()*2-1;out[j]+=amp*(x-p)*Math.exp(-i/(sr*0.025));p=x;if(++j===L)j=0}}
+// applause at a song's end: a few dozen hands, each clapping a while
+function barClaps(sr){const a=new Float32Array(Math.round(sr*3.2));for(let h=0;h<28;h++){let t=Math.random()*0.4;const gap=0.16+Math.random()*0.1,end=1.2+Math.random()*1.8,lv=0.4+Math.random()*0.6;
+  while(t<end){barHat(a,Math.round(t*sr),0.03,lv*(1-t/end*0.6),sr);t+=gap*(0.9+Math.random()*0.2)}}return barBuf(a,sr,0.08)}
 // the room's murmur: a couple of dozen voices, each a pulse at its own pitch through two moving vowel resonances, in
 // phrases with pauses between them (at half the sound card's rate: there is nothing up high in it)
 function barVoice(out,sr){const L=out.length,man=Math.random()<0.55,f0=man?92+Math.random()*45:165+Math.random()*70,lvl=0.35+0.65*Math.random(),end=L/sr;let t=Math.random()*2;
@@ -180,10 +248,12 @@ function barBuf(a,sr,rms){let s=0,pk=0;for(let i=0;i<a.length;i++){s+=a[i]*a[i];
 // worked out a little each frame, so it never holds one up: the murmur first, then each song as its turn comes
 function barRender(){const sr=actx.sampleRate;let J=bar.job;
   if(!J){if(!bar.crowdBuf)J=bar.job={k:'crowd',a:new Float32Array(Math.round(sr/2*11)),i:0,n:24};
-    else{const i=bar.song%BAR_SONGS.length;if(bar.songs[i]||!barBandOn())return;const S=barNotes(BAR_SONGS[i]);J=bar.job={k:'song',si:i,a:new Float32Array(Math.round(sr*S.len)),i:0,N:S.N}}}
+    else{const band=barBandOn(),L=band?BAR_SONGS:BAR_HOUSE,i=bar.song%L.length,key=(band?'b':'h')+i;if(bar.songs[key]||!band&&!bar.houseOk)return;const S=barNotes(L[i]);J=bar.job={k:'song',si:key,a:new Float32Array(Math.round(sr*S.len)),i:0,N:S.N}}}
   const t0=performance.now();
   if(J.k==='crowd'){while(J.i<J.n&&performance.now()-t0<3){barVoice(J.a,sr/2);J.i++}if(J.i>=J.n){bar.crowdBuf=barBuf(J.a,sr/2,0.11);bar.job=null}}
-  else{while(J.i<J.N.length&&performance.now()-t0<3){const [t,f,len,amp,br]=J.N[J.i++];barPluck(J.a,Math.max(0,Math.round(t*sr)),f,len,amp,br,sr)}if(J.i>=J.N.length){bar.songs[J.si]=barBuf(J.a,sr,0.1);bar.job=null}}}
+  else{while(J.i<J.N.length&&performance.now()-t0<3){const [t,f,len,amp,br,k]=J.N[J.i++],at=Math.max(0,Math.round(t*sr));
+      if(k==='kick')barKick(J.a,at,len,amp,sr);else if(k==='ep')barEp(J.a,at,f,len,amp,sr);else if(k==='hh')barHat(J.a,at,len,amp,sr);else barPluck(J.a,at,f,len,amp,br,sr)}
+    if(J.i>=J.N.length){for(const k in bar.songs)if(k[0]===J.si[0])delete bar.songs[k];bar.songs[J.si]=barBuf(J.a,sr,0.1);bar.job=null}}}
 function barChan(send){const f=sndFilter('lowpass',6000,0.5),g=sndGain(0),pan=actx.createStereoPanner?actx.createStereoPanner():null;f.connect(g);if(pan){g.connect(pan);pan.connect(snd.amb);if(send)pan.connect(snd.ambSend)}else{g.connect(snd.amb);if(send)g.connect(snd.ambSend)}return {f,g,pan,src:null}}
 // a channel heard from (x, y, z): quieter and duller with distance (ref: how far it carries), on the side it is on
 function barHear(C,x,y,z,vol,ref,lp,t){sndR.setFromMatrixColumn(camera.matrixWorld,0);const dx=x-camera.position.x,dy=y-camera.position.y,dz=z-camera.position.z,d=Math.hypot(dx,dy,dz)||1;
@@ -202,9 +272,14 @@ function barSndTick(dt){if(typeof snd==='undefined'||!snd||!snd.ready||!actx||ac
     if((bar.clinkT-=dt)<=0){bar.clinkT=3+Math.random()*9;const f=1900+Math.random()*900,g=sndGain(0,V.crowd.f);g.gain.setValueAtTime(0.05+0.05*Math.random(),t);g.gain.exponentialRampToValueAtTime(0.0005,t+0.3);
       for(const m of [1,1.52,2.31]){const o=actx.createOscillator();o.type='sine';o.frequency.value=f*m;o.connect(g);o.start(t);o.stop(t+0.32);if(m===1)o.onended=()=>g.disconnect()}}}
   else stop(V.crowd);
-  // the band: a song round a few times, a breath, the next
-  const mv=TU.barMusic??0.7,on=barBandOn()&&mv>0.01&&bar.stage;
-  if(!on){stop(V.music);return}
-  if(V.music.src&&t>bar.songEnd){stop(V.music);bar.song++;bar.nextT=t+5+Math.random()*4}
-  if(!V.music.src&&t>=bar.nextT){const b=bar.songs[bar.song%BAR_SONGS.length];if(b){const s=actx.createBufferSource();s.buffer=b;s.loop=true;s.connect(V.music.f);s.start(t+0.1);V.music.src=s;bar.songEnd=t+b.duration*(3+((Math.random()*2)|0))-0.05}}
-  bar.v.set(bar.stage[0],bar.stage[1],bar.stage[2]).applyMatrix4(B.g.matrixWorld);barHear(V.music,bar.v.x,bar.v.y,bar.v.z,mv*2.2,16,9000,t)}
+  // the band: a song round a few times (a long one twice), the room clapping, a breath, the next; each night's set
+  // starts on a different song. Between band nights, while anyone is in, a record on the taproom's speakers, quieter.
+  const band=barBandOn()&&bar.stage,mv=band?TU.barMusic??0.7:(TU.barHouse??0.35)*(n>0?1:0),L=band?BAR_SONGS:BAR_HOUSE;bar.houseOk=n>0;
+  if(band!==!!bar.wasBand){stop(V.music);bar.wasBand=band;bar.nextT=t+1;if(band&&bar.setDay!==fuelDayNo()){bar.setDay=fuelDayNo();bar.song=(bar.setDay*3)%BAR_SONGS.length}}
+  if(mv<=0.01){stop(V.music);return}
+  if(V.music.src&&t>bar.songEnd){stop(V.music);bar.song++;bar.nextT=t+(band?5+Math.random()*4:2);
+    if(band&&n>0){const c=bar.claps||(bar.claps=barClaps(actx.sampleRate)),s=actx.createBufferSource(),g=sndGain(Math.min(1,0.35+n/20),V.music.f);s.buffer=c;s.connect(g);s.start(t+0.15);s.onended=()=>g.disconnect()}}
+  if(!V.music.src&&t>=bar.nextT){const b=bar.songs[(band?'b':'h')+bar.song%L.length];if(b){const s=actx.createBufferSource();s.buffer=b;s.loop=true;s.connect(V.music.f);s.start(t+0.1);V.music.src=s;
+    bar.songEnd=t+b.duration*Math.max(2,Math.round(70/b.duration)+((Math.random()*2)|0))-0.05}}
+  if(band)bar.v.set(bar.stage[0],bar.stage[1],bar.stage[2]).applyMatrix4(B.g.matrixWorld);else bar.v.set(cx,B.g.position.y+2.6,cz);
+  barHear(V.music,bar.v.x,bar.v.y,bar.v.z,mv*2.2,band?16:8,band?9000:4200,t)}

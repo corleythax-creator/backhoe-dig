@@ -184,15 +184,15 @@ function tfTex(B){if(B.texing)return;B.texing=1;new THREE.TextureLoader().load(B
 // in use. The runtime loads with the townsfolk (near town only); until it and a character's crowd are ready, or if
 // either fails, that character draws on its old mesh. The crowds' clocks are never run (no forge.update): each person
 // keeps their own clip time (p.ct), handed over as the clip's offset, since tfDraw packs whoever is in view every frame
-const TF_FG_CLIPS=['walk','idle','talk','sit','drive','run','point','die_b','die_f','cower',...AC_CLIPS],TF_ONCE=new Set(['reach_high','pick_up_low','sit_down','stand_up']);
+const TF_FG_CLIPS=['walk','walk_brisk','walk_easy','walk_sway','walk_old','idle','talk','sit','drive','run','point','die_b','die_f','cower',...AC_CLIPS],TF_ONCE=new Set(['reach_high','pick_up_low','sit_down','stand_up']);
 function tfForge(){const F=tf.F||(tf.F={st:0});if(F.st||!gfxCur.forge)return;F.st=1;
   const go=()=>HumanForge.load(THREE,'models/people/').then(f=>{F.f=f;F.ref=f.library.anims.ref_pelvis||0.97;F.st=2}).catch(e=>{console.warn('townsfolk forge:',e);F.st=-1});
   if(window.HumanForge)return go();const s=document.createElement('script');s.src='models/people/human-forge.js';s.onload=go;s.onerror=()=>{F.st=-1};document.head.appendChild(s)}
 // a character's crowd, the first time someone in view wears that look; the walk's ground speed scales with the
 // person's size (the clip's own speed is a 6 ft person's)
 function tfForgeCrowd(B,id){B.fg=1;const F=tf.F,pm0=performance.now();tf.fgBusy=(tf.fgBusy||0)+1;
-  F.f.preload(['island_'+id]).then(([t])=>{pfMark('Townsperson '+id+' loaded',pm0);const pm1=performance.now();tfDieClips(t);return F.f.crowd('island_'+id,{max:B.cap,clips:TF_FG_CLIPS,lod:gfxCur.forge,castShadow:true,receiveShadow:true}).then(c=>{const m=c.object,M=m.material;
-    M.roughness=0.86;M.envMap=skyEnv;M.envMapIntensity=0.5;tfSkinLook(M);m.castShadow=!!gfxCur.pbr;m.visible=false;c.stride=F.f.clips.walk.speed*c.type.hip/F.ref;c.runS=(F.f.clips.run||F.f.clips.walk).speed*c.type.hip/F.ref;scene.add(m);pfMark('Townsperson '+id+' crowd built',pm1);
+  F.f.preload(['island_'+id]).then(([t])=>{pfMark('Townsperson '+id+' loaded',pm0);const pm1=performance.now();tfDieClips(t);tfWalkClips(t);return F.f.crowd('island_'+id,{max:B.cap,clips:TF_FG_CLIPS,lod:gfxCur.forge,castShadow:true,receiveShadow:true}).then(c=>{const m=c.object,M=m.material;
+    M.roughness=0.86;M.envMap=skyEnv;M.envMapIntensity=0.5;tfSkinLook(M);m.castShadow=!!gfxCur.pbr;m.visible=false;c.stride=F.f.clips.walk.speed*c.type.hip/F.ref;c.runS=(F.f.clips.run||F.f.clips.walk).speed*c.type.hip/F.ref;tfBlendOn(c);scene.add(m);pfMark('Townsperson '+id+' crowd built',pm1);
       return gpuWarm(m).then(()=>{B.fg=c})})})
     .catch(e=>{B.fgErr=1;console.warn('townsfolk forge:',id,e)}).finally(()=>{tf.fgBusy--})}
 // built ahead, wherever the camera is (from the first frames, behind the start card): every character's look and, on
@@ -208,6 +208,24 @@ function tfPrep(dt){if(!tf.load)tfLoad();if(tf.load!==2)return;if(gfxCur.forge&&
 function tfReady(){if(tf.q===undefined)return [0,1];if(!tf.q)return [1,1];if(tf.load===-1)return [1,1];if(tf.load!==2||!tf.M)return [0,1];const fg=gfxCur.forge&&!(tf.F&&tf.F.st===-1);let n=0,t=0;
   for(const k in tf.M){const B=tf.M[k];t++;if(fg?(B.fg&&B.fg!==1)||B.fgErr:B.texing)n++}if(fg&&!(tf.F&&tf.F.st===2))n=0;
   if(fg&&gfxCur.fgUltra&&!PHONE){t++;if(tf.F&&tf.F.uhBoot===2)n++}return [n,t]}
+// one clip easing into the next (TU.tfBlend seconds) instead of cutting: each person carries the clip they left (p.bk)
+// at the time they left it (p.bct), held still, and the new clip's share (p.bw, 0 to 1). The crowd's shader (Human
+// Forge's, patched before it is first built, so there is still one shader per crowd) mixes the two clips' skin
+// matrices by that share; hfBl 1 is no blend, so the far and the settled cost what they did.
+const TF_BL_PARS=`attribute vec4 hfAnim2; attribute float hfBl;
+mat4 hfMat2(){float F=hfAnim2.w*hfAnim2.z;float I=floor(F);float K=F-I;int A=int(hfAnim2.x+mod(I,hfAnim2.y));int B=int(hfAnim2.x+mod(I+1.0,hfAnim2.y));return hfSkin(A)*(1.0-K)+hfSkin(B)*K;}
+`;
+function tfBlendMat(M){if(!M||M.userData.tfBl)return;M.userData.tfBl=1;const ob=M.onBeforeCompile,ck=M.customProgramCacheKey;
+  M.onBeforeCompile=function(sh,r){if(ob)ob.call(this,sh,r);const v=sh.vertexShader;if(v.indexOf('hfM = hfMat();')<0||v.indexOf('mat4 hfM;')<0){console.warn('townsfolk: clip blending left out (the crowd shader has changed)');return}
+    sh.vertexShader=v.replace('mat4 hfM;',TF_BL_PARS+'mat4 hfM;').replace('hfM = hfMat();','hfM = hfMat(); if (hfBl < 0.999) hfM = hfMat2() * (1.0 - hfBl) + hfM * hfBl;')};
+  M.customProgramCacheKey=function(){return (ck?ck.call(this):'')+'|tfBl'};M.needsUpdate=true}
+function tfBlendOn(c){const m=c.object,G=m.geometry;G.setAttribute('hfAnim2',new THREE.InstancedBufferAttribute(new Float32Array(c.max*4),4));G.setAttribute('hfBl',new THREE.InstancedBufferAttribute(new Float32Array(c.max).fill(1),1));
+  tfBlendMat(m.material);if(m.customDepthMaterial)tfBlendMat(m.customDepthMaterial)}
+// a clip change: the one left is held where it was and eased out (not into or out of a fall, which has its own timing)
+function tfBlendFrom(p,k){if(p.fk&&(TU.tfBlend??0.3)>0.02&&!p.dead){p.bk=p.fk;p.bct=p.ct||0;p.bw=0}else p.bw=1}
+function tfBlendSet(p,c,i,dt){const G=c.object.geometry,A2=G.attributes.hfAnim2,W=G.attributes.hfBl;if(!A2)return;let w=1;
+  if(p.bw<1&&p.bk&&c.clips[p.bk]){p.bw=Math.min(1,p.bw+dt/Math.max(0.05,TU.tfBlend??0.3));const A=c.clips[p.bk];A2.setXYZW(i,A.start,A.frames,A.fps,p.bct);A2.needsUpdate=true;w=p.bw*p.bw*(3-2*p.bw)}
+  if(W.getX(i)!==w){W.setX(i,w);W.needsUpdate=true}}
 // person p as instance i of crowd c: walking (pace = their speed), sitting (the clip's origin is on the floor under the
 // seat's middle, its seat 18 in up like the rooms' chairs and benches), driving (its seat 14 in up: lifted to where the
 // old seated pose's seat was, 18 in over p.y), or standing easy or talking (staff and customers)
@@ -218,14 +236,22 @@ function tfFgClip(p,c,dt,hp,die){let k=die?die.k:p.cower>0&&!hp&&c.clips.cower?'
   if(k==='walk'&&p.flee>0&&p.spd>2.2&&c.clips.run)k='run';
   // what they are doing with their hands (acts.js): eating, pouring, on the phone, listening...
   if(!die&&!hp&&!p.drv&&!(p.cower>0)&&typeof acClip==='function')k=acClip(p,k,c);
-  const A=c.clips[k];if(k!==p.fk){p.fk=k;p.ct=k==='walk'||k==='run'||k==='carry_plate'||TF_ONCE.has(k)?0.01:Math.random()*A.duration}
-  if(die)p.ct=Math.min(A.duration-0.02,die.t);else if(TF_ONCE.has(k))p.ct=Math.min(A.duration-0.02,p.ct+dt);else if(k==='carry_plate')p.ct=(p.ct+dt*p.spd/(c.stride*p.sc))%A.duration;else if(k==='cower'||k==='point')p.ct=Math.min(A.duration-0.02,k==='point'?0.5:(p.ct||0)+dt);else if(!(p.dead||p.hurt))p.ct=(p.ct+dt*(k==='walk'?p.spd/(c.stride*p.sc):k==='run'?p.spd/(c.runS*p.sc):1))%A.duration;return k}
+  if(k==='walk'){const w=tfWalkOf(p);if(c.clips[w])k=w}
+  const A=c.clips[k];if(k!==p.fk){tfBlendFrom(p,k);p.fk=k;p.ct=k==='walk'||TF_WALKS[k]||k==='run'||k==='carry_plate'||TF_ONCE.has(k)?0.01:Math.random()*A.duration}
+  if(die)p.ct=Math.min(A.duration-0.02,die.t);else if(TF_ONCE.has(k))p.ct=Math.min(A.duration-0.02,p.ct+dt);else if(k==='carry_plate')p.ct=(p.ct+dt*p.spd/(c.stride*p.sc))%A.duration;else if(k==='cower'||k==='point')p.ct=Math.min(A.duration-0.02,k==='point'?0.5:(p.ct||0)+dt);else if(!(p.dead||p.hurt))p.ct=(p.ct+dt*(k==='walk'?p.spd/(c.stride*p.sc):TF_WALKS[k]?p.spd/(c.stride*TF_WALKS[k].k*p.sc):k==='run'?p.spd/(c.runS*p.sc):1))%A.duration;return k}
 const TF_PL={x:0,y:0,z:0,heading:0,tilt:0,roll:0,scale:1};
 function tfFgAt(p,hp,die){const o=TF_PL,f=p.sit&&!p.drv?0.05:0;o.scale=p.sc;
   if(hp){o.x=p.x;o.y=p.y+hp.dy-(hp.kneel&&!p.sit&&!die?0.32*p.sc:0);o.z=p.z;o.heading=hp.yaw;o.tilt=hp.tilt;o.roll=hp.roll}
-  else{o.x=p.x+Math.sin(p.yaw)*f;o.y=p.y+(p.drv?0.1:0);o.z=p.z+Math.cos(p.yaw)*f;o.heading=p.yaw;o.tilt=o.roll=0}return o}
+  else{o.x=p.x+Math.sin(p.yaw)*f;o.y=p.y+(p.drv?0.1:0);o.z=p.z+Math.cos(p.yaw)*f;o.heading=p.yaw;tfLean(p);o.tilt=p.lnF;o.roll=p.lnS}return o}
+// the body's lean on foot (on top of the clip's own): into a turn as the speed and the turn ask (the way a cyclist leans,
+// a fraction of it), forward with the pace and while speeding up, back a touch slowing down; eased, so it never snaps
+function tfLean(p){const n=performance.now()/1000,dt=Math.min(0.1,n-(p.lnT||n));p.lnT=n;if(p.lnF===undefined){p.lnF=p.lnS=0;p.lnY=p.yaw;p.lnV=p.spd||0}
+  const k=TU.tfLean??1,on=k>0&&!p.sit&&!p.drv&&dt>0;let w=0,acc=0;
+  if(on){let d=p.yaw-p.lnY;d=Math.atan2(Math.sin(d),Math.cos(d));w=Math.abs(d)<0.6?d/dt:0;acc=((p.spd||0)-p.lnV)/dt}
+  p.lnY=p.yaw;p.lnV=p.spd||0;const v=on?p.spd||0:0,e=Math.min(1,dt*5);
+  p.lnS+=(clamp(-v*w/9.8*0.3*k,-0.06,0.06)-p.lnS)*e;p.lnF+=(clamp((0.011*v+0.012*clamp(acc,-2,2))*k,-0.03,0.07)-p.lnF)*e}
 const tfDieFor=(p,c)=>p.dead&&!p.sit&&c.clips.die_b?tfDieOf(p):null;
-function tfFgPose(p,c,i,dt){const hp=p.dead||p.hurt||p.hit?tfHitPose(p):null,die=tfDieFor(p,c),k=tfFgClip(p,c,dt,hp,die);c.place(i,tfFgAt(p,hp,die));c.anim(i,k,{offset:p.ct})}
+function tfFgPose(p,c,i,dt){const hp=p.dead||p.hurt||p.hit?tfHitPose(p):null,die=tfDieFor(p,c),k=tfFgClip(p,c,dt,hp,die);c.place(i,tfFgAt(p,hp,die));c.anim(i,k,{offset:p.ct});tfBlendSet(p,c,i,dt)}
 // ---------- Ultra graphics close up (gfxCur.fgUltra, not phones): the few townsfolk nearest the camera, within
 // TU.tfUltraR, swap from their crowd copy to a hero on their ultra mesh (Human Forge's ultra tier, ~100k triangles,
 // fetched from R2 the first time). The hero takes the crowd copy's place, clip and clip time (p.ct) every frame, its
@@ -275,11 +301,34 @@ function tfUhPool(h){const U=tf.F.uh,W=U.want||new Set();U.free.push(h);while(U.
 function tfUhType(id){const U=tf.F.uh;U.types=U.types||{};return U.types[id]}
 // every hero back to the pool (graphics lowered, the town out of reach)
 function tfUhOff(){for(const p of tf.people)if(p.uh)tfUhFree(p);for(const p of tf.F.uh.gone||[])if(p.uh)tfUhFree(p);tf.F.uh.gone=[]}
+// feet on the ground under them (the close-up people only): the ground found under each foot (a curb, a step, the
+// stairs, a slope), the hips lowered to the lower foot's, and each leg bent (thigh and knee, two-bone IK) to bring its
+// ankle up to where its own ground is, the foot keeping its angle; eased, so a step up is not a jump (TU.tfFeet)
+const _ik={H:new THREE.Vector3(),K:new THREE.Vector3(),A:new THREE.Vector3(),T:new THREE.Vector3(),u:new THREE.Vector3(),v:new THREE.Vector3(),n:new THREE.Vector3(),q:new THREE.Quaternion(),r:new THREE.Quaternion(),f:new THREE.Quaternion(),w:new THREE.Quaternion()};
+function tfFootG(p,x,z){if(p.room||p.go){const q=padAt(x,z,p.y+0.45);return q>-1e8&&Math.abs(q-p.y)<0.5?q:p.y}return baseHeight(x,z)+tfLift(x,z)}
+function tfIkTurn(bo,R){const I=_ik,wq=bo.getWorldQuaternion(I.w),pq=bo.parent.getWorldQuaternion(I.f).invert();bo.quaternion.copy(pq.multiply(R.clone().multiply(wq)));bo.updateMatrixWorld(true)}
+function tfFootIK(p,h,dt){const k=TU.tfFeet??1,g=h.object,B=h._ik||(h._ik=['l','r'].map(s=>({t:g.getObjectByName('thigh_'+s),c:g.getObjectByName('calf_'+s),f:g.getObjectByName('foot_'+s)})));
+  // what the last pass bent, put back where the clip left it (the mixer only writes a bone when its clip's value changes)
+  const Dn=h._ikDone||(h._ikDone=[]);for(const d of Dn)if(d[0].quaternion.equals(d[1]))d[0].quaternion.copy(d[2]);Dn.length=0;
+  const on=k>0&&B.every(L=>L.t&&L.c&&L.f)&&!p.sit&&!p.drv&&!p.dead&&!p.hurt&&!p.hit&&!(p.cower>0);
+  g.updateMatrixWorld(true);const I=_ik,dy=[0,0];
+  if(on)B.forEach((L,i)=>{L.f.getWorldPosition(I.A);dy[i]=clamp(tfFootG(p,I.A.x,I.A.z)-p.y,-0.3,0.3)*Math.min(1,k)});
+  const e=Math.min(1,dt*10),P=p.ik||(p.ik={d:0,l:0,r:0});P.d+=(Math.min(0,dy[0],dy[1])-P.d)*e;P.l+=(dy[0]-P.l)*e;P.r+=(dy[1]-P.r)*e;
+  if(Math.abs(P.d)<0.003&&Math.abs(P.l)<0.004&&Math.abs(P.r)<0.004)return;
+  g.position.y+=P.d;g.updateMatrixWorld(true);
+  B.forEach((L,i)=>{const up=(i?P.r:P.l)-P.d;if(up<0.004)return;const o=[L.t,L.c,L.f].map(x=>[x,null,x.quaternion.clone()]);
+    L.t.getWorldPosition(I.H);L.c.getWorldPosition(I.K);L.f.getWorldPosition(I.A);const fq=L.f.getWorldQuaternion(new THREE.Quaternion());
+    I.T.copy(I.A);I.T.y+=up;const a=I.H.distanceTo(I.K),b=I.K.distanceTo(I.A),c=clamp(I.H.distanceTo(I.T),Math.abs(a-b)+1e-3,a+b-1e-3);
+    I.u.subVectors(I.H,I.K);I.v.subVectors(I.A,I.K);const th0=I.u.angleTo(I.v),th1=Math.acos(clamp((a*a+b*b-c*c)/(2*a*b),-1,1));
+    // the knee is a hinge about the body's left-right axis, bending the shin back as it closes
+    I.n.set(1,0,0).applyQuaternion(g.getWorldQuaternion(I.r));tfIkTurn(L.c,I.q.setFromAxisAngle(I.n,th0-th1));L.f.getWorldPosition(I.A);
+    I.u.subVectors(I.A,I.H).normalize();I.v.subVectors(I.T,I.H).normalize();tfIkTurn(L.t,I.q.setFromUnitVectors(I.u,I.v));
+    const pq=L.f.parent.getWorldQuaternion(I.r).invert();L.f.quaternion.copy(pq.multiply(fq));L.f.updateMatrixWorld(true);for(const d of o){d[1]=d[0].quaternion.clone();Dn.push(d)}})}
 // person p on their hero: the crowd copy's clip, clip time and place (false, and back on the crowd, for a clip it lacks)
 function tfUhPose(p,c,dt){const h=p.uh,hp=p.dead||p.hurt||p.hit?tfHitPose(p):null,die=tfDieFor(p,c),k=tfFgClip(p,c,dt,hp,die),o=tfFgAt(p,hp,die),g=h.object;
   _tfQ.setFromAxisAngle(_tfUp,o.heading);if(o.tilt||o.roll)_tfQ.multiply(_tfQ2.setFromEuler(_tfE.set(o.tilt,0,o.roll,'XYZ')));
   g.position.set(o.x,o.y,o.z);g.quaternion.copy(_tfQ);g.scale.setScalar(o.scale);
-  const a=h.actions[k];if(!a){tfUhFree(p);return false}if(h.clip!==k)h.play(k,{fade:0});a.time=p.ct;h.mixer.update(0);if(typeof talkBend==='function')talkBend(p,h);h.lod('ultra');g.visible=tf.on;return true}
+  const a=h.actions[k];if(!a){tfUhFree(p);return false}if(h.clip!==k)h.play(k,{fade:p.dead?0:TU.tfBlend??0.3});a.time=Math.max(0,p.ct-dt);h.mixer.update(dt);p.bw=1;tfFootIK(p,h,dt);if(typeof talkBend==='function')talkBend(p,h);h.lod('ultra');g.visible=tf.on;return true}
 // a car model (a node of models/cars.glb, standing on y = 0, nose to +z) on the game's materials; its paint is set per
 // car (tfCarPaint), its own:<name> materials keep the model's textures, and its wheels (wheel_* nodes, their origins at the hubs) turn about x. Each car holds the detailed
 // model and its light one (<kind>_lo), and shows the light one past TF_CAR_HI (tfDraw)
@@ -391,6 +440,34 @@ function tfDieClips(t){if(!t||t.clips.some(c=>c.name==='die_b'))return;const idl
       tracks.push(new THREE.QuaternionKeyframeTrack(n+'.quaternion',times,vals));
       if(n==='pelvis')tracks.push(new THREE.VectorKeyframeTrack('pelvis.position',times,K.flatMap(([,P])=>[B.p0.x,B.p0.y*(1-(P.pel||0)),B.p0.z])))}
     t.clips.push(new THREE.AnimationClip(name,1.4,tracks))}}
+// walking styles, made here from the one walk clip and baked with the others (so the crowd's shader is the same one):
+// sw scales how far a bone swings about its average (arms, hips, the trunk's twist; legs only for the old, whose steps
+// are shorter: k, the stride's share), pose turns it from there about the body's axes as TF_DIE does (+x bends forward,
+// a right-side bone mirrored). Who walks which: tfWalkOf, by age, sex and a roll of their own.
+const TF_WALKS={walk_brisk:{k:1,sw:{upperarm:1.45,lowerarm:1.35,spine_01:1.2,spine_02:1.2,pelvis:1.1},pose:{spine_02:[0.05,0,0],neck_01:[-0.05,0,0],lowerarm:[-0.2,0,0]}},
+  walk_easy:{k:1,sw:{upperarm:0.65,lowerarm:0.6,pelvis:1.3,spine_01:1.15},pose:{spine_03:[0.05,0,0],neck_01:[0.07,0,0],head:[0.03,0,0],upperarm:[0.05,0,-0.04]}},
+  walk_sway:{k:1,sw:{pelvis:1.7,spine_01:1.35,spine_02:0.8,upperarm:0.85,lowerarm:0.9},pose:{spine_03:[-0.03,0,0],neck_01:[-0.03,0,0],upperarm:[0,0,-0.05]}},
+  walk_old:{k:0.82,sw:{upperarm:0.45,lowerarm:0.5,thigh:0.82,calf:0.85,foot:0.8,ball:0.8,pelvis:0.75,spine_01:0.7,spine_02:0.7},pose:{spine_01:[0.08,0,0],spine_02:[0.11,0,0],spine_03:[0.05,0,0],neck_01:[-0.13,0,0],head:[-0.07,0,0],upperarm:[-0.12,0,0.04],lowerarm:[-0.35,0,0]}}};
+function tfWalkClips(t){if(!t||t.clips.some(c=>c.name==='walk_old'))return;const W=t.clips.find(c=>c.name==='walk'),idle=t.clips.find(c=>c.name==='idle');if(!W||!idle)return;
+  const by={},g=new THREE.Group(),bones=t.jointIdx.map(ni=>{const n=t.J.nodes[ni],b=new THREE.Bone();b.name=n.name;if(n.translation)b.position.fromArray(n.translation);if(n.rotation)b.quaternion.fromArray(n.rotation);by[ni]=b;return b});
+  t.jointIdx.forEach(ni=>{const q=t.parent[ni];(by[q]||g).add(by[ni])});
+  const mx=new THREE.AnimationMixer(g),a=mx.clipAction(idle);a.play();a.time=0.3;mx.update(0);g.updateMatrixWorld(true);
+  const P={};bones.forEach(b=>{P[b.name]=b.parent.getWorldQuaternion(new THREE.Quaternion())});
+  const X=new THREE.Vector3(1,0,0),Y=new THREE.Vector3(0,1,0),Z=new THREE.Vector3(0,0,1),q=new THREE.Quaternion(),m=new THREE.Quaternion(),mi=new THREE.Quaternion(),d=new THREE.Quaternion(),D=new THREE.Quaternion(),Pi=new THREE.Quaternion(),ax=new THREE.Vector3();
+  for(const name in TF_WALKS){const S=TF_WALKS[name],tracks=W.tracks.map(tr=>{const T=tr.clone(),bn=tr.name.split('.')[0],prop=tr.name.split('.').pop();if(prop!=='quaternion'||!P[bn])return T;
+      const side=/_l$/.test(bn)?1:/_r$/.test(bn)?-1:0,root=bn.replace(/_[lr]$/,''),sw=S.sw[bn]??S.sw[root]??1,r=S.pose[bn]||S.pose[root],v=T.values,n=v.length/4;if(sw===1&&!r)return T;
+      // the average turn (signs lined up with the first), then each key's turn from it, scaled
+      let sx=0,sy=0,sz=0,sq=0;for(let i=0;i<n;i++){const f=v[i*4]*v[0]+v[i*4+1]*v[1]+v[i*4+2]*v[2]+v[i*4+3]*v[3]<0?-1:1;sx+=v[i*4]*f;sy+=v[i*4+1]*f;sz+=v[i*4+2]*f;sq+=v[i*4+3]*f}m.set(sx,sy,sz,sq).normalize();mi.copy(m).invert();
+      if(r){const s2=side||1;D.setFromAxisAngle(X,r[0]).multiply(q.clone().setFromAxisAngle(Y,r[1]*s2)).multiply(q.clone().setFromAxisAngle(Z,r[2]*s2));Pi.copy(P[bn]).invert()}
+      for(let i=0;i<n;i++){q.fromArray(v,i*4);d.copy(mi).multiply(q);if(d.w<0)d.set(-d.x,-d.y,-d.z,-d.w);
+        const an=2*Math.acos(Math.min(1,d.w)),sn=Math.sqrt(Math.max(0,1-d.w*d.w));if(sn>1e-6){ax.set(d.x/sn,d.y/sn,d.z/sn);d.setFromAxisAngle(ax,an*sw)}
+        q.copy(m).multiply(d);if(r)q.premultiply(D.clone().premultiply(Pi).multiply(P[bn]));q.toArray(v,i*4)}
+      return T});
+    t.clips.push(new THREE.AnimationClip(name,W.duration,tracks))}}
+// a person's way of walking, rolled once: the old (65 and up) stooped and short-stepped; children and teens brisk;
+// otherwise a woman's hips sway more often than not, and anyone may walk brisk, easy or plainly
+function tfWalkOf(p){if(p.ws)return p.ws;const id=p.body||'',m=/^(cal_)?([mfk])(\d*)/.exec(id),sx=m?m[1]?id.slice(-1):m[2]:'m',age=m&&m[3]?+m[3]:sx==='k'?8:35,r=Math.random();
+  return p.ws=age>=65?'walk_old':age<18||sx==='k'?(r<0.7?'walk_brisk':'walk'):sx==='f'?(r<0.55?'walk_sway':r<0.75?'walk_brisk':r<0.9?'walk':'walk_easy'):(r<0.35?'walk':r<0.65?'walk_brisk':'walk_easy')}
 // a step of it: knocked back a pace by a chest shot (half one by the gut), the leg-shot dragging themselves away
 // from him on the ground, slowing to a stop; walls stop them
 function tfHitStep(p,dt){const H=p.hit;H.t+=dt;if(H.jolt>0)H.jolt-=dt;if(H.k==='arm'&&H.t>0.6&&!p.dead){p.hit=null;return}
@@ -417,6 +494,8 @@ function tfBlocked(p,dx,dz,reach){const rx=-dz,rz=dx;
 // a crosswalk is clear to step onto: no car on it or at its edge, none headed over it that could not stop short of it
 function tfXOk(w){const [mx,mz]=tfAt(w,w.len/2);for(const c of tf.drive){const ox=mx-c.x,oz=mz-c.z,d=Math.hypot(ox,oz);if(d<c.len/2+2.2)return false;
     if(c.v>0.6){const fx=Math.sin(c.yaw),fz=Math.cos(c.yaw),f=ox*fx+oz*fz;if(f>-c.len/2&&f<c.len/2+8+c.v*3.5&&Math.abs(ox*fz-oz*fx)<4)return false}}return true}
+// turning as people do: no faster than TU.tfTurn, and slowing into a sharp corner (back up to pace once they face the way)
+function tfTurn(p,a,dt){a=Math.atan2(Math.sin(a),Math.cos(a));const r=(TU.tfTurn??3.5)*dt;p.yaw+=clamp(a*Math.min(1,dt*7),-r,r);return Math.max(0.35,1-Math.max(0,Math.abs(a)-0.35)*0.55)}
 function tfWalkStep(p,dt){
   if(p.inside>0){p.inside-=dt;if(p.inside<=0){p.inside=0;if(p.car){p.path=tfLine(p.path.p.slice().reverse());p.s=0;p.back=true}}return}
   let dx,dz,x,z;
@@ -435,10 +514,9 @@ function tfWalkStep(p,dt){
   if(p.wait>0){p.wait-=dt;p.spd=0;p.amp+=(0-p.amp)*Math.min(1,dt*6);let d=p.look-p.yaw;d=Math.atan2(Math.sin(d),Math.cos(d));p.yaw+=d*Math.min(1,dt*3);return}
   // held up a while by someone in the way: step to the other side, and if that does not do it, edge round them
   if(p.ghost>0)p.ghost-=dt;const bl=tfBlocked(p,dx,dz,0.9);p.blk=bl?p.blk+dt:0;if(p.blk>2){if(!p.path&&!p.flip){p.side=-p.side;p.flip=1}else{p.ghost=2.5;p.flip=0}p.blk=0}
-  p.spd+=((bl?0:p.vt)-p.spd)*Math.min(1,dt*(bl?8:2));const ds=p.spd*dt;
+  const tk=tfTurn(p,Math.atan2(dx,dz)-p.yaw,dt);p.spd+=((bl?0:p.vt*tk)-p.spd)*Math.min(1,dt*(bl?8:2));const ds=p.spd*dt;
   if(p.path)p.s+=ds;else{const s0=p.s;p.s=Math.min(p.w.len,Math.max(0,p.s+ds*p.dir));if(p.w.ents&&p.w.ents.length)tfEntCross(p,s0)}
   p.x+=(x-p.x)*Math.min(1,dt*8);p.z+=(z-p.z)*Math.min(1,dt*8);
-  let d=Math.atan2(dx,dz)-p.yaw;d=Math.atan2(Math.sin(d),Math.cos(d));p.yaw+=d*Math.min(1,dt*7);
   p.amp+=(Math.min(1,p.spd/1.2)*0.42-p.amp)*Math.min(1,dt*6);p.ph+=p.spd*dt*Math.PI*2/(1.5*p.sc)}
 // at node n (come by walk w): the next walk, not straight back unless it is a dead end (where they may stop a moment)
 // On an errand (p.goal, talk.js talkErrand) they take the walk that leads to its node soonest, and mark it reached there.
@@ -727,8 +805,7 @@ function tfGoStep(p,dt){const G=p.go,P=G.path,E=G.E;
     const R=G.R,sp=G.sp;p.go=null;tf.trans=Math.max(0,(tf.trans||0)-1);if(!sp.staff)R.cInc=Math.max(0,(R.cInc||0)-1);if(sp.who!==p){tfDrop(p);return}
     Object.assign(p,{room:R,spot:sp,sit:sp.sit?1:0,t:sp.staff?6+Math.random()*25:(TU.tfShopStay??45)*(0.5+Math.random()),look:0,spd:0,x:sp.x,z:sp.z,y:sp.y});R.n++;tf.ins=(tf.ins||0)+1;return}
   const [x,z,dx,dz]=tfAt(P,G.s);if(p.ghost>0)p.ghost-=dt;const bl=tfBlocked(p,dx,dz,0.7);p.blk=bl?p.blk+dt:0;if(p.blk>1.2){p.ghost=2;p.blk=0}
-  p.spd+=((bl?0:p.vt)-p.spd)*Math.min(1,dt*(bl?8:3));G.s+=p.spd*dt;p.x+=(x-p.x)*Math.min(1,dt*10);p.z+=(z-p.z)*Math.min(1,dt*10);
-  let a=Math.atan2(dx,dz)-p.yaw;a=Math.atan2(Math.sin(a),Math.cos(a));p.yaw+=a*Math.min(1,dt*7);
+  const tk=tfTurn(p,Math.atan2(dx,dz)-p.yaw,dt);p.spd+=((bl?0:p.vt*tk)-p.spd)*Math.min(1,dt*(bl?8:3));G.s+=p.spd*dt;p.x+=(x-p.x)*Math.min(1,dt*10);p.z+=(z-p.z)*Math.min(1,dt*10);
   p.amp+=(Math.min(1,p.spd/1.2)*0.42-p.amp)*Math.min(1,dt*6);p.ph+=p.spd*dt*Math.PI*2/(1.5*p.sc);
   let gy=baseHeight(p.x,p.z)+tfLift(p.x,p.z);if(E.via){const q=padAt(p.x,p.z);if(q>gy)gy=q}if(E.d){const ox=p.x-E.mx,oz=p.z-E.mz;if(ox*ox+oz*oz<6.8)E.d.hold=Math.max(E.d.hold,0.5);if(ox*E.ux+oz*E.uz<0)gy=G.sp.up?Math.max(E.d.y,padAt(p.x,p.z,p.y+0.4)):E.d.y}   // (bound upstairs: the flight's and that floor's own height)
   p.y+=(gy-p.y)*Math.min(1,dt*8)}
