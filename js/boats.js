@@ -112,9 +112,17 @@ for(const k in BT_KINDS){const K=BT_KINDS[k],d=BT_DOCKS[4],u=-(d.hw+K.B/2+0.2),h
 const btBusy=()=>boats.some(b=>b.asked===1&&!b.got&&performance.now()-b.askT<30000);
 function btKindTick(){if(typeof LOADP==='undefined'||gfxKey==='low')return;
   for(const b of boats){if(!b.K||b.asked||Math.hypot(b.x-camera.position.x,b.z-camera.position.z)>MDL_NEAR)continue;b.asked=1;b.askT=performance.now();
-    mdlLoaderReady(()=>new THREE.GLTFLoader().load('https://corley-forge-studio.vercel.app/vehicle/library/'+b.K.file+'.glb',gl=>{const o=gl.scene;o.position.y=-b.draft;
-      o.traverse(m=>{if(!m.isMesh)return;m.castShadow=true;m.receiveShadow=true;for(const mt of [].concat(m.material)){mt.envMap=skyEnv;mt.envMapIntensity=0.8;if(mt.transparent){m.castShadow=false;m.renderOrder=2}}});
-      const add=()=>{b.g.add(o);b.lo.visible=false;b.got=1};if(typeof gpuWarm==='function')gpuWarm(o).then(add,add);else add()},undefined,e=>{b.asked=0;console.warn(b.K.file+':',e)}))}}
+    // two versions from Vehicle Forge's lods (vehicle/tools/lods.mjs): near (the wakeboat 300k -> 49k triangles, the jet
+    // ski 108k -> 9.5k, the same to look at) and far (4.6k, 2.5k), swapped past TU.boatFar by a THREE.LOD
+    const url=k=>'https://corley-forge-studio.vercel.app/vehicle/library/'+b.K.file+k+'.glb',fix=(o,sh)=>{o.position.y=-b.draft;
+      o.traverse(m=>{if(!m.isMesh)return;m.castShadow=sh;m.receiveShadow=true;for(const mt of [].concat(m.material)){mt.envMap=skyEnv;mt.envMapIntensity=0.8;if(mt.transparent){m.castShadow=false;m.renderOrder=2}}});return o};
+    mdlLoaderReady(()=>{const L=new THREE.GLTFLoader(),one=(k,ok,no)=>L.load(url(k),gl=>ok(gl.scene),undefined,no);
+      const got=(near,far)=>{const lod=new THREE.LOD();lod.addLevel(fix(near,true),0);if(far)lod.addLevel(fix(far,false),TU.boatFar>0?TU.boatFar:1e9);b.lod=lod;
+        const add=()=>{b.g.add(lod);b.lo.visible=false;b.got=1};if(typeof gpuWarm==='function')gpuWarm(lod).then(add,add);else add()};
+      // the near and far ones, else (a library without them) the full model as before
+      one('_near',near=>one('_far',far=>got(near,far),()=>got(near,null)),()=>one('',o=>got(o,null),e=>{b.asked=0;console.warn(b.K.file+':',e)}))})}}
+// the far distance followed live (Tuning: Boats drawn plainer past)
+setInterval(()=>{for(const b of boats)if(b.lod&&b.lod.levels[1])b.lod.levels[1].distance=TU.boatFar>0?TU.boatFar:1e9},2000);
 setInterval(btKindTick,1500);
 // the detailed model (models.js, tools/models/boat.js): each boat's topsides in its own hull colour (glossy gelcoat, MDL_GEL), the windscreen see-through
 const btScreen=new THREE.MeshStandardMaterial({color:0xcfe3ea,transparent:true,opacity:0.28,roughness:0.05,metalness:0,envMap:skyEnv,depthWrite:false});
