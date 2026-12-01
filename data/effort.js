@@ -1,7 +1,7 @@
 // Corley's Island build-time tracking, read as data by build.html and the master dashboard. Add a version entry when one ships.
 window.EFFORT = {
  "project": "Corley's Island",
- "updated": "2026-12-01T02:23:00Z",
+ "updated": "2026-12-01T03:19:00Z",
  "rateUsd": 100,
  "method": {
   "dh": "Developer hours without AI: what one experienced three.js developer would need to build each version's features by hand, judged feature by feature.",
@@ -228,9 +228,9 @@ window.EFFORT = {
   },
   {
    "d": "2026-11-30",
-   "dh": 33.5,
-   "act": 1,
-   "versions": 3
+   "dh": 47.5,
+   "act": 1.5,
+   "versions": 4
   }
  ],
  "extra": [
@@ -4758,6 +4758,15 @@ window.EFFORT = {
    "tris": 5736862,
    "chars": 2957000,
    "what": "No more invisible walls: umbrellas and pergolas stop shots only at the pole, roof-deck guards and stair rails are as tall as drawn, waterfront railings, benches and planters have their real heights; each person is hit at their own height (children, tall men); quick shots spread less and the crosshair ring shows it"
+  },
+  {
+   "v": 503,
+   "asked": "2026-12-01T10:00:00-06:00",
+   "live": "2026-11-30T21:19:09-06:00",
+   "dh": 14,
+   "tris": 5732362,
+   "chars": 2978557,
+   "what": "Townsfolk up close on Ultra blink, look at whoever they're talking with (or at you when they glance) and look about otherwise, and their lips part and move as they talk; the dead's eyes are shut. Their faces are rigged as they load, by Human Forge's new face add-on."
   }
  ]
 };
