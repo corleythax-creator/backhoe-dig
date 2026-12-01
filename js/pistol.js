@@ -288,7 +288,13 @@ function gunRay(o,d,R,tmin){const hl=Math.hypot(d.x,d.z)||1,ux=d.x/hl,uz=d.z/hl,
     // how high it stands: a top (a counter, a shelf), and a Building Forge solid's y0..y1 (one floor's walls: the
     // taproom's under the roof deck stop nothing up on the deck); the shot meets its top or underside when it comes in
     // over or under it
-    const hi=Math.min(s.top??Infinity,s.y1??Infinity),lo=s.y0??-Infinity;
+    let hi=Math.min(s.top??Infinity,s.y1??Infinity),lo=s.y0??-Infinity;if(s.gh!==undefined)hi=Math.min(hi,lo+s.gh);
+    // a street piece's h: drawn that high over what it stands on where the shot crosses it (or at its middle: a railing
+    // along a deck's edge), read live so it follows the map editor
+    if(s.h!==undefined){const ex=o.x+d.x*t,ez=o.z+d.z*t;hi=Math.min(hi,Math.max(surfAt(ex,ez),surfAt(s.x,s.z))+s.h)}
+    // a stair's rail: its top rises with the flight (ry: over the foot at each end of its length), the balusters a
+    // rail's height under it
+    if(s.ry){const ex=o.x+d.x*t-s.x,ez=o.z+d.z*t-s.z,f=clamp(((ex*s.cs-ez*s.sn)/s.lx+1)/2,0,1),top=lo+s.ry[0]+(s.ry[1]-s.ry[0])*f;hi=Math.min(hi,top);lo=Math.max(lo,top-1.1)}
     if(hi<Infinity||lo>-Infinity){const y0=o.y+d.y*t,y1=o.y+d.y*t1;if(y0>hi&&y1>hi||y0<lo&&y1<lo)continue;
       if(y0>hi){t=(hi-o.y)/d.y;nx=nz=0;ny=1}else if(y0<lo){t=(lo-o.y)/d.y;nx=nz=0;ny=-1}}
     if(t1<tmin)continue;E.push({t:Math.max(t,tmin),t1,k:'wall',s,n:[nx,ny,nz]})}
