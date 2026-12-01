@@ -258,7 +258,7 @@ function talkShow(p,a,to,ev){if(to&&typeof to==='object'&&typeof bdChat==='funct
   // who they turn to: the one they talk to (and that one back), what happened to them, or you
   if(to&&typeof to==='object'&&talkCard(to)&&Math.random()<0.3)repGossip(p,to);
   // talking and listening (tfFgClip, talkBend): the one talking gestures (the talk clip), the one told stands and listens
-  {const t=performance.now()/1000,L=to&&typeof to==='object'?to:ev&&ev.by&&typeof ev.by==='object'?ev.by:null;p.tkSay=t+Math.min(s-1,0.9+a.say.length*0.065);if(L&&L!==p){L.tkHear=t+s;L.tkBy=p}}
+  {const t=performance.now()/1000,L=to&&typeof to==='object'?to:ev&&ev.by&&typeof ev.by==='object'?ev.by:null;p.tkSay=t+Math.min(s-1,0.9+a.say.length*0.065);p.tkTo=L&&L!==p?L:null;if(L&&L!==p){L.tkHear=t+s;L.tkBy=p}}
   if(p.tkGo&&to!=='you'){}
   else if(to&&typeof to==='object'){talkFace(p,s,to.x,to.z);talkFace(to,s,p.x,p.z);if(!p.spd)p.tk=1}
   else if(ev&&ev.kind==='thing'){const w=TALK.at.get(p);if(w)talkFace(p,Math.min(s,3),w[0],w[1])}
