@@ -749,6 +749,22 @@ function terBound(ja,jb){const p=geo.attributes.position.array;
     const hx=(p[(j0*V+i1)*3]-p[(j0*V+i0)*3])/2,hz=(p[(j1*V+i0)*3+2]-p[(j0*V+i0)*3+2])/2,hy=(hi-lo)/2;
     m.geometry.boundingSphere.center.set(p[(j0*V+i0)*3]+hx,lo+hy,p[(j0*V+i0)*3+2]+hz);m.geometry.boundingSphere.radius=Math.sqrt(hx*hx+hy*hy+hz*hz)+1}}
 terBound(0,N);
+// seen from far off (the town, the lake: more than TER_FAR from the dig site's middle), the dig site's ground is drawn
+// coarse: every fourth grid line, a sixteenth of the triangles (its 320,000 were drawn in full from Main Street). The
+// coarse blocks share the grid's own vertices, so they follow every dig, dump and edit; all sixteen swap together, so
+// there are no cracks between a fine block and a coarse one; same material, so no new shader. Fine again in the map
+// editor (everything is picked there)
+const TER_FAR=260,TER_FS=4,terFar=[];
+for(const m of terBlocks){const [bi,bj]=m.userData.b,g=new THREE.BufferGeometry(),Q=TER_Q/TER_FS,I=new Uint32Array(Q*Q*6);let o=0;
+  for(const n in geo.attributes)g.setAttribute(n,geo.attributes[n]);
+  for(let j=bj*TER_Q;j<(bj+1)*TER_Q;j+=TER_FS)for(let i=bi*TER_Q;i<(bi+1)*TER_Q;i+=TER_FS){
+    const a=j*V+i,b=(j+TER_FS)*V+i,c=(j+TER_FS)*V+i+TER_FS,d=j*V+i+TER_FS;I[o++]=a;I[o++]=b;I[o++]=d;I[o++]=b;I[o++]=c;I[o++]=d}
+  g.setIndex(new THREE.BufferAttribute(I,1));g.boundingSphere=m.geometry.boundingSphere;
+  const f=new THREE.Mesh(g,groundMat);f.receiveShadow=true;f.visible=false;f.userData.terFar=1;terrain.add(f);terFar.push(f)}
+let terFarOn=false;
+setInterval(()=>{if(typeof camera==='undefined')return;const c=camera.position,d=Math.hypot(c.x-(GX0+S/2),c.z-(GZ0+S/2)),
+  far=!(typeof edOn!=='undefined'&&edOn)&&(terFarOn?d>TER_FAR-20:d>TER_FAR);if(far===terFarOn)return;terFarOn=far;
+  for(const m of terBlocks)m.visible=!far;for(const m of terFar)m.visible=far},500);
 const pos=geo.attributes.position;
 let dI0=0,dI1=N,dJ0=0,dJ1=N,winOn=true;
 // touch: the ground changed in this box this frame (the window updateTerrain redraws, cleared once drawn); it is also
