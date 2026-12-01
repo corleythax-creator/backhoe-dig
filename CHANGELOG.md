@@ -2,6 +2,10 @@
 
 Every version of Corley's Island, newest first, grouped by the day it went live (Central time). Made from `data/effort.js` by `tools/changelog.py`; don't edit it by hand. [Play any old version](https://corleys-island.vercel.app/versions/) · [Build log with charts](https://corleys-island.vercel.app/build.html)
 
+## Monday, November 30, 2026
+
+- **v500** (7:10 PM) The police aiming, shoppers reaching up or bending down are hit where they are drawn; someone dead on their side no longer has an arm in the air to hit
+
 ## Sunday, November 29, 2026
 
 - **v499** (10:03 PM) Townsfolk are hit as they are drawn: seated, driving, cowering, kneeling, crawling and lying dead people each have a head, chest, gut, arms and legs where they really are, so head shots work at a table or a wheel and the dead take shots too
