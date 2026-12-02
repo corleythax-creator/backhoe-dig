@@ -291,12 +291,12 @@ function inRoomTick(dt){let R=null,B=null;
 // the room is caught whole, and the room stands in the sky's light until then, as it did before its first picture
 // Its own shaders first: drawn into a cube (a picture, not the screen) the building's materials take another set of
 // shaders than the screen's whenever the effects are off, and the gate (main.js) builds only the screen's. So before a
-// building's first picture they are built in the background (inWarm) and the room waits in the sky's light, up to 15 s.
+// building's first picture they are built in the background (inWarm) and the room waits in the sky's light, up to 60 s (15 of them for Harbor Light, 20 s to build in the test browser).
 // And whatever the gate is still holding back (layers off) stays out of the picture (inLayers): the v505 tour's 4.2 s
 // freeze at Harbor Light's door was the picture giving up its 3 s wait for the gate and switching its own layer on for
 // every part of the building, held-back ones too, which were then drawn with no shader built
 function inRoomDraw(){if(!inRL.due)return;const R=inRL.R,B=inRL.B;if(!R||!B){inRL.due=false;return}
-  const now=performance.now();if(inRL.wB!==B){inRL.wB=B;inRL.wOk=false;inRL.wT=now;inWarm(R,B)}if(!inRL.wOk&&now-inRL.wT<15000)return;
+  const now=performance.now();if(inRL.wB!==B){inRL.wB=B;inRL.wOk=false;inRL.wT=now;inWarm(R,B)}if(!inRL.wOk&&now-inRL.wT<60000)return;
   if(typeof shGate==='object'&&shGate.busy){if(!inRL.w0)inRL.w0=now;if(now-inRL.w0<3000)return}
   inRL.due=false;inRL.w0=0;inRL.t=inRL.n<2?0.15:Math.max(1,TU.inEvery||4);try{inCapture(R,B)}catch(e){console.warn('room light',e);inRL.t=5}}
 // the building's parts (and its instanced pieces) and every light on the picture's layer, but for what the gate holds back
