@@ -4,6 +4,7 @@ Every version of Corley's Island, newest first, grouped by the day it went live 
 
 ## Tuesday, December 1, 2026
 
+- **v506** (10:00 PM) Walking into a Building Forge building no longer freezes on its room-light picture: the picture's own shaders are built in the background first, and what the shader gate holds back stays out of it (the v505 tour's 4.2 s at Harbor Light's door)
 - **v505** (6:13 PM) Each Building Forge building's furniture and door leaves cast their shadow in a draw or two instead of 20-45, and the mesa's grass is not drawn from the town: about 17% fewer draws a frame by the brewery
 
 ## Monday, November 30, 2026
