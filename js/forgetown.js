@@ -289,15 +289,32 @@ function inRoomTick(dt){let R=null,B=null;
 // them all (the owner's v495 tour: 6.0 s walking into Harbor Light Brewing Co., 1.8 s in v494, all of it in "Rain").
 // The gate has kept back what has no shader yet; while it is still building some (3 s at most) the picture waits, so
 // the room is caught whole, and the room stands in the sky's light until then, as it did before its first picture
+// Its own shaders first: drawn into a cube (a picture, not the screen) the building's materials take another set of
+// shaders than the screen's whenever the effects are off, and the gate (main.js) builds only the screen's. So before a
+// building's first picture they are built in the background (inWarm) and the room waits in the sky's light, up to 15 s.
+// And whatever the gate is still holding back (layers off) stays out of the picture (inLayers): the v505 tour's 4.2 s
+// freeze at Harbor Light's door was the picture giving up its 3 s wait for the gate and switching its own layer on for
+// every part of the building, held-back ones too, which were then drawn with no shader built
 function inRoomDraw(){if(!inRL.due)return;const R=inRL.R,B=inRL.B;if(!R||!B){inRL.due=false;return}
-  const now=performance.now();if(typeof shGate==='object'&&shGate.busy){if(!inRL.w0)inRL.w0=now;if(now-inRL.w0<3000)return}
+  const now=performance.now();if(inRL.wB!==B){inRL.wB=B;inRL.wOk=false;inRL.wT=now;inWarm(R,B)}if(!inRL.wOk&&now-inRL.wT<15000)return;
+  if(typeof shGate==='object'&&shGate.busy){if(!inRL.w0)inRL.w0=now;if(now-inRL.w0<3000)return}
   inRL.due=false;inRL.w0=0;inRL.t=inRL.n<2?0.15:Math.max(1,TU.inEvery||4);try{inCapture(R,B)}catch(e){console.warn('room light',e);inRL.t=5}}
+// the building's parts (and its instanced pieces) and every light on the picture's layer, but for what the gate holds back
+function inLayers(R,B){const W=typeof shGate==='object'?shGate.wait:null,on=o=>{if(o.layers.mask&&!(W&&W.has(o)))o.layers.enable(IN_LAYER)};
+  B.g.traverse(on);const L=R&&R.bfL,I=L&&bf.inst[L.id];if(I)for(const m of I.ms)on(m);
+  scene.traverse(o=>{if(o.isLight)o.layers.enable(IN_LAYER)})}
+function inWarm(R,B){const t=renderer.getRenderTarget();let p=null;
+  try{inRL.rt=envCubeRT(inRL.rt);if(!inRL.cam){inRL.cam=new THREE.CubeCamera(0.05,80,inRL.rt);inRL.cam.layers.set(IN_LAYER);inRL.pm=new THREE.PMREMGenerator(renderer)}
+    inLayers(R,B);const L=R&&R.bfL,I=L&&bf.inst[L.id],ms=I?I.ms:[],
+      root={isObject3D:true,traverseVisible(cb){B.g.traverseVisible(cb);for(const m of ms)m.traverseVisible(cb)},traverse(cb){B.g.traverse(cb);for(const m of ms)m.traverse(cb)}};
+    renderer.setRenderTarget(inRL.rt);if(typeof ltHide==='function')ltHide(ltSl.night===false);p=renderer.compileAsync?renderer.compileAsync(root,inRL.cam.children[0],scene):null}
+  catch(e){console.warn('room light warm',e)}finally{if(typeof ltShow==='function')ltShow();renderer.setRenderTarget(t)}
+  const done=()=>{if(inRL.wB===B)inRL.wOk=true};if(p&&p.then)p.then(done,done);else done()}
 function inCapture(R,B){
   // (its cube the sky's size, envCubeRT below: at 128 px every material of a room was built again as you first walked in)
   inRL.rt=envCubeRT(inRL.rt);
   if(!inRL.cam){inRL.cam=new THREE.CubeCamera(0.05,80,inRL.rt);inRL.cam.layers.set(IN_LAYER);inRL.pm=new THREE.PMREMGenerator(renderer)}inRL.cam.renderTarget=inRL.rt;
-  B.g.traverse(o=>o.layers.enable(IN_LAYER));const L=inRL.R&&inRL.R.bfL,I=L&&bf.inst[L.id];if(I)for(const m of I.ms)m.layers.enable(IN_LAYER);
-  scene.traverse(o=>{if(o.isLight)o.layers.enable(IN_LAYER)});
+  inLayers(R,B);
   inRL.cam.position.set(R.x,Math.min(R.y+1.6,R.top-0.3),R.z);inRL.cam.updateMatrixWorld();
   const au=renderer.shadowMap.autoUpdate,fi=BF_FILL.intensity;renderer.shadowMap.autoUpdate=false;BF_FILL.intensity=0;
   try{inRL.cam.update(renderer,scene)}finally{renderer.shadowMap.autoUpdate=au;BF_FILL.intensity=fi}
