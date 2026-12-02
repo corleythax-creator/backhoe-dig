@@ -2,6 +2,10 @@
 
 Every version of Corley's Island, newest first, grouped by the day it went live (Central time). Made from `data/effort.js` by `tools/changelog.py`; don't edit it by hand. [Play any old version](https://corleys-island.vercel.app/versions/) · [Build log with charts](https://corleys-island.vercel.app/build.html)
 
+## Tuesday, December 1, 2026
+
+- **v505** (6:13 PM) Each Building Forge building's furniture and door leaves cast their shadow in a draw or two instead of 20-45, and the mesa's grass is not drawn from the town: about 17% fewer draws a frame by the brewery
+
 ## Monday, November 30, 2026
 
 - **v504** (10:03 PM) The marina's boats draw a lighter model up close and a far one past 150 ft (Tuning), the dig site's ground is coarse from the town, and far heavy machines show their plain shapes: 21% fewer triangles from the waterfront

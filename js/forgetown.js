@@ -548,7 +548,12 @@ function bfBuild(L,K,item){const it=bf.lib[L.id],face=L.turn*Math.PI/180,c=Math.
             dir=(p,q)=>{const L=Math.hypot(q[0]-p[0],q[1]-p[1])||1;return [(q[0]-p[0])/L,(q[1]-p[1])/L]},d0=dir(V[0],V[1]),d1=dir(V[m-2],V[m-1]),
             [ao,as]=fr(V[0][0]-d0[0]*0.6,V[0][1]-d0[1]*0.6),[bo,bs]=fr(V[m-1][0]+d1[0]*0.6,V[m-1][1]+d1[1]*0.6),sol0=sol.filter(b=>b!==stBox),B=bfStBox(st);
           sol0.push([B[1]-(dz0-dO),B[0]-dx0,B[2],B[3]]);rs.up={via:V.map(q=>fr(q[0],q[1])),ao,as,bo,bs,sol:sol1,sol0}}}}}
-  L.b={g,furn,ins,lvs,doors,gameR,rs,o:{x:ox,z:oz,y:y0,f:face},mine,K,rad:Math.hypot(it.width,it.length)/2};item.bf=L;bfLt.dirty=1}
+  L.b={g,furn,ins,lvs,doors,gameR,rs,o:{x:ox,z:oz,y:y0,f:face},mine,K,rad:Math.hypot(it.width,it.length)/2};item.bf=L;bfLt.dirty=1
+  // its shadow in a draw or two: the furniture's parts (merged by material, 20 to 45 meshes a building) and each door
+  // leaf's parts become one shadow-only mesh apiece (shadowproxy.js, as the machines'); a part that ever moves on its own
+  // casts by itself again. The groups show and hide whole (bfTick), so the merged shadow shows and hides with them.
+  // In town the near shadow map drew some 520 parts a frame, most of them these
+  if(typeof shpProxies==='function')shpProxies(g)}
 // the box round a flight in the building's space [cx, cz, hx, hz]: its runs' and landings' own, or a straight flight's
 // foot to head (pad: that much added all round a straight one)
 function bfStBox(st,pad){if(st.runs){let x0=1e9,x1=-1e9,z0=1e9,z1=-1e9;for(const q of st.runs){const ux=q.b[0]-q.a[0],uz=q.b[1]-q.a[1],L=Math.hypot(ux,uz)||1,nx=-uz/L*q.width/2,nz=ux/L*q.width/2;

@@ -226,7 +226,12 @@ const tuftMats=TUFT_GEO.map(()=>{const mat=M(0xffffff,{side:THREE.DoubleSide,ver
       '#include <emissivemap_fragment>\nfloat bl=pow(max(0.0,dot(normalize(vLW-cameraPosition),uSun)),3.0);\ntotalEmissiveRadiance+=diffuseColor.rgb*vec3(1.0,1.15,0.4)*bl*vTip*0.9*uDayK;')};
   return mat});
 // all the meshes, in a group so the speed test can hide them together; tuftMeshes[(square)*shapes+shape]
-const tufts=new THREE.Group(),tuftMeshes=[];scene.add(tufts);
+const tufts=new THREE.Group(),tuftMeshes=[];
+// held in a group of their own that hides them from more than 260 m off (from the town the mesa's grass was 80 draws of
+// tufts far under a pixel); tufts.visible stays the bench's and the building capture's own switch
+const tuftsFar=new THREE.Group();tuftsFar.add(tufts);scene.add(tuftsFar);
+setInterval(()=>{if(typeof camera==='undefined')return;const c=camera.position,d=Math.hypot(c.x-(TC_X0+TC_NX*TC_W/2),c.z-(TC_Z0+TC_NZ*TC_W/2)),
+  on=(typeof edOn!=='undefined'&&edOn)||(tuftsFar.visible?d<280:d<260);tuftsFar.visible=on},500);
 (function(){const DRY=[0.68,0.6,0.33],FLW=[[1,0.84,0.18],[0.97,0.96,0.9],[0.66,0.44,0.86],[1,0.84,0.18]],col=new Float32Array(TUFTS*3),hd=new Float32Array(TUFTS*3);
   const bad=(x,z)=>mesaR(x,z)>EDGE-0.8||roadAmt(x,z)>0.1||yardAt(x,z)>0.3||wallAt(x,z)||paintAt(x,z);
   // where clumps grow: patches every few metres, thinner on rocky slopes

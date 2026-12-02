@@ -1,7 +1,7 @@
 // Corley's Island build-time tracking, read as data by build.html and the master dashboard. Add a version entry when one ships.
 window.EFFORT = {
  "project": "Corley's Island",
- "updated": "2026-12-01T04:03:00Z",
+ "updated": "2026-12-02T00:13:00Z",
  "rateUsd": 100,
  "method": {
   "dh": "Developer hours without AI: what one experienced three.js developer would need to build each version's features by hand, judged feature by feature.",
@@ -231,6 +231,12 @@ window.EFFORT = {
    "dh": 52.5,
    "act": 2,
    "versions": 5
+  },
+  {
+   "d": "2026-12-01",
+   "dh": 3,
+   "act": 0.5,
+   "versions": 1
   }
  ],
  "extra": [
@@ -4776,6 +4782,15 @@ window.EFFORT = {
    "tris": 5212607,
    "chars": 2981917,
    "what": "The marina's boats draw a lighter model up close and a far one past 150 ft (Tuning), the dig site's ground is coarse from the town, and far heavy machines show their plain shapes: 21% fewer triangles from the waterfront"
+  },
+  {
+   "v": 505,
+   "asked": "2026-12-01T17:00:00-06:00",
+   "live": "2026-12-01T18:13:21-06:00",
+   "dh": 3,
+   "tris": 5405663,
+   "chars": 2982926,
+   "what": "Each Building Forge building's furniture and door leaves cast their shadow in a draw or two instead of 20-45, and the mesa's grass is not drawn from the town: about 17% fewer draws a frame by the brewery"
   }
  ]
 };
