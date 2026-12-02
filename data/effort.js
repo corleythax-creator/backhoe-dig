@@ -1,7 +1,7 @@
 // Corley's Island build-time tracking, read as data by build.html and the master dashboard. Add a version entry when one ships.
 window.EFFORT = {
  "project": "Corley's Island",
- "updated": "2026-12-02T00:13:00Z",
+ "updated": "2026-12-02T04:00:00Z",
  "rateUsd": 100,
  "method": {
   "dh": "Developer hours without AI: what one experienced three.js developer would need to build each version's features by hand, judged feature by feature.",
@@ -234,9 +234,9 @@ window.EFFORT = {
   },
   {
    "d": "2026-12-01",
-   "dh": 3,
-   "act": 0.5,
-   "versions": 1
+   "dh": 4.5,
+   "act": 1,
+   "versions": 2
   }
  ],
  "extra": [
@@ -4791,6 +4791,15 @@ window.EFFORT = {
    "tris": 5405663,
    "chars": 2982926,
    "what": "Each Building Forge building's furniture and door leaves cast their shadow in a draw or two instead of 20-45, and the mesa's grass is not drawn from the town: about 17% fewer draws a frame by the brewery"
+  },
+  {
+   "v": 506,
+   "asked": "2026-12-01T21:00:00-06:00",
+   "live": "2026-12-01T22:00:47-06:00",
+   "dh": 1.5,
+   "tris": 5510634,
+   "chars": 2984891,
+   "what": "Walking into a Building Forge building no longer freezes on its room-light picture: the picture's own shaders are built in the background first, and what the shader gate holds back stays out of it (the v505 tour's 4.2 s at Harbor Light's door)"
   }
  ]
 };
