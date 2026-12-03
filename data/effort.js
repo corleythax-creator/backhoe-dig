@@ -1,7 +1,7 @@
 // Corley's Island build-time tracking, read as data by build.html and the master dashboard. Add a version entry when one ships.
 window.EFFORT = {
  "project": "Corley's Island",
- "updated": "2026-12-03T01:43:00Z",
+ "updated": "2026-12-03T03:00:00Z",
  "rateUsd": 100,
  "method": {
   "dh": "Developer hours without AI: what one experienced three.js developer would need to build each version's features by hand, judged feature by feature.",
@@ -240,9 +240,9 @@ window.EFFORT = {
   },
   {
    "d": "2026-12-02",
-   "dh": 6,
-   "act": 1,
-   "versions": 2
+   "dh": 9,
+   "act": 1.5,
+   "versions": 3
   }
  ],
  "extra": [
@@ -4824,6 +4824,15 @@ window.EFFORT = {
    "tris": 5491920,
    "chars": 2991325,
    "what": "You no longer fall through stairs: a long frame or a fast sprint up a flight kept you on the steps instead of dropping you to the floor below, you walk down steep stairs instead of falling from step to step, and the old alley pallets and dumpsters left standing inside the Main Street buildings (on their stairs) are gone"
+  },
+  {
+   "v": 509,
+   "asked": "2026-12-02T19:50:00-06:00",
+   "live": "2026-12-02T21:00:21-06:00",
+   "dh": 3,
+   "tris": 5503308,
+   "chars": 2992166,
+   "what": "Harbor Light Brewing's rooftop stairwell is an open hole in the deck with iron rails round it, open where the stairs come up: no more white siding box round the stairs, no thick wall tops, no wall across the top step"
   }
  ]
 };
