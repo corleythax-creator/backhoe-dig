@@ -2003,19 +2003,68 @@
    },
    {
     "name": "walk",
-    "length": 1.06,
-    "speed": 1.358,
+    "length": 1.1333,
+    "speed": 1.241,
     "loop": true,
     "prop": false,
-    "about": "walking, about 3 mph"
+    "about": "walking, about 2.8 mph",
+    "source": "cmu",
+    "take": "data/035/35_03.bvh",
+    "steps": [
+     [
+      0.324,
+      "l"
+     ],
+     [
+      0.824,
+      "r"
+     ]
+    ],
+    "slide_cm": 1.1,
+    "seam_deg": 5.3,
+    "mend_deg": 3.2,
+    "level_cm": {
+     "r": 3.4
+    },
+    "upright_deg": {
+     "spine_02": -25.3,
+     "spine_03": 33.8,
+     "neck_01": 5.8,
+     "head": -30.5
+    }
    },
    {
     "name": "run",
-    "length": 0.68,
-    "speed": 3.382,
+    "length": 0.7667,
+    "speed": 3.084,
     "loop": true,
     "prop": false,
-    "about": "running, about 7.5 mph"
+    "about": "running, about 7 mph",
+    "source": "cmu",
+    "take": "data/035/35_17.bvh",
+    "steps": [
+     [
+      0.348,
+      "r"
+     ],
+     [
+      0.826,
+      "l"
+     ]
+    ],
+    "slide_cm": 0.8,
+    "seam_deg": 6.7,
+    "mend_deg": 3.9,
+    "level_cm": {
+     "l": 0.9,
+     "r": 3.9
+    },
+    "upright_deg": {
+     "spine_02": -24.2,
+     "spine_03": 36.8,
+     "neck_01": 20.3,
+     "head": -27.0
+    }
    },
    {
     "name": "talk",
@@ -2095,7 +2144,17 @@
     "speed": 1.358,
     "loop": true,
     "prop": true,
-    "about": "walking with a box or bag held in front (prop: the load)"
+    "about": "walking with a box or bag held in front (prop: the load)",
+    "steps": [
+     [
+      0.0,
+      "l"
+     ],
+     [
+      0.5,
+      "r"
+     ]
+    ]
    },
    {
     "name": "sandbag",
@@ -2399,7 +2458,17 @@
     "speed": 1.358,
     "loop": true,
     "prop": true,
-    "about": "walking with a plate held level in both hands (prop: the plate)"
+    "about": "walking with a plate held level in both hands (prop: the plate)",
+    "steps": [
+     [
+      0.0,
+      "l"
+     ],
+     [
+      0.5,
+      "r"
+     ]
+    ]
    },
    {
     "name": "lie_down",
@@ -2491,9 +2560,23 @@
      "source": "cmu",
      "take": "data/035/35_01.bvh",
      "speed": 1.24,
-     "slide_cm": 1.5,
-     "floor_cm": 0.0,
-     "seam_deg": 4.0
+     "slide_cm": 1.4,
+     "floor_cm": -0.3,
+     "seam_deg": 4.0,
+     "mend_deg": 3.0,
+     "level_cm": {
+      "r": 2.9
+     },
+     "steps": [
+      [
+       0.441,
+       "r"
+      ],
+      [
+       0.941,
+       "l"
+      ]
+     ]
     },
     {
      "name": "laugh",
@@ -2530,9 +2613,20 @@
      "source": "quaternius",
      "take": "Walk_Formal_Loop",
      "speed": 1.116,
-     "slide_cm": 3.4,
+     "slide_cm": 2.0,
      "floor_cm": -0.0,
-     "seam_deg": 1.2
+     "seam_deg": 1.2,
+     "mend_deg": 21.7,
+     "steps": [
+      [
+       0.05,
+       "l"
+      ],
+      [
+       0.525,
+       "r"
+      ]
+     ]
     },
     {
      "name": "run_hard",
@@ -2543,9 +2637,20 @@
      "source": "quaternius",
      "take": "Jog_Fwd_Loop",
      "speed": 5.568,
-     "slide_cm": 0.7,
+     "slide_cm": 0.5,
      "floor_cm": -0.4,
-     "seam_deg": 3.1
+     "seam_deg": 3.1,
+     "mend_deg": 75.7,
+     "level_cm": {
+      "l": 4.1,
+      "r": 0.7
+     },
+     "steps": [
+      [
+       0.536,
+       "r"
+      ]
+     ]
     },
     {
      "name": "sit_talk",
@@ -2559,6 +2664,7 @@
      "slide_cm": 0.0,
      "floor_cm": -0.4,
      "seam_deg": 0.4,
+     "mend_deg": 1.7,
      "seat": 0.46,
      "seat_shift_cm": [
       0.0,
@@ -2580,6 +2686,7 @@
      "slide_cm": 0.0,
      "floor_cm": -0.4,
      "seam_deg": 0.0,
+     "mend_deg": 0.3,
      "seat": 0.46,
      "seat_shift_cm": [
       0.0,
@@ -2640,9 +2747,10 @@
      "source": "quaternius",
      "take": "Dance_Loop",
      "speed": 0.0,
-     "slide_cm": 0.4,
+     "slide_cm": 0.6,
      "floor_cm": -0.0,
-     "seam_deg": 0.0
+     "seam_deg": 0.0,
+     "mend_deg": 15.8
     },
     {
      "name": "push",
@@ -2655,7 +2763,8 @@
      "speed": 0.0,
      "slide_cm": 0.1,
      "floor_cm": -0.0,
-     "seam_deg": 0.0
+     "seam_deg": 0.0,
+     "mend_deg": 3.2
     },
     {
      "name": "pick_up",
@@ -2693,9 +2802,23 @@
      "source": "cmu",
      "take": "data/105/105_13.bvh",
      "speed": 0.699,
-     "slide_cm": 1.8,
+     "slide_cm": 1.6,
      "floor_cm": -0.4,
-     "seam_deg": 7.9
+     "seam_deg": 7.9,
+     "mend_deg": 1.8,
+     "level_cm": {
+      "l": 1.2
+     },
+     "steps": [
+      [
+       0.429,
+       "r"
+      ],
+      [
+       0.839,
+       "l"
+      ]
+     ]
     },
     {
      "name": "walk_depressed",
@@ -2706,9 +2829,24 @@
      "source": "cmu",
      "take": "data/105/105_14.bvh",
      "speed": 0.706,
-     "slide_cm": 1.2,
-     "floor_cm": 0.1,
-     "seam_deg": 3.9
+     "slide_cm": 1.4,
+     "floor_cm": -0.1,
+     "seam_deg": 3.9,
+     "mend_deg": 6.2,
+     "level_cm": {
+      "l": 0.6,
+      "r": 0.5
+     },
+     "steps": [
+      [
+       0.111,
+       "l"
+      ],
+      [
+       0.6,
+       "r"
+      ]
+     ]
     },
     {
      "name": "walk_clumsy",
@@ -2721,7 +2859,25 @@
      "speed": 0.398,
      "slide_cm": 2.3,
      "floor_cm": -0.4,
-     "seam_deg": 33.7
+     "seam_deg": 33.7,
+     "mend_deg": 19.5,
+     "level_cm": {
+      "l": 1.4
+     },
+     "steps": [
+      [
+       0.103,
+       "r"
+      ],
+      [
+       0.621,
+       "r"
+      ],
+      [
+       0.897,
+       "l"
+      ]
+     ]
     },
     {
      "name": "walk_limp",
@@ -2734,7 +2890,18 @@
      "speed": 1.315,
      "slide_cm": 2.8,
      "floor_cm": -0.4,
-     "seam_deg": 12.7
+     "seam_deg": 12.7,
+     "mend_deg": 24.9,
+     "steps": [
+      [
+       0.296,
+       "l"
+      ],
+      [
+       0.778,
+       "r"
+      ]
+     ]
     },
     {
      "name": "walk_quick",
@@ -2745,9 +2912,28 @@
      "source": "cmu",
      "take": "data/105/105_17.bvh",
      "speed": 1.803,
-     "slide_cm": 1.6,
+     "slide_cm": 1.5,
      "floor_cm": -0.4,
-     "seam_deg": 10.1
+     "seam_deg": 10.1,
+     "mend_deg": 12.8,
+     "steps": [
+      [
+       0.159,
+       "r"
+      ],
+      [
+       0.409,
+       "l"
+      ],
+      [
+       0.659,
+       "r"
+      ],
+      [
+       0.886,
+       "l"
+      ]
+     ]
     },
     {
      "name": "march",
@@ -2758,9 +2944,23 @@
      "source": "cmu",
      "take": "data/105/105_19.bvh",
      "speed": 1.072,
-     "slide_cm": 1.0,
+     "slide_cm": 1.4,
      "floor_cm": -0.3,
-     "seam_deg": 11.6
+     "seam_deg": 11.6,
+     "mend_deg": 10.0,
+     "level_cm": {
+      "l": 0.8
+     },
+     "steps": [
+      [
+       0.054,
+       "l"
+      ],
+      [
+       0.541,
+       "r"
+      ]
+     ]
     },
     {
      "name": "walk_shy",
@@ -2771,9 +2971,23 @@
      "source": "cmu",
      "take": "data/105/105_20.bvh",
      "speed": 0.822,
-     "slide_cm": 2.0,
-     "floor_cm": -0.1,
-     "seam_deg": 16.0
+     "slide_cm": 2.1,
+     "floor_cm": -0.2,
+     "seam_deg": 16.0,
+     "mend_deg": 3.7,
+     "level_cm": {
+      "l": 1.6
+     },
+     "steps": [
+      [
+       0.413,
+       "l"
+      ],
+      [
+       0.891,
+       "r"
+      ]
+     ]
     },
     {
      "name": "walk_achy",
@@ -2784,9 +2998,23 @@
      "source": "cmu",
      "take": "data/105/105_21.bvh",
      "speed": 0.498,
-     "slide_cm": 1.3,
-     "floor_cm": -0.0,
-     "seam_deg": 6.6
+     "slide_cm": 1.2,
+     "floor_cm": -0.1,
+     "seam_deg": 6.6,
+     "mend_deg": 3.0,
+     "level_cm": {
+      "l": 1.5
+     },
+     "steps": [
+      [
+       0.431,
+       "l"
+      ],
+      [
+       0.914,
+       "r"
+      ]
+     ]
     },
     {
      "name": "walk_cool",
@@ -2797,9 +3025,23 @@
      "source": "cmu",
      "take": "data/105/105_23.bvh",
      "speed": 0.876,
-     "slide_cm": 2.9,
-     "floor_cm": -0.0,
-     "seam_deg": 10.8
+     "slide_cm": 2.1,
+     "floor_cm": -0.4,
+     "seam_deg": 10.8,
+     "mend_deg": 16.9,
+     "level_cm": {
+      "l": 0.7
+     },
+     "steps": [
+      [
+       0.0,
+       "r"
+      ],
+      [
+       0.465,
+       "l"
+      ]
+     ]
     },
     {
      "name": "walk_hurt_leg",
@@ -2811,8 +3053,23 @@
      "take": "data/105/105_24.bvh",
      "speed": 0.501,
      "slide_cm": 0.7,
-     "floor_cm": 0.3,
-     "seam_deg": 9.7
+     "floor_cm": -0.3,
+     "seam_deg": 9.7,
+     "mend_deg": 18.7,
+     "level_cm": {
+      "l": 0.6,
+      "r": 0.6
+     },
+     "steps": [
+      [
+       0.133,
+       "l"
+      ],
+      [
+       0.778,
+       "r"
+      ]
+     ]
     },
     {
      "name": "walk_drag_leg",
@@ -2823,9 +3080,20 @@
      "source": "cmu",
      "take": "data/105/105_25.bvh",
      "speed": 0.521,
-     "slide_cm": 2.1,
-     "floor_cm": -0.1,
-     "seam_deg": 11.1
+     "slide_cm": 1.9,
+     "floor_cm": -0.2,
+     "seam_deg": 11.1,
+     "mend_deg": 15.0,
+     "steps": [
+      [
+       0.105,
+       "l"
+      ],
+      [
+       0.711,
+       "r"
+      ]
+     ]
     },
     {
      "name": "walk_hurt_stomach",
@@ -2836,9 +3104,23 @@
      "source": "cmu",
      "take": "data/105/105_26.bvh",
      "speed": 0.979,
-     "slide_cm": 1.8,
+     "slide_cm": 2.0,
      "floor_cm": -0.0,
-     "seam_deg": 10.0
+     "seam_deg": 10.0,
+     "mend_deg": 2.4,
+     "level_cm": {
+      "l": 1.0
+     },
+     "steps": [
+      [
+       0.302,
+       "r"
+      ],
+      [
+       0.837,
+       "l"
+      ]
+     ]
     },
     {
      "name": "walk_slow",
@@ -2849,9 +3131,23 @@
      "source": "cmu",
      "take": "data/105/105_27.bvh",
      "speed": 0.67,
-     "slide_cm": 1.5,
+     "slide_cm": 1.6,
      "floor_cm": -0.3,
-     "seam_deg": 13.9
+     "seam_deg": 13.9,
+     "mend_deg": 8.0,
+     "level_cm": {
+      "l": 0.9
+     },
+     "steps": [
+      [
+       0.25,
+       "l"
+      ],
+      [
+       0.731,
+       "r"
+      ]
+     ]
     },
     {
      "name": "walk_macho",
@@ -2863,8 +3159,22 @@
      "take": "data/105/105_33.bvh",
      "speed": 0.617,
      "slide_cm": 2.0,
-     "floor_cm": -0.0,
-     "seam_deg": 11.5
+     "floor_cm": -0.1,
+     "seam_deg": 11.5,
+     "mend_deg": 9.0,
+     "level_cm": {
+      "l": 1.2
+     },
+     "steps": [
+      [
+       0.077,
+       "r"
+      ],
+      [
+       0.577,
+       "l"
+      ]
+     ]
     },
     {
      "name": "walk_drunk",
@@ -2875,9 +3185,24 @@
      "source": "cmu",
      "take": "data/105/105_09.bvh",
      "speed": 0.442,
-     "slide_cm": 2.2,
-     "floor_cm": 0.2,
-     "seam_deg": 19.8
+     "slide_cm": 1.9,
+     "floor_cm": -0.2,
+     "seam_deg": 19.8,
+     "mend_deg": 9.2,
+     "level_cm": {
+      "l": 1.1,
+      "r": 0.4
+     },
+     "steps": [
+      [
+       0.03,
+       "r"
+      ],
+      [
+       0.5,
+       "l"
+      ]
+     ]
     },
     {
      "name": "walk_lavish",
@@ -2890,7 +3215,18 @@
      "speed": 0.977,
      "slide_cm": 3.4,
      "floor_cm": -0.4,
-     "seam_deg": 14.2
+     "seam_deg": 14.2,
+     "mend_deg": 7.4,
+     "steps": [
+      [
+       0.275,
+       "r"
+      ],
+      [
+       0.825,
+       "l"
+      ]
+     ]
     },
     {
      "name": "walk_confident",
@@ -2901,9 +3237,23 @@
      "source": "cmu",
      "take": "data/082/82_09.bvh",
      "speed": 0.885,
-     "slide_cm": 1.9,
+     "slide_cm": 2.0,
      "floor_cm": -0.4,
-     "seam_deg": 13.0
+     "seam_deg": 13.0,
+     "mend_deg": 5.1,
+     "level_cm": {
+      "l": 1.2
+     },
+     "steps": [
+      [
+       0.244,
+       "r"
+      ],
+      [
+       0.756,
+       "l"
+      ]
+     ]
     },
     {
      "name": "walk_happy",
@@ -2916,7 +3266,21 @@
      "speed": 1.456,
      "slide_cm": 0.9,
      "floor_cm": -0.4,
-     "seam_deg": 6.2
+     "seam_deg": 6.2,
+     "mend_deg": 16.5,
+     "level_cm": {
+      "l": 1.4
+     },
+     "steps": [
+      [
+       0.323,
+       "r"
+      ],
+      [
+       0.839,
+       "l"
+      ]
+     ]
     },
     {
      "name": "sneak",
@@ -2929,7 +3293,21 @@
      "speed": 0.565,
      "slide_cm": 2.8,
      "floor_cm": -0.0,
-     "seam_deg": 14.2
+     "seam_deg": 14.2,
+     "mend_deg": 8.1,
+     "level_cm": {
+      "l": 2.6
+     },
+     "steps": [
+      [
+       0.39,
+       "r"
+      ],
+      [
+       0.805,
+       "l"
+      ]
+     ]
     },
     {
      "name": "walk_wounded",
@@ -2940,9 +3318,32 @@
      "source": "cmu",
      "take": "data/139/139_19.bvh",
      "speed": 0.718,
-     "slide_cm": 1.5,
-     "floor_cm": 0.5,
-     "seam_deg": 17.2
+     "slide_cm": 1.4,
+     "floor_cm": -0.1,
+     "seam_deg": 17.2,
+     "mend_deg": 20.6,
+     "level_cm": {
+      "l": 3.3,
+      "r": 0.7
+     },
+     "steps": [
+      [
+       0.0,
+       "l"
+      ],
+      [
+       0.188,
+       "r"
+      ],
+      [
+       0.469,
+       "l"
+      ],
+      [
+       0.656,
+       "r"
+      ]
+     ]
     },
     {
      "name": "jog",
@@ -2955,7 +3356,21 @@
      "speed": 2.625,
      "slide_cm": 0.7,
      "floor_cm": -0.4,
-     "seam_deg": 10.7
+     "seam_deg": 10.7,
+     "mend_deg": 4.7,
+     "level_cm": {
+      "r": 0.5
+     },
+     "steps": [
+      [
+       0.0,
+       "l"
+      ],
+      [
+       0.458,
+       "r"
+      ]
+     ]
     },
     {
      "name": "run_steady",
@@ -2966,9 +3381,20 @@
      "source": "cmu",
      "take": "data/009/09_01.bvh",
      "speed": 3.388,
-     "slide_cm": 0.4,
+     "slide_cm": 0.3,
      "floor_cm": -0.4,
-     "seam_deg": 19.6
+     "seam_deg": 19.6,
+     "mend_deg": 6.7,
+     "level_cm": {
+      "l": 0.7,
+      "r": 0.9
+     },
+     "steps": [
+      [
+       0.917,
+       "r"
+      ]
+     ]
     },
     {
      "name": "walk_zombie",
@@ -2980,8 +3406,22 @@
      "take": "data/120/120_22.bvh",
      "speed": 0.634,
      "slide_cm": 2.5,
-     "floor_cm": -0.2,
-     "seam_deg": 10.3
+     "floor_cm": -0.4,
+     "seam_deg": 10.3,
+     "mend_deg": 4.3,
+     "level_cm": {
+      "r": 1.3
+     },
+     "steps": [
+      [
+       0.357,
+       "l"
+      ],
+      [
+       0.738,
+       "r"
+      ]
+     ]
     },
     {
      "name": "walk_robot",
@@ -2992,9 +3432,23 @@
      "source": "cmu",
      "take": "data/120/120_21.bvh",
      "speed": 0.769,
-     "slide_cm": 1.9,
+     "slide_cm": 2.4,
      "floor_cm": -0.4,
-     "seam_deg": 17.5
+     "seam_deg": 17.5,
+     "mend_deg": 6.2,
+     "level_cm": {
+      "r": 1.5
+     },
+     "steps": [
+      [
+       0.0,
+       "r"
+      ],
+      [
+       0.562,
+       "l"
+      ]
+     ]
     },
     {
      "name": "walk_plain",
@@ -3005,9 +3459,20 @@
      "source": "quaternius",
      "take": "Walk_Loop",
      "speed": 1.114,
-     "slide_cm": 2.0,
+     "slide_cm": 2.4,
      "floor_cm": -0.1,
-     "seam_deg": 0.0
+     "seam_deg": 0.0,
+     "mend_deg": 19.4,
+     "steps": [
+      [
+       0.075,
+       "l"
+      ],
+      [
+       0.525,
+       "r"
+      ]
+     ]
     },
     {
      "name": "sprint",
@@ -3018,9 +3483,14 @@
      "source": "quaternius",
      "take": "Sprint_Loop",
      "speed": 4.569,
-     "slide_cm": 3.1,
+     "slide_cm": 1.1,
      "floor_cm": -0.4,
-     "seam_deg": 0.7
+     "seam_deg": 0.7,
+     "mend_deg": 26.7,
+     "level_cm": {
+      "r": 2.3
+     },
+     "steps": []
     },
     {
      "name": "crouch_walk",
@@ -3032,8 +3502,26 @@
      "take": "Crouch_Fwd_Loop",
      "speed": 0.628,
      "slide_cm": 1.1,
-     "floor_cm": -0.0,
-     "seam_deg": 0.0
+     "floor_cm": -0.3,
+     "seam_deg": 0.0,
+     "mend_deg": 2.4,
+     "level_cm": {
+      "r": 0.4
+     },
+     "steps": [
+      [
+       0.1,
+       "l"
+      ],
+      [
+       0.383,
+       "l"
+      ],
+      [
+       0.55,
+       "r"
+      ]
+     ]
     }
    ]
   },
@@ -3801,7 +4289,8 @@
      "speed": 0.0,
      "slide_cm": 0.0,
      "floor_cm": -0.0,
-     "seam_deg": 0.4
+     "seam_deg": 0.4,
+     "mend_deg": 0.3
     },
     {
      "name": "idle_talk",
@@ -3814,7 +4303,8 @@
      "speed": 0.0,
      "slide_cm": 0.0,
      "floor_cm": -0.0,
-     "seam_deg": 0.4
+     "seam_deg": 0.4,
+     "mend_deg": 1.7
     },
     {
      "name": "hold_torch",
@@ -3827,7 +4317,8 @@
      "speed": 0.0,
      "slide_cm": 0.0,
      "floor_cm": -0.0,
-     "seam_deg": 0.1
+     "seam_deg": 0.1,
+     "mend_deg": 0.2
     },
     {
      "name": "interact",
@@ -3853,7 +4344,8 @@
      "speed": 0.0,
      "slide_cm": 0.2,
      "floor_cm": 0.0,
-     "seam_deg": 0.9
+     "seam_deg": 0.9,
+     "mend_deg": 6.9
     },
     {
      "name": "crouch",
@@ -3866,7 +4358,8 @@
      "speed": 0.0,
      "slide_cm": 0.6,
      "floor_cm": -0.0,
-     "seam_deg": 0.1
+     "seam_deg": 0.1,
+     "mend_deg": 0.0
     }
    ]
   },
@@ -3906,7 +4399,8 @@
      "speed": 0.0,
      "slide_cm": 0.3,
      "floor_cm": -0.0,
-     "seam_deg": 0.0
+     "seam_deg": 0.0,
+     "mend_deg": 0.0
     },
     {
      "name": "jump_land",
@@ -4023,7 +4517,8 @@
      "speed": 0.0,
      "slide_cm": 0.0,
      "floor_cm": -0.0,
-     "seam_deg": 0.0
+     "seam_deg": 0.0,
+     "mend_deg": 0.1
     },
     {
      "name": "pistol_aim",
@@ -4036,7 +4531,8 @@
      "speed": 0.0,
      "slide_cm": 0.0,
      "floor_cm": -0.0,
-     "seam_deg": 0.0
+     "seam_deg": 0.0,
+     "mend_deg": 0.0
     },
     {
      "name": "pistol_aim_up",
@@ -4049,7 +4545,8 @@
      "speed": 0.0,
      "slide_cm": 0.0,
      "floor_cm": -0.0,
-     "seam_deg": 0.0
+     "seam_deg": 0.0,
+     "mend_deg": 0.0
     },
     {
      "name": "pistol_aim_down",
@@ -4062,7 +4559,8 @@
      "speed": 0.0,
      "slide_cm": 0.0,
      "floor_cm": -0.0,
-     "seam_deg": 0.0
+     "seam_deg": 0.0,
+     "mend_deg": 0.0
     },
     {
      "name": "pistol_shoot",
@@ -4101,7 +4599,8 @@
      "speed": 0.0,
      "slide_cm": 0.0,
      "floor_cm": -0.0,
-     "seam_deg": 0.0
+     "seam_deg": 0.0,
+     "mend_deg": 0.3
     },
     {
      "name": "sword_attack",
@@ -4140,7 +4639,8 @@
      "speed": 0.0,
      "slide_cm": 0.0,
      "floor_cm": -0.0,
-     "seam_deg": 0.8
+     "seam_deg": 0.8,
+     "mend_deg": 0.1
     },
     {
      "name": "cast",
@@ -4179,7 +4679,8 @@
      "speed": 0.0,
      "slide_cm": 0.5,
      "floor_cm": -0.4,
-     "seam_deg": 0.0
+     "seam_deg": 0.0,
+     "mend_deg": 7.8
     },
     {
      "name": "tread_water",
@@ -4192,7 +4693,8 @@
      "speed": 0.0,
      "slide_cm": 1.2,
      "floor_cm": -0.4,
-     "seam_deg": 0.0
+     "seam_deg": 0.0,
+     "mend_deg": 0.0
     },
     {
      "name": "box",

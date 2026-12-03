@@ -25,10 +25,14 @@
  * Clip packs (1.7): more clips beside anims.glb (the motion capture pack, mocap.glb): load(THREE, base, { packs:
  * ['mocap'] }) or await forge.pack('mocap'); forge.packs lists what library.json offers. Seated pack clips carry the
  * seat they were fitted to (forge.clips[name].seat, metres; origin on the floor under the seat's middle, as sit).
+ * The body over the clips (1.9), heroes: hero.move(speed) blends idle, walk and run by speed (m/s), in step, leaning
+ * into the turns the game makes; hero.look(point or Object3D) turns the head, neck and chest to it; hero.ground =
+ * (x, z) => y stands the feet on uneven ground; breathing on every clip (hero(id, { breathe: false }) for none);
+ * hero.onstep = (side, position) => {} as each foot lands. Crowds: anim() fades from the last clip (p.fade, 0.25 s).
  */
 (function (root) {
   'use strict';
-  const VERSION = '1.7.0';
+  const VERSION = '1.9.0';
 
   // ------------------------------------------------------------------ GLB reading
   const CT = { 5126: Float32Array, 5121: Uint8Array, 5123: Uint16Array, 5125: Uint32Array, 5122: Int16Array, 5120: Int8Array };
@@ -48,7 +52,7 @@
       const a = json.accessors[i], v = json.bufferViews[a.bufferView], T = CT[a.componentType], nc = NC[a.type];
       const base = (v.byteOffset || 0) + (a.byteOffset || 0), st = v.byteStride || 0;
       if (!st || st === nc * T.BYTES_PER_ELEMENT) return new T(bin, base, a.count * nc);
-      // interleaved vertex data (byteStride): copy each element out into a packed array
+      // interleaved vertex data (byteStride, as glTF-Transform writes it): copy each element out into a packed array
       const out = new T(a.count * nc);
       for (let k = 0; k < a.count; k++) out.set(new T(bin, base + k * st, nc), k * nc);
       return out;
@@ -63,9 +67,9 @@
     return r.arrayBuffer();
   }
 
-  // (Corley's Island's copy: decoded off the main thread as an ImageBitmap where the browser can, so uploading a close-up
-  // person's 2048 maps doesn't also decode them in the frame; every texture made from one keeps flipY false, which is
-  // how glTF pictures are laid out, and the tiling micro and weave maps don't care)
+  // decoded off the main thread as an ImageBitmap where the browser can, so uploading a close-up person's 2048 maps
+  // doesn't also decode them in the frame; every texture made from one keeps flipY false, which is how glTF pictures
+  // are laid out, and the tiling micro and weave maps don't care
   function loadImage(bytes, mime) {
     if (typeof createImageBitmap === 'function') return createImageBitmap(new Blob([bytes], { type: mime }), { premultiplyAlpha: 'none', colorSpaceConversion: 'none' }).catch(() => loadImg(bytes, mime));
     return loadImg(bytes, mime);
@@ -293,7 +297,9 @@
      the fine relief from the library's micro map (skin_micro.webp, laid over the skin in the body's own space, so pores
      keep their size in mm and stay put as it moves), bumped through the screen's derivatives and faded out once a pixel
      is wider than about half a millimetre; and light through the skin, the diffuse light wrapped round past the
-     terminator, further in red than in blue, off the normal without the fine relief. The designer's (designer.js) sums.
+     terminator, further in red than in blue, off the normal without the fine relief, further where the skin curves
+     sharply, and (1.8) light from behind glowing red through thin parts (ears, fingers), the curvature from the mesh's
+     own normals. The designer's (designer.js) sums.
      o: { micro (texture, repeating), tileMm, smooth (0..1), age (years), matte (0..1, foundation), sss (0..1) } */
   const SKIN_PARS = `
 uniform sampler2D hfSkMicro;
@@ -312,16 +318,27 @@ vec3 hfBumpS(vec3 pos, vec3 n, vec2 dH, float fd) {
   float det = dot(sx, r1) * fd;
   return normalize(abs(det) * n - sign(det) * (dH.x * r1 + dH.y * r2));
 }
+float hfCurv = 0.0;  // how sharply the skin curves (1/m, the mesh's own normals): ears, fingers most (1.8)
 vec3 hfSkinNL(vec3 L, vec3 n) {
   if (vHfSkin.a < 0.5) return vec3(clamp(dot(n, L), 0.0, 1.0));
   float nl = dot(normalize(mix(hfDN, n, 0.35)), L);
-  vec3 w = hfSkSet.z * vec3(0.5, 0.2, 0.12);
+  vec3 w = hfSkSet.z * vec3(0.5, 0.2, 0.12) * (0.75 + 0.65 * smoothstep(20.0, 200.0, hfCurv));
   return pow(clamp((nl + w) / (1.0 + w), 0.0, 1.0), vec3(1.0) + w);
+}
+// light from behind through thin skin (ears, fingers, the nostrils' wings), red; not at an outline (1.8)
+vec3 hfSkinThrough(vec3 L, vec3 V) {
+  if (vHfSkin.a < 0.5) return vec3(0.0);
+  // (nor near the body's middle line: the lids, nostrils and lips curve sharply with the head behind them)
+  float thin = smoothstep(110.0, 320.0, hfCurv) * smoothstep(0.15, 0.45, abs(dot(hfDN, V))) * smoothstep(52.0, 68.0, abs(vHfSkP.x) * hfSkSet.x);
+  if (thin <= 0.0) return vec3(0.0);
+  float t = pow(clamp(dot(V, -normalize(L + hfDN * 0.4)), 0.0, 1.0), 4.0);
+  return hfSkSet.z * thin * t * vec3(0.75, 0.18, 0.08);
 }
 `;
   const SKIN_NORMAL = `
   hfDN = normal;
   if (vHfSkin.a > 0.5) {
+    hfCurv = min(length(fwidth(normalize(vNormal))) / max(length(fwidth(vViewPosition)), 1e-6), 400.0);
     float fp = length(fwidth(vHfSkP)) * hfSkSet.x;
     float fade = 1.0 - smoothstep(0.35, 1.2, fp);
     float sm = hfSkSoft.x, keep = 1.0 - 0.55 * hfSkSoft.y * step(0.3, vHfSkin.r);
@@ -343,7 +360,7 @@ vec3 hfSkinNL(vec3 L, vec3 n) {
     return chunk
       .replace(/float dotNL = saturate\( dot\( ([\w.]+), directLight\.direction \) \);/, (m, n) => m + '\n\tvec3 hfIrrD = hfSkinNL( directLight.direction, ' + n + ' ) * directLight.color;')
       .replace(/irradiance \*= PI;/, 'irradiance *= PI; hfIrrD *= PI;')
-      .replace(/reflectedLight\.directDiffuse \+= ([^;]*?)irradiance \* BRDF_/, 'reflectedLight.directDiffuse += $1hfIrrD * BRDF_');
+      .replace(/reflectedLight\.directDiffuse \+= ([^;]*?)irradiance \* BRDF_([^;]*);/, 'reflectedLight.directDiffuse += $1hfIrrD * BRDF_$2;\n\treflectedLight.directDiffuse += directLight.color * hfSkinThrough( directLight.direction, normalize( vViewPosition ) ) * material.diffuseColor;');
   }
   function skin(THREE, mat, o) {
     o = o || {};
@@ -479,7 +496,7 @@ float hfFzStrand(vec3 p, vec3 n, vec3 t, float dens, float px) {
      for metres), at (the attribute that holds them, default position), relief (false: no weave bump, for phones),
      rough (false: leave the material's roughness), table (true: the fabric per vertex from hfCloth, for one material
      over skin and clothes) }. Returns { set(fabric) }. */
-  const FAB = /* FABRICS */{"patterns":["plain","twill","jersey","rib","satin","grain","fuzz","basket"],"fabrics":{"cotton":{"label":"Cotton (woven)","pattern":"plain","tile":5,"relief":0.45,"rough":0.84,"sheen":0.45,"sheen_rough":0.5,"sheen_white":0.2,"rim":0.15,"tone":0.22,"fleck":0.0,"mottle":0.15,"nap":0.15},"jersey":{"label":"Cotton jersey","pattern":"jersey","tile":10,"relief":0.55,"rough":0.9,"sheen":0.6,"sheen_rough":0.45,"sheen_white":0.25,"rim":0.2,"tone":0.3,"fleck":0.0,"mottle":0.2,"nap":0.2},"rib":{"label":"Ribbed cotton","pattern":"rib","tile":16,"relief":0.9,"rough":0.9,"sheen":0.55,"sheen_rough":0.45,"sheen_white":0.25,"rim":0.2,"tone":0.4,"fleck":0.0,"mottle":0.15,"nap":0.15},"denim":{"label":"Denim","pattern":"twill","tile":13,"relief":0.8,"rough":0.88,"sheen":0.35,"sheen_rough":0.55,"sheen_white":0.15,"rim":0.1,"tone":0.45,"fleck":0.55,"mottle":0.55,"nap":0.1},"twill":{"label":"Cotton twill","pattern":"twill","tile":8,"relief":0.5,"rough":0.82,"sheen":0.35,"sheen_rough":0.5,"sheen_white":0.2,"rim":0.12,"tone":0.25,"fleck":0.12,"mottle":0.2,"nap":0.1},"wool":{"label":"Wool suiting","pattern":"twill","tile":5,"relief":0.35,"rough":0.76,"sheen":0.6,"sheen_rough":0.4,"sheen_white":0.3,"rim":0.25,"tone":0.18,"fleck":0.05,"mottle":0.15,"nap":0.3},"flannel":{"label":"Flannel","pattern":"plain","tile":7,"relief":0.25,"rough":0.95,"sheen":0.85,"sheen_rough":0.35,"sheen_white":0.3,"rim":0.4,"tone":0.12,"fleck":0.0,"mottle":0.25,"nap":0.7},"knit":{"label":"Knitted wool","pattern":"jersey","tile":64,"relief":1.0,"rough":0.95,"sheen":0.75,"sheen_rough":0.4,"sheen_white":0.3,"rim":0.4,"tone":0.5,"fleck":0.0,"mottle":0.2,"nap":0.45},"fleece":{"label":"Fleece","pattern":"fuzz","tile":20,"relief":0.4,"rough":0.96,"sheen":0.9,"sheen_rough":0.3,"sheen_white":0.25,"rim":0.5,"tone":0.15,"fleck":0.0,"mottle":0.15,"nap":0.6},"terry":{"label":"Terry towelling","pattern":"fuzz","tile":12,"relief":1.0,"rough":0.98,"sheen":0.7,"sheen_rough":0.35,"sheen_white":0.2,"rim":0.45,"tone":0.45,"fleck":0.0,"mottle":0.1,"nap":0.5},"satin":{"label":"Satin","pattern":"satin","tile":5,"relief":0.3,"rough":0.28,"sheen":0.35,"sheen_rough":0.6,"sheen_white":0.6,"rim":0.05,"tone":0.08,"fleck":0.0,"mottle":0.05,"nap":0.0},"silk":{"label":"Silk","pattern":"satin","tile":4,"relief":0.2,"rough":0.22,"sheen":0.45,"sheen_rough":0.55,"sheen_white":0.5,"rim":0.1,"tone":0.06,"fleck":0.0,"mottle":0.12,"nap":0.0},"lace":{"label":"Lace","pattern":"plain","tile":8,"relief":0.5,"rough":0.7,"sheen":0.45,"sheen_rough":0.5,"sheen_white":0.35,"rim":0.1,"tone":0.2,"fleck":0.0,"mottle":0.05,"nap":0.0},"sheer":{"label":"Sheer nylon","pattern":"jersey","tile":3,"relief":0.25,"rough":0.4,"sheen":0.6,"sheen_rough":0.5,"sheen_white":0.35,"rim":0.15,"tone":0.1,"fleck":0.0,"mottle":0.05,"nap":0.0},"spandex":{"label":"Spandex","pattern":"jersey","tile":4,"relief":0.25,"rough":0.44,"sheen":0.55,"sheen_rough":0.5,"sheen_white":0.35,"rim":0.1,"tone":0.12,"fleck":0.0,"mottle":0.05,"nap":0.0},"micro":{"label":"Microfibre","pattern":"jersey","tile":3,"relief":0.2,"rough":0.55,"sheen":0.5,"sheen_rough":0.45,"sheen_white":0.3,"rim":0.12,"tone":0.1,"fleck":0.0,"mottle":0.05,"nap":0.0},"nylon":{"label":"Nylon (ripstop)","pattern":"basket","tile":6,"relief":0.3,"rough":0.48,"sheen":0.2,"sheen_rough":0.5,"sheen_white":0.4,"rim":0.05,"tone":0.12,"fleck":0.0,"mottle":0.05,"nap":0.0},"canvas":{"label":"Canvas","pattern":"basket","tile":14,"relief":0.7,"rough":0.9,"sheen":0.3,"sheen_rough":0.55,"sheen_white":0.2,"rim":0.1,"tone":0.3,"fleck":0.1,"mottle":0.2,"nap":0.15},"leather":{"label":"Leather","pattern":"grain","tile":14,"relief":0.6,"rough":0.42,"sheen":0.1,"sheen_rough":0.6,"sheen_white":0.4,"rim":0.0,"tone":0.2,"fleck":0.0,"mottle":0.25,"nap":0.0},"suede":{"label":"Suede","pattern":"fuzz","tile":6,"relief":0.25,"rough":1.0,"sheen":1.0,"sheen_rough":0.3,"sheen_white":0.2,"rim":0.5,"tone":0.15,"fleck":0.0,"mottle":0.3,"nap":0.5},"felt":{"label":"Wool felt","pattern":"fuzz","tile":8,"relief":0.2,"rough":0.95,"sheen":0.7,"sheen_rough":0.35,"sheen_white":0.25,"rim":0.35,"tone":0.1,"fleck":0.0,"mottle":0.2,"nap":0.4},"latex":{"label":"Latex","pattern":"none","tile":8,"relief":0.0,"rough":0.1,"sheen":0.0,"sheen_rough":0.5,"sheen_white":0.5,"rim":0.0,"tone":0.0,"fleck":0.0,"mottle":0.0,"nap":0.0},"plastic":{"label":"Plastic","pattern":"none","tile":8,"relief":0.0,"rough":0.32,"sheen":0.0,"sheen_rough":0.5,"sheen_white":0.5,"rim":0.0,"tone":0.0,"fleck":0.0,"mottle":0.0,"nap":0.0}},"guess":[["plastic",["glass","sunglass","helmet","visor","headset"]],["lace",["lace_panty","lace_thong"]],["satin",["camisole1","babydoll","french_lingerie","bow_front","bow_bottom","bandeau"]],["spandex",["sport_bra","sport_briefs"]],["jersey",["socks","t-shirt","tshirt","tee","tank","v_neck","camisole_top","bra","panties","panty","briefs","thong","bootyshorts","polo","sportsuit"]],["leather",["boots","oxford","shoes0","gloves"]],["canvas",["sneakers"]],["nylon",["running_shoes","tactical","swim"]],["denim",["jean"]],["twill",["cargo","coverall","worksuit","emt_","patrol_cap","newsboy","fishing_hat","casualsuit","girly_shorts"]],["knit",["sweater","beanie"]],["fleece",["hooded","sweat"]],["felt",["fedora"]],["cotton",["shirt","blouse","chef","dress"]],["wool",["suit","trouser","wool","skirt","pants"]]]}/* /FABRICS */;
+  const FAB = /* FABRICS */{"patterns":["plain","twill","jersey","rib","satin","grain","fuzz","basket"],"fabrics":{"cotton":{"label":"Cotton (woven)","pattern":"plain","tile":5,"relief":0.45,"rough":0.84,"sheen":0.45,"sheen_rough":0.5,"sheen_white":0.2,"rim":0.15,"tone":0.22,"fleck":0.0,"mottle":0.15,"nap":0.15},"jersey":{"label":"Cotton jersey","pattern":"jersey","tile":10,"relief":0.55,"rough":0.9,"sheen":0.6,"sheen_rough":0.45,"sheen_white":0.25,"rim":0.2,"tone":0.3,"fleck":0.0,"mottle":0.2,"nap":0.2},"rib":{"label":"Ribbed cotton","pattern":"rib","tile":16,"relief":0.9,"rough":0.9,"sheen":0.55,"sheen_rough":0.45,"sheen_white":0.25,"rim":0.2,"tone":0.4,"fleck":0.0,"mottle":0.15,"nap":0.15},"denim":{"label":"Denim","pattern":"twill","tile":13,"relief":0.8,"rough":0.88,"sheen":0.35,"sheen_rough":0.55,"sheen_white":0.15,"rim":0.1,"tone":0.45,"fleck":0.55,"mottle":0.55,"nap":0.1},"twill":{"label":"Cotton twill","pattern":"twill","tile":8,"relief":0.5,"rough":0.82,"sheen":0.35,"sheen_rough":0.5,"sheen_white":0.2,"rim":0.12,"tone":0.25,"fleck":0.12,"mottle":0.2,"nap":0.1},"wool":{"label":"Wool suiting","pattern":"twill","tile":5,"relief":0.35,"rough":0.76,"sheen":0.6,"sheen_rough":0.4,"sheen_white":0.3,"rim":0.25,"tone":0.18,"fleck":0.05,"mottle":0.15,"nap":0.3},"flannel":{"label":"Flannel","pattern":"plain","tile":7,"relief":0.25,"rough":0.95,"sheen":0.85,"sheen_rough":0.35,"sheen_white":0.3,"rim":0.4,"tone":0.12,"fleck":0.0,"mottle":0.25,"nap":0.7},"knit":{"label":"Knitted wool","pattern":"jersey","tile":64,"relief":1.0,"rough":0.95,"sheen":0.75,"sheen_rough":0.4,"sheen_white":0.3,"rim":0.4,"tone":0.5,"fleck":0.0,"mottle":0.2,"nap":0.45},"fleece":{"label":"Fleece","pattern":"fuzz","tile":20,"relief":0.4,"rough":0.96,"sheen":0.9,"sheen_rough":0.3,"sheen_white":0.25,"rim":0.5,"tone":0.15,"fleck":0.0,"mottle":0.15,"nap":0.6},"terry":{"label":"Terry towelling","pattern":"fuzz","tile":12,"relief":1.0,"rough":0.98,"sheen":0.7,"sheen_rough":0.35,"sheen_white":0.2,"rim":0.45,"tone":0.45,"fleck":0.0,"mottle":0.1,"nap":0.5},"satin":{"label":"Satin","pattern":"satin","tile":5,"relief":0.3,"rough":0.28,"sheen":0.35,"sheen_rough":0.6,"sheen_white":0.6,"rim":0.05,"tone":0.08,"fleck":0.0,"mottle":0.05,"nap":0.0},"silk":{"label":"Silk","pattern":"satin","tile":4,"relief":0.2,"rough":0.22,"sheen":0.45,"sheen_rough":0.55,"sheen_white":0.5,"rim":0.1,"tone":0.06,"fleck":0.0,"mottle":0.12,"nap":0.0},"lace":{"label":"Lace","pattern":"plain","tile":8,"relief":0.5,"rough":0.7,"sheen":0.45,"sheen_rough":0.5,"sheen_white":0.35,"rim":0.1,"tone":0.2,"fleck":0.0,"mottle":0.05,"nap":0.0},"sheer":{"label":"Sheer nylon","pattern":"jersey","tile":3,"relief":0.25,"rough":0.4,"sheen":0.6,"sheen_rough":0.5,"sheen_white":0.35,"rim":0.15,"tone":0.1,"fleck":0.0,"mottle":0.05,"nap":0.0},"spandex":{"label":"Spandex","pattern":"jersey","tile":4,"relief":0.25,"rough":0.44,"sheen":0.55,"sheen_rough":0.5,"sheen_white":0.35,"rim":0.1,"tone":0.12,"fleck":0.0,"mottle":0.05,"nap":0.0},"micro":{"label":"Microfibre","pattern":"jersey","tile":3,"relief":0.2,"rough":0.55,"sheen":0.5,"sheen_rough":0.45,"sheen_white":0.3,"rim":0.12,"tone":0.1,"fleck":0.0,"mottle":0.05,"nap":0.0},"nylon":{"label":"Nylon (ripstop)","pattern":"basket","tile":6,"relief":0.3,"rough":0.48,"sheen":0.2,"sheen_rough":0.5,"sheen_white":0.4,"rim":0.05,"tone":0.12,"fleck":0.0,"mottle":0.05,"nap":0.0},"canvas":{"label":"Canvas","pattern":"basket","tile":14,"relief":0.7,"rough":0.9,"sheen":0.3,"sheen_rough":0.55,"sheen_white":0.2,"rim":0.1,"tone":0.3,"fleck":0.1,"mottle":0.2,"nap":0.15},"leather":{"label":"Leather","pattern":"grain","tile":14,"relief":0.6,"rough":0.42,"sheen":0.1,"sheen_rough":0.6,"sheen_white":0.4,"rim":0.0,"tone":0.2,"fleck":0.0,"mottle":0.25,"nap":0.0},"suede":{"label":"Suede","pattern":"fuzz","tile":6,"relief":0.25,"rough":1.0,"sheen":1.0,"sheen_rough":0.3,"sheen_white":0.2,"rim":0.5,"tone":0.15,"fleck":0.0,"mottle":0.3,"nap":0.5},"felt":{"label":"Wool felt","pattern":"fuzz","tile":8,"relief":0.2,"rough":0.95,"sheen":0.7,"sheen_rough":0.35,"sheen_white":0.25,"rim":0.35,"tone":0.1,"fleck":0.0,"mottle":0.2,"nap":0.4},"latex":{"label":"Latex","pattern":"none","tile":8,"relief":0.0,"rough":0.1,"sheen":0.0,"sheen_rough":0.5,"sheen_white":0.5,"rim":0.0,"tone":0.0,"fleck":0.0,"mottle":0.0,"nap":0.0},"plastic":{"label":"Plastic","pattern":"none","tile":8,"relief":0.0,"rough":0.32,"sheen":0.0,"sheen_rough":0.5,"sheen_white":0.5,"rim":0.0,"tone":0.0,"fleck":0.0,"mottle":0.0,"nap":0.0}},"guess":[["sheer",["transparent_bra","pantyhose","stocking"]],["plastic",["glass","sunglass","helmet","visor","headset"]],["lace",["lace_panty","lace_thong"]],["satin",["camisole1","babydoll","french_lingerie","bow_front","bow_bottom","bandeau"]],["spandex",["sport_bra","sport_briefs"]],["jersey",["socks","t-shirt","tshirt","tee","tank","v_neck","camisole_top","bra","panties","panty","briefs","thong","bootyshorts","polo","sportsuit"]],["leather",["boots","oxford","shoes0","gloves"]],["canvas",["sneakers"]],["nylon",["running_shoes","tactical","swim"]],["denim",["jean"]],["twill",["cargo","coverall","worksuit","emt_","patrol_cap","newsboy","fishing_hat","casualsuit","girly_shorts"]],["knit",["sweater","beanie"]],["fleece",["hooded","sweat"]],["felt",["fedora"]],["cotton",["shirt","blouse","chef","dress"]],["wool",["suit","trouser","wool","skirt","pants"]]]}/* /FABRICS */;
   const FAB_NAMES = Object.keys(FAB.fabrics || {});
   // the fabric a garment is made of: its own, else from the words in its asset's name (data/fabrics.json guess)
   function fabricOf(asset, own) {
@@ -894,6 +911,7 @@ vec3 hfFbSheen(vec3 L, vec3 n, vec3 base) {
       const actions = {};
       t.clips.forEach((c) => { actions[c.name] = mixer.clipAction(c); });
       let cur = null, lod = null;
+      const B = body(r, o);
       const h = {
         id, object: r.group, prop: r.prop, mixer, actions, type: t, clip: null,
         lod(k) {
@@ -906,12 +924,33 @@ vec3 hfFbSheen(vec3 L, vec3 n, vec3 base) {
           p = p || {};
           const a = actions[name];
           if (!a) throw new Error('Human Forge: no clip ' + name);
+          const fade = p.fade === undefined ? 0.25 : p.fade;
+          if (B.loco) {
+            // leaving move(): the gait's clips fade out; one of them asked for by name keeps its place in the cycle
+            const was = B.loco.list;
+            B.loco = null;
+            was.forEach((x) => { if (x !== a) { if (fade > 0) x.fadeOut(fade); else x.stop(); } });
+            if (was.indexOf(a) >= 0 && !p.restart) {
+              a.setEffectiveWeight(1).setEffectiveTimeScale(p.speed || 1);
+              cur = a; h.clip = name; r.prop.visible = !!(info[name] && info[name].prop);
+              return h;
+            }
+            cur = null;
+            a.reset().setEffectiveWeight(1);
+            a.setEffectiveTimeScale(p.speed || 1);
+            if (p.time !== undefined) a.time = p.time; else if (p.phase !== undefined) a.time = p.phase * a.getClip().duration;
+            a.play();
+            if (fade > 0) a.fadeIn(fade);
+            cur = a; h.clip = name; r.prop.visible = !!(info[name] && info[name].prop);
+            return h;
+          }
           if (cur === a && !p.restart) { if (p.speed) a.setEffectiveTimeScale(p.speed); return h; }
           a.reset();
+          a.setEffectiveWeight(1);  // move() leaves its clips' weights where the gait had them
           a.setEffectiveTimeScale(p.speed || 1);
           if (p.time !== undefined) a.time = p.time; else if (p.phase !== undefined) a.time = p.phase * a.getClip().duration;
           a.play();
-          if (cur && cur !== a && (p.fade === undefined ? 0.25 : p.fade) > 0) cur.crossFadeTo(a, p.fade === undefined ? 0.25 : p.fade, false);
+          if (cur && cur !== a && fade > 0) cur.crossFadeTo(a, fade, false);
           else if (cur && cur !== a) cur.stop();  // restarting the clip that plays must not stop it (before 1.7 it did)
           cur = a;
           h.clip = name;
@@ -921,10 +960,55 @@ vec3 hfFbSheen(vec3 L, vec3 n, vec3 base) {
         /* walking speed (m/s) to the clip's own playback rate, so feet do not slide */
         pace(speed) {
           const c = info[h.clip];
-          if (cur && c && c.speed) cur.setEffectiveTimeScale(speed / (c.speed * (t.hip / refHip) * h.object.scale.y));
+          if (cur && c && c.speed && !B.loco) cur.setEffectiveTimeScale(speed / (c.speed * (t.hip / refHip) * h.object.scale.y));
           return h;
         },
-        update(dt) { mixer.update(dt); return h; },
+        /* (1.9) going along at speed m/s (0 stands): idle, walk and run blended by speed, the two gaits kept in step,
+           each played at the rate its feet need; it eases toward a new speed (p.ease, per second, default 4; p.now
+           jumps). p.idle / p.walk / p.run name other clips (a pack's walk_sad, say). play() leaves it. Leans into
+           turns as the game turns h.object, the head leading. */
+        move(speed, p) {
+          p = p || {};
+          const names = [p.idle || 'idle', p.walk || 'walk', p.run || 'run'];
+          names.forEach((n) => { if (!actions[n]) throw new Error('Human Forge: no clip ' + n); });
+          const L = B.loco;
+          if (!L || L.names.join() !== names.join()) {
+            const list = names.map((n) => actions[n]);
+            const keep = L ? L.list : cur ? [cur] : [];
+            if (L) L.list.forEach((x) => { if (list.indexOf(x) < 0) x.fadeOut(0.25); });
+            else if (cur && list.indexOf(cur) < 0) cur.fadeOut(p.fade === undefined ? 0.25 : p.fade);
+            list.forEach((x) => { if (keep.indexOf(x) < 0) { x.reset(); x.setEffectiveWeight(0); x.play(); } });
+            B.loco = { names, list, v: L ? L.v : cur === list[1] || cur === list[2] ? speed : 0, target: 0, ease: 4,
+              // fading in over a quarter second unless what played is one of these (then it carries on)
+              master: L || keep.some((x) => list.indexOf(x) >= 0) ? 1 : 0 };
+            cur = null;
+            r.prop.visible = false;
+          }
+          B.loco.target = Math.max(0, speed);
+          B.loco.ease = p.ease || 4;
+          if (p.now) B.loco.v = B.loco.target;
+          return h;
+        },
+        /* (1.9) look at a point (a THREE.Vector3 in the world, or an Object3D to follow) with the head, neck and chest,
+           turned at most p.max degrees (70) and eased; null looks ahead again. p.weight 0..1. */
+        look(target, p) { B.lookAt(target, p); return h; },
+        /* (1.9) the ground's height (world y) at world x, z, or null; set, the feet stand on it (heights other than the
+           origin's taken up by the knees and hips, soles tilted to its slope). h.ground = null turns it off. */
+        get ground() { return B.ground; },
+        set ground(fn) { B.ground = fn || null; },
+        /* (1.9) breathing laid over every clip (the chest and shoulders; faster and deeper after running): on unless
+           hero(id, { breathe: false }) or h.breathe = false */
+        get breathe() { return B.breathe; },
+        set breathe(v) { B.breathe = !!v; },
+        /* (1.9) h.onstep = (side, position) => {}: called as a foot lands, for clips that list their footfalls
+           (forge.clips[name].steps: walk, run, carry, carry_plate and the packs' moving loops) */
+        onstep: null,
+        update(dt) {
+          B.before(h, dt, actions, info, t, refHip, cur);
+          mixer.update(dt);
+          B.after(h, dt, info);
+          return h;
+        },
         dispose() { heroes.delete(h); r.group.removeFromParent && r.group.removeFromParent(); mixer.stopAllAction(); },
         auto: o.autoLod !== false,
         ultra: !!u
@@ -933,6 +1017,273 @@ vec3 hfFbSheen(vec3 L, vec3 n, vec3 base) {
       h.play(o.clip || 'idle', { fade: 0, phase: o.phase !== undefined ? o.phase : Math.random() });
       heroes.add(h);
       return h;
+    }
+
+    // ---------------------------------------------------------------- the body over the clips (1.9)
+    // What a hero does on top of its mixer: move() blends idle, walk and run by speed in step; then, after the mixer has
+    // posed the bones each frame, breathing, a lean into turns, the head turned to look, the feet set on the ground
+    // and footsteps. Every change is made to the mixer's fresh pose and undone before the next mixer update, so a bone a
+    // clip leaves untouched never drifts. Nothing is done (and nothing costs) when none of it is on.
+    const _qa = new THREE.Quaternion(), _qb = new THREE.Quaternion(), _qc = new THREE.Quaternion(), _qd = new THREE.Quaternion();
+    const _va = new THREE.Vector3(), _vb = new THREE.Vector3(), _vc = new THREE.Vector3(), _vd = new THREE.Vector3(), _ve = new THREE.Vector3();
+    const _X = new THREE.Vector3(1, 0, 0), _Y = new THREE.Vector3(0, 1, 0), _Z = new THREE.Vector3(0, 0, 1);
+    const clamp = (x, a, b) => Math.max(a, Math.min(b, x));
+    const wrap = (a) => { while (a > Math.PI) a -= 2 * Math.PI; while (a < -Math.PI) a += 2 * Math.PI; return a; };
+    const ease = (dt, rate) => 1 - Math.exp(-dt * rate);
+    const sstep = (a, b, x) => { const u = clamp((x - a) / (b - a), 0, 1); return u * u * (3 - 2 * u); };
+
+    function body(r, o) {
+      const bone = {};
+      r.bones.forEach((b) => { bone[b.name] = b; });
+      const g = r.group;
+      // the rest pose, in the person's own space (the group's): the head's facing, the ankle's height
+      g.updateMatrixWorld(true);
+      const gq = (b, out) => {   // a bone's rotation in the group's space, from the local rotations up to the group
+        out.copy(b.quaternion);
+        for (let p = b.parent; p && p !== g; p = p.parent) out.premultiply(p.quaternion);
+        return out;
+      };
+      const restHead = bone.head ? gq(bone.head, new THREE.Quaternion()).conjugate() : null;
+      const ankleRest = bone.foot_l ? bone.foot_l.getWorldPosition(new THREE.Vector3()).y : 0.08;
+      const saved = [];   // [bone, quaternion, position or null] as the mixer left them
+      const touch = (b, pos) => {
+        for (let i = 0; i < saved.length; i++) if (saved[i][0] === b) { if (pos && !saved[i][2]) saved[i][2] = b.position.clone(); return; }
+        saved.push([b, b.quaternion.clone(), pos ? b.position.clone() : null]);
+      };
+      const B = {
+        loco: null, ground: o.ground || null, breathe: o.breathe !== false,
+        look: null, lookW: 0, lookMax: 70, yaw: 0, pitch: 0, wYaw: 0, lead: 0,
+        bt: Math.random() * 20, exert: 0, lean: 0, heading: null, turn: 0,
+        drop: 0, off: { l: 0, r: 0 }, phase: {},
+        lookAt(target, p) {
+          p = p || {};
+          B.look = target || null;
+          B.lookW = target ? (p.weight === undefined ? 1 : p.weight) : 0;
+          B.lookMax = p.max || 70;
+        }
+      };
+      // a rotation about an axis of the group's space, given to a bone in its own
+      function turnG(b, axis, ang) {
+        if (!b || !ang) return;
+        touch(b);
+        gq(b, _qa);                                     // the bone in the group
+        _qb.copy(_qa).multiply(_qc.copy(b.quaternion).conjugate()); // its parent in the group
+        _qd.setFromAxisAngle(axis, ang);
+        b.quaternion.copy(_qb.conjugate()).multiply(_qd).multiply(_qa);
+      }
+
+      B.before = function (h, dt, actions, info, t, refHip, cur) {
+        // what the last frame changed goes back as the mixer left it
+        for (let i = 0; i < saved.length; i++) { saved[i][0].quaternion.copy(saved[i][1]); if (saved[i][2]) saved[i][0].position.copy(saved[i][2]); }
+        saved.length = 0;
+        const L = B.loco;
+        if (!L) return;
+        L.master = Math.min(1, L.master + dt / 0.25);
+        L.v += (L.target - L.v) * ease(dt, L.ease);
+        const k = (t.hip / refHip) * h.object.scale.y;
+        const [aI, aW, aR] = L.list, [nI, nW, nR] = L.names;
+        const vw = ((info[nW] && info[nW].speed) || 1.3) * k, vr = Math.max(vw * 1.2, ((info[nR] && info[nR].speed) || 3.1) * k);
+        const Tw = aW.getClip().duration, Tr = aR.getClip().duration;
+        const v = L.v;
+        let wI = 0, wW = 0, wR = 0, sW = 1, sR = 1;
+        if (v <= vw * 0.5) { wW = v / (vw * 0.5); wI = 1 - wW; sW = Math.max(v / vw, 0.45); }
+        else if (v <= vw) { wW = 1; sW = v / vw; }
+        else if (v < vr) {
+          // between the gaits: a stride between theirs, both clips through a cycle in the same time
+          wR = (v - vw) / (vr - vw); wW = 1 - wR;
+          const stride = vw * Tw + (vr * Tr - vw * Tw) * wR, rate = v / stride;
+          sW = Tw * rate; sR = Tr * rate;
+        } else { wR = 1; sR = v / vr; }
+        // the one with less weight follows the other's footfalls (each clip's left foot lands at its own phase)
+        const lp = (n) => { const s = info[n] && info[n].steps; const f = s && s.find((x) => x[1] === 'l'); return f ? f[0] : 0; };
+        const lead = wW >= wR ? aW : aR, fol = lead === aW ? aR : aW;
+        const fr = (((lead.time / lead.getClip().duration) - lp(lead === aW ? nW : nR) + lp(fol === aW ? nW : nR)) % 1 + 1) % 1;
+        fol.time = fr * fol.getClip().duration;
+        aI.setEffectiveWeight(wI * L.master); aW.setEffectiveWeight(wW * L.master); aR.setEffectiveWeight(wR * L.master);
+        aW.setEffectiveTimeScale(sW); aR.setEffectiveTimeScale(sR); aI.setEffectiveTimeScale(1);
+        h.clip = wI > wW && wI > wR ? nI : wW >= wR ? nW : nR;
+        B.vNow = v; B.vRun = vr; B.vWalk = vw;
+        B.lead = lead;
+      };
+
+      B.after = function (h, dt, info) {
+        if (!dt) return;
+        const L = B.loco;
+        const moving = L ? L.v : 0;
+        // the turn rate, from the heading the game gives h.object
+        const turning = L || B.lean;
+        if (turning) {
+          h.object.getWorldDirection(_va);
+          const hd = Math.atan2(_va.x, _va.z);
+          const w = B.heading === null ? 0 : wrap(hd - B.heading) / dt;
+          B.heading = hd;
+          B.turn += (clamp(w, -4, 4) - B.turn) * ease(dt, 8);
+        } else B.heading = null;
+        const doLook = B.look || B.lookW > 0.001 || B.wYaw || (L && Math.abs(B.turn) > 0.01);
+        if (!B.breathe && !turning && !doLook && !B.ground && !h.onstep) return;
+
+        // breathing: the chest lifts and the shoulders with it, quicker and deeper for a while after running
+        if (B.breathe) {
+          const ex = L && B.vRun ? clamp((L.v - B.vWalk) / (B.vRun - B.vWalk), 0, 1) : 0;
+          B.exert += (ex - B.exert) * ease(dt, ex > B.exert ? 0.5 : 0.08);
+          B.bt += dt * (0.24 + 0.36 * B.exert);
+          const s = Math.sin(2 * Math.PI * B.bt), amp = (0.8 + 1.4 * B.exert) * Math.PI / 180;
+          turnG(bone.spine_02, _X, -0.5 * amp * s);
+          turnG(bone.spine_03, _X, -0.5 * amp * s);
+          turnG(bone.clavicle_l, _Z, 0.9 * amp * (s + 1) * 0.5);
+          turnG(bone.clavicle_r, _Z, -0.9 * amp * (s + 1) * 0.5);
+        }
+
+        // the lean into a turn, the whole body about the feet: as a body leans to go round (tan = v w / g)
+        if (turning) {
+          const want = L ? clamp(-Math.atan(moving * B.turn / 9.81), -0.26, 0.26) : 0;
+          B.lean += (want - B.lean) * ease(dt, 6);
+          if (Math.abs(B.lean) < 1e-4 && !L) B.lean = 0;
+          const p = bone.pelvis;
+          if (p && B.lean) {
+            touch(p, true);
+            _qd.setFromAxisAngle(_Z, B.lean);
+            if (p.parent === r.group) { p.position.applyQuaternion(_qd); p.quaternion.premultiply(_qd); }
+            else turnG(p, _Z, B.lean);
+          }
+        }
+
+        // looking: at the target, or (moving) a little into the turn
+        if (doLook && bone.head && restHead) {
+          let yawE = 0, pitchE = 0, w = 0, dirYaw = 0;
+          g.updateMatrixWorld(true);
+          const hp = bone.head.getWorldPosition(_vb);
+          g.worldToLocal(hp);
+          gq(bone.head, _qa).multiply(restHead);
+          const f = _va.copy(_Z).applyQuaternion(_qa);
+          const fy = Math.atan2(f.x, f.z), fp = Math.asin(clamp(f.y, -1, 1));
+          if (B.look) {
+            const tp = B.look.isObject3D ? B.look.getWorldPosition(_vc) : _vc.copy(B.look);
+            g.worldToLocal(tp).sub(hp);
+            dirYaw = Math.atan2(tp.x, tp.z);
+            yawE = wrap(dirYaw - fy);
+            pitchE = Math.atan2(tp.y, Math.hypot(tp.x, tp.z)) - fp;
+            // behind the shoulder: let it go rather than wrench the neck round
+            w = Math.abs(yawE) > 2.1 ? 0 : B.lookW;
+            const mx = B.lookMax * Math.PI / 180;
+            yawE = clamp(yawE, -mx, mx); pitchE = clamp(pitchE, -0.6, 0.5);
+          } else if (L) { yawE = clamp(B.turn * 0.3, -0.45, 0.45); w = 1; dirYaw = fy + yawE; }
+          B.wYaw += (yawE * w - B.wYaw) * ease(dt, 5);
+          B.pitch += (pitchE * w - B.pitch) * ease(dt, 5);
+          if (Math.abs(B.wYaw) < 1e-4 && Math.abs(B.pitch) < 1e-4 && !B.look) { B.wYaw = 0; B.pitch = 0; }
+          const left = _vd.set(Math.cos(dirYaw), 0, -Math.sin(dirYaw));
+          [['spine_01', 0.1, 0], ['spine_02', 0.15, 0], ['spine_03', 0.15, 0.15], ['neck_01', 0.25, 0.35], ['head', 0.35, 0.5]].forEach(([n, a, b]) => {
+            turnG(bone[n], _Y, B.wYaw * a);
+            turnG(bone[n], left, -B.pitch * b);
+          });
+        }
+
+        // the feet on the ground
+        if (B.ground && bone.thigh_l && bone.foot_l) feet(h, dt);
+
+        // footsteps: the leading clip's footfalls crossed this frame
+        if (h.onstep) {
+          const a = L ? B.lead : h.actions[h.clip];
+          const name = a && a.getClip().name, st = name && info[name] && info[name].steps;
+          if (st && a.getEffectiveWeight() > 0.3) {
+            const ph = a.time / a.getClip().duration, was = B.phase[name];
+            B.phase[name] = ph;
+            if (was !== undefined && was !== ph) st.forEach(([s, side]) => {
+              const crossed = was <= ph ? was < s && s <= ph : was < s || s <= ph;
+              if (crossed) {
+                g.updateMatrixWorld(true);
+                h.onstep(side, bone['foot_' + side] ? bone['foot_' + side].getWorldPosition(new THREE.Vector3()) : g.getWorldPosition(new THREE.Vector3()));
+              }
+            });
+          }
+        }
+      };
+
+      // two bones (thigh, calf) turned so the ankle reaches t (world), the knee bending in the plane it bent in
+      // (D. Holden's two-joint solution); the foot keeps its world rotation
+      function legIK(side, t, footQ) {
+        const A = bone['thigh_' + side], Bn = bone['calf_' + side], C = bone['foot_' + side];
+        touch(A); touch(Bn); touch(C);
+        const a = A.getWorldPosition(new THREE.Vector3()), b = Bn.getWorldPosition(new THREE.Vector3()), c = C.getWorldPosition(new THREE.Vector3());
+        const lab = b.distanceTo(a), lcb = c.distanceTo(b), lat = clamp(t.distanceTo(a), 0.01, lab + lcb - 0.002);
+        const dot = (u, v) => clamp(u.dot(v), -1, 1);
+        const ca = _va.copy(c).sub(a).normalize(), ba = _vb.copy(b).sub(a).normalize(), ab = _vc.copy(a).sub(b).normalize(), cb = _vd.copy(c).sub(b).normalize(), ta = _ve.copy(t).sub(a).normalize();
+        const acab0 = Math.acos(dot(ca, ba)), babc0 = Math.acos(dot(ab, cb)), acat0 = Math.acos(dot(ca, ta));
+        const acab1 = Math.acos(clamp((lcb * lcb - lab * lab - lat * lat) / (-2 * lab * lat), -1, 1));
+        const babc1 = Math.acos(clamp((lat * lat - lab * lab - lcb * lcb) / (-2 * lab * lcb), -1, 1));
+        const ax0 = new THREE.Vector3().crossVectors(ca, ba);
+        if (ax0.lengthSq() < 1e-8) ax0.set(1, 0, 0).applyQuaternion(g.getWorldQuaternion(new THREE.Quaternion()));
+        ax0.normalize();
+        const ax1 = new THREE.Vector3().crossVectors(ca, ta);
+        const qa = A.getWorldQuaternion(new THREE.Quaternion()), qb = Bn.getWorldQuaternion(new THREE.Quaternion());
+        const pa = A.parent.getWorldQuaternion(new THREE.Quaternion());
+        const r0 = new THREE.Quaternion().setFromAxisAngle(ax0, acab1 - acab0);
+        const r1 = new THREE.Quaternion().setFromAxisAngle(ax0, babc1 - babc0);
+        const r2 = ax1.lengthSq() > 1e-10 ? new THREE.Quaternion().setFromAxisAngle(ax1.normalize(), acat0) : new THREE.Quaternion();
+        // the thigh: bent in its plane, then swung onto the target; the calf bent about the same knee axis
+        const na = r2.clone().multiply(r0).multiply(qa);
+        const nb = r2.clone().multiply(r0).multiply(r1).multiply(qb);
+        A.quaternion.copy(pa.conjugate()).multiply(na);
+        Bn.quaternion.copy(na.clone().conjugate()).multiply(nb);
+        C.quaternion.copy(nb.conjugate()).multiply(footQ);
+      }
+
+      function feet(h, dt) {
+        const gr = B.ground;
+        g.updateMatrixWorld(true);
+        const base = g.getWorldPosition(new THREE.Vector3()).y, sc = g.getWorldScale(new THREE.Vector3()).y;
+        const sides = ['l', 'r'], at = {}, want = {};
+        sides.forEach((s) => {
+          const p = bone['foot_' + s].getWorldPosition(new THREE.Vector3());
+          at[s] = p;
+          const y = gr(p.x, p.z);
+          want[s] = typeof y === 'number' && isFinite(y) ? clamp(y - base, -0.45 * sc, 0.45 * sc) : 0;
+        });
+        // each foot follows its ground quickly (a swinging foot passes over it), the hips more slowly
+        const kf = ease(dt, 30), kp = ease(dt, 10);
+        sides.forEach((s) => { B.off[s] += (want[s] - B.off[s]) * kf; });
+        B.drop += (Math.min(B.off.l, B.off.r) - B.drop) * kp;
+        // the hips down (or up) by the lower foot's ground
+        const p = bone.pelvis;
+        if (p && Math.abs(B.drop) > 1e-5) {
+          touch(p, true);
+          const w = p.getWorldPosition(new THREE.Vector3());
+          w.y += B.drop;
+          p.position.copy(p.parent.worldToLocal(w));
+          g.updateMatrixWorld(true);
+        }
+        sides.forEach((s) => {
+          const C = bone['foot_' + s];
+          const footQ = C.getWorldQuaternion(new THREE.Quaternion());
+          const ankle = at[s];   // where the clip had it
+          const tgt = ankle.clone();
+          tgt.y += B.off[s];
+          // planted (low in the clip): the sole tilted to the ground's slope
+          const plant = 1 - sstep(ankleRest + 0.03, ankleRest + 0.14, (ankle.y - base) / sc);
+          if (plant > 0.01) {
+            const fwd = bone['ball_' + s] ? bone['ball_' + s].getWorldPosition(new THREE.Vector3()).sub(ankle) : new THREE.Vector3(0, 0, 0.12);
+            fwd.y = 0;
+            if (fwd.lengthSq() < 1e-6) fwd.set(0, 0, 0.12);
+            fwd.setLength(0.12 * sc);
+            const side = new THREE.Vector3(fwd.z, 0, -fwd.x).setLength(0.07 * sc);
+            const hy = (x, z) => { const y = gr(x, z); return typeof y === 'number' && isFinite(y) ? y : base; };
+            const yf = hy(ankle.x + fwd.x, ankle.z + fwd.z), yb = hy(ankle.x - fwd.x, ankle.z - fwd.z);
+            const yl = hy(ankle.x + side.x, ankle.z + side.z), yr = hy(ankle.x - side.x, ankle.z - side.z);
+            const df = fwd.clone().multiplyScalar(2); df.y = yf - yb;
+            const ds = side.clone().multiplyScalar(2); ds.y = yl - yr;
+            const n = new THREE.Vector3().crossVectors(df, ds).normalize();
+            if (n.y < 0) n.negate();
+            if (n.y > 0.5) {
+              const tilt = new THREE.Quaternion().setFromUnitVectors(_Y, n);
+              tilt.slerp(new THREE.Quaternion(), 1 - plant);
+              footQ.premultiply(tilt);
+            }
+          }
+          legIK(s, tgt, footQ);
+          g.updateMatrixWorld(true);
+        });
+      }
+      return B;
     }
 
     // ---------------------------------------------------------------- crowds
@@ -980,6 +1331,8 @@ vec3 hfFbSheen(vec3 L, vec3 n, vec3 base) {
       uniform sampler2D hfBones; uniform float hfTime;
       attribute vec4 hfAnim; // first row, frames, frames per second, time offset (s)
       attribute float hfRate;
+      attribute vec4 hfAnimB; // (1.9) the clip faded out of: as hfAnim
+      attribute vec4 hfFade;  // its rate, when the fade began (hfTime), how long it lasts (s; 0: no fade)
       #ifndef USE_SKINNING
       attribute vec4 skinIndex; attribute vec4 skinWeight;
       #endif
@@ -996,13 +1349,20 @@ vec3 hfFbSheen(vec3 L, vec3 n, vec3 base) {
     // the skin matrix, blended between the two baked frames either side of now; worked out once at the top of main()
     const GLSL_SKIN = `
       mat4 hfM;
-      mat4 hfMat() {
-        float hfF = (hfTime * hfRate + hfAnim.w) * hfAnim.z;
+      mat4 hfMatOf(vec4 an, float rt) {
+        float hfF = (hfTime * rt + an.w) * an.z;
         float hfI = floor(hfF);
         float hfK = hfF - hfI;
-        int hfA = int(hfAnim.x + mod(hfI, hfAnim.y));
-        int hfB = int(hfAnim.x + mod(hfI + 1.0, hfAnim.y));
+        int hfA = int(an.x + mod(hfI, an.y));
+        int hfB = int(an.x + mod(hfI + 1.0, an.y));
         return hfSkin(hfA) * (1.0 - hfK) + hfSkin(hfB) * hfK;
+      }
+      mat4 hfMat() {
+        mat4 m = hfMatOf(hfAnim, hfRate);
+        // a change of clip eased over hfFade.z seconds (the same for every vertex of a person: no divergence)
+        float k = hfFade.z > 0.0 ? clamp((hfTime - hfFade.y) / hfFade.z, 0.0, 1.0) : 1.0;
+        if (k < 1.0) { k = k * k * (3.0 - 2.0 * k); m = hfMatOf(hfAnimB, hfFade.x) * (1.0 - k) + m * k; }
+        return m;
       }
     `;
 
@@ -1019,7 +1379,7 @@ vec3 hfFbSheen(vec3 L, vec3 n, vec3 base) {
           .replace('#include <begin_vertex>', '#include <begin_vertex>\ntransformed = (hfM * vec4(transformed, 1.0)).xyz;');
       };
       const key = mat.customProgramCacheKey;
-      mat.customProgramCacheKey = function () { return 'hf1' + (key ? key.call(this) : ''); };
+      mat.customProgramCacheKey = function () { return 'hf2' + (key ? key.call(this) : ''); };
       return mat;
     }
 
@@ -1035,8 +1395,12 @@ vec3 hfFbSheen(vec3 L, vec3 n, vec3 base) {
       const geo = t.lods[o.lod || 'md'].clone();
       const anim = new THREE.InstancedBufferAttribute(new Float32Array(max * 4), 4);
       const rate = new THREE.InstancedBufferAttribute(new Float32Array(max).fill(1), 1);
+      const animB = new THREE.InstancedBufferAttribute(new Float32Array(max * 4), 4);
+      const fadeA = new THREE.InstancedBufferAttribute(new Float32Array(max * 4), 4);
       geo.setAttribute('hfAnim', anim);
       geo.setAttribute('hfRate', rate);
+      geo.setAttribute('hfAnimB', animB);
+      geo.setAttribute('hfFade', fadeA);
       const U = { hfBones: { value: B.tex }, hfTime: { value: 0 } };
       const mat = patch(o.material || material(t), U);
       const mesh = new THREE.InstancedMesh(geo, mat, max);
@@ -1066,7 +1430,7 @@ vec3 hfFbSheen(vec3 L, vec3 n, vec3 base) {
           if (i < 0) return -1;
           slots[i] = true;
           c.place(i, p || {});
-          c.anim(i, (p && p.clip) || names[0], p);
+          c.anim(i, (p && p.clip) || names[0], Object.assign({}, p, { fade: 0 }));
           return i;
         },
         remove(i) {
@@ -1101,11 +1465,18 @@ vec3 hfFbSheen(vec3 L, vec3 n, vec3 base) {
           mesh.setColorAt(i, _c);
           mesh.instanceColor.needsUpdate = true;
         },
-        /* clip by name; p.phase 0..1 or p.offset seconds, p.speed playback rate (or p.pace in m/s for walk / run) */
+        /* clip by name; p.phase 0..1 or p.offset seconds, p.speed playback rate (or p.pace in m/s for walk / run);
+           (1.9) from another clip it fades over p.fade seconds (0.25; 0 cuts) */
         anim(i, name, p) {
           p = p || {};
           const A = B.at[name];
           if (!A) throw new Error('Human Forge: crowd ' + id + ' has no clip ' + name + ' (baked: ' + names.join(', ') + ')');
+          const fd = p.fade === undefined ? 0.25 : p.fade;
+          if (fd > 0 && anim.getY(i) > 0 && anim.getX(i) !== A.start) {
+            animB.setXYZW(i, anim.getX(i), anim.getY(i), anim.getZ(i), anim.getW(i));
+            fadeA.setXYZW(i, rate.getX(i), U.hfTime.value, fd, 0);
+          } else fadeA.setXYZW(i, 0, 0, 0, 0);
+          animB.needsUpdate = fadeA.needsUpdate = true;
           const sp = rateOf(i, name, p);
           // restart: the clip's first frame now; otherwise a phase (0..1) or an offset (s), random by default
           const off = p.restart ? -U.hfTime.value * sp : p.offset !== undefined ? p.offset : (p.phase !== undefined ? p.phase : Math.random()) * A.duration;

@@ -124,13 +124,15 @@
       traits, mood: MOODS.includes(m.mood) ? m.mood : r.mood,
       about: String(m.about || '').slice(0, 300), voice: String(m.voice || '').slice(0, 120),
       smarts, knack: KNACKS[m.knack] ? m.knack : r.knack, values: values.length ? values : r.values, likes: listOf(m.likes, LIKES, 3),
-      job: String(m.job || '').trim().slice(0, 40), from: String(m.from || '').trim().slice(0, 40), goal: String(m.goal || '').trim().slice(0, 120), worry: String(m.worry || '').trim().slice(0, 120),
+      job: words(m.job, 80), from: words(m.from, 60), goal: String(m.goal || '').trim().slice(0, 120), worry: String(m.worry || '').trim().slice(0, 120),
       // how they behave: how readily they start talking (0 only when spoken to .. 1 chatty), how they feel about the
       // others round them to begin with (-1 cold .. 1 fond; what happens moves it from there), what they keep quiet about
       chat: isFinite(+m.chat) && m.chat !== '' && m.chat != null ? Math.min(1, Math.max(0, +m.chat)) : 0.5,
       fond: isFinite(+m.fond) && m.fond != null ? Math.min(1, Math.max(-1, +m.fond)) : 0, quiet: listOf(m.quiet, Object.keys(QUIET), 4) };
   }
   // who someone is, in a line: how sharp and how, what matters to them, work and home, what they want and fear
+  // a free-text field cut to n characters at a word, never mid-word ('a shipping an')
+  const words = (v, n) => { const t = String(v || '').replace(/\s+/g, ' ').trim(); if (t.length <= n) return t; const c = t.slice(0, n + 1); const i = c.lastIndexOf(' '); return (i > n / 2 ? c.slice(0, i) : t.slice(0, n)).replace(/[\s,;:.-]+$/, ''); };
   const aOf = (s) => (/^(a|an|the|new in)\b/i.test(s) ? s : (/^[aeiou]/i.test(s) || /^[AEFHILMNORSX][A-Z]/.test(s) ? 'an ' : 'a ') + s);
   function describe(c) {
     if (!c) return '';
@@ -224,6 +226,27 @@
     art: { say: ['I doodle on everything. Napkins, receipts, my hand.', 'Some paintings make me stop dead.', 'I took a pottery class once. Made one lopsided bowl.', 'Good photos are about waiting for the right moment.', 'I like art that makes you feel something, even if it\'s odd.', 'I\'d love to paint, but I\'m impatient.'], ask: ['Do you make anything yourself?', 'Got a favourite painting?'] },
     games: { say: ['I\'m very competitive at board games. Too competitive.', 'I could do crosswords all day.', 'A deck of cards fixes a rainy afternoon.', 'I was unbeatable at checkers as a kid.', 'Puzzles are my way of switching off.', 'I always lose at chess and always want a rematch.'], ask: ['Up for a game sometime?', 'Cards or board games?'] },
   };
+  // round 5 (2026-11-21): a few more for every topic
+  const MORE2 = {
+    weather: { say: ['I love falling asleep to rain on the window.', 'Humidity and I are not friends.', 'First warm day of the year always feels like a gift.', 'I like weather you can watch from inside with a blanket.'], ask: ['Rain or sunshine, if you had to pick one forever?'] },
+    food: { say: ['I make a mean grilled cheese. That is the whole menu.', 'Breakfast for dinner is the best idea anyone ever had.', 'I can never decide what to order, then I want what you got.', 'Good food tastes better when someone else cooks it.'], ask: ['What would your last meal be?'] },
+    music: { say: ['A good song on a long drive fixes almost anything.', 'I have a playlist for every mood. Too many, honestly.', 'Slow songs late at night just hit differently.', 'I can never remember the words, but I sing anyway.'], ask: ['What song always gets you dancing?'] },
+    travel: { say: ['I want to wake up somewhere new and not know the language.', 'Hotel rooms always feel like a little adventure.', 'I am a window-seat person. Always.', 'The best part of a trip is the night before you leave.'], ask: ['Where is the next place you want to go?'] },
+    books: { say: ['I read the last page first sometimes. I know. I know.', 'A rainy afternoon and a good book is my idea of heaven.', 'I cry at books more than at movies.', 'I keep a stack by the bed I swear I will finish.'], ask: ['What book could you read again and again?'] },
+    work: { say: ['Some weeks the inbox wins.', 'I am good at my job and I am very good at leaving it at the door.', 'Meetings that could have been an email. Every day.', 'The best part of work is the people. Usually.'], ask: ['If money did not matter, what would you do all day?'] },
+    animals: { say: ['I talk to every dog I meet. Every single one.', 'Cats choose you. That is how it works.', 'I want a little house with a big porch and a lazy old dog.', 'Baby animals make me useless.'], ask: ['Dogs or cats, and be honest?'] },
+    movies: { say: ['I love a movie that makes the whole room go quiet.', 'Give me a rom-com and a blanket and I am happy.', 'I always guess the ending and never say it out loud. Almost never.', 'Some movies I have seen twenty times and still watch.'], ask: ['What movie do you know every line of?'] },
+    garden: { say: ['I can keep a cactus alive. Just about.', 'Fresh herbs from the garden make everything taste better.', 'There is something calming about dirt under your nails.', 'I love the smell after someone cuts the grass.'], ask: ['If you had a garden, what would you grow?'] },
+    cars: { say: ['I name my cars. Every one of them.', 'Windows down, music up. That is the whole plan.', 'I parallel park better than anyone gives me credit for.', 'Old cars have so much more personality.'], ask: ['What was your first car?'] },
+    history: { say: ['I love old letters. People wrote so beautifully.', 'Every old building has secrets.', 'I would love one day in the twenties. Just one.', 'History is just gossip that got old.'], ask: ['Is there a time you think you would have fit in better?'] },
+    stars: { say: ['I can find the Big Dipper and that is it.', 'Lying on a blanket looking up is the best free thing there is.', 'A shooting star still makes me make a wish.', 'The sky looks bigger by the sea.'], ask: ['Have you ever seen a really dark sky, no lights at all?'] },
+    sport: { say: ['I am loud at games. Very loud.', 'I like watching more than playing. Much more.', 'There is nothing like a stadium when everyone stands up at once.', 'I tried running. Running did not try back.'], ask: ['What team do you shout at the TV for?'] },
+    coffee: { say: ['Coffee first, then I am a person.', 'I like it sweet. Judge me.', 'The best coffee is the one someone brings you in bed.', 'I could live in a little cafe with good windows.'], ask: ['How do you take your coffee?'] },
+    sea: { say: ['Salt air fixes me every time.', 'I love the sound of waves at night.', 'Barefoot on wet sand is my favourite feeling.', 'The ocean makes every worry look small.'], ask: ['Morning swim or sunset walk on the beach?'] },
+    art: { say: ['I could stand in front of one painting for an hour.', 'I doodle in the margins of everything.', 'I love art that makes you feel something you cannot name.', 'Little galleries are better than big museums.'], ask: ['Do you make anything yourself?'] },
+    games: { say: ['I am way too competitive at board games.', 'Cards on a rainy night, that is a good night.', 'I will never forgive whoever invented that one game that ends friendships.', 'I am terrible at losing and worse at winning.'], ask: ['What game are you secretly great at?'] },
+  };
+  for (const k in MORE2) if (MORE[k]) { MORE[k].say.push(...MORE2[k].say); MORE[k].ask.push(...MORE2[k].ask); }
   for (const k in MORE) if (TOPICS[k]) { TOPICS[k].say.push(...MORE[k].say); TOPICS[k].ask.push(...MORE[k].ask); }
   // a topic's words are whole words (with a plain ending: eats, eating), never a part of another: "great" is not food
   const wordy = (re) => new RegExp('(?:^|[^a-z])(?:' + re.source + ')(?:s|es|ed|ing|er|ers)?(?![a-z])', 'i');
@@ -776,7 +799,14 @@
     [/\b(fella|feller|beau|sweetheart|significant other|other half|hubby|wifey|missus|man in your life|woman in your life)\b/g, 'partner'], [/\b(little ones|kiddos|kiddies|young'?uns|youngsters|rugrats)\b/g, 'kids'],
     [/\b(grub|chow|a bite|bite to eat|nosh|eats)\b/g, 'food'], [/\b(cold one|brewski|brews?|pint|cocktail|beverage|bevvy)\b/g, 'drink'], [/\b(doggo|pup|pooch|doggy)\b/g, 'dog'], [/\b(kitty|kitties)\b/g, 'cat'],
     [/\b(hungy|hungery|hungrey)\b/g, 'hungry'], [/\b(tierd|tird|tirde)\b/g, 'tired'], [/\b(thristy|thirstey)\b/g, 'thirsty'], [/\b(marryed|maried)\b/g, 'married'], [/\b(whta|waht)\b/g, 'what'],
-    [/\b(teh)\b/g, 'the'], [/\b(yuo|yoo)\b/g, 'you'], [/\b(snooze|kip|shut ?eye)\b/g, 'sleep'], [/\b(telly)\b/g, 'tv'], [/\b(dip)\b/g, 'swim']];
+    [/\b(teh)\b/g, 'the'], [/\b(yuo|yoo)\b/g, 'you'], [/\b(snooze|kip|shut ?eye)\b/g, 'sleep'], [/\b(telly)\b/g, 'tv'], [/\b(dip)\b/g, 'swim'],
+    // round 5 (2026-11-21): more shorthand and typos
+    [/\bluv\b|\bluvs\b/g, 'love'], [/\bbc\b|\bcuz\b|\bcoz\b|\bcos\b/g, 'because'], [/\btho\b/g, 'though'], [/\bnvm\b/g, 'never mind'], [/\bidk\b/g, "i don't know"],
+    [/\bily\b/g, 'i love you'], [/\bmiss u\b|\bmissin u\b/g, 'miss you'], [/\bgn\b|\bnite\b|\bgnite\b/g, 'good night'], [/\bgm\b/g, 'good morning'], [/\bwyd\b/g, 'what are you doing'],
+    [/\bhru\b/g, 'how are you'], [/\bomg\b/g, 'oh my god'], [/\btbh\b/g, 'to be honest'], [/\bngl\b/g, 'not going to lie'], [/\brn\b/g, 'right now'],
+    [/\bbae\b|\bbabe\b|\bbaby\b|\bhun\b|\bhon\b/g, 'darling'], [/\bthot\b|\bthougth\b|\btought\b/g, 'thought'], [/\bbeutiful\b|\bbeautifull\b|\bbeatiful\b/g, 'beautiful'],
+    [/\bpritty\b|\bprety\b/g, 'pretty'], [/\bdefinately\b|\bdefinatly\b/g, 'definitely'], [/\brecieve\b/g, 'receive'], [/\bwierd\b/g, 'weird'], [/\btommorow\b|\btomorow\b/g, 'tomorrow'],
+    [/\btonite\b/g, 'tonight'], [/\bwat\b|\bwut\b/g, 'what'], [/\bkk\b|\bk\b|\bokey\b|\bokie\b/g, 'okay'], [/\bya\b|\byea\b|\byeah\b|\byep\b|\byup\b/g, 'yes'], [/\bnah\b|\bnope\b/g, 'no']];
   const plainWords = (t) => { let s = ' ' + String(t).toLowerCase().replace(/[‘’]/g, "'") + ' '; for (const [w, b] of PLAIN_W) s = s.replace(w, b); return s.replace(/\s+/g, ' ').trim(); };
   // ---- what the on-device model (SENSE) matches a line to when the mind's own words miss it: the line each answers to
   // (its first), and other ways people say it
@@ -871,6 +901,20 @@
     gossipPet: { any: ['{Name} says you\'ve got a {pet}.', 'I hear you have a {pet}.'] },
   };
   // ---- following the talk: their own question answered with something they did not catch, and coming back to a thing
+  // round 5 (2026-11-21): more ways people ask the same things (each joined to the BANK line that starts with its key)
+  const BANK_MORE = {
+    'how are you': ['how are you doing today', 'you okay', 'how is your day going', 'how are things', 'everything good with you', 'how was your day'],
+    'what do you do for a living': ['what do you do', 'where do you work', 'what kind of work do you do', 'do you work'],
+    'where are you from': ['where are you originally from', 'are you from around here', 'what is your hometown', 'where were you born'],
+    'what do you like to do for fun': ['what do you do in your free time', 'what makes you happy', 'how do you relax', 'what do you do on weekends'],
+    'are you married': ['are you taken', 'do you have someone', 'who is the lucky guy'],
+    'tell me a joke': ['know any jokes', 'say something to cheer me up'],
+    'goodbye': ['good night', 'i am going to sleep', 'talk to you tomorrow', 'bye for now', 'i need to go now'],
+    'thanks': ['you are sweet', 'that is kind of you', 'i appreciate you'],
+    'what are you doing': ['what are you thinking about', 'what is on your mind', 'what have you been up to today'],
+    'are you tired': ['did you sleep well', 'are you ready for bed'],
+  };
+  for (const b of BANK) if (BANK_MORE[b[0]]) b.push(...BANK_MORE[b[0]]);
   const TRACK = {
     good: { warm: ['Oh, good! I\'m glad.', 'That\'s good to hear.'], edge: ['Good.', 'Glad to hear it.'], humor: ['Excellent. That\'s the right answer.'], any: ['Good, good.'] },
     bad: { warm: ['Oh no. I\'m sorry.', 'That\'s a shame. Anything I can do?'], edge: ['That\'s rough.', 'Ah. Sorry.'], humor: ['Oof. Well, it can only get better.'], any: ['Sorry to hear that.'] },
@@ -2179,10 +2223,10 @@
     },
     // the line as an mp3 (a blob URL; the last 30 kept, so a line said again costs nothing), or null
     async fetchLine(text, c) {
-      const r0 = this.real, id = `${c.name || ''}|${c.sex || ''}|${c.age || ''}|${c.mood || ''}|${text}`;
+      const r0 = this.real, id = `${c.name || ''}|${c.sex || ''}|${c.age || ''}|${c.mood || ''}|${c.realVoice || ''}|${c.tone || ''}|${text}`;
       if (this.cache.has(id)) { const u = this.cache.get(id); this.cache.delete(id); this.cache.set(id, u); return u; }
       const r = await fetch(r0.url, { method: 'POST', headers: { 'content-type': 'application/json', 'x-persona-key': r0.key() },
-        body: JSON.stringify({ text, who: { name: c.name || '', sex: c.sex === 'man' ? 'man' : 'woman', age: +c.age || 35, traits: c.traits || [], mood: c.mood || '' } }) });
+        body: JSON.stringify({ text, who: { name: c.name || '', sex: c.sex === 'man' ? 'man' : 'woman', age: +c.age || 35, traits: c.traits || [], mood: c.mood || '', voice: c.realVoice || '', tone: c.tone || '' } }) });
       if (!r.ok) {
         const a = await r.json().catch(() => ({}));
         this.why = ({ cap: 'cap reached', about: 'line not voiced', slow: 'too many at once', model: 'voice service failed', spend: 'meter unreadable', owner: 'wrong owner key', off: 'server off', origin: 'not this site', adult: 'adults only' })[a.error] || 'server error';
@@ -2264,7 +2308,10 @@
     sayBrowser(text, c, on = {}) {
       const S = root.speechSynthesis; if (!S || typeof SpeechSynthesisUtterance === 'undefined' || !text) return;
       if (S.pending && S.speaking) S.cancel();  // never more than one waiting: the scene has moved on
-      const u = new SpeechSynthesisUtterance(String(text).replace(/\s+/g, ' ').trim()), p = this.pick(c || {}), T = (c && c.traits) || [], age = +(c && c.age) || 35;
+      const u = new SpeechSynthesisUtterance(String(text).replace(/\s+/g, ' ').trim()), T = (c && c.traits) || [], age = +(c && c.age) || 35;
+      // a page may name the browser voice (c.browserVoice: its name) and set rate and pitch (c.rate, c.pitch); else picked by name
+      const named = c && c.browserVoice ? (S.getVoices() || []).find((x) => x.name === c.browserVoice) : null;
+      const p = named ? { voice: { v: named, s: 50 }, h: 3, fits: true } : this.pick(c || {});
       const natural = p && p.voice.s >= 40;
       if (p) u.voice = p.voice.v;
       u.lang = (p && p.voice.v.lang) || 'en-US';
@@ -2273,6 +2320,8 @@
       u.rate = Math.max(0.8, Math.min(1.15, rate + wobble));
       // a natural voice keeps its own pitch; a plain one is nudged toward their sex and age (a voice of the other sex as the last resort)
       u.pitch = natural ? 1 + wobble : (c && c.sex === 'man' ? 0.9 : 1.08) - Math.max(0, age - 50) * 0.003 + (p && !p.fits ? (c && c.sex === 'man' ? -0.15 : 0.15) : 0);
+      if (c && +c.rate > 0) u.rate = Math.max(0.5, Math.min(1.6, +c.rate));
+      if (c && +c.pitch > 0) u.pitch = Math.max(0.5, Math.min(1.6, +c.pitch));
       if (on.vol != null) u.volume = Math.max(0, Math.min(1, +on.vol || 0));
       if (on.start) u.onstart = () => on.start((0.9 + u.text.length * 0.065) / u.rate);
       if (on.end) u.onend = () => on.end();
