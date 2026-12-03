@@ -4,6 +4,7 @@ Every version of Corley's Island, newest first, grouped by the day it went live 
 
 ## Wednesday, December 2, 2026
 
+- **v508** (7:43 PM) You no longer fall through stairs: a long frame or a fast sprint up a flight kept you on the steps instead of dropping you to the floor below, you walk down steep stairs instead of falling from step to step, and the old alley pallets and dumpsters left standing inside the Main Street buildings (on their stairs) are gone
 - **v507** (7:24 PM) Things that keep their place (about 10,000 of the town's 11,000 objects) stop having their position worked out every frame until they move: half the per-frame matrix work gone (Tuning sleepStill)
 
 ## Tuesday, December 1, 2026
