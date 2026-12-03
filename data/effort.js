@@ -1,7 +1,7 @@
 // Corley's Island build-time tracking, read as data by build.html and the master dashboard. Add a version entry when one ships.
 window.EFFORT = {
  "project": "Corley's Island",
- "updated": "2026-12-03T01:24:00Z",
+ "updated": "2026-12-03T01:43:00Z",
  "rateUsd": 100,
  "method": {
   "dh": "Developer hours without AI: what one experienced three.js developer would need to build each version's features by hand, judged feature by feature.",
@@ -240,9 +240,9 @@ window.EFFORT = {
   },
   {
    "d": "2026-12-02",
-   "dh": 3,
-   "act": 0.5,
-   "versions": 1
+   "dh": 6,
+   "act": 1,
+   "versions": 2
   }
  ],
  "extra": [
@@ -4815,6 +4815,15 @@ window.EFFORT = {
    "tris": 5492696,
    "chars": 2988524,
    "what": "Things that keep their place (about 10,000 of the town's 11,000 objects) stop having their position worked out every frame until they move: half the per-frame matrix work gone (Tuning sleepStill)"
+  },
+  {
+   "v": 508,
+   "asked": "2026-12-02T18:15:00-06:00",
+   "live": "2026-12-02T19:43:20-06:00",
+   "dh": 3,
+   "tris": 5491920,
+   "chars": 2991325,
+   "what": "You no longer fall through stairs: a long frame or a fast sprint up a flight kept you on the steps instead of dropping you to the floor below, you walk down steep stairs instead of falling from step to step, and the old alley pallets and dumpsters left standing inside the Main Street buildings (on their stairs) are gone"
   }
  ]
 };

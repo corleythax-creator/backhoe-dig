@@ -637,7 +637,18 @@ async function bfSync1(){if(typeof FX==='undefined'||!FX.length)return;const gen
 // each building laid whose setting changed (and the game's own taken out or put back under it)
 function bfLay(){const as=new Map();for(const a of assets)if(FX_KN[a.t])as.set(a.c,a);
   for(const L of bf.lots){const item=FX.find(x=>x.bf===L),on=bfWant(L.area);if(!item||L.on===on)continue;L.on=on;fxApply(item,as.get(item.id)||null)}
-  for(const F of FX_MESH)if(F.dirty){F.dirty=0;F.bfDirty=1}bfFlush()}
+  bfClutter();for(const F of FX_MESH)if(F.dirty){F.dirty=0;F.bfDirty=1}bfFlush()}
+// the game's small fixed things (pallets, crates and dumpsters behind the old shops, posts) left standing inside a
+// building from Building Forge, whose rooms reach further back than the game's own did: taken out while it stands
+// there and put back where the asset list says when it is gone or moved off them (they stood on its stairs, and their
+// boxes stopped you halfway up)
+const BF_CLUTTER=new Set(['fxsmall','fxbig','fxpost']);
+function bfClutter(){const as=new Map();for(const a of assets)if(FX_KN[a.t])as.set(a.c,a);const box=[];
+  for(const L of bf.lots){const B=L.b,it=bf.lib&&bf.lib[L.id];if(!B||!B.g.visible||!it||!it.width||!it.length)continue;
+    box.push({x:B.g.position.x,z:B.g.position.z,c:Math.cos(B.g.rotation.y),s:Math.sin(B.g.rotation.y),hx:it.width/2-0.2,hz:it.length/2-0.2})}
+  for(const x of FX){if(!BF_CLUTTER.has(x.t)||x.tree)continue;const a=as.get(x.id);if(a&&a.hd&&!x.bfHid)continue;
+    const px=a?a.x:x.cx,pz=a?a.z:x.cz,inn=box.some(b=>{const dx=px-b.x,dz=pz-b.z;return Math.abs(dx*b.c-dz*b.s)<b.hx&&Math.abs(dx*b.s+dz*b.c)<b.hz});
+    if(inn&&!x.bfHid){x.bfHid=1;fxApply(x,null)}else if(!inn&&x.bfHid){x.bfHid=0;fxApply(x,a||null)}}}
 bfSync();
 // Daylight House Studio's See it in game (#daylight=ID&at=X,Z, the game's metres; Daylight's js/forge.js): the map
 // editor opened at that spot once the island has loaded, the game's own building there picked, then, on High and Ultra

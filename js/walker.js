@@ -113,6 +113,13 @@ function wkFloor(x,z,y,lim){let f=-1e9;const r=WK_R*0.7;
     for(const b of blocks)if(Math.abs(px-b.x)<=b.w/2&&Math.abs(pz-b.z)<=b.d/2){const t=b.y+b.h;if(t<=lim&&t>h)h=t}
     if(h>f)f=h}
   return f}
+// the floor under the feet after a move from ax, az, followed along the way in pieces of 2 in: each piece's floor is
+// looked for within a step of the last, so a flight climbed or gone down in one long frame (a hitch, a fast sprint) stays
+// the floor all the way, never dropping out from under him because its far end was more than a step over where the frame
+// began (then he fell to the floor below and walked on under the stairs). [floor, the biggest drop in one piece]
+function wkFloorAlong(ax,az,bx,bz,y){const n=Math.min(16,Math.max(1,Math.ceil(Math.hypot(bx-ax,bz-az)/0.05)));let yy=y,drop=0;
+  for(let i=1;i<=n;i++){const f=wkFloor(ax+(bx-ax)*i/n,az+(bz-az)*i/n,yy,yy+WK_STEP);if(f<-1e8)return [f,1e9];if(yy-f>drop)drop=yy-f;yy=f}
+  return [yy,drop]}
 // blocks are walls from a step above the feet to the top of the head; push the body out of them
 function wkPushBlocks(){let bump=false;
   // (a solid with a height range, y0 to y1, only round the body when it stands in it: one floor's walls in a building)
@@ -182,7 +189,9 @@ function updateWalker(dt,mx,mz,lookX,lookY){
   // jump, gravity, landing on the ground or a block; bump your head on a block above
   wk.jumpQ-=dt;
   if(wk.jumpQ>0&&wk.ground){wk.vy=Math.sqrt(2*9.8*TU.wkGrav*TU.wkJump);wk.ground=false;wk.jumpQ=0}
-  const floor=wkFloor(wk.x,wk.z,wk.y,wk.y+WK_STEP),dep=WATER-floor;
+  // (on his feet, the floor followed along the frame's move: wkFloorAlong; going down a flight or a bank in steps no
+  // bigger than a step he keeps his feet, rather than leaving the ground at every tread of a steep stair)
+  const along=wk.ground&&!wk.swim?wkFloorAlong(ox,oz,wk.x,wk.z,wk.fl!==undefined&&wk.fl>wk.y&&wk.fl<wk.y+0.6&&Math.hypot(ox-wk.flx,oz-wk.flz)<0.05?wk.fl:wk.y):null,floor=along?along[0]:wkFloor(wk.x,wk.z,wk.y,wk.y+WK_STEP),dep=WATER-floor;
   // into water deeper than he stands in, he floats: a spring holds him at the swells, so a dive off a bridge plunges in and
   // bobs back up; once his feet find the bottom again (a beach, a causeway) he wades out
   if(wk.swim&&dep<WK_FLOAT-0.05){wk.swim=false;wk.ground=true;wk.vy=0}
@@ -190,9 +199,11 @@ function updateWalker(dt,mx,mz,lookX,lookY){
     if(wk.vy<-2)lakeSplash(wk.x,wk.z,Math.min(1.5,-wk.vy/7));
     wk.swim=true;wk.ground=false;wk.airT=0;
     if(!wkSwimTold&&mode==='walk'){wkSwimTold=true;toast(say('swimming'),'',3200)}}
+  // (the floor he stood on this frame: where the next frame's wkFloorAlong starts, as his height eases up after it)
+  wk.fl=wk.ground&&!wk.swim?floor:undefined;wk.flx=wk.x;wk.flz=wk.z;
   if(wk.swim){const fy=lakeY(wk.x,wk.z)-WK_FLOAT-0.15;wk.vy+=((fy-wk.y)*14-wk.vy*6)*dt;wk.y=Math.max(floor,wk.y+wk.vy*dt);
     if(wk.spd>0.3&&Math.random()<dt*2.5*wk.spd)spRing(wk.x+Math.sin(wk.yaw)*0.3,lakeY(wk.x,wk.z),wk.z+Math.cos(wk.yaw)*0.3,0.5+0.3*wk.spd)}
-  else if(wk.ground){if(floor<wk.y-0.12){wk.ground=false;wk.vy=0}else wk.y+=(floor-wk.y)*Math.min(1,dt*20)}
+  else if(wk.ground){if(floor<wk.y-0.12&&!(along&&along[1]<=WK_STEP&&wk.jumpQ<=0)){wk.ground=false;wk.vy=0}else wk.y+=(floor-wk.y)*Math.min(1,floor<wk.y?1:dt*20)}
   if(!wk.swim&&!wk.ground){wk.vy-=9.8*TU.wkGrav*dt;const ny=wk.y+wk.vy*dt;
     if(wk.vy>0)for(const b of blocks){if(Math.abs(wk.x-b.x)<b.w/2+WK_R*0.6&&Math.abs(wk.z-b.z)<b.d/2+WK_R*0.6&&b.y>=wk.y+WK_H-0.05&&b.y<ny+WK_H){wk.vy=0;break}}
     wk.y+=wk.vy*dt;wk.airT+=dt;
