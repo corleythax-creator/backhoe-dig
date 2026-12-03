@@ -505,7 +505,14 @@ function bfBuild(L,K,item){const it=bf.lib[L.id],face=L.turn*Math.PI/180,c=Math.
         // (a landing reaches 2 in back under the flight that comes onto it, so there is no seam to step into)
         const e=q.land?0.05:0;pad((ax+bx)/2-ux/len*e/2,(az+bz)/2-uz/len*e/2,q.width/2+e,len/2+e/2,Math.atan2(wx,wz),a+q.y0,{up:1,rise:q.y1-q.y0});
         for(const [px,pz,qx,qz] of [[ax+nx,az+nz,bx+nx,bz+nz],[ax-nx,az-nz,bx-nx,bz-nz]].concat(q.land?[[bx+nx,bz+nz,bx-nx,bz-nz],[ax+nx,az+nz,ax-nx,az-nz]]:[]))if(!q.land||!near(q,px,pz,qx,qz)){const along=Math.abs((qx-px)*ux+(qz-pz)*uz)>0.5*Math.hypot(qx-px,qz-pz)*len,ta=a+q.y0+1.0,tb=a+q.y1+1.0,fa=((px-ax)*ux+(pz-az)*uz)/(len*len)<0.5;rail(px,pz,qx,qz,lo,hi,along?(fa?ta:tb):ta+(tb-ta)*(((px+qx)/2-ax)*ux+((pz+qz)/2-az)*uz)/(len*len),along?(fa?tb:ta):ta+(tb-ta)*(((px+qx)/2-ax)*ux+((pz+qz)/2-az)*uz)/(len*len))}}
-      const B=bfStBox(st);wells.push({up:st.up,p:pad(B[0],B[1],B[2],B[3],face,-1e5)});continue}
+      const B=bfStBox(st);
+      // and round the hole in the floor above, a rail on each edge but where the last run steps off (a roof deck's opening
+      // is railed, not walled, since v509: where the walls still stand the two are one)
+      {const L=st.runs.filter(q=>!q.land).pop(),hw=L.width/2+0.03,C=[[B[0]-B[2],B[1]-B[3]],[B[0]+B[2],B[1]-B[3]],[B[0]+B[2],B[1]+B[3]],[B[0]-B[2],B[1]+B[3]]];
+        for(let i=0;i<4;i++){const P=C[i],Q=C[(i+1)%4],E=Math.hypot(Q[0]-P[0],Q[1]-P[1]),ux=(Q[0]-P[0])/E,uz=(Q[1]-P[1])/E,t=(L.b[0]-P[0])*ux+(L.b[1]-P[1])*uz,off=Math.abs((L.b[0]-P[0])*uz-(L.b[1]-P[1])*ux);
+          const cut=off<0.5?[t-hw,t+hw]:[E+1,E+1],at=k=>[P[0]+ux*k,P[1]+uz*k];
+          for(const [k0,k1] of [[0,Math.min(E,cut[0])],[Math.max(0,cut[1]),E]])if(k1-k0>0.1){const [px,pz]=at(k0),[qx,qz]=at(k1);rail(px,pz,qx,qz,b-0.05,b+1.1,b+1.0,b+1.0)}}}
+      wells.push({up:st.up,p:pad(B[0],B[1],B[2],B[3],face,-1e5)});continue}
     const [fx,fz]=st.foot,[hx,hz]=st.head,ux=hx-fx,uz=hz-fz,len=Math.hypot(ux,uz),wx=ux*c+uz*s,wz=-ux*s+uz*c;
     wells.push({up:st.up,p:pad((fx+hx)/2,(fz+hz)/2,st.width/2,len/2,Math.atan2(wx,wz),a,{rise:b-a})})}
   for(let lv=0;lv<nl;lv++){const W=it.walls.filter(w=>(w[5]||0)===lv);if(!W.length)continue;
