@@ -372,6 +372,11 @@ function mdlPropCull(all,cx,cy,cz,k){for(const key in mdl.propIM){const src=prop
 // packed at each render, mdlPropCull)
 function mdlPropsSync(){for(const k in mdl.propIM){const im=propIMs[k],det=mdl.spotsOn;
   if(!det)for(const m of mdl.propIM[k])m.visible=false;im.visible=!det&&im.count>0}}
+// a detailed model still on its way, or in but not yet put in place (the island tour test waits for the ones round
+// where it starts, tourtest.js)
+function mdlBusy(){if(mdl.loading||mdl.trLoading||mdl.kitDirty||mdl.spotsDirty)return true;
+  for(const D of [mdl.kit,mdl.hv,mdl.spotF])for(const k in D)if(D[k]===null)return true;
+  return mdl.want&&hvs.some(h=>MDL_HV.includes(h.k)&&!h.mdl&&mdl.hv[h.k])}
 // gfx.js: Detailed or Simple machine models (the other machines change on the next frame, once they all exist)
 function mdlGfx(detail){mdl.want=!!detail;mdlExOn(mdl.want);mdlTrOn(mdl.want)}
 // once a few seconds, the cab display's clock (only while the detailed model shows)

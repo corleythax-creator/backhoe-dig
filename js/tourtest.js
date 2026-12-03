@@ -20,7 +20,9 @@
 // stutter: a frame over this (s) and over twice the leg's median; freeze: a frame over BHT_HITCH (bhtest.js)
 const TOUR_STUT=0.05;
 // on Dexter's: the four-wheeler's road to the top of the bank by the dock, then on foot down to the dock and out along it
-const TOUR_ATV=[[-196,228],[-200,203]],TOUR_DOCK=[[-200,193],[-200,186],[-200,178]];
+// (by the middle of the gap between the Jersey barriers' east end, -201, and the parked excavator twin, twins.js, at
+// -195, 213: the straight line from -196, 228 ran its corner, and the owner's v508 run was stuck twice at -198, 216)
+const TOUR_ATV=[[-197,230],[-200,218],[-200,203]],TOUR_DOCK=[[-200,193],[-200,186],[-200,178]];
 // the town stop: the boat ties up beside the marina pier (clear of the town's own boat), and he walks ashore, along the
 // boardwalk, up Main Street and back, along the cross street and down to the pier again
 // (the berth: the pier's west side between the marina's own third and fourth boats, boats.js, 16 ft from each. Up to
@@ -153,7 +155,7 @@ function tourStart(fp,opt){
   Object.assign(tour,{on:true,ph:'start',t:0,pt:0,dt:0,checks:[],legs:{},leg:'',li:0,wi:0,stuckN:0,rec:0,prevNow:0,errs:[],lt:{n:0,ms:0,max:0},barT:0,
     pr:[renderer.getPixelRatio(),renderer.getPixelRatio()],mem0:Object.assign({},renderer.info.memory),progs0:(renderer.info.programs||[]).length,
     heap:performance.memory?[performance.memory.usedJSHeapSize,performance.memory.usedJSHeapSize]:null,
-    cnt:{n:0,under:0,fell:0,sank:0,mute:0,snd:0},path:[],pathT:0,slow:[],loaf:[],laps:[],bat:null,bat0:null,walkM:null,stuckAt:[],hidMs:0,hidAt:0,hidSkip:false,readyT:0});
+    cnt:{n:0,under:0,fell:0,sank:0,mute:0,snd:0},path:[],pathT:0,slow:[],loaf:[],laps:[],bat:null,bat0:null,walkM:null,stuckAt:[],hidMs:0,hidAt:0,hidSkip:false,readyT:0,spot:null});
   if(opt.rain)setWeather('rain');if(opt.night)dnSet(22*60);
   // the four-wheeler and Dexter's boat back where they live, whatever the player did with them
   tour.atv=hvs.findIndex(h=>h.k==='atv'&&Math.hypot(h.K.x-DEX_X,h.K.z-DEX_Z)<100);const h=hvs[tour.atv];
@@ -195,7 +197,17 @@ function tourWalkOn(x,z,near){const d=tourWalkTo(x,z),m=tour.walkM||(tour.walkM=
 function tourStep(dt){if(!tour.on)return;tour.t+=dt;tour.pt+=dt;tour.dt=dt;SL.x=SL.y=0;const ph=tour.ph;
   // (and for the loading cover to lift, v494, 4 minutes at most: started behind it, the run was timed while the game was
   // still loading, its freezes and new shaders the loading's own: 232 new shaders in the owner's v493 run)
-  if(ph==='ready'){if(LOADP.done&&warmIdle()&&tour.pt>1||tour.pt>(LOADP.done?45:240))tourBegin();return}
+  // (then, untimed, at the start on Dexter's: v508's run began the moment it got there, and its first steps were timed
+  // while the detailed models round it (the lake boats, Dexter's machines, the placed things) came in and were first
+  // drawn: a 100 ms frame on the walk to the four-wheeler. A player starting there has the start card's look round
+  // (spotWarm, controls.js), so the run now waits for those models (mdlBusy), the pictures still to send and the shaders
+  // being built, then looks round the same way)
+  if(ph==='ready'){const S=tour.spot;
+    if(!S){if(LOADP.done&&warmIdle()&&tour.pt>1||tour.pt>(LOADP.done?45:240)){if(!LOADP.done){tourBegin();return}
+        tour.spot={t:tour.t,ok:0,still:0};startOn('dexter','foot');camSet(tour.fp?'cab':'chase')}return}
+    if(S.ok===2){tourBegin();return}
+    if(S.ok===0){S.still=mdlBusy()||shGate.busy||gpuQ.length?0:S.still+dt;if(S.still>1.5||tour.t-S.t>25){S.ok=1;spotWarm(()=>{S.ok=2})}}
+    return}
   if(ph==='start'){if(tour.pt>2.5){
       tourCheck("Started on Dexter's Island on foot",mode==='walk'&&!wk.inside&&Math.hypot(wk.x-DEX_X,wk.z-DEX_Z)<70,`at ${Math.round(wk.x)}, ${Math.round(wk.z)}`);
       tourCheck('The four-wheeler is on Dexter\'s Island',tour.atv>=0,tour.atv>=0?'hv'+tour.atv:'not found');

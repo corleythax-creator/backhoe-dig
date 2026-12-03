@@ -404,14 +404,21 @@ function bfPack(root,merge,it){const col=root.getObjectByName('Collision');if(co
   // its box in building space: the openings the town outside is seen through from inside (bfEnc)
   const ext=new Set((it&&it.doors||[]).filter(d=>d.exterior).map(d=>d.id)),ports=[];
   root.traverse(o=>{const u=o.userData||{};if(u.type!=='window'&&!(u.type==='door'&&ext.has(u.id)))return;const b=new THREE.Box3().setFromObject(o);if(!b.isEmpty())ports.push([b.min.x,b.min.y,b.min.z,b.max.x,b.max.y,b.max.z])});
-  return {stat:group(stat,I),furn:group(furn,I),items,ports,lights:bfLtPack(LS,LG),
+  // the door leaves as they stand shut, merged by material, the outside doors' apart from the inside ones' (bfTick: a
+  // building draws these while all its doors are shut, its leaves one by one only while one swings; in town the leaves
+  // one by one were some 400 of the 1,100 draws and 570 shadow draws a frame, owner's v508 tour)
+  const shut=x=>{const P=[];for(const L of leaves)if(ext.has(L.userData.door)===x)L.traverse(o=>{if(o.isMesh)P.push(o)});return group(P,I)};
+  return {stat:group(stat,I),furn:group(furn,I),items,ports,lights:bfLtPack(LS,LG),shutE:shut(true),shutI:shut(false),
     leaves:leaves.map(L=>{const m=L.matrixWorld.clone(),p=new THREE.Vector3(),q=new THREE.Quaternion(),s=new THREE.Vector3();m.decompose(p,q,s);
-      const li=m.clone().invert(),parts=[];L.traverse(o=>{if(o.isMesh)parts.push(o)});return {p,q,s,door:L.userData.door,swing:L.userData.swing||1,parts:group(parts,li)}})}}
+      const li=m.clone().invert(),parts=[];L.traverse(o=>{if(o.isMesh)parts.push(o)});return {p,q,s,door:L.userData.door,ext:ext.has(L.userData.door),swing:L.userData.swing||1,parts:group(parts,li)}})}}
 // every frame (mainTick): each door's leaves follow its door (opened by rmDoorsTick), and furniture shows only near
 // (and its insides within TU.bfIn, its door leaves within TU.bfDoor)
 function bfTick(dt){const ri=TU.bfIn||0,rd=TU.bfDoor||0;for(const L of bf.lots){const B=L.b;if(!B||!B.g.visible)continue;const dx=camera.position.x-B.g.position.x,dz=camera.position.z-B.g.position.z,d2=dx*dx+dz*dz;
-    B.furn.visible=B.cut||d2<BF_NEAR*BF_NEAR;B.ins.visible=B.cut||!ri||d2<(ri+B.rad)*(ri+B.rad);B.lvs.visible=!rd||d2<(rd+B.rad)*(rd+B.rad);
-    for(const D of B.doors){const a=D.d.a;if(a===D.a)continue;D.a=a;for(const l of D.leaves)l.o.quaternion.copy(l.q).multiply(bf.qa.setFromAxisAngle(bf.ay,l.swing*BF_OPEN*a))}}}
+    const ins=B.cut||!ri||d2<(ri+B.rad)*(ri+B.rad),lv=!rd||d2<(rd+B.rad)*(rd+B.rad);B.furn.visible=B.cut||d2<BF_NEAR*BF_NEAR;B.ins.visible=ins;let open=false;
+    for(const D of B.doors){const a=D.d.a;if(a)open=true;if(a===D.a)continue;D.a=a;for(const l of D.leaves)l.o.quaternion.copy(l.q).multiply(bf.qa.setFromAxisAngle(bf.ay,l.swing*BF_OPEN*a))}
+    // the leaves: shut, the building's merged (bfPack shutE, shutI); while a door swings, each leaf by itself. An inside
+    // door's leaf shows with the insides (TU.bfIn), an outside door's within TU.bfDoor
+    B.lvs.visible=open&&lv;B.shE.visible=!open&&lv;B.shI.visible=!open&&ins;if(open&&B.lvIn!==ins){B.lvIn=ins;for(const o of B.lvI)o.visible=ins}}}
 // Each kind's shell, one draw per material for every building of that kind standing (not hidden in the map editor):
 // an instanced mesh per material, its instances the buildings' places, laid again when one is built, moved or hidden
 function bfInstSync(id){const K=bf.kinds[id]&&bf.kinds[id].K;if(!K)return;let I=bf.inst[id];
@@ -479,11 +486,13 @@ function bfBuild(L,K,item){const it=bf.lib[L.id],face=L.turn*Math.PI/180,c=Math.
   const y0=Math.max(rmGroundMax(ox,oz,face,it.width,it.length-1.4)+0.03,pt-f0),fy=i=>y0+(it.levels[i]||it.levels[0]).floorY,nl=it.levels.length;
   // its shell (walls, roof, windows) is drawn with every other building of its kind (bfInstSync); its insides, door
   // leaves and furniture are its own, each shown only near (bfTick)
-  const g=new THREE.Group();g.position.set(ox,y0,oz);g.rotation.y=face;const furn=new THREE.Group(),ins=new THREE.Group(),lvs=new THREE.Group();g.add(furn,ins,lvs);
+  const g=new THREE.Group();g.position.set(ox,y0,oz);g.rotation.y=face;const furn=new THREE.Group(),ins=new THREE.Group(),lvs=new THREE.Group(),shE=new THREE.Group(),shI=new THREE.Group();g.add(furn,ins,lvs,shE,shI);
+  // (an inside door's leaf casts no shadow: under the roof, which shades all it could)
+  for(const [S,e] of [[shE,1],[shI,0]])for(const x of K[e?'shutE':'shutI']){const m=new THREE.Mesh(x.geo,x.mat);m.castShadow=!!e;m.receiveShadow=true;S.add(m)}lvs.visible=shI.visible=false;
   for(const x of K.stat)if(x.inside){const m=new THREE.Mesh(x.geo,x.mat);m.castShadow=false;m.receiveShadow=false;m.userData.inside=1;ins.add(m)}
   for(const x of K.furn){const m=new THREE.Mesh(x.geo,x.mat);m.castShadow=!x.inside;m.receiveShadow=!x.inside;m.userData.inside=x.inside;m.userData.furn=1;furn.add(m)}
-  const leaves=new Map();for(const l of K.leaves){const o=new THREE.Object3D();o.position.copy(l.p);o.quaternion.copy(l.q);o.scale.copy(l.s);
-    for(const x of l.parts){const m=new THREE.Mesh(x.geo,x.mat);m.castShadow=m.receiveShadow=true;o.add(m)}lvs.add(o);
+  const leaves=new Map(),lvI=[];for(const l of K.leaves){const o=new THREE.Object3D();o.position.copy(l.p);o.quaternion.copy(l.q);o.scale.copy(l.s);if(!l.ext)lvI.push(o);
+    for(const x of l.parts){const m=new THREE.Mesh(x.geo,x.mat);m.castShadow=!!l.ext;m.receiveShadow=true;o.add(m)}lvs.add(o);
     if(!leaves.has(l.door))leaves.set(l.door,[]);leaves.get(l.door).push({o,q:l.q.clone(),swing:l.swing})}
   g.visible=false;scene.add(g);
   const mine={solids:[]},yr=(S,a,b)=>{S.by0=a;S.by1=b;S.y0=a;S.y1=b};
@@ -572,7 +581,7 @@ function bfBuild(L,K,item){const it=bf.lib[L.id],face=L.turn*Math.PI/180,c=Math.
             dir=(p,q)=>{const L=Math.hypot(q[0]-p[0],q[1]-p[1])||1;return [(q[0]-p[0])/L,(q[1]-p[1])/L]},d0=dir(V[0],V[1]),d1=dir(V[m-2],V[m-1]),
             [ao,as]=fr(V[0][0]-d0[0]*0.6,V[0][1]-d0[1]*0.6),[bo,bs]=fr(V[m-1][0]+d1[0]*0.6,V[m-1][1]+d1[1]*0.6),sol0=sol.filter(b=>b!==stBox),B=bfStBox(st);
           sol0.push([B[1]-(dz0-dO),B[0]-dx0,B[2],B[3]]);rs.up={via:V.map(q=>fr(q[0],q[1])),ao,as,bo,bs,sol:sol1,sol0}}}}}
-  L.b={g,furn,ins,lvs,doors,gameR,rs,o:{x:ox,z:oz,y:y0,f:face},mine,K,rad:Math.hypot(it.width,it.length)/2};item.bf=L;bfLt.dirty=1
+  L.b={g,furn,ins,lvs,shE,shI,lvI,lvIn:true,doors,gameR,rs,o:{x:ox,z:oz,y:y0,f:face},mine,K,rad:Math.hypot(it.width,it.length)/2};item.bf=L;bfLt.dirty=1
   // its shadow in a draw or two: the furniture's parts (merged by material, 20 to 45 meshes a building) and each door
   // leaf's parts become one shadow-only mesh apiece (shadowproxy.js, as the machines'); a part that ever moves on its own
   // casts by itself again. The groups show and hide whole (bfTick), so the merged shadow shows and hides with them.
@@ -618,7 +627,7 @@ function bfAfter(it,a){const L=it.bf;if(!L||!L.b)return;const B=L.b,gone=!a||!!a
     for(const i of T.list)for(let v=0;v<9;v+=3){PA[i+v]+=1e5;PA[i+v+1]-=500}T.F.m.geometry.attributes.position.needsUpdate=true;T.F.bfDirty=1}
   for(const {l} of G.lamps)l[1]=-600;if(G.lamps.length){bf.lamps=1;fxApply.lamps=1}
   for(const {O} of G.objs)if(!O.o.userData.sign)O.o.visible=false}
-function bfFlush(){for(const F of FX_MESH)if(F.bfDirty){F.bfDirty=0;F.m.geometry.computeBoundingSphere();F.m.geometry.computeBoundingBox()}if(bf.lamps){bf.lamps=0;fxLampsSync()}}
+function bfFlush(){for(const F of FX_MESH)if(F.bfDirty){F.bfDirty=0;fxSphere(F.m.geometry);F.m.geometry.computeBoundingBox()}if(bf.lamps){bf.lamps=0;fxLampsSync()}}
 // bf.ready: the first of these done (built, not wanted, or failed); the loading cover (start.js) waits for it, so the
 // town's buildings are in, and their shaders built, before you are let in rather than landing in view 10 s later and
 // building them there frame by frame (the lag of the first 45 s)

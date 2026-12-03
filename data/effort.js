@@ -1,7 +1,7 @@
 // Corley's Island build-time tracking, read as data by build.html and the master dashboard. Add a version entry when one ships.
 window.EFFORT = {
  "project": "Corley's Island",
- "updated": "2026-12-03T04:00:00Z",
+ "updated": "2026-12-03T04:30:00Z",
  "rateUsd": 100,
  "method": {
   "dh": "Developer hours without AI: what one experienced three.js developer would need to build each version's features by hand, judged feature by feature.",
@@ -240,9 +240,9 @@ window.EFFORT = {
   },
   {
    "d": "2026-12-02",
-   "dh": 10,
-   "act": 2,
-   "versions": 4
+   "dh": 16,
+   "act": 2.5,
+   "versions": 5
   }
  ],
  "extra": [
@@ -4842,6 +4842,15 @@ window.EFFORT = {
    "tris": 5499986,
    "chars": 2992166,
    "what": "Townsfolk walk and run with recorded motion (2.8 and 7 mph), heads and backs more upright, and the clip packs no longer hitch at their joins (Human Forge runtime 1.9)."
+  },
+  {
+   "v": 511,
+   "asked": "2026-12-02T20:30:00-06:00",
+   "live": "2026-12-02T22:30:04-06:00",
+   "dh": 6,
+   "tris": 5460440,
+   "chars": 2998094,
+   "what": "Town draws: shut Building Forge door leaves merged per building and merged meshes culled again (about 130 fewer draw calls on Main Street); Dexter's start: pictures never sent wait out of view, models round the start warmed before the tour's timing, four-wheeler route clear of the excavator twin"
   }
  ]
 };
