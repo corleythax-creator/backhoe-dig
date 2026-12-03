@@ -92,6 +92,15 @@ function fxApply(it,a){const g=fxGather(it),gone=!a||!!a.hd,r=gone?0:a.yaw,c=Mat
   for(const {O,o} of g.objs){const ob=O.o;ob.visible=o.v&&!gone;ob.position.set(X(o.p.x,o.p.z),o.p.y+dy,Z(o.p.x,o.p.z));ob.quaternion.copy(fxQ.setFromAxisAngle(fxY,r)).multiply(o.q)}
   // (a Main Street shop drawn from Building Forge: forgetown.js lays its building with it)
   if(it.bf&&typeof bfAfter==='function')bfAfter(it,a)}
+// a merged mesh's bounding sphere round only the triangles in the world: those of a thing hidden or taken out (moved
+// 1e5 m east, fxApply, bfAfter) left out. Round them too, the sphere was some 50,000 m across, so the bridges', the
+// Family Island's and the mainland's merged meshes were never left out of view, nor too small to draw (gfxCull), nor out
+// of the shadow maps: about 200 draws a frame from town (v508 tour)
+function fxSphere(g){const P=g.attributes.position,A=P.array,b=new THREE.Box3(),v=new THREE.Vector3();
+  for(let i=0;i<A.length;i+=3)if(A[i]<5e4){v.set(A[i],A[i+1],A[i+2]);b.expandByPoint(v)}
+  const S=g.boundingSphere||(g.boundingSphere=new THREE.Sphere());if(b.isEmpty()){S.set(v.set(0,-1e4,0),0);return S}b.getCenter(S.center);let r2=0;
+  for(let i=0;i<A.length;i+=3)if(A[i]<5e4){const dx=A[i]-S.center.x,dy=A[i+1]-S.center.y,dz=A[i+2]-S.center.z,d=dx*dx+dy*dy+dz*dz;if(d>r2)r2=d}
+  S.radius=Math.sqrt(r2);return S}
 // the lamps' halos and the light they throw on the ground (daynight.js), laid again from FAM_LAMPS
 function fxLampsSync(){let hi=0;const PP=dnPools.geometry.attributes.position,PA=PP.array;let q=0;
   for(const k of [1,2,3]){const L=FAM_LAMPS.filter(l=>l[3]===k);if(!L.length)continue;const m=dnHalos[hi++],H=m.geometry.attributes.position,d=DN_LAMP[k];
@@ -103,7 +112,7 @@ function fxBuild(){if(!FX.length)return;const want=new Map();for(const a of asse
   for(const it of FX){const a=want.get(it.id),st=!a?3:a.hd?2:1;
     if(st===1&&(it.st===1||!it.st)&&Math.abs(a.x-(it.st?it.ax:it.cx))<1e-4&&Math.abs(a.z-(it.st?it.az:it.cz))<1e-4&&Math.abs(a.yaw-(it.st?it.ay:0))<1e-5)continue;
     if(st>1&&st===it.st)continue;it.st=st;if(a){it.ax=a.x;it.az=a.z;it.ay=a.yaw}fxApply(it,st===1?a:null)}
-  for(const F of FX_MESH)if(F.dirty){F.dirty=0;F.m.geometry.computeBoundingSphere();F.m.geometry.computeBoundingBox()}
+  for(const F of FX_MESH)if(F.dirty){F.dirty=0;fxSphere(F.m.geometry);F.m.geometry.computeBoundingBox()}
   if(fxApply.trees){treeLayout();if(typeof shpTreesRefresh==='function')shpTreesRefresh()}if(fxApply.lamps)fxLampsSync()}
 // ---------- for the editor ----------
 const fxFt=v=>Math.round(v/FT);
