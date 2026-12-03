@@ -55,7 +55,9 @@ function fxGather(it){if(it.g)return it.g;const g=it.g={tris:[],solids:[],pads:[
     for(let i=0,t=0;i<P.length;i+=9,t++){if(F.own[t]||!inn(P[i],P[i+2])||!inn(P[i+3],P[i+5])||!inn(P[i+6],P[i+8]))continue;if(!it.all&&low(P,i)&&low(P,i+3)&&low(P,i+6))continue;
       F.own[t]=it.id+1;list.push(i);y1=Math.max(y1,P[i+1],P[i+4],P[i+7])}
     if(list.length){const op=new Float32Array(list.length*9),on=new Float32Array(list.length*9);list.forEach((i,k)=>{op.set(P.subarray(i,i+9),k*9);on.set(N.subarray(i,i+9),k*9)});g.tris.push({F,list,op,on})}}
-  const taken=o=>o.fx&&o.fx!==it;
+  // (a building from Building Forge's own floors, stairs, rooms, doors and seats go only with the game's building it
+  // stands for: a pallet or a post inside it must not carry its stairs off with it)
+  const taken=o=>o.fx&&o.fx!==it||o.bf&&!it.bf;
   for(const s of it.solids){s.fx=it;g.solids.push({s,o:{x:s.x,z:s.z,hx:s.hx,hz:s.hz,f:s.lx!==undefined?Math.atan2(s.sn,s.cs):0,lx:s.lx!==undefined?s.lx:s.hx,lz:s.lz!==undefined?s.lz:s.hz}})}
   for(const p of WALK_PADS)if(!p.tag&&!taken(p)&&inn(p.x,p.z)){p.fx=it;g.pads.push({p,o:{x:p.x,z:p.z,f:Math.atan2(p.s,p.c),t:p.t}})}
   for(const r of IN_ROOMS)if(!taken(r)&&inn(r.x,r.z)){r.fx=it;g.rooms.push({r,o:{x:r.x,z:r.z,f:r.f,y:r.y,top:r.top}})}

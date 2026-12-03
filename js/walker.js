@@ -191,7 +191,7 @@ function updateWalker(dt,mx,mz,lookX,lookY){
   if(wk.jumpQ>0&&wk.ground){wk.vy=Math.sqrt(2*9.8*TU.wkGrav*TU.wkJump);wk.ground=false;wk.jumpQ=0}
   // (on his feet, the floor followed along the frame's move: wkFloorAlong; going down a flight or a bank in steps no
   // bigger than a step he keeps his feet, rather than leaving the ground at every tread of a steep stair)
-  const along=wk.ground&&!wk.swim?wkFloorAlong(ox,oz,wk.x,wk.z,wk.y):null,floor=along?along[0]:wkFloor(wk.x,wk.z,wk.y,wk.y+WK_STEP),dep=WATER-floor;
+  const along=wk.ground&&!wk.swim?wkFloorAlong(ox,oz,wk.x,wk.z,wk.fl!==undefined&&wk.fl>wk.y&&wk.fl<wk.y+0.6&&Math.hypot(ox-wk.flx,oz-wk.flz)<0.05?wk.fl:wk.y):null,floor=along?along[0]:wkFloor(wk.x,wk.z,wk.y,wk.y+WK_STEP),dep=WATER-floor;
   // into water deeper than he stands in, he floats: a spring holds him at the swells, so a dive off a bridge plunges in and
   // bobs back up; once his feet find the bottom again (a beach, a causeway) he wades out
   if(wk.swim&&dep<WK_FLOAT-0.05){wk.swim=false;wk.ground=true;wk.vy=0}
@@ -199,6 +199,8 @@ function updateWalker(dt,mx,mz,lookX,lookY){
     if(wk.vy<-2)lakeSplash(wk.x,wk.z,Math.min(1.5,-wk.vy/7));
     wk.swim=true;wk.ground=false;wk.airT=0;
     if(!wkSwimTold&&mode==='walk'){wkSwimTold=true;toast(say('swimming'),'',3200)}}
+  // (the floor he stood on this frame: where the next frame's wkFloorAlong starts, as his height eases up after it)
+  wk.fl=wk.ground&&!wk.swim?floor:undefined;wk.flx=wk.x;wk.flz=wk.z;
   if(wk.swim){const fy=lakeY(wk.x,wk.z)-WK_FLOAT-0.15;wk.vy+=((fy-wk.y)*14-wk.vy*6)*dt;wk.y=Math.max(floor,wk.y+wk.vy*dt);
     if(wk.spd>0.3&&Math.random()<dt*2.5*wk.spd)spRing(wk.x+Math.sin(wk.yaw)*0.3,lakeY(wk.x,wk.z),wk.z+Math.cos(wk.yaw)*0.3,0.5+0.3*wk.spd)}
   else if(wk.ground){if(floor<wk.y-0.12&&!(along&&along[1]<=WK_STEP&&wk.jumpQ<=0)){wk.ground=false;wk.vy=0}else wk.y+=(floor-wk.y)*Math.min(1,floor<wk.y?1:dt*20)}
