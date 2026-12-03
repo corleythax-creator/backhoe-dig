@@ -4,6 +4,7 @@ Every version of Corley's Island, newest first, grouped by the day it went live 
 
 ## Wednesday, December 2, 2026
 
+- **v511** (10:30 PM) Town draws: shut Building Forge door leaves merged per building and merged meshes culled again (about 130 fewer draw calls on Main Street); Dexter's start: pictures never sent wait out of view, models round the start warmed before the tour's timing, four-wheeler route clear of the excavator twin
 - **v510** (10:00 PM) Townsfolk walk and run with recorded motion (2.8 and 7 mph), heads and backs more upright, and the clip packs no longer hitch at their joins (Human Forge runtime 1.9).
 - **v509** (9:00 PM) Harbor Light Brewing's rooftop stairwell is an open hole in the deck with iron rails round it, open where the stairs come up: no more white siding box round the stairs, no thick wall tops, no wall across the top step
 - **v508** (7:43 PM) You no longer fall through stairs: a long frame or a fast sprint up a flight kept you on the steps instead of dropping you to the floor below, you walk down steep stairs instead of falling from step to step, and the old alley pallets and dumpsters left standing inside the Main Street buildings (on their stairs) are gone
