@@ -2,6 +2,10 @@
 
 Every version of Corley's Island, newest first, grouped by the day it went live (Central time). Made from `data/effort.js` by `tools/changelog.py`; don't edit it by hand. [Play any old version](https://corleys-island.vercel.app/versions/) · [Build log with charts](https://corleys-island.vercel.app/build.html)
 
+## Wednesday, December 2, 2026
+
+- **v507** (7:24 PM) Things that keep their place (about 10,000 of the town's 11,000 objects) stop having their position worked out every frame until they move: half the per-frame matrix work gone (Tuning sleepStill)
+
 ## Tuesday, December 1, 2026
 
 - **v506** (10:00 PM) Walking into a Building Forge building no longer freezes on its room-light picture: the picture's own shaders are built in the background first, and what the shader gate holds back stays out of it (the v505 tour's 4.2 s at Harbor Light's door)
