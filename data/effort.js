@@ -1,7 +1,7 @@
 // Corley's Island build-time tracking, read as data by build.html and the master dashboard. Add a version entry when one ships.
 window.EFFORT = {
  "project": "Corley's Island",
- "updated": "2026-12-04T03:16:00Z",
+ "updated": "2026-12-04T03:32:00Z",
  "rateUsd": 100,
  "method": {
   "dh": "Developer hours without AI: what one experienced three.js developer would need to build each version's features by hand, judged feature by feature.",
@@ -246,9 +246,9 @@ window.EFFORT = {
   },
   {
    "d": "2026-12-03",
-   "dh": 8,
-   "act": 2,
-   "versions": 5
+   "dh": 9,
+   "act": 2.5,
+   "versions": 6
   }
  ],
  "extra": [
@@ -4902,6 +4902,15 @@ window.EFFORT = {
    "tris": 5461699,
    "chars": 3005013,
    "what": "Main Street: hidden things skip three.js's matrix pass (4 ms to 1 ms of the frame); shader warm-up once loaded builds only new materials' meshes, not the whole scene (the 180 ms frames in town)"
+  },
+  {
+   "v": 517,
+   "asked": "2026-12-04T03:05:00-06:00",
+   "live": "2026-12-03T21:32:36-06:00",
+   "dh": 1,
+   "tris": 5487385,
+   "chars": 3006134,
+   "what": "Tour test: quick runs of one part (Dexter's 1 min, town 4 min, lake 4 min), each with its own report and comparisons"
   }
  ]
 };

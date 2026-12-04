@@ -156,7 +156,7 @@ function tourStart(fp,opt){
   if(tour.on||bench.on||edOn)return;opt=Object.assign({},tourOpt,opt||{});
   tour.fp=!!fp;tour.opt=opt;tourSeed=1;tour.look={t:0,sight:null,ahead:true,seen:{},n:0,names:new Set(),max:0};tour.aim=null;
   // the boat's legs, once round or twice (lap 2 shows whether the device slows as it warms up, and whether memory grows)
-  tour.route=[];for(let l=0;l<Math.max(1,Math.min(3,opt.laps|0||1));l++)for(const L of TOUR_LEGS)tour.route.push(Object.assign({},L,{n:(l?`Lap ${l+1} · `:'')+L.n,lap:l,town:L.town&&!l}));
+  tour.route=[];for(let l=0;l<Math.max(1,Math.min(3,opt.laps|0||1));l++)for(const L of (opt.part==='town'?TOUR_LEGS.filter(x=>x.town):TOUR_LEGS))tour.route.push(Object.assign({},L,{n:(l?`Lap ${l+1} · `:'')+L.n,lap:l,town:L.town&&!l&&opt.part!=='lake'}));
   // whatever the player did last is saved first; nothing is saved from here until the page reloads. The clock is the
   // one setting the conditions write straight to storage (night): kept here and put back on the way out
   siteSaveAll();window.syncHold=true;try{tour.keepClock=localStorage.getItem('bhd_clock')}catch(e){}
@@ -195,7 +195,15 @@ function tourStart(fp,opt){
     renderer.setAnimationLoop(now=>{const t=performance.now();frame(now);if(last===now){tour.cpu=performance.now()-t;tourSample(now)}})}}
 
 // the run proper: on foot on Dexter's Island
-function tourBegin(){tour.readyT=tour.pt;startOn('dexter','foot');camSet(tour.fp?'cab':'chase');orbitYaw=0;orbitPitch=0.32;tour.t=0;tour.pt=0;tour.ph='start';tourLeg("Starting on Dexter's Island")}
+function tourBegin(){tour.readyT=tour.pt;tourPlace();orbitYaw=0;orbitPitch=0.32;tour.t=0;tour.pt=0;const P=tour.opt.part;
+  if(P==='town'){tourGo('tmoor','Tying up at the marina');return}
+  if(P==='lake'){tourGo('boat',tour.route[0].n);return}
+  tour.ph='start';tourLeg("Starting on Dexter's Island")}
+// where the run starts: on foot on Dexter's, or (the quick tests) in Dexter's boat at its dock (lake) or off the marina (town)
+const TOUR_PARTS={dexter:"Quick test: Dexter's Island",town:'Quick test: town',lake:'Quick test: the lake'};
+function tourPlace(){startOn('dexter','foot');camSet(tour.fp?'cab':'chase');const P=tour.opt.part;if(P!=='town'&&P!=='lake')return;
+  const b=boats[3];if(P==='town')Object.assign(b,{x:60,z:470,yaw:0,v:0});else Object.assign(b,{x:b.home.x,z:b.home.z,yaw:b.home.yaw,v:0});
+  wk.x=b.x;wk.z=b.z;if(mode!=='boat')seatToggle()}
 // walking to a point, giving it up if he makes no headway for 5 s (something in the way); true once there or given up
 function tourWalkOn(x,z,near){const d=tourWalkTo(x,z),m=tour.walkM||(tour.walkM={x:wk.x,z:wk.z,t:tour.t});
   if(Math.hypot(wk.x-m.x,wk.z-m.z)>1){m.x=wk.x;m.z=wk.z;m.t=tour.t}
@@ -213,7 +221,7 @@ function tourStep(dt){if(!tour.on)return;tour.t+=dt;tour.pt+=dt;tour.dt=dt;SL.x=
   // being built, then looks round the same way)
   if(ph==='ready'){const S=tour.spot;
     if(!S){if(LOADP.done&&warmIdle()&&tour.pt>1||tour.pt>(LOADP.done?45:240)){if(!LOADP.done){tourBegin();return}
-        tour.spot={t:tour.t,ok:0,still:0};startOn('dexter','foot');camSet(tour.fp?'cab':'chase')}return}
+        tour.spot={t:tour.t,ok:0,still:0};tourPlace()}return}
     if(S.ok===2){tourBegin();return}
     if(S.ok===0){S.still=mdlBusy()||shGate.busy||gpuQ.length?0:S.still+dt;if(S.still>1.5||tour.t-S.t>25){S.ok=1;spotWarm(()=>{S.ok=2})}}
     return}
@@ -237,7 +245,7 @@ function tourStep(dt){if(!tour.on)return;tour.t+=dt;tour.pt+=dt;tour.dt=dt;SL.x=
   else if(ph==='dock'){const b=boats[3];
     if(tour.pre){if(tourWalkTo(tour.pre[0],tour.pre[1])<0.8||tour.pt>8)tour.pre=null}else if(tour.wi<TOUR_DOCK.length){const [x,z]=TOUR_DOCK[tour.wi];if(tourWalkTo(x,z)<0.8)tour.wi++}else tourWalkTo(b.x,b.z);
     if(wkNear()==='boat3'){seatToggle();tourCheck("Walked out along the dock and got in Dexter's boat",mode==='boat'&&wk.inside==='boat3',`${tour.pt.toFixed(1)} s on foot`);
-      if(mode==='boat')tourGo('boat',tour.route[0].n);else tourGo('done')}
+      if(mode==='boat'&&tour.opt.part!=='dexter')tourGo('boat',tour.route[0].n);else tourGo('done')}
     else if(tour.pt>45){tourCheck("Walked out along the dock and got in Dexter's boat",false,`not in reach after 45 s, at ${Math.round(wk.x)}, ${Math.round(wk.z)}`);tourGo('done')}}
   else if(ph==='boat'){const b=boats[3],L=tour.route[tour.li],[x,z]=L.p[tour.wi],end=tour.li===tour.route.length-1&&tour.wi===L.p.length-1;
     const d=tourDrive(b,x,z,end?30:12,1),Lg=tour.legs[L.n];
@@ -264,7 +272,7 @@ function tourStep(dt){if(!tour.on)return;tour.t+=dt;tour.pt+=dt;tour.dt=dt;SL.x=
     if(tour.wi<P.length){const [x,z]=P[tour.wi];if(tourWalkOn(x,z,1.2))tour.wi++}else tourWalkTo(b.x,b.z);
     if(tour.wi>=P.length&&wkNear()==='boat3'){seatToggle();const sk=tour.walkSkip||0;
       tourCheck('Walked through town (promenade, Main Street, the cross street) and back into the boat',mode==='boat'&&!sk,`${tour.pt.toFixed(0)} s on foot${sk?`, ${sk} point${sk>1?'s':''} out of reach: ${(tour.walkMiss||[]).join('; ')}`:''}`);
-      if(mode!=='boat'){tourGo('done');return}
+      if(mode!=='boat'||tour.opt.part==='town'){tourGo('done');return}
       if(++tour.li>=tour.route.length){tourGo('moor','Mooring');return}
       // out the way it came in, clear of the pier and the town's boat, before the next leg
       const nx=tour.route[tour.li];tour.route[tour.li]=Object.assign({},nx,{p:[[64,528],[58,495],...nx.p]});tourGo('boat',nx.n);tour.rec=3.5}
@@ -324,7 +332,7 @@ function tourMap(){try{const P=tour.path;if(P.length<4)return '';let x0=1e9,x1=-
   for(const s of tour.slow){const r=Math.min(14,3+s.ft*60)*k;g.fillStyle=s.ft>BHT_HITCH?'rgba(230,40,30,.9)':s.ft>TOUR_STUT?'rgba(255,150,30,.85)':'rgba(255,220,60,.7)';g.beginPath();g.arc(X(s.x),Y(s.z),r,0,6.3);g.fill()}
   const url=cv.toDataURL('image/jpeg',0.82);cv.remove();return url}catch(e){return ''}}
 // earlier runs on this device (newest last), and the one this run is compared with: the last with the same view, graphics and conditions
-const tourKind=()=>`tour${tour.fp?' first person':''}${tour.opt.rain?' rain':''}${tour.opt.night?' night':''}${tour.opt.laps>1?' '+tour.opt.laps+' laps':''}`;
+const tourKind=()=>`tour${tour.opt.part?' '+tour.opt.part:''}${tour.fp?' first person':''}${tour.opt.rain?' rain':''}${tour.opt.night?' night':''}${tour.opt.laps>1?' '+tour.opt.laps+' laps':''}`;
 function tourHist(){try{return JSON.parse(localStorage.getItem('bhd_tours')||'[]')}catch(e){return []}}
 
 function tourResults(){
@@ -376,7 +384,7 @@ function tourResults(){
   const img=tourMap();if(img)sum+=`<div class="lbl" style="margin-top:8px">Where the slow frames were</div><img src="${img}" alt="The route on the map with the slowest frames marked" style="width:100%;border-radius:8px;margin-top:4px">`;
   let diag='<tr><th>Check</th><th>Result</th></tr>';
   for(const c of tour.checks)diag+=`<tr><td>${c.name}<br><small style="color:var(--muted)">${c.note}</small></td><td class="${c.ok?'fps-good':'fps-bad'}">${c.ok?'Pass':'Fail'}</td></tr>`;
-  const cond=[tour.fp?'first person, the head looking round':'chase camera',tour.opt.rain?'rain':'',tour.opt.night?'night':'',tour.opt.laps>1?tour.opt.laps+' laps':''].filter(Boolean).join(', ');
+  const cond=[TOUR_PARTS[tour.opt.part]||'',tour.fp?'first person, the head looking round':'chase camera',tour.opt.rain?'rain':'',tour.opt.night?'night':'',tour.opt.laps>1?tour.opt.laps+' laps':''].filter(Boolean).join(', ');
   const sys=[['Conditions',cond],['Time',`${Math.floor(tour.t/60)} min ${Math.round(tour.t%60)} s, ${all.length} frames`],['Resolution',tour.pr?`${tour.pr[0]}× to ${tour.pr[1]}× (auto resolution ${tour.pr[0]<tour.pr[1]?'stepped':'held'})`:'–'],
     ['Graphics card time',hasGpu?`${gpuMed.toFixed(1)} ms a frame (median)`:'not reported by this browser'],
     ['Long tasks',tour.obs?`${tour.lt.n}, ${Math.round(tour.lt.ms)} ms in all, the longest ${Math.round(tour.lt.max)} ms`:'not reported by this browser'],
@@ -458,7 +466,7 @@ function tourRun(fp,opt){tour.headless=true;tourStart(fp,opt);renderer.setAnimat
   const b=boats[3];return {ok:tour.checks.every(c=>c.ok),time:`${Math.floor(tour.t/60)} min ${Math.round(tour.t%60)} s`,stucks:tour.stuckN,stuckAt:tour.stuckAt,boat:[Math.round(b.x),Math.round(b.z)],
     checks:tour.checks.map(c=>`${c.ok?'pass':'FAIL'} | ${c.name} | ${c.note}`)}}
 
-$('#tourTestBtn').onclick=()=>{showMenu(false);tourStart()};$('#tourFpBtn').onclick=()=>{showMenu(false);tourStart(true)};
+$('#tourTestBtn').onclick=()=>{showMenu(false);tourStart()};for(const k in TOUR_PARTS){const B=$('#tourQ_'+k);if(B)B.onclick=()=>{showMenu(false);tourStart(false,{part:k})}}$('#tourFpBtn').onclick=()=>{showMenu(false);tourStart(true)};
 // the start card's Tests row: each runs its ☰ Tools test straight away; the Tour row sets the tour's conditions and runs
 // the sweep
 function tourOptShow(){for(const b of document.querySelectorAll('#startTourOpt [data-to]')){const k=b.dataset.to;b.setAttribute('aria-pressed',k==='laps'?tourOpt.laps>1:!!tourOpt[k])}}
