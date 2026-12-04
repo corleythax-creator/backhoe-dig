@@ -1,7 +1,7 @@
 // Corley's Island build-time tracking, read as data by build.html and the master dashboard. Add a version entry when one ships.
 window.EFFORT = {
  "project": "Corley's Island",
- "updated": "2026-12-04T03:32:00Z",
+ "updated": "2026-12-04T04:35:00Z",
  "rateUsd": 100,
  "method": {
   "dh": "Developer hours without AI: what one experienced three.js developer would need to build each version's features by hand, judged feature by feature.",
@@ -246,9 +246,9 @@ window.EFFORT = {
   },
   {
    "d": "2026-12-03",
-   "dh": 9,
-   "act": 2.5,
-   "versions": 6
+   "dh": 10.5,
+   "act": 3,
+   "versions": 7
   }
  ],
  "extra": [
@@ -4911,6 +4911,15 @@ window.EFFORT = {
    "tris": 5487385,
    "chars": 3006134,
    "what": "Tour test: quick runs of one part (Dexter's 1 min, town 4 min, lake 4 min), each with its own report and comparisons"
+  },
+  {
+   "v": 518,
+   "asked": "2026-12-04T03:40:00-06:00",
+   "live": "2026-12-03T22:35:26-06:00",
+   "dh": 1.5,
+   "tris": 5461778,
+   "chars": 3008753,
+   "what": "Building Forge buildings share one copy of each identical material and picture (1,178 materials to 338; Tuning bfShare)"
   }
  ]
 };

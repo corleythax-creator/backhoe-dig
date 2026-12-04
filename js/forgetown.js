@@ -322,6 +322,26 @@ function inCapture(R,B){
 // the building's materials kept as Daylight House Studio made them (PBR: colour, roughness, metalness, normal and AO maps),
 // lit by the game's sky (skyEnv) as well as its sun, so they read as they do in Daylight; without the sky they stood far
 // darker than the game's own buildings. How much sky they take is the Tuning bfEnv (read live: bfEnvTick)
+// one material for every building's copy of the same one (v517: the town's 1,143 materials were about 200 different
+// ones, each building's GLB carrying its own; every material is a switch and a set of uniforms for three.js each frame,
+// the main thread's biggest cost on Main Street). Same settings, same pictures (bfTexFp: a picture's size and an 8 x 8
+// sample of it, with its tiling) and the same place in the building: inside, furniture and outside kept apart, as a
+// room's light (inMats) is laid on the inside ones. Only how many there are changes, not how anything looks
+const bfCanonM=new Map(),bfCanonT=new Map(),BF_TX=['map','normalMap','roughnessMap','metalnessMap','aoMap','emissiveMap','alphaMap','bumpMap','lightMap'];
+let bfFpC=null;
+function bfTexFp(t){if(t.userData.fp)return t.userData.fp;const im=t.image;let px='';
+  try{if(im&&im.width){if(!bfFpC){bfFpC=document.createElement('canvas');bfFpC.width=bfFpC.height=8}const c=bfFpC.getContext('2d',{willReadFrequently:true});
+    c.clearRect(0,0,8,8);c.drawImage(im,0,0,8,8);px=Array.from(c.getImageData(0,0,8,8).data).join('.')}}catch(e){}
+  if(!px)return t.userData.fp=t.uuid;
+  return t.userData.fp=[im.width,im.height,px,t.wrapS,t.wrapT,t.repeat.x,t.repeat.y,t.offset.x,t.offset.y,t.rotation,t.flipY,t.colorSpace,t.channel,t.minFilter,t.magFilter].join('|')}
+function bfCanon(m,tag){if(!m||!m.isMeshStandardMaterial||TU.bfShare===0)return m;
+  for(const k of BF_TX){const t=m[k];if(t&&t.isTexture){const f=bfTexFp(t);const c=bfCanonT.get(f);if(c)m[k]=c;else bfCanonT.set(f,t)}}
+  const n=x=>typeof x==='number'?+x.toFixed(4):x,col=c=>c?c.getHex():'';
+  const k=JSON.stringify([tag,m.type,m.name,col(m.color),n(m.roughness),n(m.metalness),col(m.emissive),n(m.emissiveIntensity),n(m.opacity),m.transparent,m.side,
+    n(m.transmission||0),n(m.thickness||0),n(m.ior||0),col(m.sheenColor),n(m.clearcoat||0),n(m.alphaTest),m.vertexColors,m.flatShading,m.depthWrite,m.depthTest,m.blending,
+    m.normalScale?[n(m.normalScale.x),n(m.normalScale.y)]:0,n(m.aoMapIntensity),n(m.envMapIntensity),m.envMap&&m.envMap.uuid,JSON.stringify(m.defines||{}),
+    JSON.stringify(m.userData),BF_TX.map(q=>m[q]?m[q].uuid:'')]);
+  const c=bfCanonM.get(k);if(c)return c;bfCanonM.set(k,m);return m}
 function bfPhong(m){if(!m||!m.isMeshStandardMaterial)return m;if(bfMats.has(m))return bfMats.get(m);lmOn(m);
   m.envMap=skyEnv;m.envMapIntensity=TU.bfEnv;m.needsUpdate=true;bfMats.set(m,m);return m}
 // the street in the town's glass (gfx.js stProbe, High and Ultra): near the town a 360° picture of the street is taken
@@ -408,7 +428,8 @@ function bfPack(root,merge,it){const col=root.getObjectByName('Collision');if(co
   // building draws these while all its doors are shut, its leaves one by one only while one swings; in town the leaves
   // one by one were some 400 of the 1,100 draws and 570 shadow draws a frame, owner's v508 tour)
   const shut=x=>{const P=[];for(const L of leaves)if(ext.has(L.userData.door)===x)L.traverse(o=>{if(o.isMesh)P.push(o)});return group(P,I)};
-  return {stat:group(stat,I),furn:group(furn,I),items,ports,lights:bfLtPack(LS,LG),shutE:shut(true),shutI:shut(false),
+  const canon=(L,t)=>{for(const x of L)x.mat=Array.isArray(x.mat)?x.mat:bfCanon(x.mat,t+(x.inside?'i':'o'));return L};
+  return {stat:canon(group(stat,I),'s'),furn:canon(group(furn,I),'f'),items,ports,lights:bfLtPack(LS,LG),shutE:shut(true),shutI:shut(false),
     leaves:leaves.map(L=>{const m=L.matrixWorld.clone(),p=new THREE.Vector3(),q=new THREE.Quaternion(),s=new THREE.Vector3();m.decompose(p,q,s);
       const li=m.clone().invert(),parts=[];L.traverse(o=>{if(o.isMesh)parts.push(o)});return {p,q,s,door:L.userData.door,ext:ext.has(L.userData.door),swing:L.userData.swing||1,parts:group(parts,li)}})}}
 // every frame (mainTick): each door's leaves follow its door (opened by rmDoorsTick), and furniture shows only near
