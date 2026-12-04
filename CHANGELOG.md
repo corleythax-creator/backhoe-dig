@@ -4,6 +4,7 @@ Every version of Corley's Island, newest first, grouped by the day it went live 
 
 ## Friday, December 4, 2026
 
+- **v522** (5:09 PM) Townsfolk clothes no longer show dark triangles at collars and shirt fronts, hands no longer sink into the body in several gestures and lying in bed, the sad gesture keeps the head off the shoulder, and on Ultra the nearest people going into a shop reach for the door handle as it swings open.
 - **v521** (4:07 PM) Townsfolk up close keep their feet where they land (no sliding on starts, stops and turns) and turn in quicker steps; shoulders follow through; far crowds move smoothly; cleaned-up animations (no hands through bodies, no over-bent joints, no sinking feet). Human Forge 1.15.
 - **v520** (3:05 PM) Townsfolk (Human Forge 1.14): they shift their weight while standing, breathe harder after effort, keep their soles on the ground with relaxed hands, and loose tops, skirts and hair blow in the island breeze; up close they show teeth, lips that shape the words, smile and frown lines, wet eyes and eyes that jump like real ones, and a coffee or shopping bag is held upright in the hand
 - **v519** (12:47 AM) Townsfolk (Human Forge 1.13): shot people stagger and fall for real (motion capture), feet on the stair treads, everyone walks their own way with hair and skirts swaying, walkers step aside for you and your machine, and close-up folk flinch at gunfire
