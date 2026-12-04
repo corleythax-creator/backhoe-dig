@@ -55,7 +55,7 @@
  * forge.update(dt, camera)'s). o.lod ('md'; 'hi', 'lo') is the mesh every person of the crowd draws with: a crowd
  * has one, so a game wanting fewer vertices far away makes a 'lo' crowd for the far people.
  * Close-ups and making way (1.13), both opt-in and costing nothing until used:
- *   - const cu = forge.closeups(crowd, { count: 2, near: 6, far: 8, camera, ultra: false, face: true, lod: 'md' })
+ *   - const cu = forge.closeups(crowd, { count: 2, near: 6, far: 8, camera, ultra: false, face: true, lod: 'hi' with the face add-on, else 'md' })
  *     hands the count people of the crowd nearest the camera (within near metres; let go past far) to heroes and back
  *     as they leave. The game changes nothing: it goes on with place / anim / look / turn / tint on its slots, and each
  *     close-up mirrors its slot every frame (the instance's place, heading, scale and tilt; its clip and place in it,
@@ -76,7 +76,7 @@
  */
 (function (root) {
   'use strict';
-  const VERSION = '1.13.0';
+  const VERSION = '1.13.1';
 
   // ------------------------------------------------------------------ GLB reading
   const CT = { 5126: Float32Array, 5121: Uint8Array, 5123: Uint16Array, 5125: Uint32Array, 5122: Int16Array, 5120: Int8Array };
@@ -2684,7 +2684,8 @@ vec3 hfFbSheen(vec3 L, vec3 n, vec3 base) {
       const pool = [], list = [], enter = [], leave = [];
       const want = new Int32Array(9), cs = new Int32Array(9), cd = new Float32Array(9);
       const _ci = new THREE.Matrix4(), _cm = new THREE.Matrix4(), _ce = new THREE.Vector3(), _cv = new THREE.Vector3(), _gw = new THREE.Vector3();
-      const lodName = o.lod || (o.ultra ? 'ultra' : 'md');
+      // (1.13.1) the face add-on rigs only the hi and ultra meshes: with it loaded and a face wanted, close-ups default to hi
+      const lodName = o.lod || (o.ultra ? 'ultra' : o.face !== false && root.HumanForgeFace ? 'hi' : 'md');
       const mod = (a, d) => ((a % d) + d) % d;
       const hipK = t.hip / refHip;
       // person i's distance (squared, world metres) from the eye, a metre up from their feet as the shader measures it
