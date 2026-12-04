@@ -96,10 +96,22 @@
  *   - loose: the hems of loose tops and short sleeves (read off the mesh: a hem standing off what is under it) as well
  *     as hair, skirts and dresses sway with the body (heroes: a spring on the trunk and one on the head, WebGL 2) and
  *     move in the wind: forge.wind({ x, y, z }) (m/s, world; null calm), crowds too.
+ * Feet, voice and reach (1.15), heroes:
+ *   - plant: a foot on the floor is held where it landed (heel or ball, whichever is down) until it lifts, so walks,
+ *     starts, stops, curves and turn steps don't skate; hero(id, { plant: false }) or h.plant = false: off. Turn steps
+ *     start sooner and step faster for a big turn.
+ *   - h.voice(audioElement | AudioNode | MediaStream, { context, gain }): lip sync to real sound (needs the face add-on
+ *     1.1.1): the jaw opens with its loudness and the mouth's shape follows its brightness (ee, eh, ah, oh, oo); null
+ *     stops it. The element is still heard.
+ *   - h.reach('l' | 'r', point | Object3D | null, { weight, ease, grip }) bends the arm so the palm gets to a real
+ *     thing, the fingers closing by grip; null eases back.
+ *   - the chest and shoulders follow through a moment behind a start, stop or turn.
+ * Crowds (1.15): far people (setFar's step) blend from pose to pose instead of jumping; far: { smooth: false } as before.
  */
 (function (root) {
   'use strict';
-  const VERSION = '1.14.0';
+  const VERSION = '1.15.0';
+  const VOICE = { ctx: null, els: new WeakMap() };   // (1.15) h.voice(): the AudioContext made, each element's source (made once)
 
   // ------------------------------------------------------------------ GLB reading
   const CT = { 5126: Float32Array, 5121: Uint8Array, 5123: Uint16Array, 5125: Uint32Array, 5122: Int16Array, 5120: Int8Array };
@@ -1423,6 +1435,46 @@ vec3 hfFbSheen(vec3 L, vec3 n, vec3 base) {
            { settle: false }) for none) */
         get settle() { return B.settle; },
         set settle(v) { B.settle = !!v; },
+        /* (1.15) planted feet held still on the floor (hero(id, { plant: false }) for none) */
+        get plant() { return B.plant; },
+        set plant(v) { B.plant = !!v; if (!v) { B.pl.l = B.pl.r = null; B.pc.l.set(0, 0, 0); B.pc.r.set(0, 0, 0); } },
+        /* (1.15) lip sync to a voice: h.voice(audio) with an <audio>/<video> element, a Web Audio node or a MediaStream;
+           the jaw follows its loudness and the mouth's shape its brightness (ee and eh bright, oo and oh dark) while it
+           plays, the clip's talking otherwise. p.context: the AudioContext to use (one is made, or the node's own);
+           p.gain: how wide (1). h.voice(null) lets go. Needs the face add-on (h.can.jaw). An element is heard as before. */
+        voice(src, p) {
+          p = p || {};
+          if (B.voice) { try { B.voice.src.disconnect(B.voice.an); } catch (e) { } B.voice = null; }
+          if (!src) return h;
+          const AC = root.AudioContext || root.webkitAudioContext;
+          let ctx = src.context || p.context || VOICE.ctx || (AC ? (VOICE.ctx = new AC()) : null), node = null;
+          if (!ctx) return h;
+          if (src.connect && src.context) node = src;
+          else if (root.MediaStream && src instanceof root.MediaStream) node = ctx.createMediaStreamSource(src);
+          else if (src.play) {
+            node = VOICE.els.get(src);
+            if (!node) { node = ctx.createMediaElementSource(src); node.connect(ctx.destination); VOICE.els.set(src, node); }
+            ctx = node.context;
+            if (ctx.state === 'suspended' && ctx.resume) ctx.resume();
+          }
+          if (!node) return h;
+          const an = ctx.createAnalyser(); an.fftSize = 1024; an.smoothingTimeConstant = 0.3;
+          node.connect(an);
+          B.voice = { src: node, an, td: new Float32Array(an.fftSize), fd: new Uint8Array(an.frequencyBinCount), lv: 0, br: 0, gain: p.gain || 1 };
+          return h;
+        },
+        /* (1.15) reach with a hand: h.reach('l' | 'r', target, p): target a THREE.Vector3 (world) or an Object3D to follow;
+           the palm's middle is brought to it, eased in (p.ease, per second, 6) to p.weight (1), the fingers closing by
+           p.grip (0.7; 0 leaves them as they are). h.reach(side, null) eases back to the clip. */
+        reach(side, target, p) {
+          p = p || {};
+          const s = side === 'left' ? 'l' : side === 'right' ? 'r' : side;
+          if (!target) { if (B.reach[s]) B.reach[s].off = true; return h; }
+          const R = B.reach[s] || { w: 0 };
+          Object.assign(R, { t: target, want: p.weight === undefined ? 1 : p.weight, ease: p.ease || 6, grip: p.grip === undefined ? 0.7 : p.grip, off: false });
+          B.reach[s] = R;
+          return h;
+        },
         /* (1.14) h.hold(obj, { hand: 'r' | 'l', grip: 'phone' | 'cup' | 'bar' | 'bag' }): obj (an Object3D: its origin
            where the hand grips it; a bar along its +y, a phone face up its +z) put in the hand, the fingers closed round
            it; grip defaults to obj.userData.grip, else 'bar'. h.hold(null, { hand }) lets go (obj taken off the hand;
@@ -1520,6 +1572,7 @@ vec3 hfFbSheen(vec3 L, vec3 n, vec3 base) {
       const restHead = bone.head ? gq(bone.head, new THREE.Quaternion()).conjugate() : null;
       const ankleRest = bone.foot_l ? bone.foot_l.getWorldPosition(new THREE.Vector3()).y : 0.08;
       const pelvisRest = bone.pelvis ? bone.pelvis.getWorldPosition(new THREE.Vector3()).y : 1;
+      const ballRest = bone.ball_l ? bone.ball_l.getWorldPosition(new THREE.Vector3()).y : 0.02;
       // the bones changed this frame, as the mixer left them (a pool reused each frame: (1.14) nothing allocated)
       const saved = [];
       let nSaved = 0, stamp = 1;
@@ -1538,6 +1591,8 @@ vec3 hfFbSheen(vec3 L, vec3 n, vec3 base) {
         drop: 0, off: { l: 0, r: 0 }, phase: {},
         // (1.12) the start's lean and the stop's last step; stepping round when turned standing; the face's drive
         settle: o.settle !== false, fwd: 0, acc: 0, pos: new THREE.Vector3(), mv: 0,
+        plant: o.plant !== false, fl: {}, pl: { l: null, r: null }, pc: { l: new THREE.Vector3(), r: new THREE.Vector3() }, plPose: { l: new THREE.Vector3(), r: new THREE.Vector3() },
+        reach: { l: null, r: null }, fol: null, voice: null,
         pinGo: null, pin: null, stepTurn: o.turnSteps !== false, lag: { l: 0, r: 0 }, lift: { l: 0, r: 0 }, stp: null, quiet: 0, last: 'r',
         face: o.faceDrive !== false, ext: false, ey: 0, ep: 0, sy: 0, sp: 0, sacT: 0, rawY: null, rawP: 0,
         blink: 0, blT: -1, nb: null, since: 9, turnBlink: false,
@@ -1656,7 +1711,7 @@ vec3 hfFbSheen(vec3 L, vec3 n, vec3 base) {
         const turning = L || B.lean || B.fwd;
         const faceOn = B.face && h.face && h.face.bones;
         const reacting = B.re || B.rx[3] || B.rx[4] || B.rx[5] || B.rx[6] || B.rx[7] || B.rx[0] || B.rx[1] || B.rx[2];
-        const life = B.shiftOn || B.feet2 || B.handsOn || B.looseOn || B.hw.l || B.hw.r;
+        const life = B.shiftOn || B.feet2 || B.handsOn || B.looseOn || B.hw.l || B.hw.r || B.plant || B.reach.l || B.reach.r;
         if (!B.breathe && !turning && !B.stepTurn && !B.look && !B.lookW && !B.wYaw && !B.ground && !h.onstep && !faceOn && !reacting && !life) return;
         // (1.14) the weight shifted from one leg to the other now and then standing, the arms settled for a while
         if (B.shiftOn || B.shW) shift(h, dt);
@@ -1745,11 +1800,24 @@ vec3 hfFbSheen(vec3 L, vec3 n, vec3 base) {
         if (B.pinGo || B.pin) settleFeet(h, dt);
 
         // the feet on the ground ((1.14) feet2: on steps too, soles never under it, toes flat as the heel lifts)
+        // (1.15) planted feet held where they landed (no sliding): plant() works out how far, the feet's pass moves them
+        const planting = B.plant && bone.thigh_l && bone.foot_l && plant(h, dt, jump);
         if (B.feet2 && sole && bone.thigh_l && bone.ball_l) feet2(h, dt);
         else if (B.ground && bone.thigh_l && bone.foot_l) feet(h, dt);
+        else if (planting) for (const s of SIDES) {
+          const C = bone['foot_' + s];
+          if (B.pc[s].lengthSq() < 1e-8) continue;
+          legIK(s, C.getWorldPosition(new THREE.Vector3()).add(B.pc[s]), C.getWorldQuaternion(new THREE.Quaternion()));
+          g.updateMatrixWorld(true);
+        }
 
         // (1.14) the hands: a relaxed curl where the clip leaves them stiff, grips round what they hold
         if ((B.handsOn || B.hw.l || B.hw.r) && FB) hands(h, dt);
+
+        // (1.15) hands reaching for what the game names (h.reach); the chest and shoulders following through after a
+        // start, stop or turn
+        if (B.reach.l || B.reach.r) reachStep(dt);
+        follow(dt, jump);
 
         // (1.12) the eyes, blinks, the talking jaw and a reaction's face, on a face rigged by the face add-on
         if (faceOn) faceTick(h, dt, lod);
@@ -1802,8 +1870,8 @@ vec3 hfFbSheen(vec3 L, vec3 n, vec3 base) {
           B.quiet = Math.abs(B.turn) < 0.2 ? B.quiet + dt : 0;
           ['l', 'r'].forEach((s) => {
             if (B.stp && B.stp.s === s) return;
-            lg[s] = clamp(lg[s] - dH, -1, 1);
-            if (Math.abs(lg[s]) < 0.35) { lg[s] -= lg[s] * ease(dt, 0.5); if (Math.abs(lg[s]) < 1e-3) lg[s] = 0; }
+            lg[s] = clamp(lg[s] - dH, -1.4, 1.4);
+            if (Math.abs(lg[s]) < 0.15) { lg[s] -= lg[s] * ease(dt, 0.5); if (Math.abs(lg[s]) < 1e-3) lg[s] = 0; }
           });
           if (B.stp) {
             const S = B.stp, s = S.s;
@@ -1815,12 +1883,12 @@ vec3 hfFbSheen(vec3 L, vec3 n, vec3 base) {
               lf[s] = 0; B.stp = null; B.last = s;
               const o = s === 'l' ? 'r' : 'l';
               // the other foot follows straight on while the turn goes on
-              if (Math.abs(lg[o]) > 0.25 && Math.abs(B.turn) > 0.3) B.stp = { s: o, from: lg[o], t: 0, T: 0.32 };
+              if (Math.abs(lg[o]) > 0.25 && Math.abs(B.turn) > 0.3) B.stp = { s: o, from: lg[o], t: 0, T: Math.abs(lg[o]) > 0.8 ? 0.24 : 0.32 };
               if (h.onstep) { g.updateMatrixWorld(true); h.onstep(s, bone['foot_' + s].getWorldPosition(new THREE.Vector3())); }
             }
           } else {
             const s = Math.abs(lg.l) >= Math.abs(lg.r) ? 'l' : 'r', a = Math.abs(lg[s]);
-            if (a > 0.6 || (B.quiet > 0.3 && a > 0.15)) B.stp = { s, from: lg[s], t: 0, T: 0.32 };
+            if (a > 0.45 || (B.quiet > 0.25 && a > 0.12)) B.stp = { s, from: lg[s], t: 0, T: a > 0.8 ? 0.24 : 0.32 };
           }
         }
         if (!lg.l && !lg.r && !lf.l && !lf.r) return;
@@ -1912,6 +1980,22 @@ vec3 hfFbSheen(vec3 L, vec3 n, vec3 base) {
         B.nb = talk ? 1.6 + Math.random() * 3 : 2 + Math.random() * 4;
         if (Math.random() < 0.12) B.nb = 0.28;
       }
+      // (1.15) the voice's loudness and brightness, from an analyser on what plays (h.voice())
+      function voiceLevel(dt) {
+        const V = B.voice; if (!V || !V.an) return null;
+        const an = V.an;
+        an.getFloatTimeDomainData(V.td);
+        let e = 0; for (let i = 0; i < V.td.length; i++) e += V.td[i] * V.td[i];
+        const db = 10 * Math.log10(e / V.td.length + 1e-12), lv = clamp((db + 52) / 34, 0, 1);
+        an.getByteFrequencyData(V.fd);
+        const hz = an.context.sampleRate / an.fftSize, band = (a, b) => { let t = 0, n = 0; for (let i = Math.floor(a / hz); i <= Math.ceil(b / hz) && i < V.fd.length; i++) { t += V.fd[i]; n++; } return n ? t / n : 0; };
+        const lo = band(250, 900), hi = band(1800, 4500);
+        V.lv += (lv - V.lv) * ease(dt, lv > V.lv ? 40 : 22);
+        const br = lo + hi > 4 ? clamp((hi / (lo + 1) - 0.3) * 2.2, -1, 1) : 0;
+        V.br += (br - V.br) * ease(dt, 20);
+        const on = V.lv > 0.04;
+        return { open: on ? (0.015 + 0.06 * V.lv) * V.gain : 0, vis: !on ? undefined : V.br > 0.45 ? 'ee' : V.br > 0.1 ? 'eh' : V.br < -0.45 ? 'oo' : V.br < -0.15 ? 'oh' : 'ah' };
+      }
       function faceTick(h, dt, lod) {
         const F = h.face;
         if (F.touched) { F.touched = false; B.ext = true; return; }
@@ -1950,8 +2034,12 @@ vec3 hfFbSheen(vec3 L, vec3 n, vec3 base) {
         B.ey += (ty - B.ey) * ke; B.ep += (tp - B.ep) * ke;
         // talking: syllables 4-6 a second, a few degrees open (now and then hardly: a consonant), in phrases of 0.8-2.6 s
         // with pauses between
-        let jw = 0;
-        if (talk > 0) {
+        let jw = 0, vis;
+        const vo = B.voice && voiceLevel(dt);
+        if (vo) {
+          // (1.15) a voice playing: the jaw opens with its loudness, the mouth's shape from its brightness; silence shuts it
+          jw = vo.open; vis = vo.vis;
+        } else if (talk > 0) {
           if (B.pause > 0) { if ((B.pause -= dt) <= 0) B.sylT = B.syl; }
           else {
             if (B.phr <= 0) B.phr = 0.8 + Math.random() * 1.8;
@@ -1965,15 +2053,15 @@ vec3 hfFbSheen(vec3 L, vec3 n, vec3 base) {
         const fs = B.fs;
         fs.blink = B.blink; fs.yaw = B.ey; fs.pitch = B.ep; fs.jaw = Math.max(0, B.jaw) + B.jawB; fs.lids = rx[0];
         // (1.14) what the face add-on's living layer reads: the step, talking, the reaction and its weight, a look
-        fs.dt = dt; fs.talk = talk; fs.react = B.reK; fs.reactW = B.reE; fs.looking = !!(B.look && B.lookW > 0.3);
+        fs.dt = dt; fs.talk = vo ? (vo.open > 0 ? 1 : 0.01) : talk; fs.vis = vis; fs.react = B.reK; fs.reactW = B.reE; fs.looking = !!(B.look && B.lookW > 0.3);
         F.set(fs);
         F.touched = false;
       }
 
       // two bones (thigh, calf) turned so the ankle reaches t (world), the knee bending in the plane it bent in
       // (D. Holden's two-joint solution); the foot keeps its world rotation
-      function legIK(side, t, footQ) {
-        const A = bone['thigh_' + side], Bn = bone['calf_' + side], C = bone['foot_' + side];
+      function legIK(side, t, footQ) { limbIK(bone['thigh_' + side], bone['calf_' + side], bone['foot_' + side], t, footQ); }
+      function limbIK(A, Bn, C, t, footQ) {
         touch(A); touch(Bn); touch(C);
         ik2(A, Bn, C, t, footQ, g);
       }
@@ -2008,6 +2096,7 @@ vec3 hfFbSheen(vec3 L, vec3 n, vec3 base) {
           const ankle = at[s];   // where the clip had it
           const tgt = ankle.clone();
           tgt.y += B.off[s];
+          if (B.plant) { tgt.x += B.pc[s].x; tgt.z += B.pc[s].z; }   // (1.15) a planted foot held where it landed
           // planted (low in the clip): the sole tilted to the ground's slope
           const plant = 1 - sstep(ankleRest + 0.03, ankleRest + 0.14, (ankle.y - base) / sc);
           if (plant > 0.01) {
@@ -2306,6 +2395,119 @@ vec3 hfFbSheen(vec3 L, vec3 n, vec3 base) {
         }
       }
 
+      // (1.15) planting: a foot the clip has down on the floor (its heel or ball near the floor it treads in this clip,
+      // coming down or lifting slowly) is held where it came down in the world, the leg reaching it by the two-joint IK
+      // in the feet's pass. Rolling from heel to ball keeps it continuous (the held point moves to the ball where it is
+      // drawn). Held, it lets go only once 3.5 cm up, or swept along over 0.9 m/s (a slide that is the clip's own), and
+      // eases out as it swings. At most 15 cm from the clip's place. Left alone while the turn steps (stand()) or the
+      // stop's last step (settleFeet()) hold the feet. Off with hero(id, { plant: false }) or h.plant = false.
+      const _pA = new THREE.Vector3(), _pB = new THREE.Vector3(), _pO = new THREE.Vector3();
+      function plant(h, dt, jump) {
+        g.updateMatrixWorld(true);
+        const base = g.getWorldPosition(_pO).y, sc = g.getWorldScale(_pA).y, held = B.pin && B.pin.on;
+        let any = false;
+        for (const s of SIDES) {
+          const c = B.pc[s];
+          const A = bone['foot_' + s].getWorldPosition(_pA), Bl = bone['ball_' + s] ? bone['ball_' + s].getWorldPosition(_pB) : null;
+          const ha = (A.y - base) / sc - ankleRest, hb = Bl ? (Bl.y - base) / sc - ballRest : 9;
+          const busy = held || B.lag[s] || B.lift[s] || (B.stp && B.stp.s === s);
+          // the floor each foot treads on in this clip (some captures carry a foot a little high): the lowest of late
+          const f = B.fl[s] || (B.fl[s] = { a: 0, b: 0, ya: ha, yb: hb }), kr = ease(dt, 0.25);
+          f.a = ha < f.a ? ha : f.a + (Math.min(0.045, ha) - f.a) * kr; f.b = hb < f.b ? hb : f.b + (Math.min(0.045, hb) - f.b) * kr;
+          const va = dt > 0 ? Math.abs(ha - f.ya) / dt : 0, vb = dt > 0 ? Math.abs(hb - f.yb) / dt : 0;
+          f.ya = ha; f.yb = hb;
+          const on = B.pl[s], eb = on ? 0.035 : 0.018;
+          // (both down: the one nearer its floor, so a heel strike holds the heel and a push-off the ball)
+          const okB = hb < Math.max(0, f.b) + eb && (on || vb < 0.35), okA = ha < Math.max(0, f.a) + eb && (on || va < 0.25);
+          const P = okA && (!okB || ha - Math.max(0, f.a) < hb - Math.max(0, f.b) - 0.006) ? A : okB ? Bl : null, kind = P === Bl ? 'b' : 'a';
+          const pose = B.plPose[s];
+          let fast = false;
+          if (P && B.pl[s] && B.pl[s].k === kind && dt > 0) fast = Math.hypot(P.x - pose.x, P.z - pose.z) / dt > 0.9 * sc;
+          if (jump || busy || !P || fast) {
+            B.pl[s] = null;
+            c.multiplyScalar(jump ? 0 : 1 - ease(dt, 10));
+            if (c.lengthSq() < 1e-8) c.set(0, 0, 0);
+          } else {
+            if (!B.pl[s] || B.pl[s].k !== kind) B.pl[s] = { k: kind, x: P.x + c.x, z: P.z + c.z };
+            const L = B.pl[s];
+            c.set(L.x - P.x, 0, L.z - P.z);
+            const m = 0.15 * sc;
+            if (c.length() > m) { c.setLength(m); L.x = P.x + c.x; L.z = P.z + c.z; }
+          }
+          if (P) pose.copy(P);
+          if (c.lengthSq() > 0) any = true;
+        }
+        return any;
+      }
+
+      // (1.15) follow-through: a spring hung off the chest, pushed by its acceleration in the world, leans the chest and
+      // swings the shoulders and upper arms a moment behind a start, stop or turn
+      const _o1 = new THREE.Vector3(), _o2 = new THREE.Vector3(), _oq = new THREE.Quaternion();
+      function follow(dt, jump) {
+        const p = bone.spine_03 || bone.pelvis; if (!p || !dt) return;
+        g.updateMatrixWorld(true);
+        const cp = p.getWorldPosition(_o1);
+        if (!B.fol || jump) B.fol = { p: cp.clone(), v: new THREE.Vector3(), c: new THREE.Vector3(), cv: new THREE.Vector3() };
+        const S = B.fol, v = _o2.copy(cp).sub(S.p).divideScalar(Math.max(dt, 1e-3));
+        const ax = clamp((v.x - S.v.x) / Math.max(dt, 1e-3), -25, 25), az = clamp((v.z - S.v.z) / Math.max(dt, 1e-3), -25, 25);
+        S.p.copy(cp); S.v.copy(v);
+        const n = Math.max(1, Math.ceil(dt / (1 / 120))), d = dt / n;
+        for (let i = 0; i < n; i++) {
+          S.cv.x += (-95 * S.c.x - 10 * S.cv.x - ax) * d; S.cv.z += (-95 * S.c.z - 10 * S.cv.z - az) * d;
+          S.c.addScaledVector(S.cv, d);
+        }
+        if (S.c.length() > 0.045) S.c.setLength(0.045);
+        const C = _o2.set(S.c.x - v.x * 0.008, 0, S.c.z - v.z * 0.008).applyQuaternion(g.getWorldQuaternion(_oq).invert());
+        const fz = clamp(C.z / 0.045, -1, 1), fx = clamp(C.x / 0.045, -1, 1);
+        if (Math.abs(fz) + Math.abs(fx) < 0.01) return;
+        turnG(bone.spine_03, _X, -0.05 * fz); turnG(bone.spine_03, _Z, 0.04 * fx);
+        turnG(bone.clavicle_l, _Z, -0.04 * Math.abs(fz)); turnG(bone.clavicle_r, _Z, 0.04 * Math.abs(fz));
+        if (!B.reach.l && !B.hw.l) turnG(bone.upperarm_l, _X, -0.08 * fz);
+        if (!B.reach.r && !B.hw.r) turnG(bone.upperarm_r, _X, -0.08 * fz);
+      }
+
+      // (1.15) reaching: each arm (upper arm, forearm) turned so the palm's middle comes to the target, eased in and out
+      // by its weight, the hand keeping the way the clip holds it, the fingers closing by grip as it gets there
+      function reachStep(dt) {
+        for (const s of SIDES) {
+          const R = B.reach[s]; if (!R) continue;
+          R.w += ((R.off ? 0 : R.want) - R.w) * ease(dt, R.ease);
+          if (R.off && R.w < 0.01) { B.reach[s] = null; continue; }
+          const A = bone['upperarm_' + s], Bn = bone['lowerarm_' + s], C = bone['hand_' + s];
+          if (!A || !Bn || !C) continue;
+          g.updateMatrixWorld(true);
+          const tw = R.t.isObject3D ? R.t.getWorldPosition(new THREE.Vector3()) : R.t.clone();
+          const hw = C.getWorldPosition(new THREE.Vector3());
+          const mid = bone['middle_01_' + s] ? bone['middle_01_' + s].getWorldPosition(new THREE.Vector3()) : hw.clone();
+          const wrist = tw.sub(mid.sub(hw).multiplyScalar(0.8));
+          limbIK(A, Bn, C, hw.clone().lerp(wrist, R.w), C.getWorldQuaternion(new THREE.Quaternion()));
+          g.updateMatrixWorld(true);
+          if (R.grip > 0) gripHand(s, R.grip * R.w);
+        }
+      }
+      const FING = ['index', 'middle', 'ring', 'pinky'];
+      function gripHand(s, k) {
+        const H = bone['hand_' + s]; if (!H || !bone['index_01_' + s] || !bone['pinky_01_' + s]) return;
+        g.updateMatrixWorld(true);
+        const hw = H.getWorldPosition(new THREE.Vector3()), ip = bone['index_01_' + s].getWorldPosition(new THREE.Vector3()), pp = bone['pinky_01_' + s].getWorldPosition(new THREE.Vector3());
+        const th = bone['thumb_01_' + s] ? bone['thumb_01_' + s].getWorldPosition(new THREE.Vector3()) : hw;
+        const n = new THREE.Vector3().crossVectors(ip.clone().sub(hw), pp.clone().sub(hw)).normalize();
+        if (th.clone().sub(ip).dot(n) < 0) n.negate();   // the palm's side: the thumb's base lies a little toward it
+        FING.forEach((f) => {
+          [1, 2, 3].forEach((j, q) => {
+            const b = bone[f + '_0' + j + '_' + s], c = bone[f + '_0' + (j + 1) + '_' + s] || null; if (!b) return;
+            const bp = b.getWorldPosition(new THREE.Vector3()), tip = c ? c.getWorldPosition(new THREE.Vector3()) : bp.clone().add(bp.clone().sub(b.parent.getWorldPosition(new THREE.Vector3())));
+            const dir = tip.sub(bp).normalize(), ax = new THREE.Vector3().crossVectors(dir, n).normalize();
+            if (ax.lengthSq() < 0.5) return;
+            touch(b);
+            const wq = b.getWorldQuaternion(new THREE.Quaternion()), pq = b.parent.getWorldQuaternion(new THREE.Quaternion());
+            wq.premultiply(new THREE.Quaternion().setFromAxisAngle(ax, k * [0.9, 1.1, 0.7][q]));
+            b.quaternion.copy(pq.invert().multiply(wq));
+            b.updateMatrixWorld(true);
+          });
+        });
+      }
+
       // the feet: each sole on the ground (B.ground, else the floor the person stands on): where the ground under the
       // heel and the toe end is not one slope with the ankle's (a step's edge) the foot stands flat on the higher;
       // the hips lowered for the lower foot and for a leg that could not reach; a sole the clip puts under its floor
@@ -2321,7 +2523,8 @@ vec3 hfFbSheen(vec3 L, vec3 n, vec3 base) {
         const gr = B.ground;
         // on flat floor with nothing to put right last time: looked at every third frame (a sole going under shows a
         // frame or two late, and is eased out)
-        if (!gr && !B.drop && !B.off.l && !B.off.r && !FT.l.sink && !FT.r.sink && (fSkip = (fSkip + 1) % 3)) return;
+        const held = B.plant && (B.pc.l.lengthSq() > 1e-8 || B.pc.r.lengthSq() > 1e-8);
+        if (!gr && !held && !B.drop && !B.off.l && !B.off.r && !FT.l.sink && !FT.r.sink && (fSkip = (fSkip + 1) % 3)) return;
         g.updateMatrixWorld(true);
         const base = g.getWorldPosition(_w1).y, sc = g.getWorldScale(_w2).y, fl = (t.lvRef || 0) * sc;   // the soles' floor as idle has it
         if (!legLen) legLen = bone.calf_l.position.length() + bone.foot_l.position.length();
@@ -2329,6 +2532,7 @@ vec3 hfFbSheen(vec3 L, vec3 n, vec3 base) {
         let reach = 0, any = false;
         for (const s of SIDES) {
           const F = sole[s], T = FT[s], fb = bone['foot_' + s], bb = bone['ball_' + s], A = fb.getWorldPosition(_fa[s]);
+          if (B.plant) A.add(B.pc[s]);   // (1.15) a planted foot: where it landed
           ptW(fb, F.foot, 0, _fh); ptW(fb, F.foot, 1, _ff);
           let under = base, plane = true;
           if (gr) {
@@ -2359,7 +2563,7 @@ vec3 hfFbSheen(vec3 L, vec3 n, vec3 base) {
           const d = _ft.copy(_fa[s]).setY(_fa[s].y + B.off[s] + FT[s].sink).distanceTo(_th[s]) - (legLen * sc - 0.004);
           if (d > reach) reach = d;
         }
-        if (!gr && !any && Math.abs(B.drop) < 1e-4) { B.drop = 0; return; }
+        if (!gr && !any && !held && Math.abs(B.drop) < 1e-4) { B.drop = 0; return; }
         B.drop += (Math.min(B.off.l, B.off.r) - reach - B.drop) * kp;
         const p = bone.pelvis;
         if (p && Math.abs(B.drop) > 1e-5) {
@@ -2386,7 +2590,7 @@ vec3 hfFbSheen(vec3 L, vec3 n, vec3 base) {
             if (n.y < 0) n.negate();
             if (n.y > 0.5) { _fT.setFromUnitVectors(_Y, n).slerp(_fI.set(0, 0, 0, 1), 1 - T.plant); _fQ.premultiply(_fT); }
           }
-          if (gr || T.sink > 0.0015 * sc || Math.abs(B.drop) > 1e-5) { legIK(s, tgt, _fQ); g.updateMatrixWorld(true); }
+          if (gr || T.sink > 0.0015 * sc || Math.abs(B.drop) > 1e-5 || (B.plant && B.pc[s].lengthSq() > 1e-8)) { legIK(s, tgt, _fQ); g.updateMatrixWorld(true); }
           toes(s, gy, sc, fl);
         }
       }
@@ -2894,7 +3098,13 @@ vec3 hfFbSheen(vec3 L, vec3 n, vec3 base) {
         float hfF = (hfTime * rt + an.w) * an.z;
         // (1.12) far away: held on a baked row hfStep.y rows at a time, nothing blended (eased into over a fifth further
         // than hfStep.x, so it does not jump at the boundary)
-        if (hfQ > 0.0) hfF = mix(hfF, floor(hfF / hfStep.y) * hfStep.y, hfQ);
+        // (1.15) smooth (hfStep.y < 0, the default): the held rows blended into each other, so the far walk is the coarse
+        // frames played smoothly rather than in jerks
+        if (hfQ > 0.5 && hfStep.y < 0.0) {
+          float hfSt2 = -hfStep.y, hfR = floor(hfF / hfSt2) * hfSt2;
+          return hfSkin2(int(an.x + mod(hfR, an.y)), int(an.x + mod(hfR + hfSt2, an.y)), (hfF - hfR) / hfSt2);
+        }
+        if (hfQ > 0.0 && hfStep.y > 0.0) hfF = mix(hfF, floor(hfF / hfStep.y) * hfStep.y, hfQ);
         float hfI = floor(hfF);
         float hfK = hfF - hfI;
         int hfA = int(an.x + mod(hfI, an.y));
@@ -3077,7 +3287,7 @@ vec3 hfFbSheen(vec3 L, vec3 n, vec3 base) {
         const w0 = Math.min(far.style[0], 1e6);
         U.hfFarS.value.set(w0, Math.min(Math.max(far.style[1], w0 + 0.01), 1e6 + 1));
         U.hfStep.value.x = far.step > 0 && isFinite(far.step) ? far.step : 0;
-        U.hfStep.value.y = Math.max(1, Math.round(fps / (far.fps || fps)));
+        U.hfStep.value.y = Math.max(1, Math.round(fps / (far.fps || fps))) * (far.smooth === false ? 1 : -1);   // (1.15) - : smooth
       };
       setFar(o.far || {});
       const styleK = o.style === undefined || o.style === true ? 1 : +o.style || 0;
