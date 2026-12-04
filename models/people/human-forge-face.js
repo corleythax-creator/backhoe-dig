@@ -58,7 +58,7 @@
  */
 (function (root) {
   'use strict';
-  const VERSION = '1.1.0';
+  const VERSION = '1.1.1';
   const sm = (a, b, x) => { const t = Math.max(0, Math.min(1, (x - a) / (b - a))); return t * t * (3 - 2 * t); };
   const clamp = (x, a, b) => (x < a ? a : x > b ? b : x);
   const wrap = (a) => { while (a > Math.PI) a -= 2 * Math.PI; while (a < -Math.PI) a += 2 * Math.PI; return a; };
@@ -885,10 +885,12 @@ vec2 hfEyeUv(vec2 uv) {
           // a new syllable: its shape at random (a small one is likelier a closing consonant)
           let r = Math.random(), v = 0; for (; v < VODDS.length - 1; v++) { r -= VODDS[v]; if (r < 0) break; }
           if (jt < 0.012 && Math.random() < 0.5) v = Math.random() < 0.6 ? 5 : 6;
+          if (inp.vis && VIS[inp.vis]) v = VNAMES.indexOf(inp.vis);   // (1.1.1) a voice's own shape (the runtime's h.voice)
           LV.vCur = v;
           if (LV.wasQuiet && fl.brows && Math.random() < 0.3) { LV.flashT = 0.35 + Math.random() * 0.4; }   // a phrase's start: the brows up a moment
           LV.wasQuiet = false;
         } else if (jt < LV.jPrev - 2e-4) LV.rising = false;
+        else if (inp.vis && VIS[inp.vis] && LV.vCur >= 0) LV.vCur = VNAMES.indexOf(inp.vis);
         LV.quiet = jt < 0.004 ? LV.quiet + dt : 0;
         if (LV.quiet > 0.16) { LV.vCur = -1; LV.wasQuiet = true; }
       } else { LV.vCur = -1; LV.quiet = 1; LV.wasQuiet = true; }
@@ -1002,7 +1004,7 @@ vec2 hfEyeUv(vec2 uv) {
           const dt = p.dt !== undefined ? +p.dt || 0 : LV.dt;
           const talk = p.talk !== undefined ? +p.talk || 0 : LV.talkSet !== null ? LV.talkSet : /talk|chat/.test(h.clip || '') ? 0.8 : 0;
           if (p.looking !== undefined) LV.look = !!p.looking;
-          live(Math.min(0.1, Math.max(0, dt)), { blink: p.blink, yaw: p.yaw, pitch: p.pitch, jaw: p.jaw, lids: p.lids, talk, react: p.react, reactW: p.reactW, eased: true });
+          live(Math.min(0.1, Math.max(0, dt)), { blink: p.blink, yaw: p.yaw, pitch: p.pitch, jaw: p.jaw, lids: p.lids, talk, react: p.react, reactW: p.reactW, vis: p.vis, eased: true });
         } else {
           Object.assign(st, p);
           if (p.react !== undefined) { LV.react = p.react; LV.reactT = LV.t; }

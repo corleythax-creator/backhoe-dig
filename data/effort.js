@@ -1,7 +1,7 @@
 // Corley's Island build-time tracking, read as data by build.html and the master dashboard. Add a version entry when one ships.
 window.EFFORT = {
  "project": "Corley's Island",
- "updated": "2026-12-04T21:05:00Z",
+ "updated": "2026-12-04T22:07:00Z",
  "rateUsd": 100,
  "method": {
   "dh": "Developer hours without AI: what one experienced three.js developer would need to build each version's features by hand, judged feature by feature.",
@@ -252,9 +252,9 @@ window.EFFORT = {
   },
   {
    "d": "2026-12-04",
-   "dh": 9.8,
-   "act": 1,
-   "versions": 2
+   "dh": 11.3,
+   "act": 1.5,
+   "versions": 3
   }
  ],
  "extra": [
@@ -4944,6 +4944,15 @@ window.EFFORT = {
    "tris": 5461113,
    "chars": 3019827,
    "what": "Townsfolk (Human Forge 1.14): they shift their weight while standing, breathe harder after effort, keep their soles on the ground with relaxed hands, and loose tops, skirts and hair blow in the island breeze; up close they show teeth, lips that shape the words, smile and frown lines, wet eyes and eyes that jump like real ones, and a coffee or shopping bag is held upright in the hand"
+  },
+  {
+   "v": 521,
+   "asked": "2026-12-04T15:19:00-06:00",
+   "live": "2026-12-04T16:07:22-06:00",
+   "dh": 1.5,
+   "tris": 5369159,
+   "chars": 3019827,
+   "what": "Townsfolk up close keep their feet where they land (no sliding on starts, stops and turns) and turn in quicker steps; shoulders follow through; far crowds move smoothly; cleaned-up animations (no hands through bodies, no over-bent joints, no sinking feet). Human Forge 1.15."
   }
  ]
 };
