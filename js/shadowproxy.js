@@ -52,7 +52,9 @@ shpTreesRefresh();
 function shadowProxyTick(){sunNearTick();sunFarTick();
   for(const G of shpGroups){let ch=false;
     for(let i=G.src.length-1;i>=0;i--){const s=G.src[i];
-      if(!shpSame(s.m,s.s)){s.m.castShadow=true;s.m.userData.shpOut=true;G.src.splice(i,1);ch=true}}
+      // (a part asleep, sleep.js, has not moved since it was looked at awake: any move wakes it. Only its showing is
+      // read then; its place goes through sleep.js's watched getters, the most of this tick's 1 to 2 ms)
+      if(!s.m.matrixAutoUpdate&&slp.zz.has(s.m)?s.m.visible!==s.s[10]:!shpSame(s.m,s.s)){s.m.castShadow=true;s.m.userData.shpOut=true;G.src.splice(i,1);ch=true}}
     if(ch)shpBuild(G)}
   const now=performance.now();if(now>shpScanT){shpScanT=now+2000;shpScan()}
   const c=sun.target.position,R=sun.shadow.camera.right*1.45+6;

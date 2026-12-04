@@ -474,9 +474,13 @@ function warmCover(){const W=warmAll;if(!W)return true;const sh=W.pend===0&&W.st
   return sh&&(!W.q||!W.q.length||help.hidden)&&(!W.at||!W.at.length||!warmQuiet())}
 // the textures still to upload: every one in the scene whose picture is in and that isn't uploaded or queued yet (the
 // queue is topped up with the ones that arrive later at each 4 s check)
-function warmTexQ(W){if(!W.q){W.q=[];W.up=new Set();W.q0=0}const inQ=new Set(W.q),ok=im=>im&&(im.width||im.data||Array.isArray(im));
-  scene.traverse(o=>{for(const m of [].concat(o.material||[]))for(const k in m){const t=m[k];if(t&&t.isTexture&&!W.up.has(t)&&!inQ.has(t)&&ok(t.image)){inQ.add(t);W.q.push(t)}}});
-  W.q0=Math.max(W.q0,W.up.size+W.q.length)}
+// (the scene's materials gathered first and each looked through once: walked per mesh, the town's 11,000 meshes sharing
+// about 500 materials, every property of every mesh's material was read each 4 s check, a 30 to 100 ms frame each time;
+// returns that set, which the check for new materials counts)
+function warmTexQ(W){if(!W.q){W.q=[];W.up=new Set();W.q0=0}const inQ=new Set(W.q),ok=im=>im&&(im.width||im.data||Array.isArray(im)),ms=new Set();
+  scene.traverse(o=>{const m=o.material;if(m){if(Array.isArray(m))for(const x of m)ms.add(x);else ms.add(m)}});
+  for(const m of ms)for(const k in m){const t=m[k];if(t&&t.isTexture&&!W.up.has(t)&&!inQ.has(t)&&ok(t.image)){inQ.add(t);W.q.push(t)}}
+  W.q0=Math.max(W.q0,W.up.size+W.q.length);return ms}
 // how far the warming is, 0 to 1, for the loading cover (start.js): texture uploads, the places visited, the shaders
 function warmFrac(){const W=warmAll;if(!W)return LOADP.warm?1:0;const q=W.q0?1-W.q.length/W.q0:0,a=W.at?1-W.at.length/WARM_AT.length:0,c=W.pend===0&&W.still>=1?1:W.mats?.5:0,F=warmFar.done?1:warmFar.n0?1-(warmFar.L?warmFar.L.length:0)/warmFar.n0:0;return (q+a+c+F)/4}
 function warmAllTick(){const W=warmAll;if(!W||bench.on||vrOn())return;const now=performance.now();W.f=(W.f||0)+1;
@@ -485,13 +489,12 @@ function warmAllTick(){const W=warmAll;if(!W||bench.on||vrOn())return;const now=
   // behind the loading cover, as many as fit in about 12 ms (at least 6); behind the start card after it, three a frame
   if(!help.hidden){const t0=performance.now();for(let i=0;W.q.length&&(LOADP.done?i<3:i<6||performance.now()-t0<12);i++){const t=W.q.pop();W.up.add(t);try{renderer.initTexture(t)}catch(e){}}}
   // the check for new materials: each second while loading (so the cover lifts as soon as the shaders are done), then every 4 s
-  if(now<W.next)return;W.next=now+(LOADP.done?4000:1000);warmTexQ(W);
+  if(now<W.next)return;W.next=now+(LOADP.done?4000:1000);const ms=warmTexQ(W);
   // while loading, the shaders wait for the pictures (start.js loadPicsIn): a material built before its picture arrives is
   // built again with it (a shader with a picture is another shader), which was nearly half of all the building. Nothing
   // is drawn behind the cover meanwhile (loadHold), so nothing needs them sooner
   if(!LOADP.done&&typeof loadPicsIn==='function'&&!loadPicsIn()&&now-W.t0<20000)return;
   // new materials, or the structures' ones whose pictures arrived (that swaps their shaders: brVer, bridges.js)
-  const ms=new Set();scene.traverse(o=>{if(o.material)for(const m of [].concat(o.material))ms.add(m)});
   if(ms.size>W.mats||brVer!==W.ver){W.mats=Math.max(W.mats||0,ms.size);W.ver=brVer;W.still=0;W.pend++;
     const pm0=performance.now(),pg0=renderer.info.programs.length,pmN=()=>`${ms.size} materials, shaders ${pg0} to ${renderer.info.programs.length}`;
     try{warmVm()}catch(e){}try{if(!W.postW){W.postW=1;postWarm()}}catch(e){}
