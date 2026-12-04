@@ -24,7 +24,7 @@ const TOUR_STUT=0.05;
 // -195, 213: the straight line from -196, 228 ran its corner, and the owner's v508 run was stuck twice at -198, 216)
 // Where the excavator twin stands comes from the player's save (the owner's v511 run found it across that gap), so the
 // way is picked when the drive starts (east of the excavator first: the gap west of it is 11 ft): the first of these routes whose line stays 4 ft (1.2 m) clear of every solid and parked machine (the pickup stands at -186, 236)
-const TOUR_ATVS=[[[-191.5,240],[-191.5,233],[-188,229],[-188,224],[-188,208],[-196,204],[-200,203]],[[-197,230],[-200,218],[-200,203]]];
+const TOUR_ATVS=[[[-191.5,240],[-191.5,234.5],[-188,232],[-188,224],[-188,208],[-196,204],[-200,203]],[[-197,230],[-200,218],[-200,203]]];
 function tourClear(pts,x,z,m,me){let px=x,pz=z;for(const [qx,qz] of pts){const n=Math.ceil(Math.hypot(qx-px,qz-pz)/0.5);
   for(let i=1;i<=n;i++){const sx=px+(qx-px)*i/n,sz=pz+(qz-pz)*i/n;
     for(const b of SOLIDS)if(!b.foot&&Math.abs(sx-b.x)<b.hx+m&&Math.abs(sz-b.z)<b.hz+m)return false
