@@ -230,9 +230,12 @@ function tourStep(dt){if(!tour.on)return;tour.t+=dt;tour.pt+=dt;tour.dt=dt;SL.x=
     else if(tour.pt>60){tourCheck('Drove the four-wheeler to the dock',false,`${tourFt(d)} short after 60 s`);tourGo('atvOff')}}
   else if(ph==='atvOff'){const h=hvs[tour.atv];if(h.v>0.3)SL.y=-0.5;
     if(Math.abs(h.v)<0.2&&tour.pt>0.5||tour.pt>4){seatToggle();tourCheck('Climbed off the four-wheeler',mode==='walk'&&!wk.inside,`${tour.pt.toFixed(1)} s to stop`);
-      if(mode==='walk')tourGo('dock','On foot along the dock');else tourGo('done')}}
+      if(mode==='walk'){
+        // he steps round the parked four-wheeler first: to whichever side of it he is on, 2.8 m off the line from it to the dock
+        const [tx,tz]=TOUR_DOCK[0],dx=tx-h.x,dz=tz-h.z,L=Math.hypot(dx,dz)||1,nx=-dz/L,nz=dx/L,sd=(wk.x-h.x)*nx+(wk.z-h.z)*nz<0?-1:1;
+        tour.pre=[h.x+nx*2.8*sd+dx/L*1.5,h.z+nz*2.8*sd+dz/L*1.5];tourGo('dock','On foot along the dock')}else tourGo('done')}}
   else if(ph==='dock'){const b=boats[3];
-    if(tour.wi<TOUR_DOCK.length){const [x,z]=TOUR_DOCK[tour.wi];if(tourWalkTo(x,z)<0.8)tour.wi++}else tourWalkTo(b.x,b.z);
+    if(tour.pre){if(tourWalkTo(tour.pre[0],tour.pre[1])<0.8||tour.pt>8)tour.pre=null}else if(tour.wi<TOUR_DOCK.length){const [x,z]=TOUR_DOCK[tour.wi];if(tourWalkTo(x,z)<0.8)tour.wi++}else tourWalkTo(b.x,b.z);
     if(wkNear()==='boat3'){seatToggle();tourCheck("Walked out along the dock and got in Dexter's boat",mode==='boat'&&wk.inside==='boat3',`${tour.pt.toFixed(1)} s on foot`);
       if(mode==='boat')tourGo('boat',tour.route[0].n);else tourGo('done')}
     else if(tour.pt>45){tourCheck("Walked out along the dock and got in Dexter's boat",false,`not in reach after 45 s, at ${Math.round(wk.x)}, ${Math.round(wk.z)}`);tourGo('done')}}
