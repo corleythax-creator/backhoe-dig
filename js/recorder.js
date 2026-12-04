@@ -10,7 +10,7 @@ function frecStart(){if(FREC.on)return;FREC.on=true;FREC.frames=[];FREC.ids=new 
   if(!FREC.cv){FREC.cv=document.createElement('canvas');FREC.cv.width=FREC.w;FREC.cv.height=FREC.h;FREC.cx=FREC.cv.getContext('2d')}
   // how each person was drawn: the crowd copy (tfFgPose) or the detailed model (tfUhPose), seen as they are called
   const o=FREC.o;o.fg=tfFgPose;o.uh=tfUhPose;o.free=tfUhFree;o.post=postRender;
-  tfFgPose=function(p,c,i,dt){o.fg(p,c,i,dt);frecPerson(p,'crowd',TF_PL.y)};
+  tfFgPose=function(p,c,dt){o.fg(p,c,dt);frecPerson(p,'crowd',TF_PL.y)};
   tfUhPose=function(p,c,dt){const r=o.uh(p,c,dt);if(r)frecPerson(p,'hero',p.uh.object.position.y);return r};
   tfUhFree=function(p){if(FREC.row&&frecNear(p))FREC.row.ev.push('hero off '+frecName(p));return o.free(p)};
   postRender=function(){o.post();frecGrab()};

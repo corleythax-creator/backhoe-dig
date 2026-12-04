@@ -31,10 +31,52 @@
  * hero.onstep = (side, position) => {} as each foot lands. Crowds: anim() fades from the last clip (p.fade, 0.25 s).
  * Crowds (1.10), in the shader: crowd(id, { ground: (x, z) => y }) (or c.ground, or place()'s p.slope) stands each
  * person's feet on the slope under them; c.look(i, point or Object3D or null) turns their head, neck and chest to it.
+ * Heroes, more of the body (1.12), all on by default in h.update(dt) (forge.update calls it):
+ *   - the face: with human-forge-face.js loaded first, hero() rigs the face (eye, lid and jaw bones; { face: false }
+ *     for none) and update() drives it: the eyes lead look() (a quick saccade to the target, at most 30 degrees aside
+ *     and 20 up or down, the head and neck catching up), small looks about when idle; blinks every 2-6 s (now and then
+ *     twice) and with a big look change or a fast turn; h.talk(true | 0..1 | false | null) moves the jaw by syllables
+ *     (talk-type clips do on their own); h.react('happy' | 'surprise' | 'wince' | 'sad' | 'angry', seconds) shows a
+ *     passing reaction in the lids, jaw, eyes, head, chest and shoulders (the body's part without the face too).
+ *     h.can says what the face allows; a game that ticks the face itself keeps it. h.faceDrive = false stops it.
+ *   - turned standing (the game turning h.object while it stands), the feet step round rather than spin on the spot
+ *     (h.turnSteps = false / { turnSteps: false } for none); a turn of over 35 degrees in one frame is a placement.
+ *   - move(): starting from standing takes the walk up on a footfall and leans into the first step; stopping takes a
+ *     last step at the pace it had and brings the trailing foot up beside the other (h.settle / { settle: false });
+ *     h.speed is the gait's eased speed: moving the person by it keeps the feet from sliding.
+ * Crowds (1.12): everyone walks and runs their own way (arm swing, bob, lean, neck and chin, shoulders rolled and
+ * raised, arms held out; legs and feet as the clip has them), from their slot or add()/place()'s p.seed (a number or
+ * string: the same seed, the same walk, whichever slot), c.style(i, { swing, bob, lean, ... }) by hand, crowd(id,
+ * { style: 0 }) none (0.5 half). Hair and loose clothes (skirts, dresses, aprons) sway with the body's motion and their
+ * speed ({ sway: false } none). Far people cost less: crowd(id, { far: { adjust: [30, 40], style: [15, 25], sway:
+ * [12, 20], step: 0, fps: 15 } }) (metres from the camera; c.far = {...} later): the look and the ground ease out over
+ * adjust (none past it: not worked out, look() not eased, anim() cuts), their own walk over style, the sway over sway,
+ * and past step (0: never) the animation steps at fps with no blending between baked frames. The camera is the one drawing the crowd (or
+ * forge.update(dt, camera)'s). o.lod ('md'; 'hi', 'lo') is the mesh every person of the crowd draws with: a crowd
+ * has one, so a game wanting fewer vertices far away makes a 'lo' crowd for the far people.
+ * Close-ups and making way (1.13), both opt-in and costing nothing until used:
+ *   - const cu = forge.closeups(crowd, { count: 2, near: 6, far: 8, camera, ultra: false, face: true, lod: 'hi' with the face add-on, else 'md' })
+ *     hands the count people of the crowd nearest the camera (within near metres; let go past far) to heroes and back
+ *     as they leave. The game changes nothing: it goes on with place / anim / look / turn / tint on its slots, and each
+ *     close-up mirrors its slot every frame (the instance's place, heading, scale and tilt; its clip and place in it,
+ *     on the crowd's clock, so the swap shows nothing; a new clip as a cross-fade; look()'s target or turn()'s yaw and
+ *     pitch; the crowd's ground; the tint) while the instance is hidden (its data kept). A slot the game moves with a
+ *     walk or run goes by hero.move() at the speed measured (start and stop steps); the face, blinks, eyes, breathing,
+ *     turn steps and talking clips are the hero's own. Heroes load in the background (the crowd person stays drawn till
+ *     one is ready), a few per set kept for reuse (count + 1 at most). cu.list: [{ crowd, slot, hero, react(kind, s),
+ *     talk(v) }]; cu.onenter(fn) / cu.onleave(fn); cu.count = 1 (phones); cu.dispose(). forge.update(dt, camera) drives
+ *     it. A game that clear()s and re-add()s its crowd each frame should pass p.seed: close-ups are known again by it
+ *     (else by the same clip within 0.5 m).
+ *   - c.makeWay(i | null, obstacle, { radius: 1.2, ease: 3, look: true }) (or crowd(id, { makeWay: { of, radius, ...
+ *     } }), the camera by default): walkers whose path brings them within radius of it step aside on top of where the
+ *     game places them (the side away from it, kept; up to radius + 0.3 m), turn into the step (20 degrees at most),
+ *     slow to 80 % passing and glance at it, then ease back; people standing take a half step out of the way of it
+ *     coming by at over 1 m/s. c.offsetOf(i) is the offset, c.clearance the defaults. Repacking games: by p.seed.
+ *   - c.boneAt(i, name, out): where one of person i's bones is in the world, from the baked pose.
  */
 (function (root) {
   'use strict';
-  const VERSION = '1.10.0';
+  const VERSION = '1.13.1';
 
   // ------------------------------------------------------------------ GLB reading
   const CT = { 5126: Float32Array, 5121: Uint8Array, 5123: Uint16Array, 5125: Uint32Array, 5122: Int16Array, 5120: Int8Array };
@@ -890,6 +932,7 @@ vec3 hfFbSheen(vec3 L, vec3 n, vec3 base) {
     }
 
     // ---------------------------------------------------------------- heroes
+    const HB = new WeakMap(); // (1.13) each hero's body, for close-ups to start its look where the crowd's was
     async function hero(id, o) {
       o = o || {};
       const t = await type(id);
@@ -914,6 +957,7 @@ vec3 hfFbSheen(vec3 L, vec3 n, vec3 base) {
       t.clips.forEach((c) => { actions[c.name] = mixer.clipAction(c); });
       let cur = null, lod = null;
       const B = body(r, o);
+      const heroBody = B;
       const h = {
         id, object: r.group, prop: r.prop, mixer, actions, type: t, clip: null,
         lod(k) {
@@ -1005,10 +1049,46 @@ vec3 hfFbSheen(vec3 L, vec3 n, vec3 base) {
         /* (1.9) h.onstep = (side, position) => {}: called as a foot lands, for clips that list their footfalls
            (forge.clips[name].steps: walk, run, carry, carry_plate and the packs' moving loops) */
         onstep: null,
+        /* (1.12) the gait's own speed (m/s) as move() eases it: a game that moves the person by it, starting and
+           stopping, keeps the feet from sliding */
+        get speed() { return B.loco ? B.loco.v : 0; },
+        /* (1.12) talking: h.talk(true or 0..1) moves the jaw by syllables (4-6 a second, a few degrees, in phrases with
+           pauses), h.talk(false) or 0 keeps it shut, h.talk(null) leaves it to the clip (talk-type clips: talk,
+           sit_chat... at 0.8). Needs the face (h.can.jaw). */
+        talk(on) {
+          B.talkSet = on === undefined || on === true ? 1 : on === null ? null : on === false ? 0 : clamp(+on || 0, 0, 1);
+          return h;
+        },
+        /* (1.12) a passing reaction for p seconds (1.5): 'happy', 'surprise', 'wince', 'sad' or 'angry'; the head,
+           chest and shoulders always, the lids, jaw and eyes with the face. null ends it. h.reactions lists them. */
+        react(kind, seconds) {
+          if (!kind) { if (B.re) B.reD = Math.min(B.reD, B.reT + 0.3); return h; }
+          const R = B.REACT[kind];
+          if (!R) throw new Error('Human Forge: no reaction ' + kind);
+          B.re = R; B.reT = 0; B.reD = Math.max(R.attack + 0.3, seconds || 1.5);
+          return h;
+        },
+        reactions: Object.keys(B.REACT),
+        /* (1.12) what this hero's face can do: eyes, blinks and the jaw come with the face add-on's rig
+           (human-forge-face.js, loaded before the hero is made: then hero() rigs it unless { face: false }) */
+        get can() {
+          const F = h.face && h.face.bones ? h.face : null;
+          return { eyes: !!F, blink: !!F, jaw: !!(F && F.found && F.found.jaw), react: r.bones.some((b) => b.name === 'head'), driven: !!F && B.face && !B.ext };
+        },
+        /* (1.12) on unless hero(id, { faceDrive: false }): the runtime moves the face's eyes, lids and jaw each update */
+        get faceDrive() { return B.face; },
+        set faceDrive(v) { B.face = !!v; },
+        /* (1.12) stepping round when turned standing (hero(id, { turnSteps: false }) for none) */
+        get turnSteps() { return B.stepTurn; },
+        set turnSteps(v) { B.stepTurn = !!v; if (!v) { B.lag.l = B.lag.r = B.lift.l = B.lift.r = 0; B.stp = null; } },
+        /* (1.12) move()'s first step from standing and last step stopping, and the lean into a start (hero(id,
+           { settle: false }) for none) */
+        get settle() { return B.settle; },
+        set settle(v) { B.settle = !!v; },
         update(dt) {
           B.before(h, dt, actions, info, t, refHip, cur);
           mixer.update(dt);
-          B.after(h, dt, info);
+          B.after(h, dt, info, lod);
           return h;
         },
         dispose() { heroes.delete(h); r.group.removeFromParent && r.group.removeFromParent(); mixer.stopAllAction(); },
@@ -1017,6 +1097,13 @@ vec3 hfFbSheen(vec3 L, vec3 n, vec3 base) {
       };
       h.lod(o.lod || (u ? 'ultra' : 'hi'));
       h.play(o.clip || 'idle', { fade: 0, phase: o.phase !== undefined ? o.phase : Math.random() });
+      // (1.12) the face add-on (human-forge-face.js) loaded: the close-up face rigged now (eyes, lids, jaw), driven by
+      // update(); { face: false } leaves it to the game, { face: { levels } } picks the levels (ultra and hi)
+      const FF = root.HumanForgeFace;
+      if (FF && FF.rig && o.face !== false && !h.face) {
+        try { FF.rig(THREE, h, o.face && o.face.levels ? { levels: o.face.levels } : undefined); } catch (e) { console.warn('Human Forge: face', e); }
+      }
+      HB.set(h, heroBody);
       heroes.add(h);
       return h;
     }
@@ -1047,6 +1134,7 @@ vec3 hfFbSheen(vec3 L, vec3 n, vec3 base) {
       };
       const restHead = bone.head ? gq(bone.head, new THREE.Quaternion()).conjugate() : null;
       const ankleRest = bone.foot_l ? bone.foot_l.getWorldPosition(new THREE.Vector3()).y : 0.08;
+      const pelvisRest = bone.pelvis ? bone.pelvis.getWorldPosition(new THREE.Vector3()).y : 1;
       const saved = [];   // [bone, quaternion, position or null] as the mixer left them
       const touch = (b, pos) => {
         for (let i = 0; i < saved.length; i++) if (saved[i][0] === b) { if (pos && !saved[i][2]) saved[i][2] = b.position.clone(); return; }
@@ -1057,6 +1145,13 @@ vec3 hfFbSheen(vec3 L, vec3 n, vec3 base) {
         look: null, lookW: 0, lookMax: 70, yaw: 0, pitch: 0, wYaw: 0, lead: 0,
         bt: Math.random() * 20, exert: 0, lean: 0, heading: null, turn: 0,
         drop: 0, off: { l: 0, r: 0 }, phase: {},
+        // (1.12) the start's lean and the stop's last step; stepping round when turned standing; the face's drive
+        settle: o.settle !== false, fwd: 0, acc: 0, pos: new THREE.Vector3(), mv: 0,
+        pinGo: null, pin: null, stepTurn: o.turnSteps !== false, lag: { l: 0, r: 0 }, lift: { l: 0, r: 0 }, stp: null, quiet: 0, last: 'r',
+        face: o.faceDrive !== false, ext: false, ey: 0, ep: 0, sy: 0, sp: 0, sacT: 0, rawY: null, rawP: 0,
+        blink: 0, blT: -1, nb: null, since: 9, turnBlink: false,
+        talkSet: null, tClip: null, tAuto: 0, jaw: 0, syl: 0, sylT: 0, sylA: 0, phr: 0, pause: 0,
+        re: null, reT: 0, reD: 0, rx: new Float32Array(8), fs: { blink: 0, yaw: 0, pitch: 0, jaw: 0, lids: 0 },
         lookAt(target, p) {
           p = p || {};
           B.look = target || null;
@@ -1081,12 +1176,47 @@ vec3 hfFbSheen(vec3 L, vec3 n, vec3 base) {
         const L = B.loco;
         if (!L) return;
         L.master = Math.min(1, L.master + dt / 0.25);
+        const v0 = L.v;
         L.v += (L.target - L.v) * ease(dt, L.ease);
         const k = (t.hip / refHip) * h.object.scale.y;
         const [aI, aW, aR] = L.list, [nI, nW, nR] = L.names;
         const vw = ((info[nW] && info[nW].speed) || 1.3) * k, vr = Math.max(vw * 1.2, ((info[nR] && info[nR].speed) || 3.1) * k);
         const Tw = aW.getClip().duration, Tr = aR.getClip().duration;
+        // each clip's footfalls: where its left foot lands (0..1)
+        const lp = (n) => { const s = info[n] && info[n].steps; const f = s && s.find((x) => x[1] === 'l'); return f ? f[0] : 0; };
+        let S = null;
+        if (B.settle) {
+          // (1.12) starting from standing: the walk taken up just as its left foot lands (both feet down, the right about
+          // to push off), so the first step is a whole one
+          if (L.target > 0.05 && v0 < 0.03 && !L.go) {
+            L.go = true;
+            if (aW.getEffectiveWeight() < 0.05) aW.time = lp(nW) * Tw;
+          } else if (L.target <= 0.05 && L.v < 0.03) L.go = false;
+          // stopping from a walk: a last step at the pace it had, until the next foot lands (not a stride frozen as it
+          // fades), then the speed let go quickly and the walk held in that double support while idle takes over.
+          // h.speed follows it: a game moving the person by it keeps the feet from sliding.
+          const st = info[nW] && info[nW].steps;
+          if (L.target > 0.05) L.stop = null;
+          else if (!L.stop && st && v0 > 0.05 && L.v < vw && aW.getEffectiveWeight() > 0.05) {
+            const ph = aW.time / Tw;
+            let nx = null;
+            st.forEach(([s]) => { const d = (s - ph + 1) % 1; if (nx === null || d < (nx - ph + 1) % 1) nx = s; });
+            L.stop = { at: nx, ph, v: Math.min(v0, vw), landed: false };
+          }
+          S = L.stop;
+          if (S && S !== true) {
+            const ph = aW.time / Tw;
+            if (!S.landed) {
+              const crossed = S.ph <= ph ? S.ph < S.at && S.at <= ph : S.ph < S.at || S.at <= ph;
+              S.ph = ph;
+              if (crossed) { S.landed = true; const f = st.find((x) => x[0] === S.at); B.pinGo = f ? f[1] : 'l'; }
+              else L.v = Math.max(L.v, S.v);
+            }
+            if (S.landed) { L.v -= L.v * ease(dt, 10); if (L.v < 0.02) { L.v = 0; L.stop = true; } }
+          }
+        }
         const v = L.v;
+        if (dt > 0) B.acc = (v - v0) / dt;
         let wI = 0, wW = 0, wR = 0, sW = 1, sR = 1;
         if (v <= vw * 0.5) { wW = v / (vw * 0.5); wI = 1 - wW; sW = Math.max(v / vw, 0.45); }
         else if (v <= vw) { wW = 1; sW = v / vw; }
@@ -1096,8 +1226,8 @@ vec3 hfFbSheen(vec3 L, vec3 n, vec3 base) {
           const stride = vw * Tw + (vr * Tr - vw * Tw) * wR, rate = v / stride;
           sW = Tw * rate; sR = Tr * rate;
         } else { wR = 1; sR = v / vr; }
+        if (S === true || (S && S.landed)) sW = 0.15;   // held in the double support it landed in
         // the one with less weight follows the other's footfalls (each clip's left foot lands at its own phase)
-        const lp = (n) => { const s = info[n] && info[n].steps; const f = s && s.find((x) => x[1] === 'l'); return f ? f[0] : 0; };
         const lead = wW >= wR ? aW : aR, fol = lead === aW ? aR : aW;
         const fr = (((lead.time / lead.getClip().duration) - lp(lead === aW ? nW : nR) + lp(fol === aW ? nW : nR)) % 1 + 1) % 1;
         fol.time = fr * fol.getClip().duration;
@@ -1108,21 +1238,34 @@ vec3 hfFbSheen(vec3 L, vec3 n, vec3 base) {
         B.lead = lead;
       };
 
-      B.after = function (h, dt, info) {
+      B.after = function (h, dt, info, lod) {
         if (!dt) return;
         const L = B.loco;
         const moving = L ? L.v : 0;
-        // the turn rate, from the heading the game gives h.object
-        const turning = L || B.lean;
-        if (turning) {
+        // the turn rate, from the heading the game gives h.object (a jump of over 35 degrees or half a metre in one
+        // frame is the game placing the person, not turning them)
+        const track = L || B.lean || B.fwd || B.stepTurn;
+        let dH = 0, jump = false;
+        if (track) {
           h.object.getWorldDirection(_va);
           const hd = Math.atan2(_va.x, _va.z);
-          const w = B.heading === null ? 0 : wrap(hd - B.heading) / dt;
+          g.getWorldPosition(_vb);
+          const d2 = _vb.distanceToSquared(B.pos);
+          jump = B.heading === null || d2 > 0.25;
+          B.mv = jump ? 0 : Math.sqrt(d2) / dt;   // how fast the game moves the person (m/s)
+          if (!jump) { dH = wrap(hd - B.heading); if (Math.abs(dH) > 0.6) { jump = true; dH = 0; } }
+          B.pos.copy(_vb);
           B.heading = hd;
-          B.turn += (clamp(w, -4, 4) - B.turn) * ease(dt, 8);
+          B.turn += (clamp(dH / dt, -4, 4) - B.turn) * ease(dt, 8);
         } else B.heading = null;
-        const doLook = B.look || B.lookW > 0.001 || B.wYaw || (L && Math.abs(B.turn) > 0.01);
-        if (!B.breathe && !turning && !doLook && !B.ground && !h.onstep) return;
+        const turning = L || B.lean || B.fwd;
+        const faceOn = B.face && h.face && h.face.bones;
+        const reacting = B.re || B.rx[3] || B.rx[4] || B.rx[5] || B.rx[6] || B.rx[7] || B.rx[0] || B.rx[1] || B.rx[2];
+        if (!B.breathe && !turning && !B.stepTurn && !B.look && !B.lookW && !B.wYaw && !B.ground && !h.onstep && !faceOn && !reacting) return;
+        // (1.12) stepping round when turned standing (before the look: the head leads such a turn too)
+        if (B.stepTurn && bone.thigh_l && bone.foot_l && bone.pelvis) stand(h, dt, dH, jump, info);
+        else B.stood = false;
+        const doLook = B.look || B.lookW > 0.001 || B.wYaw || ((L || B.stood) && Math.abs(B.turn) > 0.01);
 
         // breathing: the chest lifts and the shoulders with it, quicker and deeper for a while after running
         if (B.breathe) {
@@ -1136,18 +1279,24 @@ vec3 hfFbSheen(vec3 L, vec3 n, vec3 base) {
           turnG(bone.clavicle_r, _Z, -0.9 * amp * (s + 1) * 0.5);
         }
 
-        // the lean into a turn, the whole body about the feet: as a body leans to go round (tan = v w / g)
+        // the lean into a turn, the whole body about the feet: as a body leans to go round (tan = v w / g); and (1.12)
+        // forward into a start, as the body falls into its first step, a little back as it stops (half of it about the
+        // feet, half in the spine)
         if (turning) {
           const want = L ? clamp(-Math.atan(moving * B.turn / 9.81), -0.26, 0.26) : 0;
           B.lean += (want - B.lean) * ease(dt, 6);
           if (Math.abs(B.lean) < 1e-4 && !L) B.lean = 0;
+          const fw = L && B.settle ? (B.acc > 0 ? clamp(B.acc * 0.05, 0, 0.12) : clamp(B.acc * 0.02, -0.04, 0)) : 0;
+          B.fwd += (fw - B.fwd) * ease(dt, 5);
+          if (Math.abs(B.fwd) < 1e-4 && !fw) B.fwd = 0;
           const p = bone.pelvis;
-          if (p && B.lean) {
+          if (p && (B.lean || B.fwd)) {
             touch(p, true);
-            _qd.setFromAxisAngle(_Z, B.lean);
+            _qd.setFromAxisAngle(_Z, B.lean).multiply(_qb.setFromAxisAngle(_X, B.fwd * 0.5));
             if (p.parent === r.group) { p.position.applyQuaternion(_qd); p.quaternion.premultiply(_qd); }
-            else turnG(p, _Z, B.lean);
+            else { turnG(p, _Z, B.lean); turnG(p, _X, B.fwd * 0.5); }
           }
+          if (B.fwd) turnG(bone.spine_01, _X, B.fwd * 0.5);
         }
 
         // looking: at the target, or (moving) a little into the turn
@@ -1169,7 +1318,7 @@ vec3 hfFbSheen(vec3 L, vec3 n, vec3 base) {
             w = Math.abs(yawE) > 2.1 ? 0 : B.lookW;
             const mx = B.lookMax * Math.PI / 180;
             yawE = clamp(yawE, -mx, mx); pitchE = clamp(pitchE, -0.6, 0.5);
-          } else if (L) { yawE = clamp(B.turn * 0.3, -0.45, 0.45); w = 1; dirYaw = fy + yawE; }
+          } else if (L || B.stood) { yawE = clamp(B.turn * 0.3, -0.45, 0.45); w = 1; dirYaw = fy + yawE; }
           B.wYaw += (yawE * w - B.wYaw) * ease(dt, 5);
           B.pitch += (pitchE * w - B.pitch) * ease(dt, 5);
           if (Math.abs(B.wYaw) < 1e-4 && Math.abs(B.pitch) < 1e-4 && !B.look) { B.wYaw = 0; B.pitch = 0; }
@@ -1180,8 +1329,26 @@ vec3 hfFbSheen(vec3 L, vec3 n, vec3 base) {
           });
         }
 
+        // (1.12) a reaction's head, chest and shoulders (after the look, which would otherwise take the head's part back)
+        if (reacting && reactStep(dt) && bone.head && restHead) {
+          const rx = B.rx;
+          gq(bone.head, _qa).multiply(restHead);
+          const ax = _vd.copy(_X).applyQuaternion(_qa), az = _ve.copy(_Z).applyQuaternion(_qa);
+          turnG(bone.neck_01, ax, rx[3] * 0.4); turnG(bone.head, ax, rx[3] * 0.6);
+          turnG(bone.neck_01, _Y, rx[4] * 0.4); turnG(bone.head, _Y, rx[4] * 0.6);
+          turnG(bone.head, az, rx[5]);
+          turnG(bone.spine_02, _X, rx[6] * 0.5); turnG(bone.spine_03, _X, rx[6] * 0.5);
+          turnG(bone.clavicle_l, _Z, rx[7]); turnG(bone.clavicle_r, _Z, -rx[7]);
+        }
+
+        // (1.12) the stop's last step: the landed foot held where it landed, the other brought up beside it
+        if (B.pinGo || B.pin) settleFeet(h, dt);
+
         // the feet on the ground
         if (B.ground && bone.thigh_l && bone.foot_l) feet(h, dt);
+
+        // (1.12) the eyes, blinks, the talking jaw and a reaction's face, on a face rigged by the face add-on
+        if (faceOn) faceTick(h, dt, lod);
 
         // footsteps: the leading clip's footfalls crossed this frame
         if (h.onstep) {
@@ -1200,6 +1367,198 @@ vec3 hfFbSheen(vec3 L, vec3 n, vec3 base) {
           }
         }
       };
+
+      // (1.12) stepping round when the game turns a standing person: each foot stays where it is in the world as the
+      // body turns (its lag, radians, the foot's heading less the body's; a slow swivel on the ball under 20 degrees);
+      // past 35 degrees, or left behind once the turn is over, it steps round (lifted 5.5 cm, 0.32 s, a little ahead
+      // into the turn), the other foot following while the turn goes on. Done with the legs' two-joint IK.
+      const _sA = new THREE.Vector3(), _sO = new THREE.Vector3(), _sQ = new THREE.Quaternion(), _sR = new THREE.Quaternion();
+      function stand(h, dt, dH, jump, info) {
+        const lg = B.lag, lf = B.lift;
+        if (!dH && !B.stp && !lg.l && !lg.r) { B.stood = false; B.quiet = 0; return; }
+        if (jump) { lg.l = lg.r = lf.l = lf.r = 0; B.stp = null; B.stood = false; return; }
+        g.updateMatrixWorld(true);
+        const base = g.getWorldPosition(_sO).y, sc = g.getWorldScale(_sA).y;
+        // standing: not carried along (under 0.3 m/s), no walking clip, the hips at standing height and both feet down
+        // (in move(), all but still)
+        const L = B.loco, c = info[h.clip];
+        const py = (bone.pelvis.getWorldPosition(_sA).y - base) / sc;
+        const low = (s) => (bone['foot_' + s].getWorldPosition(_sA).y - base) / sc < ankleRest + 0.05;
+        const standing = (L ? L.v < 0.15 : !(c && c.speed > 0)) && B.mv < 0.3 && py > pelvisRest * 0.85 && py < pelvisRest * 1.1 && (B.stp || (low('l') && low('r')));
+        B.stood = !!standing;
+        if (!standing) {
+          const k = ease(dt, 10);
+          lg.l -= lg.l * k; lg.r -= lg.r * k; lf.l -= lf.l * k; lf.r -= lf.r * k;
+          if (Math.abs(lg.l) + Math.abs(lg.r) < 1e-3) { lg.l = lg.r = lf.l = lf.r = 0; }
+          B.stp = null;
+        } else {
+          B.quiet = Math.abs(B.turn) < 0.2 ? B.quiet + dt : 0;
+          ['l', 'r'].forEach((s) => {
+            if (B.stp && B.stp.s === s) return;
+            lg[s] = clamp(lg[s] - dH, -1, 1);
+            if (Math.abs(lg[s]) < 0.35) { lg[s] -= lg[s] * ease(dt, 0.5); if (Math.abs(lg[s]) < 1e-3) lg[s] = 0; }
+          });
+          if (B.stp) {
+            const S = B.stp, s = S.s;
+            S.t += dt;
+            const u = Math.min(1, S.t / S.T), to = clamp(B.turn * 0.15, -0.25, 0.25);
+            lg[s] = S.from + (to - S.from) * sstep(0, 1, u);
+            lf[s] = 0.055 * Math.sin(Math.PI * u);
+            if (u >= 1) {
+              lf[s] = 0; B.stp = null; B.last = s;
+              const o = s === 'l' ? 'r' : 'l';
+              // the other foot follows straight on while the turn goes on
+              if (Math.abs(lg[o]) > 0.25 && Math.abs(B.turn) > 0.3) B.stp = { s: o, from: lg[o], t: 0, T: 0.32 };
+              if (h.onstep) { g.updateMatrixWorld(true); h.onstep(s, bone['foot_' + s].getWorldPosition(new THREE.Vector3())); }
+            }
+          } else {
+            const s = Math.abs(lg.l) >= Math.abs(lg.r) ? 'l' : 'r', a = Math.abs(lg[s]);
+            if (a > 0.6 || (B.quiet > 0.3 && a > 0.15)) B.stp = { s, from: lg[s], t: 0, T: 0.32 };
+          }
+        }
+        if (!lg.l && !lg.r && !lf.l && !lf.r) return;
+        g.getWorldPosition(_sO);
+        ['l', 'r'].forEach((s) => {
+          if (!lg[s] && !lf[s]) return;
+          const C = bone['foot_' + s];
+          _sR.setFromAxisAngle(_Y, lg[s]);
+          const A = C.getWorldPosition(_sA).sub(_sO).applyQuaternion(_sR).add(_sO);
+          A.y += lf[s] * sc;
+          C.getWorldQuaternion(_sQ).premultiply(_sR);
+          legIK(s, A, _sQ);
+          g.updateMatrixWorld(true);
+        });
+      }
+
+      // (1.12) stopping: once the last step of move()'s walk lands (B.pinGo, its side), the feet are held where they are
+      // in the world as idle takes over: the landed one eased onto idle's place in the second half, the trailing one
+      // lifted (5 cm) and set down beside it over the first three quarters (0.45 s in all), so the stride closes with a
+      // step rather than both feet sliding together
+      function settleFeet(h, dt) {
+        if (!bone.thigh_l || !bone.foot_l) { B.pinGo = null; B.pin = null; return; }
+        g.updateMatrixWorld(true);
+        if (B.pinGo) {
+          const P = B.pin || (B.pin = { p: { l: new THREE.Vector3(), r: new THREE.Vector3() }, q: { l: new THREE.Quaternion(), r: new THREE.Quaternion() } });
+          P.front = B.pinGo; P.t = 0; P.T = 0.45; P.on = true;
+          ['l', 'r'].forEach((s) => { bone['foot_' + s].getWorldPosition(P.p[s]); bone['foot_' + s].getWorldQuaternion(P.q[s]); });
+          B.pinGo = null;
+        }
+        const P = B.pin;
+        if (!P.on) return;
+        P.t += dt;
+        if (!B.loco || B.loco.target > 0.05 || P.t >= P.T) {
+          P.on = false;
+          if (P.t >= P.T && h.onstep) { const s = P.front === 'l' ? 'r' : 'l'; h.onstep(s, bone['foot_' + s].getWorldPosition(new THREE.Vector3())); }
+          return;
+        }
+        const sc = g.getWorldScale(_sA).y, T = P.T;
+        ['l', 'r'].forEach((s) => {
+          const front = s === P.front, u = front ? sstep(0.5 * T, T, P.t) : sstep(0, 0.75 * T, P.t);
+          const C = bone['foot_' + s];
+          const A = C.getWorldPosition(_sA).sub(P.p[s]).multiplyScalar(u).add(P.p[s]);
+          if (!front) A.y += 0.05 * sc * Math.sin(Math.PI * Math.min(1, P.t / (0.75 * T)));
+          C.getWorldQuaternion(_sQ);
+          _sR.copy(P.q[s]).slerp(_sQ, u);
+          legIK(s, A, _sR);
+          g.updateMatrixWorld(true);
+        });
+      }
+
+      // (1.12) reactions: [lids (the face add-on's: + heavier, - wider), jaw (radians open), the eyes' pitch (+ down),
+      // the head's pitch (+ down), yaw (+ to its left), roll, the chest (+ forward), the shoulders (+ up)], and how fast
+      // each comes on (s). Understated: a few degrees, as a face shows it in passing.
+      const REACT = {
+        happy: { v: [0.25, 0.02, -0.02, -0.04, 0, 0.05, -0.025, 0.02], attack: 0.25 },
+        surprise: { v: [-0.25, 0.08, -0.04, -0.07, 0, 0, -0.05, 0.05], attack: 0.08 },
+        wince: { v: [0.8, 0.015, 0.02, 0.09, 0.1, -0.05, 0.06, 0.07], attack: 0.06 },
+        sad: { v: [0.45, 0, 0.16, 0.16, 0, 0.04, 0.06, -0.03], attack: 0.6 },
+        angry: { v: [0.3, 0, 0.05, 0.06, 0, 0, -0.03, 0.03], attack: 0.15 }
+      };
+      B.REACT = REACT;
+      function reactStep(dt) {
+        const rx = B.rx, R = B.re;
+        let e = 0;
+        if (R) {
+          B.reT += dt;
+          const t = B.reT, D = B.reD, rel = Math.min(0.5, D * 0.4);
+          e = t < R.attack ? sstep(0, R.attack, t) : t < D - rel ? 1 : 1 - sstep(D - rel, D, t);
+          if (t >= D) B.re = null;
+        }
+        const k = ease(dt, 14);
+        let any = 0;
+        for (let i = 0; i < 8; i++) {
+          rx[i] += ((R ? R.v[i] * e : 0) - rx[i]) * k;
+          if (!R && Math.abs(rx[i]) < 1e-4) rx[i] = 0;
+          any += Math.abs(rx[i]);
+        }
+        return any > 0;
+      }
+
+      // (1.12) the face, through the face add-on's bones (HumanForgeFace.rig: eye_l/r, the lids, the jaw): the eyes lead
+      // the head to what it looks at (15/s, at most 30 degrees aside and 20 up or down: the head and neck follow at their
+      // own 5/s, so a new target is a quick saccade and then the head catching up) and look about in small jumps; blinks
+      // every 2-6 s (now and then twice), and as the look jumps or the body turns fast; the jaw by syllables while
+      // talking; a reaction's lids, jaw and eyes. A game that ticks or sets the face itself is left to it.
+      function blinkNow(talk) {
+        B.blT = 0;
+        B.nb = talk ? 1.6 + Math.random() * 3 : 2 + Math.random() * 4;
+        if (Math.random() < 0.12) B.nb = 0.28;
+      }
+      function faceTick(h, dt, lod) {
+        const F = h.face;
+        if (F.touched) { F.touched = false; B.ext = true; return; }
+        B.ext = false;
+        if (lod && F.found && F.found.levels && F.found.levels.indexOf('body_' + lod) < 0) return;  // not rigged at this level
+        const rx = B.rx;
+        if (B.nb === null) B.nb = 1 + Math.random() * 3;   // drawn here, not at hero(): a hero without a face takes no random numbers
+        if (h.clip !== B.tClip) { B.tClip = h.clip; B.tAuto = /talk|chat/.test(h.clip || '') ? 0.8 : 0; }
+        const talk = B.talkSet !== null ? B.talkSet : B.tAuto;
+        // where the eyes go, in the head's own frame (x to its left, y up, z ahead): yaw +left, pitch +down
+        if ((B.sacT -= dt) <= 0) { B.sacT = 0.5 + Math.random() * 2.5; B.sy = (Math.random() - 0.5) * 0.24; B.sp = (Math.random() - 0.4) * 0.12; }
+        let ty = B.sy, tp = B.sp;
+        if (B.look && B.lookW > 0.3 && bone.head && restHead) {
+          g.updateMatrixWorld(true);
+          const e = F.bones[2].getWorldPosition(_vb).add(F.bones[5].getWorldPosition(_vc)).multiplyScalar(0.5);
+          const d = (B.look.isObject3D ? B.look.getWorldPosition(_vc) : _vc.copy(B.look)).sub(e);
+          d.applyQuaternion(g.getWorldQuaternion(_qc).invert());
+          d.applyQuaternion(gq(bone.head, _qa).multiply(restHead).invert());
+          const y = Math.atan2(d.x, d.z), p = Math.atan2(-d.y, Math.hypot(d.x, d.z));
+          if (Math.abs(y) < 2.1) { ty = y + B.sy * 0.08; tp = p + B.sp * 0.08; }
+        } else if (B.loco || B.stood) ty += clamp(B.turn * 0.12, -0.3, 0.3);
+        // blinks: on their own every 2-6 s; with a jump of the look (over 20 degrees at once) or a fast turn
+        B.since += dt;
+        if (B.rawY !== null && Math.hypot(ty - B.rawY, tp - B.rawP) > 0.35 && B.since > 0.5 && B.blT < 0) blinkNow(talk);
+        B.rawY = ty; B.rawP = tp;
+        if (Math.abs(B.turn) > 1.2 && !B.turnBlink) { B.turnBlink = true; if (B.blT < 0 && B.since > 0.5) blinkNow(talk); }
+        else if (Math.abs(B.turn) < 0.4) B.turnBlink = false;
+        if ((B.nb -= dt) <= 0 && B.blT < 0) blinkNow(talk);
+        if (B.blT >= 0) {
+          const t = (B.blT += dt);
+          B.blink = t < 0.05 ? t / 0.05 : t < 0.075 ? 1 : Math.max(0, 1 - (t - 0.075) / 0.08);
+          if (t > 0.155) { B.blT = -1; B.blink = 0; B.since = 0; }
+        }
+        ty = clamp(ty, -0.52, 0.52); tp = clamp(tp + rx[2], -0.35, 0.35);
+        const ke = ease(dt, 15);
+        B.ey += (ty - B.ey) * ke; B.ep += (tp - B.ep) * ke;
+        // talking: syllables 4-6 a second, a few degrees open (now and then hardly: a consonant), in phrases of 0.8-2.6 s
+        // with pauses between
+        let jw = 0;
+        if (talk > 0) {
+          if (B.pause > 0) { if ((B.pause -= dt) <= 0) B.sylT = B.syl; }
+          else {
+            if (B.phr <= 0) B.phr = 0.8 + Math.random() * 1.8;
+            B.sylT += dt;
+            if (B.sylT >= B.syl) { B.sylT = 0; B.syl = 1 / (4 + 2 * Math.random()); B.sylA = (Math.random() < 0.18 ? 0.25 : 1) * (0.035 + 0.045 * Math.random()); }
+            jw = B.sylA * Math.sin(Math.PI * B.sylT / B.syl) * talk;
+            if ((B.phr -= dt) <= 0) B.pause = 0.25 + Math.random() * 0.6;
+          }
+        } else { B.phr = 0; B.pause = 0; }
+        B.jaw += (jw + rx[1] - B.jaw) * ease(dt, 25);
+        const fs = B.fs;
+        fs.blink = B.blink; fs.yaw = B.ey; fs.pitch = B.ep; fs.jaw = Math.max(0, B.jaw); fs.lids = rx[0];
+        F.set(fs);
+        F.touched = false;
+      }
 
       // two bones (thigh, calf) turned so the ankle reaches t (world), the knee bending in the plane it bent in
       // (D. Holden's two-joint solution); the foot keeps its world rotation
@@ -1289,6 +1648,7 @@ vec3 hfFbSheen(vec3 L, vec3 n, vec3 base) {
     }
 
     // ---------------------------------------------------------------- crowds
+    const CI = new WeakMap(), cuTicks = new Set(); // (1.13) each crowd's insides, for close-ups; the close-up sets
     const _m = new THREE.Matrix4(), _q = new THREE.Quaternion(), _s = new THREE.Vector3(), _p = new THREE.Vector3(), _up = new THREE.Vector3(0, 1, 0);
 
     function bake(t, names, fps) {
@@ -1299,20 +1659,35 @@ vec3 hfFbSheen(vec3 L, vec3 n, vec3 base) {
       m.bind(r.skeleton, new THREE.Matrix4());
       const mixer = new THREE.AnimationMixer(r.group);
       // after the bones: 4 texels for the prop's matrix, then (1.10) 6 for the ground and look layers: each ankle
-      // (xyz, how planted 0..1), and the pivots of spine_02, spine_03, neck_01 and head (xyz; spine_02's w: standing 0..1)
-      const nb = r.bones.length, X = nb * 4 + 4, cols = X + 6;
+      // (xyz, how planted 0..1), and the pivots of spine_02, spine_03, neck_01 and head (xyz; spine_02's w: standing 0..1);
+      // then (1.12) 5 for the way each person walks and the sway: the pivots of clavicle_l, clavicle_r, upperarm_l and
+      // upperarm_r (xyz), their w: a walk or run (1, 2 with a prop in hand: the arms kept as they are, 0 anything else),
+      // the pelvis's rise over the clip's mean (m), and each upper arm's swing forward over the clip's mean (radians);
+      // and the clip's ground speed at rate 1 for this person (m/s, x)
+      const nb = r.bones.length, X = nb * 4 + 4, cols = X + 11;
       const byName = {};
       r.bones.forEach((b) => { byName[b.name] = b; });
       const CHAIN = ['spine_02', 'spine_03', 'neck_01', 'head'].map((n) => byName[n]);
       const ANK = [byName.foot_l, byName.foot_r];
+      const CLAV = [byName.clavicle_l, byName.clavicle_r], ARM = [byName.upperarm_l, byName.upperarm_r], ELB = [byName.lowerarm_l, byName.lowerarm_r];
       // each bone's part: 1-4 the look's chain (every bone takes the nearest of them it hangs from: the arms turn with the
-      // chest, the jaw and eyes with the head), 5-7 the left thigh, calf and foot, 8-10 the right's
+      // chest, the jaw and eyes with the head), 5-7 the left thigh, calf and foot, 8-10 the right's; (1.12) plus 16 times
+      // its place in an arm: 1 the left clavicle, 2 the left upper arm and all below it, 3 and 4 the right's
       const ROLE = { spine_02: 1, spine_03: 2, neck_01: 3, head: 4, thigh_l: 5, calf_l: 6, foot_l: 7, thigh_r: 8, calf_r: 9, foot_r: 10 };
+      const ARMS = { clavicle_l: 1, upperarm_l: 2, clavicle_r: 3, upperarm_r: 4 };
       const role = new Float32Array(nb);
-      r.bones.forEach((b, i) => { for (let o = b; o && o.isBone; o = o.parent) if (ROLE[o.name]) { role[i] = ROLE[o.name]; break; } });
+      r.bones.forEach((b, i) => {
+        for (let o = b; o && o.isBone; o = o.parent) if (ROLE[o.name]) { role[i] = ROLE[o.name]; break; }
+        for (let o = b; o && o.isBone; o = o.parent) if (ARMS[o.name]) { role[i] += 16 * ARMS[o.name]; break; }
+      });
       r.group.updateMatrixWorld(true);
       const wp = (b, v) => (b ? b.getWorldPosition(v) : v.set(0, 0, 0));
       const restAnk = Math.min(...ANK.map((b) => wp(b, _p).y)), restPel = byName.pelvis ? wp(byName.pelvis, _p).y : 1;
+      // (1.12) at rest, for the sway: where the head and the hips' joints are, and which bones are the legs'
+      const rest = { head: byName.head ? wp(byName.head, _p).y : 1.6, hip: byName.thigh_l ? wp(byName.thigh_l, _p).y : 0.9,
+        legL: ['thigh_l', 'calf_l'].map((n) => r.bones.indexOf(byName[n])), legR: ['thigh_r', 'calf_r'].map((n) => r.bones.indexOf(byName[n])) };
+      const _e = new THREE.Vector3();
+      const swingOf = (k) => { if (!ARM[k] || !ELB[k]) return 0; wp(ARM[k], _p); wp(ELB[k], _e).sub(_p); return Math.atan2(_e.z, -_e.y); };
       const clips = names.map((n) => t.clips.find((c) => c.name === n)).filter(Boolean);
       const at = {};
       let rows = 0;
@@ -1343,6 +1718,29 @@ vec3 hfFbSheen(vec3 L, vec3 n, vec3 base) {
           const st = sstep(0.62, 0.8, (byName.pelvis ? wp(byName.pelvis, _p).y : restPel) / restPel);
           ank[(A.start + f) * 5 + 4] = st;
           CHAIN.forEach((b, k) => { wp(b, _p); data.set([_p.x, _p.y, _p.z, k ? 1 : st], o + 8 + k * 4); });
+          // (1.12) the clavicles' and upper arms' pivots, the pelvis's height and each arm's swing (made relative below)
+          CLAV.concat(ARM).forEach((b, k) => { wp(b, _p); data.set([_p.x, _p.y, _p.z, 0], o + 24 + k * 4); });
+          data[o + 31] = byName.pelvis ? wp(byName.pelvis, _p).y : 0;
+          data[o + 35] = swingOf(0); data[o + 39] = swingOf(1);
+        }
+        // (1.12) a walk or a run (the clip has a ground speed and stands): its rise and swings about their means, so a
+        // person's own arm swing and bob scale what the clip does, not where it holds them; anything else gets none
+        const sp = (info[c.name] && info[c.name].speed) || 0, prop = info[c.name] && info[c.name].prop;
+        const mean = [0, 0, 0];
+        let stand = 1;
+        for (let f = 0; f < A.frames; f++) {
+          const o = ((A.start + f) * cols + X) * 4;
+          mean[0] += data[o + 31] / A.frames; mean[1] += data[o + 35] / A.frames; mean[2] += data[o + 39] / A.frames;
+          stand = Math.min(stand, ank[(A.start + f) * 5 + 4]);
+        }
+        const loco = sp > 0 && stand > 0.5 ? (prop ? 2 : 1) : 0;
+        for (let f = 0; f < A.frames; f++) {
+          const o = ((A.start + f) * cols + X) * 4;
+          data[o + 27] = loco;
+          data[o + 31] = loco ? data[o + 31] - mean[0] : 0;
+          data[o + 35] = loco === 1 ? data[o + 35] - mean[1] : 0;
+          data[o + 39] = loco === 1 ? data[o + 39] - mean[2] : 0;
+          data[o + 40] = sp * (t.hip / refHip);
         }
       });
       const tex = new THREE.DataTexture(data, cols, rows, THREE.RGBAFormat, THREE.FloatType);
@@ -1350,7 +1748,61 @@ vec3 hfFbSheen(vec3 L, vec3 n, vec3 base) {
       tex.generateMipmaps = false;
       tex.flipY = false;
       tex.needsUpdate = true;
-      return { tex, at, cols, rows, nb, X, role, propM, ank };
+      return { tex, at, cols, rows, nb, X, role, propM, ank, rest };
+    }
+
+    // (1.12) how loose each vertex of a person's LOD is, for the crowd's sway (per vertex by gl_VertexID, so no attribute:
+    // WebGL allows a mesh 16 and a crowd with a game's own uses them all): RGBA8, 1024 a row, r how loose 0..1, g hair
+    // rather than cloth. The packed people carry no mark of their loose clothes, so it is read off the geometry: the
+    // hair (the hair's part of the texture, extras.forge.hair.rect) by how far below the head bone it hangs (a crop
+    // none, hair to the shoulders all of it), and skirts, dresses, aprons and long coats by their weights bridging both
+    // legs (a leg's own skin hangs from one thigh), more the further below the hips' joints; evened out over the mesh
+    // twice so no seam opens where loose meets tight. Loose shirts are not told apart (nothing in the data says so).
+    function looseOf(t, lod, B) {
+      t.loose = t.loose || {};
+      if (t.loose[lod]) return t.loose[lod];
+      const g = t.lods[lod], P = g.attributes.position, n = P.count;
+      const uv = g.attributes.uv.array, J = g.attributes.skinIndex.array, Wa = g.attributes.skinWeight.array;
+      const wk = Wa instanceof Uint8Array ? 1 / 255 : Wa instanceof Uint16Array ? 1 / 65535 : 1;
+      const R = B.rest, hr = t.hair && t.hair.rect;
+      let l = new Float32Array(n), h = new Float32Array(n), any = false;
+      for (let v = 0; v < n; v++) {
+        const y = P.getY(v), u = uv[v * 2], w = uv[v * 2 + 1];
+        if (hr && u >= hr[0] && u <= hr[2] && w >= hr[1] && w <= hr[3]) { l[v] = sstep(0.03, 0.35, R.head - y); h[v] = 1; }
+        else {
+          let a = 0, b = 0;
+          for (let k = 0; k < 4; k++) {
+            const j = J[v * 4 + k], wt = Wa[v * 4 + k] * wk;
+            if (j === R.legL[0] || j === R.legL[1]) a += wt; else if (j === R.legR[0] || j === R.legR[1]) b += wt;
+          }
+          const br = Math.min(a, b);
+          if (br > 0.1) l[v] = sstep(0.1, 0.3, br) * (0.35 + 0.65 * sstep(R.hip - 0.05, R.hip - 0.5, y));
+        }
+        if (l[v] > 0) any = true;
+      }
+      if (any && g.index) {
+        const I = g.index.array;
+        for (let pass = 0; pass < 2; pass++) {
+          const sl = new Float32Array(n), sh = new Float32Array(n), cnt = new Float32Array(n);
+          for (let f = 0; f < I.length; f += 3) {
+            for (let e = 0; e < 3; e++) {
+              const a = I[f + e];
+              for (let q = 1; q < 3; q++) { const b = I[f + (e + q) % 3]; sl[a] += l[b]; sh[a] += h[b] * l[b]; cnt[a]++; }
+            }
+          }
+          const nl = new Float32Array(n), nh = new Float32Array(n);
+          for (let v = 0; v < n; v++) {
+            nl[v] = cnt[v] ? 0.5 * l[v] + 0.5 * sl[v] / cnt[v] : l[v];
+            nh[v] = l[v] > 0 ? h[v] : sl[v] > 0 ? sh[v] / sl[v] : 0;
+          }
+          l = nl; h = nh;
+        }
+      }
+      const rows = Math.max(1, Math.ceil(n / 1024)), data = new Uint8Array(1024 * rows * 4);
+      for (let v = 0; v < n; v++) { data[v * 4] = Math.round(Math.min(1, l[v]) * 255); data[v * 4 + 1] = Math.round(h[v] * 255); }
+      const tex = new THREE.DataTexture(data, 1024, rows, THREE.RGBAFormat, THREE.UnsignedByteType);
+      tex.magFilter = tex.minFilter = THREE.NearestFilter; tex.generateMipmaps = false; tex.flipY = false; tex.needsUpdate = true;
+      return (t.loose[lod] = { tex, any: data.some((x, k) => k % 4 === 0 && x > 0) });
     }
 
     const GLSL_PARS = `
@@ -1387,12 +1839,64 @@ vec3 hfFbSheen(vec3 L, vec3 n, vec3 base) {
       }
       const float HF_YAW[5] = float[5](0.0, 0.1, 0.25, 0.55, 1.0);
       const float HF_PIT[5] = float[5](0.0, 0.0, 0.1, 0.45, 1.0);
-      mat4 hfAdj(int row, int r, float db, float dl, float dr, vec4 aL, vec4 aR, vec3 n, float st) {
-        mat4 A = mat4(1.0);
-        if (r >= 1 && r <= 4 && (hfPose.x != 0.0 || hfPose.y != 0.0)) {
+      // (1.12) per person, worked out once at the top of main() from their distance to the camera: how much of the look
+      // and the ground applies (hfW: 1 near, easing to 0 between hfFar.x and .y m; none of it worked out past that), of
+      // their own walk (hfSt: hfFarS), of the sway (hfSw: hfFar.z to .w), how far into stepping (hfQ: 0 to 1 from
+      // hfStep.x m to a fifth further; hfStep.x 0: never), and their walk (hfPer, two texels a person by gl_InstanceID:
+      // hfS0 = arm swing and bob over the clip's (times 1 + these), lean, neck forward; hfS1 = chin, shoulders rolled
+      // forward, raised, arms held out; radians)
+      uniform sampler2D hfPer; uniform sampler2D hfLoose; uniform vec3 hfEye; uniform vec4 hfFar; uniform vec4 hfStep;
+      uniform vec2 hfFarS; // their own walk: full to x m, none past y
+      float hfW, hfSw, hfSt, hfQ; vec4 hfS0, hfS1;
+      void hfInit() {
+        #ifdef USE_INSTANCING
+        float d = distance((modelMatrix * instanceMatrix * vec4(0.0, 1.0, 0.0, 1.0)).xyz, hfEye);
+        #else
+        float d = distance((modelMatrix * vec4(0.0, 1.0, 0.0, 1.0)).xyz, hfEye);
+        #endif
+        hfW = 1.0 - smoothstep(hfFar.x, hfFar.y, d);
+        hfSw = hfStep.w * (1.0 - smoothstep(hfFar.z, hfFar.w, d));
+        hfQ = hfStep.x > 0.0 ? smoothstep(hfStep.x, hfStep.x * 1.2, d) : 0.0;
+        hfSt = hfStep.z * (1.0 - smoothstep(hfFarS.x, hfFarS.y, d));
+        hfS0 = vec4(0.0); hfS1 = vec4(0.0);
+        if (hfSt > 0.0) {
+          int k = gl_InstanceID * 2;
+          hfS0 = texelFetch(hfPer, ivec2(k % 1024, k / 1024), 0); hfS1 = texelFetch(hfPer, ivec2((k + 1) % 1024, (k + 1) / 1024), 0);
+        }
+      }
+      // (1.12) turns about x, y and z by small angles (a person's own walk: a few degrees, under 0.5 rad), without the trig
+      vec2 hfCS(float a) { float q = a * a; return vec2(1.0 - q * (0.5 - q / 24.0), a * (1.0 - q / 6.0)); }
+      mat3 hfRX(float a) { vec2 e = hfCS(a); return mat3(1.0, 0.0, 0.0, 0.0, e.x, e.y, 0.0, -e.y, e.x); }
+      mat3 hfRY(float a) { vec2 e = hfCS(a); return mat3(e.x, 0.0, -e.y, 0.0, 1.0, 0.0, e.y, 0.0, e.x); }
+      mat3 hfRZ(float a) { vec2 e = hfCS(a); return mat3(e.x, e.y, 0.0, -e.y, e.x, 0.0, 0.0, 0.0, 1.0); }
+      // (1.12) the extra texels between the two baked rows either side of now (hfSkin2 sets them)
+      int hfRa, hfRb; float hfKk;
+      vec4 hfXi(int k) { vec4 a = hfX(hfRa, k); return hfKk > 0.0 ? mix(a, hfX(hfRb, k), hfKk) : a; }
+      // rv: the bone's part (hfRole); sw: how much of the person's own walk (0 off a walk or run); arms: theirs to change.
+      // Built as a 3x3 turn R and a shift T (each turn about pivot p after it: R = R R2, T += R (p - R2 p))
+      mat4 hfAdj(int row, float rv, float db, float dl, float dr, vec4 aL, vec4 aR, vec3 n, float st, float sw, bool arms, float bob) {
+        int ri = int(rv + 0.5), r = ri - (ri / 16) * 16, arm = ri / 16;
+        mat3 R = mat3(1.0); vec3 T = vec3(0.0), p; mat3 Q;
+        bool look = hfPose.x != 0.0 || hfPose.y != 0.0;
+        if (r >= 1 && r <= 4 && (look || sw > 0.0)) {
           for (int k = 1; k <= 4; k++) {
             if (k > r) break;
-            A = A * hfAbout(hfX(row, 1 + k).xyz, hfYP((HF_YAW[k] - HF_YAW[k - 1]) * hfPose.x, (HF_PIT[k] - HF_PIT[k - 1]) * hfPose.y));
+            // (1.12) their lean at spine_02, the neck carried forward at neck_01 and the head mostly back up, plus the chin
+            float own = k == 1 ? hfS0.z : k == 3 ? hfS0.w : k == 4 ? hfS1.x - 0.7 * hfS0.w : 0.0;
+            float pt = (HF_PIT[k] - HF_PIT[k - 1]) * hfPose.y * hfW + own * sw;
+            p = hfXi(1 + k).xyz; Q = look ? hfYP((HF_YAW[k] - HF_YAW[k - 1]) * hfPose.x * hfW, pt) : hfRX(pt);
+            T += R * (p - Q * p); R = R * Q;
+          }
+        }
+        if (arm > 0 && sw > 0.0 && arms) {
+          // (1.12) the shoulders rolled forward and raised (each clavicle), the arm held out and its swing scaled (upper arm)
+          bool L = arm <= 2; float sg = L ? 1.0 : -1.0;
+          p = hfXi(L ? 6 : 7).xyz; Q = hfRY(-sg * hfS1.y * sw) * hfRZ(sg * hfS1.z * sw);
+          T += R * (p - Q * p); R = R * Q;
+          if (arm == 2 || arm == 4) {
+            vec4 u = hfXi(L ? 8 : 9);
+            p = u.xyz; Q = hfRX(-hfS0.x * u.w * sw) * hfRZ(sg * hfS1.w * sw);
+            T += R * (p - Q * p); R = R * Q;
           }
         }
         float dy = db;
@@ -1400,39 +1904,50 @@ vec3 hfFbSheen(vec3 L, vec3 n, vec3 base) {
           bool L = r <= 7; int s = L ? r - 4 : r - 7;
           float d = (L ? dl : dr) - db;
           dy += d * (s == 1 ? 0.35 : s == 2 ? 0.85 : 1.0);
-          if (s == 3) { vec4 a = L ? aL : aR; A = hfAbout(a.xyz, hfTiltOf(n, a.w * st)); }
-        }
-        A[3].y += dy;
-        return A;
+          if (s == 3) { vec4 a = L ? aL : aR; R = hfTiltOf(n, a.w * st); T = a.xyz - R * a.xyz; }
+        } else if (r >= 1 || arm > 0) dy += hfS0.y * bob * sw;
+        T.y += dy;
+        return mat4(vec4(R[0], 0.0), vec4(R[1], 0.0), vec4(R[2], 0.0), vec4(T, 1.0));
       }
-      mat4 hfSkin(int row) {
-        mat4 b0 = hfBone(row, skinIndex.x), b1 = hfBone(row, skinIndex.y), b2 = hfBone(row, skinIndex.z), b3 = hfBone(row, skinIndex.w);
-        if (hfPose != vec4(0.0)) {
-          vec4 aL = vec4(0.0), aR = vec4(0.0); vec3 n = vec3(0.0, 1.0, 0.0);
-          float db = 0.0, dl = 0.0, dr = 0.0, st = 0.0;
-          if (hfPose.z != 0.0 || hfPose.w != 0.0) {
-            aL = hfX(row, 0); aR = hfX(row, 1); st = hfX(row, 2).w;
+      // (1.12) the skin matrix between baked rows ra and rb (k of the way): each influence's bone blended between the two,
+      // then the look, the ground and the person's own walk on top, worked out once for each part a vertex hangs from
+      // (most hang from one) and not at all for influences of no weight
+      mat4 hfSkin2(int ra, int rb, float k) {
+        hfRa = ra; hfRb = rb; hfKk = k;
+        float sw = 0.0, bob = 0.0; bool arms = false, adj = false;
+        vec4 aL = vec4(0.0), aR = vec4(0.0); vec3 n = vec3(0.0, 1.0, 0.0);
+        float db = 0.0, dl = 0.0, dr = 0.0, st = 0.0;
+        if (hfW > 0.0 || hfSt > 0.0) {
+          if (hfSt > 0.0) { vec4 lo = hfX(ra, 6); if (lo.w > 0.5) { sw = hfSt; arms = lo.w < 1.5; bob = hfXi(7).w; } }
+          adj = (hfW > 0.0 && hfPose != vec4(0.0)) || sw > 0.0;
+          if (hfW > 0.0 && (hfPose.z != 0.0 || hfPose.w != 0.0)) {
+            aL = hfXi(0); aR = hfXi(1); st = hfXi(2).w * hfW;
             dl = clamp(dot(hfPose.zw, aL.xz), -0.25, 0.25) * st; dr = clamp(dot(hfPose.zw, aR.xz), -0.25, 0.25) * st;
             db = min(dl, dr); n = normalize(vec3(-hfPose.z, 1.0, -hfPose.w));
           }
-          b0 = hfAdj(row, int(hfRole[int(skinIndex.x)] + 0.5), db, dl, dr, aL, aR, n, st) * b0;
-          b1 = hfAdj(row, int(hfRole[int(skinIndex.y)] + 0.5), db, dl, dr, aL, aR, n, st) * b1;
-          b2 = hfAdj(row, int(hfRole[int(skinIndex.z)] + 0.5), db, dl, dr, aL, aR, n, st) * b2;
-          b3 = hfAdj(row, int(hfRole[int(skinIndex.w)] + 0.5), db, dl, dr, aL, aR, n, st) * b3;
         }
-        return skinWeight.x * b0 + skinWeight.y * b1 + skinWeight.z * b2 + skinWeight.w * b3;
+        mat4 M = mat4(0.0), A = mat4(1.0), B; float last = -1.0, rv;
+        // written out four times (a loop indexing skinWeight[j] ran a third slower in SwiftShader)
+        #define HF_INF(W, J) if (W > 0.0) { B = hfBone(ra, J); if (k > 0.0) B = B * (1.0 - k) + hfBone(rb, J) * k; if (adj) { rv = hfRole[int(J)]; if (rv != last) { A = hfAdj(ra, rv, db, dl, dr, aL, aR, n, st, sw, arms, bob); last = rv; } B = A * B; } M += W * B; }
+        HF_INF(skinWeight.x, skinIndex.x) HF_INF(skinWeight.y, skinIndex.y) HF_INF(skinWeight.z, skinIndex.z) HF_INF(skinWeight.w, skinIndex.w)
+        #undef HF_INF
+        return M;
       }
+      mat4 hfSkin(int row) { return hfSkin2(row, row, 0.0); }
     `;
     // the skin matrix, blended between the two baked frames either side of now; worked out once at the top of main()
     const GLSL_SKIN = `
       mat4 hfM;
       mat4 hfMatOf(vec4 an, float rt) {
         float hfF = (hfTime * rt + an.w) * an.z;
+        // (1.12) far away: held on a baked row hfStep.y rows at a time, nothing blended (eased into over a fifth further
+        // than hfStep.x, so it does not jump at the boundary)
+        if (hfQ > 0.0) hfF = mix(hfF, floor(hfF / hfStep.y) * hfStep.y, hfQ);
         float hfI = floor(hfF);
         float hfK = hfF - hfI;
         int hfA = int(an.x + mod(hfI, an.y));
         int hfB = int(an.x + mod(hfI + 1.0, an.y));
-        return hfSkin(hfA) * (1.0 - hfK) + hfSkin(hfB) * hfK;
+        return hfSkin2(hfA, hfB, hfK);
       }
       mat4 hfMat() {
         mat4 m = hfMatOf(hfAnim, hfRate);
@@ -1441,6 +1956,37 @@ vec3 hfFbSheen(vec3 L, vec3 n, vec3 base) {
         if (k < 1.0) { k = k * k * (3.0 - 2.0 * k); m = hfMatOf(hfAnimB, hfFade.x) * (1.0 - k) + m * k; }
         return m;
       }
+      #ifdef HF_SWAY
+      // (1.12) how the baked pose moved a vertex over the last lag seconds of clip an (played at rt): where it was less
+      // where it is (one bone at a time, so the code stays small: only crowds with something loose have it at all)
+      vec3 hfLagOf(vec4 an, float rt, float lag, vec3 p0) {
+        float f1 = (hfTime * rt + an.w) * an.z, f0 = f1 - lag * rt * an.z;
+        float i0 = floor(f0), k0 = f0 - i0, i1 = floor(f1), k1 = f1 - i1;
+        int a0 = int(an.x + mod(i0, an.y)), b0 = int(an.x + mod(i0 + 1.0, an.y)), a1 = int(an.x + mod(i1, an.y)), b1 = int(an.x + mod(i1 + 1.0, an.y));
+        vec4 p = vec4(p0, 1.0); vec3 d = vec3(0.0);
+        for (int j = 0; j < 4; j++) {
+          float w = skinWeight[j];
+          if (w <= 0.0) continue;
+          float b = skinIndex[j];
+          d += w * ((hfBone(a0, b) * p).xyz * (1.0 - k0) + (hfBone(b0, b) * p).xyz * k0 - (hfBone(a1, b) * p).xyz * (1.0 - k1) - (hfBone(b1, b) * p).xyz * k1);
+        }
+        return d;
+      }
+      // (1.12) loose parts (hfLoose by gl_VertexID: x how loose, y hair rather than cloth) follow where the body put them
+      // a moment ago (hair 0.12 s, cloth 0.08 s), trail back and lift a little with the person's speed (the clip's
+      // ground speed times its rate, m/s) and flutter with it
+      vec3 hfSway(vec3 p0, vec2 lv) {
+        float l = lv.x * hfSw, hair = lv.y, lag = mix(0.08, 0.12, hair);
+        vec3 d = hfLagOf(hfAnim, hfRate, lag, p0);
+        float k = hfFade.z > 0.0 ? clamp((hfTime - hfFade.y) / hfFade.z, 0.0, 1.0) : 1.0;
+        if (k < 1.0) { k = k * k * (3.0 - 2.0 * k); d = mix(hfLagOf(hfAnimB, hfFade.x, lag, p0), d, k); }
+        float sp = min(abs(hfRate) * hfX(int(hfAnim.x), 10).x, 6.0);
+        float ph = dot(p0, vec3(11.0, 7.0, 5.0)) + float(gl_InstanceID) * 1.7;
+        vec3 trail = vec3(0.0, mix(0.1, 0.25, hair), -1.0) * sp * mix(0.006, 0.01, hair);
+        vec3 flutter = vec3(sin(hfTime * 11.0 + ph), 0.0, cos(hfTime * 9.0 + ph * 1.3)) * 0.003 * min(sp, 4.0);
+        return l * (0.85 * d + trail + flutter);
+      }
+      #endif
     `;
 
     function patch(mat, U) {
@@ -1450,14 +1996,16 @@ vec3 hfFbSheen(vec3 L, vec3 n, vec3 base) {
         sh.uniforms.hfBones = U.hfBones;
         sh.uniforms.hfTime = U.hfTime;
         sh.uniforms.hfRole = U.hfRole;
+        ['hfPer', 'hfLoose', 'hfEye', 'hfFar', 'hfFarS', 'hfStep'].forEach((k) => { sh.uniforms[k] = U[k]; });
         sh.vertexShader = sh.vertexShader
-          .replace('#include <common>', '#include <common>\n#define HF_NB ' + U.nb + '\n#define HF_X ' + U.X + '\n' + GLSL_PARS + GLSL_SKIN)
-          .replace(/void\s+main\s*\(\s*\)\s*\{/, 'void main() {\n  hfM = hfMat();')
+          .replace('#include <common>', '#include <common>\n#define HF_NB ' + U.nb + '\n#define HF_X ' + U.X + '\n' + (U.sway ? '#define HF_SWAY\n' : '') + GLSL_PARS + GLSL_SKIN)
+          .replace(/void\s+main\s*\(\s*\)\s*\{/, 'void main() {\n  hfInit();\n  hfM = hfMat();')
           .replace('#include <beginnormal_vertex>', '#include <beginnormal_vertex>\nobjectNormal = normalize(mat3(hfM) * objectNormal);')
-          .replace('#include <begin_vertex>', '#include <begin_vertex>\ntransformed = (hfM * vec4(transformed, 1.0)).xyz;');
+          .replace('#include <begin_vertex>', '#include <begin_vertex>\nvec3 hfP0 = transformed;\ntransformed = (hfM * vec4(transformed, 1.0)).xyz;\n' +
+            '#ifdef HF_SWAY\nif (hfSw > 0.0) { vec4 hfLv = texelFetch(hfLoose, ivec2(gl_VertexID % 1024, gl_VertexID / 1024), 0); if (hfLv.x > 0.0) transformed += hfSway(hfP0, hfLv.xy); }\n#endif');
       };
       const key = mat.customProgramCacheKey;
-      mat.customProgramCacheKey = function () { return 'hf3_' + U.nb + (key ? key.call(this) : ''); };
+      mat.customProgramCacheKey = function () { return 'hf4_' + U.nb + (U.sway ? 's' : '') + (key ? key.call(this) : ''); };
       return mat;
     }
 
@@ -1470,7 +2018,8 @@ vec3 hfFbSheen(vec3 L, vec3 n, vec3 base) {
       const bk = names.join(',') + '@' + fps;
       const B = t.bakes[bk] || (t.bakes[bk] = bake(t, names, fps));
       const max = o.max || 256;
-      const geo = t.lods[o.lod || 'md'].clone();
+      const lod = o.lod || 'md';
+      const geo = t.lods[lod].clone();
       const anim = new THREE.InstancedBufferAttribute(new Float32Array(max * 4), 4);
       const animB = new THREE.InstancedBufferAttribute(new Float32Array(max * 4), 4);
       // (1.10) the playback rate rides in hfFade's w, as WebGL allows a mesh only 16 attributes (games add their own)
@@ -1481,7 +2030,14 @@ vec3 hfFbSheen(vec3 L, vec3 n, vec3 base) {
       geo.setAttribute('hfFade', fadeA);
       const pose = new THREE.InstancedBufferAttribute(new Float32Array(max * 4), 4);
       geo.setAttribute('hfPose', pose);
-      const U = { hfBones: { value: B.tex }, hfTime: { value: 0 }, hfRole: { value: B.role }, nb: B.nb, X: B.X };
+      // (1.12) each person's own way of walking: two texels a person (by gl_InstanceID), 1024 a row
+      const perRows = Math.max(1, Math.ceil(max * 2 / 1024)), per = new Float32Array(1024 * perRows * 4);
+      const perTex = new THREE.DataTexture(per, 1024, perRows, THREE.RGBAFormat, THREE.FloatType);
+      perTex.magFilter = perTex.minFilter = THREE.NearestFilter; perTex.generateMipmaps = false; perTex.flipY = false; perTex.needsUpdate = true;
+      const LO = looseOf(t, lod, B);
+      const U = { hfBones: { value: B.tex }, hfTime: { value: 0 }, hfRole: { value: B.role }, nb: B.nb, X: B.X,
+        hfPer: { value: perTex }, hfLoose: { value: LO.tex }, hfEye: { value: new THREE.Vector3() }, hfFar: { value: new THREE.Vector4() }, hfFarS: { value: new THREE.Vector2() }, hfStep: { value: new THREE.Vector4() } };
+      U.sway = o.sway !== false && LO.any; // (1.12) the sway's code only in crowds with something loose
       const mat = patch(o.material || material(t), U);
       const mesh = new THREE.InstancedMesh(geo, mat, max);
       mesh.name = 'forge_crowd_' + id;
@@ -1490,6 +2046,14 @@ vec3 hfFbSheen(vec3 L, vec3 n, vec3 base) {
       mesh.receiveShadow = !!o.receiveShadow;
       if (mesh.castShadow) mesh.customDepthMaterial = patch(new THREE.MeshDepthMaterial({ depthPacking: THREE.RGBADepthPacking, map: t.tex, alphaTest: 0.5 }), U);
       mesh.count = 0;
+      // (1.12) where the camera is, for the far people's savings: the one drawing the crowd (not a shadow's), or the one
+      // forge.update(dt, camera) is given
+      let eyeOK = false;
+      const prevBR = mesh.onBeforeRender;
+      mesh.onBeforeRender = function (r, s, cam) {
+        if (cam && cam.matrixWorld) { const e = cam.matrixWorld.elements; U.hfEye.value.set(e[12], e[13], e[14]); eyeOK = true; }
+        if (prevBR) prevBR.apply(this, arguments);
+      };
       // every instance starts white, so tint() works whenever it is first called
       if (o.tint !== false) { mesh.instanceColor = new THREE.InstancedBufferAttribute(new Float32Array(max * 3).fill(1), 3); }
       const slots = [];
@@ -1497,32 +2061,343 @@ vec3 hfFbSheen(vec3 L, vec3 n, vec3 base) {
       const scales = new Float32Array(max).fill(1);
       const _c = new THREE.Color();
       const heads = new Float32Array(max);   // each person's heading, for the ground's slope in their own frame
+      const at3 = new Float32Array(max * 3); // and where they stand, for look() (NaN x: placed by a matrix or tilted)
       const looks = new Map();               // person -> { at, max, y, p } while they look at something or ease back
       const eye = (t.height || 1.75) * 0.93; // eye height at scale 1 (m)
-      const _li = new THREE.Matrix4(), _lv = new THREE.Vector3();
+      const _li = new THREE.Matrix4(), _lv = new THREE.Vector3(), _fv = new THREE.Vector3(), tgM = new Map(), tgV = [];
+      // (1.12) far away, less work (metres from the camera): the look and the ground ease out over far.adjust (past it
+      // the shader skips them, look() is not eased and anim() cuts instead of fading), each person's own walk over
+      // far.style, the sway over far.sway, and past far.step (0: never) the animation steps at far.fps (no blending
+      // between baked frames)
+      const far = { adjust: [30, 40], style: [15, 25], sway: [12, 20], step: 0, fps: 15 };
+      const setFar = (f) => {
+        Object.assign(far, f);
+        const a0 = Math.min(far.adjust[0], 1e6), a1 = Math.min(Math.max(far.adjust[1], a0 + 0.01), 1e6 + 1);
+        const s0 = Math.min(far.sway[0], 1e6), s1 = Math.min(Math.max(far.sway[1], s0 + 0.01), 1e6 + 1);
+        U.hfFar.value.set(a0, a1, s0, s1);
+        const w0 = Math.min(far.style[0], 1e6);
+        U.hfFarS.value.set(w0, Math.min(Math.max(far.style[1], w0 + 0.01), 1e6 + 1));
+        U.hfStep.value.x = far.step > 0 && isFinite(far.step) ? far.step : 0;
+        U.hfStep.value.y = Math.max(1, Math.round(fps / (far.fps || fps)));
+      };
+      setFar(o.far || {});
+      const styleK = o.style === undefined || o.style === true ? 1 : +o.style || 0;
+      U.hfStep.value.z = styleK > 0 ? 1 : 0;
+      U.hfStep.value.w = U.sway ? 1 : 0;
+      const farOf = (i) => {
+        // person i's distance from the camera, as the shader works it out (a metre up from their feet)
+        if (!eyeOK) return 0;
+        if (isNaN(at3[i * 3])) { matOf(i, _m); _fv.set(0, 1, 0).applyMatrix4(_m); }
+        else _fv.set(at3[i * 3], at3[i * 3 + 1] + scales[i], at3[i * 3 + 2]);
+        return _fv.applyMatrix4(mesh.matrixWorld).distanceTo(U.hfEye.value);
+      };
+      // (1.12) each person's own way of walking, from a seed (p.seed, a number or a string; else their slot): arm swing
+      // and bob x 1 +- about a quarter and a third, a lean of +-2.5 degrees, the neck carried forward or back, the chin,
+      // the shoulders rolled and raised, the arms held out, all within a few degrees (o.style scales them; 0 none)
+      const seeds = new Array(max);
+      const ST = [['swing', 0.25], ['bob', 0.3], ['lean', 0.045], ['neck', 0.07], ['chin', 0.05], ['roll', 0.06], ['raise', 0.04], ['out', 0.04]];
+      const setStyle = (i, v) => { for (let k = 0; k < 8; k++) per[i * 8 + k] = v[k]; perTex.needsUpdate = true; };
+      const _sv = new Float32Array(8);
+      const styleOf = (i, seed) => {
+        let a = 0;
+        if (typeof seed === 'string') { for (let k = 0; k < seed.length; k++) a = Math.imul(a ^ seed.charCodeAt(k), 2654435761); }
+        else a = Math.imul((seed | 0) + 0x9e3779b9, 2654435761) ^ Math.imul(Math.floor((seed % 1) * 1e6), 40503);
+        a ^= id.length * 0x27d4eb2d;
+        const rnd = () => { a = (a + 0x6d2b79f5) | 0; let q = Math.imul(a ^ (a >>> 15), 1 | a); q = (q + Math.imul(q ^ (q >>> 7), 61 | q)) ^ q; return ((q ^ (q >>> 14)) >>> 0) / 4294967296; };
+        // three uniforms make a bell from -1 to 1: most people near the middle, a few far out
+        for (let k = 0; k < 8; k++) _sv[k] = styleK * ST[k][1] * ((rnd() + rnd() + rnd()) / 1.5 - 1);
+        setStyle(i, _sv);
+      };
       // the ground's rise per metre along person i's own x and z, from the crowd's ground(x, z) (or p.slope, world x, z)
-      const slopeOf = (i, p) => {
+      const G2v = [0, 0], G2 = (a, b) => { G2v[0] = a; G2v[1] = b; return G2v; };
+      const slopeOf = (i, p, px, pz, ph) => {
         // a lean of a few degrees keeps it; lying or falling (over 20 degrees) does not
-        if (p.ground === false || Math.abs(p.tilt || 0) > 0.35 || Math.abs(p.roll || 0) > 0.35 || p.matrix) return [0, 0];
+        if (p.ground === false || Math.abs(p.tilt || 0) > 0.35 || Math.abs(p.roll || 0) > 0.35 || p.matrix) return G2(0, 0);
         let gx, gz;
         if (p.slope) [gx, gz] = p.slope;
         else if (c.ground) {
-          const x = p.x || 0, z = p.z || 0, d = 0.3 * (p.scale || 1);
+          const x = px === undefined ? p.x || 0 : px, z = pz === undefined ? p.z || 0 : pz, d = 0.3 * (p.scale || 1);
           const h = (a, b) => { const y = c.ground(a, b); return typeof y === 'number' && isFinite(y) ? y : null; };
           const e = h(x + d, z), w = h(x - d, z), n = h(x, z + d), so = h(x, z - d);
-          if (e === null || w === null || n === null || so === null) return [0, 0];
+          if (e === null || w === null || n === null || so === null) return G2(0, 0);
           gx = (e - w) / (2 * d); gz = (n - so) / (2 * d);
-        } else return [0, 0];
-        const ch = Math.cos(p.heading || 0), sh = Math.sin(p.heading || 0);
+        } else return G2(0, 0);
+        const hd = ph === undefined ? p.heading || 0 : ph, ch = Math.cos(hd), sh = Math.sin(hd);
         const lim = (v) => Math.max(-0.6, Math.min(0.6, v));
         // under 1 in 100 counts as flat (the shader's extra work skipped)
         const lx = lim(gx * ch - gz * sh), lz = lim(gx * sh + gz * ch);
-        return Math.abs(lx) + Math.abs(lz) < 0.01 ? [0, 0] : [lx, lz];
+        return Math.abs(lx) + Math.abs(lz) < 0.01 ? G2(0, 0) : G2(lx, lz);
       };
       // playback rate: speed as given (0 stands still), or pace (m/s) over the clip's ground speed for this person's size
+      // (1.11) o.variety (0.07): a clip that goes nowhere (idle, talk, clap, sit...) and is given no speed, pace or
+      // offset plays a little faster or slower per person (1 +- variety), so a crowd doesn't move in step
+      const vary = o.variety === undefined ? 0.07 : o.variety;
       const rateOf = (i, name, p) => {
         if (p.pace !== undefined && info[name] && info[name].speed) return p.pace / (info[name].speed * (t.hip / refHip) * scales[i]);
-        return p.speed !== undefined ? p.speed : 1;
+        if (p.speed !== undefined) return p.speed;
+        if (vary && p.offset === undefined && !p.restart && !(info[name] && info[name].speed)) {
+          const h = Math.sin((i + 1) * 12.9898 + (id.length || 0) * 78.233) * 43758.5453;
+          return 1 + vary * (2 * (h - Math.floor(h)) - 1);
+        }
+        return 1;
+      };
+      // (1.13) close-ups (forge.closeups) and making way (c.makeWay): nothing of either is made or done until used
+      const useed = new Array(max);   // p.seed as the game gave it (close-ups and making way know people again by it)
+      let hid = null, kept = null;    // people a close-up's hero draws meanwhile: their matrix kept here, the instance's 0
+      const matOf = (i, m) => (hid && hid[i] ? m.fromArray(kept, i * 16) : mesh.getMatrixAt(i, m));
+      const putM = (i, m) => { if (hid && hid[i]) m.toArray(kept, i * 16); else mesh.setMatrixAt(i, m); mesh.instanceMatrix.needsUpdate = true; };
+      const hide = (i) => {
+        if (!hid) { hid = new Uint8Array(max); kept = new Float32Array(max * 16); }
+        if (hid[i]) return;
+        const a = mesh.instanceMatrix.array;
+        for (let k = 0; k < 16; k++) { kept[i * 16 + k] = a[i * 16 + k]; a[i * 16 + k] = k === 15 ? 1 : 0; }
+        hid[i] = 1; mesh.instanceMatrix.needsUpdate = true;
+      };
+      const unhide = (i) => {
+        if (!hid || !hid[i]) return;
+        const a = mesh.instanceMatrix.array;
+        for (let k = 0; k < 16; k++) a[i * 16 + k] = kept[i * 16 + k];
+        hid[i] = 0; mesh.instanceMatrix.needsUpdate = true;
+      };
+      const hk = { add: null, remove: null, clear: null, dispose: null }; // a close-up set's hooks
+      const byStart = {};
+      Object.keys(B.at).forEach((n) => { byStart[B.at[n].start] = n; });
+      // (1.13) making way: obstacles (W.obs: { of, only, radius, ease, look }), resolved each frame into up to 8 points
+      // (W.pts, in the crowd's own space, with their velocity), and up to 64 people at a time stepping aside (W.recs: each
+      // their slot, or their p.seed while a game that repacks its crowd re-adds them). raw: where the game placed each
+      // person (x, y, z, heading, scale, tilt, roll, ground off, slope x, z), the offset going on top in place().
+      const WAY = { radius: 1.2, ease: 3, look: true };
+      let W = null;
+      const _wi = new THREE.Matrix4(), _wv = new THREE.Vector3(), _wq = new THREE.Quaternion(), _we = new THREE.Euler();
+      const way = () => {
+        if (W) return W;
+        const recs = [], pts = [];
+        for (let k = 0; k < 64; k++) recs.push({ used: false, slot: -1, seed: undefined, orphan: 0, lat: 0, lag: 0, back: 0, bx: 0, bz: 0,
+          ox: 0, oz: 0, side: 0, dh: 0, k: 1, kk: 1, mode: 0, hold: 0, idle: 0, vx: 0, vz: 0, px: 0, pz: 0, pv: false, lk: null, L: null });
+        for (let k = 0; k < 8; k++) pts.push({ w: new THREE.Vector3(), x: 0, z: 0, vx: 0, vz: 0, seen: false, e: null, R: 1.2, E: 3, look: true });
+        W = { recs, pts, np: 0, used: 0, orphans: 0, obs: [], scanT: 0, rec: new Int16Array(max).fill(-1), raw: new Float32Array(max * 10),
+          rawOK: new Uint8Array(max), grate: new Float32Array(max), sl: [0, 0],
+          pp: { x: 0, y: 0, z: 0, heading: 0, scale: 1, tilt: 0, roll: 0, ground: undefined, slope: undefined } };
+        // people placed before: from where they stand (not those placed by a matrix or tilted)
+        for (let i = 0; i < mesh.count; i++) {
+          W.grate[i] = rate.getX(i);
+          if (!slots[i] || isNaN(at3[i * 3])) continue;
+          const o = i * 10;
+          W.raw[o] = at3[i * 3]; W.raw[o + 1] = at3[i * 3 + 1]; W.raw[o + 2] = at3[i * 3 + 2]; W.raw[o + 3] = heads[i]; W.raw[o + 4] = scales[i];
+          W.raw[o + 8] = NaN; W.rawOK[i] = 1;
+        }
+        return W;
+      };
+      const wayStore = (i, p) => {
+        const o = i * 10, R = W.raw;
+        R[o] = p.x || 0; R[o + 1] = p.y || 0; R[o + 2] = p.z || 0; R[o + 3] = p.heading || 0; R[o + 4] = p.scale || 1;
+        R[o + 5] = p.tilt || 0; R[o + 6] = p.roll || 0; R[o + 7] = p.ground === false ? 1 : 0;
+        if (p.slope) { R[o + 8] = p.slope[0]; R[o + 9] = p.slope[1]; } else R[o + 8] = NaN;
+        W.rawOK[i] = 1;
+      };
+      // place person i where the game put them plus their offset (and heading eased into the side step)
+      const wayPut = (i, r) => {
+        const o = i * 10, R = W.raw;
+        const x0 = R[o], z0 = R[o + 2], x = x0 + r.ox, z = z0 + r.oz, hd = R[o + 3] + r.dh, sc = R[o + 4], tl = R[o + 5], rl = R[o + 6];
+        let y = R[o + 1];
+        if (c.ground && !R[o + 7] && (r.ox || r.oz)) {
+          const a = c.ground(x0, z0), b = c.ground(x, z);
+          if (typeof a === 'number' && typeof b === 'number' && isFinite(a) && isFinite(b)) y += b - a;
+        }
+        _wq.setFromAxisAngle(_up, hd);
+        if (tl || rl) _wq.multiply(_q.setFromEuler(_we.set(tl, 0, rl, 'XYZ')));
+        _p.set(x, y, z); _s.set(sc, sc, sc);
+        _m.compose(_p, _wq, _s);
+        putM(i, _m);
+        scales[i] = sc; heads[i] = hd;
+        at3[i * 3] = tl || rl ? NaN : x; at3[i * 3 + 1] = y; at3[i * 3 + 2] = z;
+        const pp = W.pp;
+        pp.scale = sc; pp.tilt = tl; pp.roll = rl; pp.ground = R[o + 7] ? false : undefined;
+        if (isNaN(R[o + 8])) pp.slope = undefined; else { W.sl[0] = R[o + 8]; W.sl[1] = R[o + 9]; pp.slope = W.sl; }
+        const g = slopeOf(i, pp, x, z, hd);
+        if (g[0] !== pose.getZ(i) || g[1] !== pose.getW(i)) { pose.setZ(i, g[0]); pose.setW(i, g[1]); pose.needsUpdate = true; }
+      };
+      // a new playback factor for someone slowing to pass (their place in the clip kept)
+      const wayRate = (i, r, k) => {
+        r.k = k;
+        const old = rate.getX(i), sp = W.grate[i] * k;
+        if (Math.abs(old - sp) < 1e-4) return;
+        anim.setW(i, anim.getW(i) + U.hfTime.value * (old - sp));
+        rate.setX(i, sp);
+        anim.needsUpdate = fadeA.needsUpdate = true;
+      };
+      const wayFree = (r, put) => {
+        const i = r.slot;
+        if (i >= 0) {
+          if (r.lk) { const L = looks.get(i); if (L && L.at === r.lk) c.look(i, null, { ease: 3 }); }
+          if (r.k !== 1) wayRate(i, r, 1);
+          W.rec[i] = -1;
+          if (put && W.rawOK[i]) { r.ox = r.oz = r.dh = 0; wayPut(i, r); }
+        } else W.orphans--;
+        r.used = false; r.slot = -1; r.lk = null; r.L = null; W.used--;
+      };
+      const wayAttach = (i) => {
+        const rs = W.recs;
+        for (let q = 0; q < rs.length; q++) {
+          const r = rs[q];
+          if (r.used) continue;
+          r.used = true; r.slot = i; r.seed = useed[i]; r.orphan = 0; r.lat = r.lag = r.back = r.ox = r.oz = r.dh = 0;
+          r.side = 0; r.k = r.kk = 1; r.mode = 0; r.hold = 0; r.idle = 0; r.pv = false; r.lk = null; r.L = null;
+          W.rec[i] = q; W.used++;
+          return r;
+        }
+        return null;
+      };
+      // a game that repacks its crowd: the one re-added with the same p.seed takes their record back
+      const wayAdd = (i, p) => {
+        W.rec[i] = -1; W.rawOK[i] = 0; W.grate[i] = 1;
+        if (!W.orphans || !p || p.seed === undefined) return;
+        const rs = W.recs;
+        for (let q = 0; q < rs.length; q++) {
+          const r = rs[q];
+          if (r.used && r.slot < 0 && r.seed === p.seed) { r.slot = i; r.orphan = 0; W.rec[i] = q; W.orphans--; return; }
+        }
+      };
+      const wayAt = (P, s, e, dt) => {
+        if (s.isObject3D) s.getWorldPosition(P.w); else P.w.set(s.x || 0, s.y || 0, s.z || 0);
+        _wv.copy(P.w).applyMatrix4(_wi);
+        if (P.seen && P.e === e && dt > 0) {
+          const vx = (_wv.x - P.x) / dt, vz = (_wv.z - P.z) / dt;
+          if (vx * vx + vz * vz < 2500) { const k = ease(dt, 10); P.vx += (vx - P.vx) * k; P.vz += (vz - P.vz) * k; } else P.vx = P.vz = 0;
+        } else if (!(P.seen && P.e === e)) P.vx = P.vz = 0;
+        P.x = _wv.x; P.z = _wv.z; P.seen = true; P.e = e;
+        P.R = e.radius !== undefined ? e.radius : WAY.radius; P.E = e.ease !== undefined ? e.ease : WAY.ease; P.look = e.look !== undefined ? e.look : WAY.look;
+      };
+      const wayLook = (i, r, P, on) => {
+        if (on) {
+          if (!P.look) return;
+          const L = looks.get(i);
+          if (L && L.at && L.at !== P.w) return;   // the game's own look comes first
+          c.look(i, P.w, { ease: 3 });
+          r.lk = P.w; r.L = looks.get(i) || null;
+        } else if (r.lk) {
+          const L = looks.get(i);
+          if (L && L.at === r.lk) c.look(i, null, { ease: 3 });
+          r.lk = null; r.L = null;
+        }
+      };
+      const wayTick = (dt, camera) => {
+        const pts = W.pts;
+        mesh.updateMatrixWorld();
+        _wi.copy(mesh.matrixWorld).invert();
+        let np = 0;
+        for (let q = 0; q < W.obs.length; q++) {
+          const e = W.obs[q];
+          let s = e.of;
+          if (s === 'camera') s = camera && camera.isObject3D ? camera : eyeOK ? U.hfEye.value : null;
+          else if (typeof s === 'function') s = s();
+          if (!s) continue;
+          if (Array.isArray(s)) { for (let k = 0; k < s.length && np < 8; k++) if (s[k]) wayAt(pts[np++], s[k], e, dt); }
+          else if (np < 8) wayAt(pts[np++], s, e, dt);
+        }
+        for (let k = np; k < 8; k++) pts[k].seen = false;
+        W.np = np;
+        // who is near enough to matter: a few times a second
+        W.scanT -= dt;
+        if (W.scanT <= 0 && np) {
+          W.scanT = 0.2;
+          const n = mesh.count, R = W.raw;
+          for (let i = 0; i < n && W.used < 64; i++) {
+            if (!slots[i] || W.rec[i] >= 0 || !W.rawOK[i]) continue;
+            const x = R[i * 10], z = R[i * 10 + 2];
+            for (let k = 0; k < np; k++) {
+              const P = pts[k];
+              if (P.e.only >= 0 && P.e.only !== i) continue;
+              const reach = P.R + 0.6 + 2.5 * (1.6 + Math.sqrt(P.vx * P.vx + P.vz * P.vz)), dx = x - P.x, dz = z - P.z;
+              if (dx * dx + dz * dz < reach * reach) { wayAttach(i); break; }
+            }
+          }
+        }
+        if (!W.used) return;
+        const rs = W.recs, R = W.raw, hipK = t.hip / refHip;
+        for (let q = 0; q < rs.length; q++) {
+          const r = rs[q];
+          if (!r.used) continue;
+          const i = r.slot;
+          if (i < 0) { r.orphan += dt; if (r.orphan > 0.5) wayFree(r, false); continue; }
+          if (!W.rawOK[i] || !slots[i]) { wayFree(r, false); continue; }
+          const o = i * 10, x = R[o], z = R[o + 2], hd = R[o + 3];
+          // how the game moves them (m/s, eased), or the clip's own pace
+          const cn = byStart[anim.getX(i)], cs = (cn && info[cn] && info[cn].speed) || 0;
+          if (r.pv && dt > 0) {
+            const vx = (x - r.px) / dt, vz = (z - r.pz) / dt;
+            if (vx * vx + vz * vz < 100) { const k = ease(dt, 8); r.vx += (vx - r.vx) * k; r.vz += (vz - r.vz) * k; }
+          } else if (!r.pv) { const v = cs * hipK * scales[i] * W.grate[i]; r.vx = Math.sin(hd) * v; r.vz = Math.cos(hd) * v; }
+          r.px = x; r.pz = z; r.pv = true;
+          const sp = Math.sqrt(r.vx * r.vx + r.vz * r.vz);
+          const walking = sp > 0.3 || (cs > 0 && W.grate[i] > 0.05);
+          const v = sp > 0.3 ? sp : cs * hipK * scales[i] * W.grate[i];
+          const dx = sp > 0.3 ? r.vx / sp : Math.sin(hd), dz = sp > 0.3 ? r.vz / sp : Math.cos(hd);
+          // the nearest obstacle on their way (walking: where it will be nearest, from both their motions)
+          let best = null, bd = 1e9, latc = 0, dist = 0, tcB = 0, rx = 0, rz = 0;
+          for (let k = 0; k < W.np; k++) {
+            const P = pts[k];
+            if (P.e.only >= 0 && P.e.only !== i) continue;
+            const ax = P.x - x, az = P.z - z;
+            // (standing: from its motion alone)
+            const vrx = P.vx - (walking ? dx * v : 0), vrz = P.vz - (walking ? dz * v : 0), vv = vrx * vrx + vrz * vrz;
+            const tc = vv > 1e-4 ? clamp(-(ax * vrx + az * vrz) / vv, 0, 3) : 0;
+            const cx = ax + vrx * tc, cz = az + vrz * tc;
+            const dc = Math.sqrt(cx * cx + cz * cz);
+            if (dc - P.R < bd) {
+              bd = dc - P.R; best = P; tcB = tc; rx = ax; rz = az;
+              latc = cx * dz - cz * dx; dist = Math.sqrt(ax * ax + az * az);
+            }
+          }
+          const Rb = best ? best.R : WAY.radius, E = best ? best.E : WAY.ease;
+          // walking: a step aside, the side away from it chosen once and kept, slowing to 80 % while passing
+          let wantLat = 0, wantBack = 0;
+          if (walking && best && bd < 0 && tcB < 2.5 && (tcB > 0 || dist < Rb)) {
+            if (r.mode !== 1) {
+              wayLook(i, r, best, true);
+              r.mode = 1; r.side = latc > 0.05 ? -1 : latc < -0.05 ? 1 : (i & 1 ? 1 : -1);
+            }
+            r.hold = 0.4;
+          } else if (r.mode === 1) r.hold -= dt;
+          if (r.mode === 1 && r.hold > 0) wantLat = r.side * Math.min(Rb + 0.3, Math.max(0, Rb + 0.3 + r.side * latc));
+          // standing: a half step back from something coming by at over 1 m/s within radius (or about to: 0.6 s), back
+          // and out of its way (mostly square to its path, a little away from it)
+          const os = best ? Math.sqrt(best.vx * best.vx + best.vz * best.vz) : 0;
+          if (!walking && best && os > 1 && bd < 0 && tcB > 0 && (dist < Rb || tcB < 0.6)) {
+            if (r.mode !== 2) {
+              wayLook(i, r, best, true);
+              r.mode = 2;
+              let nx = -best.vz / os, nz = best.vx / os, s = -(nx * rx + nz * rz);
+              if (Math.abs(s) < 0.05) s = i & 1 ? 1 : -1;
+              if (s < 0) { nx = -nx; nz = -nz; }
+              const ax = dist > 1e-3 ? -rx / dist : -Math.sin(hd), az = dist > 1e-3 ? -rz / dist : -Math.cos(hd);
+              const bx = 0.9 * nx + 0.45 * ax, bz = 0.9 * nz + 0.45 * az, bl = Math.sqrt(bx * bx + bz * bz) || 1;
+              r.bx = bx / bl; r.bz = bz / bl;
+            }
+            r.hold = 1;
+          } else if (r.mode === 2 && (!best || dist > Rb + 0.3 || tcB === 0)) r.hold -= dt;
+          if (r.mode === 2 && r.hold > 0) wantBack = 0.3;
+          const e = ease(dt, E), lat0 = r.lat;
+          r.lat += (wantLat - r.lat) * e;
+          r.back += (wantBack - r.back) * e;
+          const kT = wantLat ? 0.8 : r.lag > 0.01 ? 1.2 : 1;
+          r.kk += (kT - r.kk) * ease(dt, 4);
+          if (kT === 1 && Math.abs(r.kk - 1) < 0.01) r.kk = 1;
+          r.lag = Math.max(0, r.lag + (1 - r.kk) * v * dt);
+          if (Math.abs(r.kk - r.k) > 0.01 || (r.kk === 1 && r.k !== 1)) wayRate(i, r, r.kk);
+          const lv = dt > 0 ? (r.lat - lat0) / dt : 0;
+          const dhT = walking ? clamp(Math.atan2(lv, Math.max(v, 0.5)), -0.35, 0.35) : 0;
+          r.dh += (dhT - r.dh) * ease(dt, 6);
+          r.ox = dz * r.lat - dx * r.lag + r.bx * r.back;
+          r.oz = -dx * r.lat - dz * r.lag + r.bz * r.back;
+          // done: looked away, eased back, and nothing near any more
+          const settled = Math.abs(r.lat) < 0.005 && r.lag < 0.005 && r.back < 0.005 && Math.abs(r.dh) < 0.002 && r.k === 1;
+          if (r.mode && !wantLat && !wantBack && settled) { r.mode = 0; wayLook(i, r, null, false); }
+          if (!r.mode && settled) { r.idle += dt; if (r.idle > 0.5 && (!best || dist > Rb + 4)) { wayFree(r, true); continue; } } else r.idle = 0;
+          // a repacked crowd lost its look on clear(): put it back where it had got to
+          if (r.lk && r.L && looks.get(i) !== r.L) { looks.set(i, r.L); pose.setX(i, r.L.y); pose.setY(i, r.L.p); }
+          wayPut(i, r);
+        }
       };
       const c = {
         id, object: mesh, type: t, max, clips: B.at,
@@ -1532,11 +2407,18 @@ vec3 hfFbSheen(vec3 L, vec3 n, vec3 base) {
           let i = free.length ? free.pop() : mesh.count < max ? mesh.count++ : -1;
           if (i < 0) return -1;
           slots[i] = true;
+          if (styleK > 0) { const sd = p && p.seed !== undefined ? p.seed : i; if (seeds[i] !== sd) { seeds[i] = sd; styleOf(i, sd); } }
+          useed[i] = p ? p.seed : undefined;
+          if (W) wayAdd(i, p);
           c.place(i, p || {});
           c.anim(i, (p && p.clip) || names[0], Object.assign({}, p, { fade: 0 }));
+          if (hk.add) hk.add(i, p || {});
           return i;
         },
         remove(i) {
+          if (hk.remove) hk.remove(i);
+          if (hid) hid[i] = 0;
+          if (W) { if (W.rec[i] >= 0) wayFree(W.recs[W.rec[i]], false); W.rawOK[i] = 0; }
           slots[i] = false;
           looks.delete(i); pose.setXYZW(i, 0, 0, 0, 0); pose.needsUpdate = true;
           _m.makeScale(0, 0, 0);
@@ -1547,7 +2429,21 @@ vec3 hfFbSheen(vec3 L, vec3 n, vec3 base) {
           while (mesh.count > 0 && !slots[mesh.count - 1]) { const k = free.indexOf(mesh.count - 1); if (k >= 0) free.splice(k, 1); mesh.count--; }
         },
         /* everyone out at once (for games that repack who is in view every frame: clear(), then add() each) */
-        clear() { slots.length = 0; free.length = 0; mesh.count = 0; looks.clear(); pose.array.fill(0); pose.needsUpdate = true; },
+        clear() {
+          if (hk.clear) hk.clear();
+          if (hid) hid.fill(0);
+          if (W && W.used) {
+            // (1.13) making way: those re-added with the same p.seed take up where they were (the rest let go)
+            const rs = W.recs;
+            for (let q = 0; q < rs.length; q++) {
+              const r = rs[q];
+              if (!r.used || r.slot < 0) continue;
+              if (r.seed === undefined) wayFree(r, false); else { W.rec[r.slot] = -1; r.slot = -1; r.orphan = 0; W.orphans++; }
+            }
+          }
+          if (W) W.rawOK.fill(0);
+          slots.length = 0; free.length = 0; mesh.count = 0; looks.clear(); pose.array.fill(0); pose.needsUpdate = true;
+        },
         /* (1.10) the ground's height (y) at x, z, in place()'s own coordinates (or null): set, people standing on a slope
            get their feet on it (the downhill leg reaching, the uphill one bending, the planted sole tilted), as heroes'
            ground does but in the shader; sitting, lying and driving clips keep off it by themselves. place() samples it
@@ -1560,6 +2456,7 @@ vec3 hfFbSheen(vec3 L, vec3 n, vec3 base) {
           p = p || {};
           const L = looks.get(i) || { y: pose.getX(i), p: pose.getY(i) };
           L.at = at || null; L.max = p.max || 1.22; L.ease = p.ease || 4;
+          if (!at && !looks.has(i) && !pose.getX(i) && !pose.getY(i)) return;
           looks.set(i, L);
         },
         /* (1.10) person i's head, neck and chest turned now by yaw (radians, + to their left) and pitch (+ down), no
@@ -1571,7 +2468,11 @@ vec3 hfFbSheen(vec3 L, vec3 n, vec3 base) {
         /* p: x, y, z, heading (about +y), scale; tilt (radians about the person's own left-right axis: -PI/2 lays them
            on their back), roll (about their facing); or matrix (a Matrix4, used as is) */
         place(i, p) {
-          if (p.matrix) { mesh.setMatrixAt(i, p.matrix); scales[i] = p.scale || new THREE.Vector3().setFromMatrixScale(p.matrix).y; mesh.instanceMatrix.needsUpdate = true; return; }
+          if (styleK > 0 && p.seed !== undefined && seeds[i] !== p.seed) { seeds[i] = p.seed; styleOf(i, p.seed); }
+          if (p.seed !== undefined) useed[i] = p.seed;
+          if (p.matrix) { if (W) W.rawOK[i] = 0; at3[i * 3] = NaN; putM(i, p.matrix); scales[i] = p.scale || new THREE.Vector3().setFromMatrixScale(p.matrix).y; return; }
+          // (1.13) making way: where the game put them is kept, the step aside goes on top
+          if (W) { wayStore(i, p); if (W.rec[i] >= 0) { wayPut(i, W.recs[W.rec[i]]); return; } }
           const sc = p.scale || 1;
           scales[i] = sc;
           _q.setFromAxisAngle(_up, p.heading || 0);
@@ -1579,10 +2480,10 @@ vec3 hfFbSheen(vec3 L, vec3 n, vec3 base) {
           _p.set(p.x || 0, p.y || 0, p.z || 0);
           _s.set(sc, sc, sc);
           _m.compose(_p, _q, _s);
-          mesh.setMatrixAt(i, _m);
-          mesh.instanceMatrix.needsUpdate = true;
+          putM(i, _m);
           heads[i] = p.heading || 0;
-          const [gx, gz] = slopeOf(i, p);
+          at3[i * 3] = p.tilt || p.roll ? NaN : _p.x; at3[i * 3 + 1] = _p.y; at3[i * 3 + 2] = _p.z;
+          const g = slopeOf(i, p), gx = g[0], gz = g[1];
           if (gx !== pose.getZ(i) || gz !== pose.getW(i)) { pose.setZ(i, gx); pose.setW(i, gz); pose.needsUpdate = true; }
         },
         /* a colour multiplied over person i (a THREE.Color, hex number or css string; white clears it) */
@@ -1598,15 +2499,22 @@ vec3 hfFbSheen(vec3 L, vec3 n, vec3 base) {
           p = p || {};
           const A = B.at[name];
           if (!A) throw new Error('Human Forge: crowd ' + id + ' has no clip ' + name + ' (baked: ' + names.join(', ') + ')');
-          const fd = p.fade === undefined ? 0.25 : p.fade;
+          let fd = p.fade === undefined ? 0.25 : p.fade;
+          if (fd > 0 && far.adjust[1] < 1e6 && farOf(i) > far.adjust[1]) fd = 0; // (1.12) too far for a fade to show
           if (fd > 0 && anim.getY(i) > 0 && anim.getX(i) !== A.start) {
             animB.setXYZW(i, anim.getX(i), anim.getY(i), anim.getZ(i), anim.getW(i));
             fadeA.setXYZW(i, rate.getX(i), U.hfTime.value, fd, rate.getX(i));
           } else fadeA.setXYZW(i, 0, 0, 0, rate.getX(i));
           animB.needsUpdate = fadeA.needsUpdate = true;
-          const sp = rateOf(i, name, p);
+          let sp = rateOf(i, name, p);
           // restart: the clip's first frame now; otherwise a phase (0..1) or an offset (s), random by default
-          const off = p.restart ? -U.hfTime.value * sp : p.offset !== undefined ? p.offset : (p.phase !== undefined ? p.phase : Math.random()) * A.duration;
+          let off = p.restart ? -U.hfTime.value * sp : p.offset !== undefined ? p.offset : (p.phase !== undefined ? p.phase : Math.random()) * A.duration;
+          if (W) {
+            // (1.13) someone slowing to make way keeps slowing, from the place in the clip the game asked for
+            W.grate[i] = sp;
+            const r = W.rec[i] >= 0 ? W.recs[W.rec[i]] : null;
+            if (r && r.k !== 1) { off += U.hfTime.value * sp * (1 - r.k); sp *= r.k; }
+          }
           anim.setXYZW(i, A.start, A.frames, A.fps, off);
           rate.setX(i, sp);
           anim.needsUpdate = fadeA.needsUpdate = true;
@@ -1614,7 +2522,8 @@ vec3 hfFbSheen(vec3 L, vec3 n, vec3 base) {
         /* a new playback rate (or pace, m/s) for person i, keeping their place in the clip */
         rate(i, p) {
           const n = c.clipOf(i);
-          const sp = rateOf(i, n, p);
+          let sp = rateOf(i, n, p);
+          if (W) { W.grate[i] = sp; if (W.rec[i] >= 0) sp *= W.recs[W.rec[i]].k; }
           const old = rate.getX(i);
           if (Math.abs(old - sp) < 1e-3) return;
           anim.setW(i, anim.getW(i) + U.hfTime.value * (old - sp));
@@ -1633,21 +2542,46 @@ vec3 hfFbSheen(vec3 L, vec3 n, vec3 base) {
             const cl = (v) => Math.max(-0.25, Math.min(0.25, v)) * a[k + 4];
             out.elements[13] += Math.min(cl(gx * a[k] + gz * a[k + 1]), cl(gx * a[k + 2] + gz * a[k + 3]));
           }
-          mesh.getMatrixAt(i, _m);
+          matOf(i, _m);
           return out.premultiply(_m).premultiply(mesh.matrixWorld);
         },
+        /* (1.12) person i's own way of walking: { swing, bob (over the clip's: 0.2 is a fifth more), lean, neck, chin,
+           roll, raise, out (radians) }, any left out 0; or a seed (a number or string) as p.seed; null: back to their
+           slot's. Applies to walks and runs (clips with a ground speed); legs and feet stay as the clip has them */
+        style(i, v) {
+          if (v === null || v === undefined) { seeds[i] = i; styleOf(i, i); return; }
+          if (typeof v !== 'object') { seeds[i] = v; styleOf(i, v); return; }
+          seeds[i] = NaN;
+          for (let k = 0; k < 8; k++) _sv[k] = +v[ST[k][0]] || 0;
+          setStyle(i, _sv);
+        },
+        /* (1.12) the far people's savings (see crowd()'s o.far): read, or set any of adjust, sway, step, fps */
+        get far() { return far; },
+        set far(f) { setFar(f || {}); },
         time: 0,
-        update(dt) {
+        update(dt, camera) {
           U.hfTime.value += dt;
+          if (camera && camera.matrixWorld) { const e = camera.matrixWorld.elements; U.hfEye.value.set(e[12], e[13], e[14]); eyeOK = true; }
+          if (W && (W.obs.length || W.used)) wayTick(dt, camera);
           if (!looks.size) return;
           mesh.updateMatrixWorld();
+          _li.copy(mesh.matrixWorld).invert();
+          const tg = tgM; tg.clear(); // each target once a frame, in the crowd's own space
+          let tgN = 0;
+          const lim = far.adjust[1] < 1e6 ? far.adjust[1] : 0;
           looks.forEach((L, i) => {
+            if (lim && farOf(i) > lim) return; // (1.12) past far.adjust the shader ignores the look: not eased either
             let y = 0, pt = 0;
             if (L.at) {
-              if (L.at.isObject3D) L.at.getWorldPosition(_lv); else _lv.copy(L.at);
-              mesh.getMatrixAt(i, _li);
-              _li.premultiply(mesh.matrixWorld).invert();
-              _lv.applyMatrix4(_li);
+              let q = tg.get(L.at);
+              if (!q) { q = tgV[tgN] || (tgV[tgN] = new THREE.Vector3()); tgN++; (L.at.isObject3D ? L.at.getWorldPosition(q) : q.copy(L.at)).applyMatrix4(_li); tg.set(L.at, q); }
+              const k = i * 3;
+              if (isNaN(at3[k])) { matOf(i, _m); _lv.copy(q).applyMatrix4(_m.invert()); }
+              else {
+                // into the person's own frame: less their place, turned back by their heading, over their scale
+                const dx = q.x - at3[k], dz = q.z - at3[k + 2], ch = Math.cos(heads[i]), sh = Math.sin(heads[i]), sc = scales[i] || 1;
+                _lv.set((dx * ch - dz * sh) / sc, (q.y - at3[k + 1]) / sc, (dx * sh + dz * ch) / sc);
+              }
               const yaw = Math.atan2(_lv.x, _lv.z);
               if (Math.abs(yaw) < 2.1) {
                 y = Math.max(-L.max, Math.min(L.max, yaw));
@@ -1661,16 +2595,349 @@ vec3 hfFbSheen(vec3 L, vec3 n, vec3 base) {
           });
           pose.needsUpdate = true;
         },
-        dispose() { crowds.delete(c); geo.dispose(); mat.dispose(); mesh.removeFromParent && mesh.removeFromParent(); }
+        /* (1.13) making way: walking people whose path brings them within p.radius (1.2 m) of obstacle step aside on top
+           of where the game places them (up to radius + 0.3 m, away from it, the side chosen once and kept), turn a
+           little into the step (up to 20 degrees), slow to 80 % while passing (catching up after) and glance at it; those
+           standing take a half step back (0.3 m) from it coming at them at over 1 m/s. i: only person i, null: everyone.
+           obstacle: a Vector3 or Object3D in the world, 'camera' (the camera forge.update is given: the player), a
+           function returning one or an array of them (8 points at most), or null to stop (those stepped aside ease
+           back). p.ease (3, per second), p.look (true). crowd(id, { makeWay: { of, radius, ease, look } }) is
+           c.makeWay(null, of || 'camera', ...). A game that clear()s and re-add()s its crowd every frame must pass
+           p.seed for people to keep their step aside. */
+        makeWay(i, obstacle, p) {
+          p = p || {};
+          way();
+          const only = i === null || i === undefined ? -1 : i;
+          for (let k = W.obs.length - 1; k >= 0; k--) if (W.obs[k].only === only && (!obstacle || W.obs[k].of === obstacle)) W.obs.splice(k, 1);
+          if (obstacle) W.obs.push({ of: obstacle, only, radius: p.radius, ease: p.ease, look: p.look });
+          return c;
+        },
+        /* (1.13) makeWay()'s defaults ({ radius: 1.2, ease: 3, look: true }), for obstacles given none of their own */
+        get clearance() { return WAY; },
+        set clearance(v) { Object.assign(WAY, v || {}); },
+        /* (1.13) how far person i stands from where the game placed them, making way (crowd space, metres; y 0) */
+        offsetOf(i, out) {
+          const r = W && W.rec[i] >= 0 ? W.recs[W.rec[i]] : null;
+          return (out || new THREE.Vector3()).set(r ? r.ox : 0, 0, r ? r.oz : 0);
+        },
+        /* (1.13) where bone `name` of person i is now, in the world (the baked pose between frames and any fade; without
+           the look, the ground and their own walk laid over it in the shader), into out (a Vector3) */
+        boneAt(i, name, out) {
+          out = out || new THREE.Vector3();
+          const j = bix(name);
+          if (j < 0) return null;
+          const D = B.tex.image.data, cols = B.cols, bp = bpos[j], T = U.hfTime.value;
+          _bo[0] = _bo[1] = _bo[2] = 0;
+          const at = (s0, fr, fps, off, rt, w) => {
+            const f = (T * rt + off) * fps, fi = Math.floor(f), k = f - fi;
+            const ra = s0 + (((fi % fr) + fr) % fr), rb = s0 + ((((fi + 1) % fr) + fr) % fr);
+            for (let e = 0; e < 3; e++) {
+              const a = (ra * cols + j * 4) * 4, b = (rb * cols + j * 4) * 4;
+              const pa = D[a + e] * bp.x + D[a + 4 + e] * bp.y + D[a + 8 + e] * bp.z + D[a + 12 + e];
+              const pb = D[b + e] * bp.x + D[b + 4 + e] * bp.y + D[b + 8 + e] * bp.z + D[b + 12 + e];
+              _bo[e] += w * (pa * (1 - k) + pb * k);
+            }
+          };
+          const fk = fadeA.getZ(i) > 0 ? clamp((T - fadeA.getY(i)) / fadeA.getZ(i), 0, 1) : 1, kf = fk * fk * (3 - 2 * fk);
+          at(anim.getX(i), anim.getY(i), anim.getZ(i), anim.getW(i), rate.getX(i), kf);
+          if (kf < 1) at(animB.getX(i), animB.getY(i), animB.getZ(i), animB.getW(i), fadeA.getX(i), 1 - kf);
+          matOf(i, _m);
+          return out.set(_bo[0], _bo[1], _bo[2]).applyMatrix4(_m).applyMatrix4(mesh.matrixWorld);
+        },
+        dispose() { if (hk.dispose) hk.dispose(); crowds.delete(c); geo.dispose(); mat.dispose(); perTex.dispose(); mesh.removeFromParent && mesh.removeFromParent(); }
       };
+      // boneAt's bones: their index by name and their rest place (from the inverse bind matrices), once asked
+      const _bo = [0, 0, 0], bpos = {};
+      const bix = (name) => {
+        const j = t.jointIdx.findIndex((n) => t.J.nodes[n].name === name);
+        if (j >= 0 && !bpos[j]) { const m = new THREE.Matrix4().fromArray(t.ibm, j * 16); bpos[j] = new THREE.Vector3().setFromMatrixPosition(m.invert ? m.invert() : new THREE.Matrix4().getInverse(m)); }
+        return j;
+      };
+      if (o.makeWay) {
+        if (typeof o.makeWay === 'object') ['radius', 'ease', 'look'].forEach((k) => { if (o.makeWay[k] !== undefined) WAY[k] = o.makeWay[k]; });
+        c.makeWay(null, (o.makeWay.of || o.makeWay.obstacle) || 'camera');
+      }
+      CI.set(c, { mesh, anim, animB, fadeA, pose, looks, U, matOf, hide, unhide, hk, at3, scales, slots, useed, byStart, names, eye,
+        get hid() { return hid; } });
       crowds.add(c);
       return c;
+    }
+
+    // ---------------------------------------------------------------- close-ups (1.13)
+    // forge.closeups(crowd, o): the o.count people of the crowd nearest the camera (within o.near m; let go past o.far)
+    // drawn by heroes, the crowd's instance hidden meanwhile (its matrix kept: the slot keeps all its data). Each frame
+    // the hero mirrors its slot: where and how it stands (the instance matrix), its clip and place in it (the crowd's
+    // clock, so the swap is seamless; a clip change a cross-fade), its look (look()'s target, or turn()'s yaw and pitch
+    // as a point), the ground and the tint. A slot with a clip of ground speed that the game moves walks by move() at
+    // the speed measured (so the start and stop steps play); the face, blinks, breathing and turn steps are the hero's
+    // own. Heroes come from a pool per close-up set (never more than count + 1 alive); until one is ready the crowd
+    // person stays drawn. A game that clear()s and re-add()s its crowd each frame keeps its close-ups by p.seed (else the
+    // one re-added within 0.5 m with the same clip).
+    const MATS = new WeakMap();
+    function closeups(c, o) {
+      o = o || {};
+      const X = CI.get(c);
+      if (!X) throw new Error('Human Forge: closeups() wants a crowd from forge.crowd()');
+      if (X.hk.dispose) X.hk.dispose();
+      const mesh = X.mesh, t = c.type;
+      let count = clamp(o.count === undefined ? 2 : o.count | 0, 0, 8), loading = 0, dead = false, broken = 0, scanT = 0, pend = 0, nWant = 0;
+      const pool = [], list = [], enter = [], leave = [];
+      const want = new Int32Array(9), cs = new Int32Array(9), cd = new Float32Array(9);
+      const _ci = new THREE.Matrix4(), _cm = new THREE.Matrix4(), _ce = new THREE.Vector3(), _cv = new THREE.Vector3(), _gw = new THREE.Vector3();
+      // (1.13.1) the face add-on rigs only the hi and ultra meshes: with it loaded and a face wanted, close-ups default to hi
+      const lodName = o.lod || (o.ultra ? 'ultra' : o.face !== false && root.HumanForgeFace ? 'hi' : 'md');
+      const mod = (a, d) => ((a % d) + d) % d;
+      const hipK = t.hip / refHip;
+      // person i's distance (squared, world metres) from the eye, a metre up from their feet as the shader measures it
+      const d2 = (i) => {
+        X.matOf(i, _cm);
+        const e = _cm.elements;
+        _cv.set(e[12] + e[4], e[13] + e[5], e[14] + e[6]).applyMatrix4(mesh.matrixWorld);
+        return _cv.distanceToSquared(_ce);
+      };
+      const eyeOf = (cam) => {
+        if (cam && cam.matrixWorld) { const e = cam.matrixWorld.elements; _ce.set(e[12], e[13], e[14]); return true; }
+        const v = X.U.hfEye.value;
+        if (v.x || v.y || v.z) { _ce.copy(v); return true; }
+        return false;
+      };
+      function scan(cam) {
+        if (!eyeOf(cam)) return;
+        const n2 = S.near * S.near, f2 = S.far * S.far;
+        for (let k = list.length - 1; k >= 0; k--) { const e = list[k]; e.d2 = d2(e.slot); if (e.d2 > f2) release(e, false); }
+        // the nearest `count` not held, within near (kept sorted, nearest first)
+        let m = 0;
+        const hid = X.hid, n = mesh.count;
+        for (let i = 0; i < n && count; i++) {
+          if (!X.slots[i] || (hid && hid[i])) continue;
+          const d = d2(i);
+          if (d > n2 || (m === count && d >= cd[m - 1])) continue;
+          let k = m < count ? m++ : m - 1;
+          while (k > 0 && cd[k - 1] > d) { cd[k] = cd[k - 1]; cs[k] = cs[k - 1]; k--; }
+          cd[k] = d; cs[k] = i;
+        }
+        nWant = 0;
+        let free = count - list.length;
+        for (let k = 0; k < m; k++) {
+          if (free > 0) { want[nWant++] = cs[k]; free--; continue; }
+          // all taken: one held past near gives way to someone over a metre nearer
+          let fe = null;
+          for (let q = 0; q < list.length; q++) { const e = list[q]; if (e.d2 > n2 && (!fe || e.d2 > fe.d2)) fe = e; }
+          if (!fe || Math.sqrt(cd[k]) + 1 > Math.sqrt(fe.d2)) break;
+          release(fe, false);
+          want[nWant++] = cs[k];
+        }
+      }
+      function load() {
+        loading++;
+        hero(c.id, Object.assign({ clip: 'idle', lod: lodName, ultra: !!o.ultra, castShadow: mesh.castShadow, receiveShadow: mesh.receiveShadow },
+          o.face === false ? { face: false } : o.face && o.face !== true ? { face: o.face } : {}, o.hero || {})).then((h) => {
+          loading--;
+          heroes.delete(h);
+          h.auto = false;
+          const mats = [];
+          h.object.traverse((q) => { if (q.material && mats.indexOf(q.material) < 0) mats.push(q.material); });
+          MATS.set(h, mats);
+          if (dead) { drop(h); return; }
+          pool.push(h);
+          trim();
+        }).catch((err) => { loading--; broken++; console.warn('Human Forge: close-up hero', err); });
+      }
+      function drop(h) {
+        h.dispose();
+        (MATS.get(h) || []).forEach((m) => m.dispose());
+      }
+      function trim() {
+        while (list.length > count) {
+          let fe = list[0];
+          for (let q = 1; q < list.length; q++) if ((list[q].d2 || 0) > (fe.d2 || 0)) fe = list[q];
+          release(fe, false);
+        }
+        while (pool.length && list.length + pool.length + loading > count + 1) drop(pool.pop());
+      }
+      function take(i, h, dt) {
+        const e = {
+          crowd: c, slot: i, hero: h, seed: X.useed[i], clip: null, row: -1, mode: -1, v: 0, vm: -1, mv: null, px: 0, pz: 0, d2: 0,
+          tr: 1, tg: 1, tb: 1, look: null, lv: new THREE.Vector3(),
+          /* a passing reaction ('happy', 'surprise', 'wince', 'sad', 'angry'), as hero.react() */
+          react(kind, s) { h.react(kind, s); return e; },
+          /* talking (true, 0..1, false, null), as hero.talk() */
+          talk(v) { h.talk(v); return e; }
+        };
+        e.ground = (x, z) => {
+          const g = c.ground;
+          if (!g) return null;
+          _gw.set(x, 0, z).applyMatrix4(_ci);
+          const y = g(_gw.x, _gw.z);
+          if (typeof y !== 'number' || !isFinite(y)) return null;
+          _gw.y = y;
+          return _gw.applyMatrix4(mesh.matrixWorld).y;
+        };
+        const B = HB.get(h);
+        if (B) { B.heading = null; B.wYaw = 0; B.pitch = 0; }
+        h.lod(lodName);
+        h.object.traverse((q) => { if (q.isMesh) { q.castShadow = mesh.castShadow; q.receiveShadow = mesh.receiveShadow; } });
+        h.object.visible = true;
+        mesh.add(h.object);
+        heroes.add(h);
+        mirror(e, dt, true);
+        X.hide(i);
+        list.push(e);
+        for (let k = 0; k < enter.length; k++) enter[k](e);
+      }
+      function release(e, gone) {
+        const h = e.hero, k = list.indexOf(e);
+        if (k < 0) return;
+        list.splice(k, 1);
+        if (!gone && e.slot >= 0) X.unhide(e.slot);
+        h.look(null); h.talk(null); h.ground = null;
+        if (e.tr !== 1 || e.tg !== 1 || e.tb !== 1) (MATS.get(h) || []).forEach((m) => m.color && m.color.setRGB(1, 1, 1));
+        h.object.removeFromParent ? h.object.removeFromParent() : h.object.parent && h.object.parent.remove(h.object);
+        heroes.delete(h);
+        for (let q = 0; q < leave.length; q++) leave[q](e);
+        e.slot = -1;
+        if (dead) drop(h); else { pool.push(h); trim(); }
+      }
+      // the hero as its slot stands now (the crowd's clock already moved on this frame; the hero's mixer moves after)
+      function mirror(e, dt, first) {
+        const i = e.slot, h = e.hero, ob = h.object;
+        X.matOf(i, _cm);
+        _cm.decompose(ob.position, ob.quaternion, ob.scale);
+        const row = X.anim.getX(i), fresh = row !== e.row;
+        if (fresh) { e.row = row; e.clip = X.byStart[row]; }
+        const name = e.clip, A = c.clips[name], a = h.actions[name];
+        if (!A || !a) return;
+        const rt = X.fadeA.getW(i), T = X.U.hfTime.value, dur = A.duration;
+        const tc = mod(T * rt + X.anim.getW(i), dur);
+        const ci = info[name] || {};
+        const moving = ci.speed > 0 && !ci.prop && h.actions.idle && h.actions.run ? 1 : 0;
+        // how fast the game moves them (crowd space, m/s; over half a metre in a frame is a placement)
+        if (first) e.v = moving ? ci.speed * hipK * ob.scale.y * rt : 0;
+        else if (dt > 0) {
+          const dx = ob.position.x - e.px, dz = ob.position.z - e.pz, d = Math.sqrt(dx * dx + dz * dz);
+          if (d < 0.5) e.v += (d / dt - e.v) * ease(dt, 6);
+        }
+        e.px = ob.position.x; e.pz = ob.position.z;
+        const wk = moving ? (name === 'run' ? 'walk' : name) : null;
+        if (first || fresh) {
+          if (!(moving && e.mode === 1 && !first && wk === e.mv.walk)) {
+            const fz = X.fadeA.getZ(i);
+            h.play(name, { fade: first ? 0 : fz > 0 ? fz : 0.25, time: tc });
+          }
+          e.mode = moving;
+          if (moving) {
+            if (!e.mv || e.mv.walk !== wk) e.mv = { walk: wk };
+            e.mv.now = first;
+            h.move(e.v, e.mv);
+            e.mv.now = false; e.vm = e.v;
+          } else a.setEffectiveTimeScale(rt);
+          // the hero's mixer moves on by dt after this: from the crowd's place in the clip now, less that
+          if (first || !moving) a.time = mod(tc - dt * rt, dur);
+        } else if (moving) {
+          if (Math.abs(e.v - e.vm) > 0.01) { h.move(e.v, e.mv); e.vm = e.v; }
+          // kept in step with the crowd's clock while the clip leads at full weight (the crowd takes over again in step)
+          const B = HB.get(h);
+          if (B && B.loco && B.lead === a && !B.loco.stop && a.getEffectiveWeight() > 0.9) {
+            let d = tc - a.time;
+            d -= dur * Math.round(d / dur);
+            a.time = mod(a.time + d * Math.min(1, 3 * dt), dur);
+          }
+        } else {
+          if (a.getEffectiveTimeScale() !== rt) a.setEffectiveTimeScale(rt);
+          a.time = mod(tc - dt * rt, dur);
+        }
+        // the look: look()'s target, or turn()'s yaw and pitch as a point 3 m off at eye height
+        const L = X.looks.get(i);
+        let tg = null;
+        const yaw = X.pose.getX(i), pit = X.pose.getY(i);
+        if (L && L.at) tg = L.at;
+        else if (Math.abs(yaw) + Math.abs(pit) > 0.01) {
+          tg = e.lv.set(Math.sin(yaw) * Math.cos(pit) * 3, X.eye - Math.sin(pit) * 3, Math.cos(yaw) * Math.cos(pit) * 3).applyMatrix4(_cm).applyMatrix4(mesh.matrixWorld);
+        }
+        if (tg !== e.look) {
+          h.look(tg); e.look = tg;
+          const B = HB.get(h);
+          if (first && tg && B) { B.wYaw = yaw; B.pitch = -pit; }
+        }
+        h.ground = c.ground ? e.ground : null;
+        // the tint
+        const ic = mesh.instanceColor;
+        if (ic) {
+          const q = ic.array, r = q[i * 3], g = q[i * 3 + 1], b = q[i * 3 + 2];
+          if (r !== e.tr || g !== e.tg || b !== e.tb) {
+            e.tr = r; e.tg = g; e.tb = b;
+            const ms = MATS.get(h) || [];
+            for (let k = 0; k < ms.length; k++) if (ms[k].color) ms[k].color.setRGB(r, g, b);
+          }
+        }
+      }
+      function tick(dt, camera) {
+        if (dead) return;
+        mesh.updateMatrixWorld();
+        _ci.copy(mesh.matrixWorld).invert();
+        // removed, or not re-added after clear(): over
+        for (let k = list.length - 1; k >= 0; k--) if (list[k].slot < 0) release(list[k], true);
+        pend = 0;
+        for (let k = 0; k < list.length; k++) mirror(list[k], dt, false);
+        scanT -= dt;
+        if (scanT <= 0) { scanT = o.every || 0.25; scan(S.camera || camera); }
+        let need = 0;
+        for (let k = 0; k < nWant; k++) {
+          const i = want[k];
+          if (i < 0) continue;
+          if (!X.slots[i] || (X.hid && X.hid[i]) || list.length >= count) { want[k] = -1; continue; }
+          if (pool.length) { want[k] = -1; take(i, pool.pop(), dt); } else need++;
+        }
+        while (broken < 3 && need > loading && list.length + pool.length + loading < count + 1) load();
+      }
+      const S = {
+        /* the close-ups now: { crowd, slot, hero, react(kind, s), talk(v) } */
+        list,
+        near: o.near || 6, far: Math.max(o.far || 8, o.near || 6), camera: o.camera || null,
+        get count() { return count; },
+        set count(n) { count = clamp(n | 0, 0, 8); trim(); },
+        /* fn(closeup) as someone becomes a close-up (to make them react or say something), or stops being one */
+        onenter(fn) { enter.push(fn); return S; },
+        onleave(fn) { leave.push(fn); return S; },
+        dispose() {
+          if (dead) return;
+          dead = true;
+          for (let k = list.length - 1; k >= 0; k--) release(list[k], false);
+          while (pool.length) drop(pool.pop());
+          X.hk.add = X.hk.remove = X.hk.clear = X.hk.dispose = null;
+          cuTicks.delete(tick);
+        }
+      };
+      X.hk.add = (i, p) => {
+        if (!pend) return;
+        let best = null, bd = 0.25;
+        for (let k = 0; k < list.length; k++) {
+          const e = list[k];
+          if (e.slot >= 0) continue;
+          if (e.seed !== undefined || p.seed !== undefined) { if (e.seed === p.seed) { best = e; break; } continue; }
+          if ((p.clip || X.names[0]) !== e.clip) continue;
+          const dx = (p.x || 0) - e.px, dz = (p.z || 0) - e.pz, d = dx * dx + dz * dz;
+          if (d < bd) { bd = d; best = e; }
+        }
+        if (best) { best.slot = i; X.hide(i); pend--; }
+      };
+      X.hk.remove = (i) => { for (let k = 0; k < list.length; k++) if (list[k].slot === i) list[k].slot = -1; };
+      X.hk.clear = () => {
+        for (let k = 0; k < list.length; k++) { list[k].slot = -1; pend++; }
+        if (nWant) { nWant = 0; scanT = 0; }
+      };
+      X.hk.dispose = S.dispose;
+      cuTicks.add(tick);
+      return S;
     }
 
     // the LOD for every hero, by distance from the camera (metres)
     const lodAt = Object.assign({ ultra: 6, hi: 12, md: 35 }, opts.lodAt);
     const _w = new THREE.Vector3();
     function update(dt, camera) {
+      // (1.13) the crowds first, then the close-ups mirror their slots into heroes, then the heroes move
+      crowds.forEach((c) => c.update(dt, camera));
+      if (cuTicks.size) cuTicks.forEach((f) => f(dt, camera));
       heroes.forEach((h) => {
         h.update(dt);
         if (camera && h.auto) {
@@ -1679,7 +2946,6 @@ vec3 hfFbSheen(vec3 L, vec3 n, vec3 base) {
           h.lod(h.ultra && d < lodAt.ultra ? 'ultra' : d < lodAt.hi ? 'hi' : d < lodAt.md ? 'md' : 'lo');
         }
       });
-      crowds.forEach((c) => c.update(dt));
     }
 
     if (opts.packs) await Promise.all((opts.packs === true ? Object.keys(lib.packs || {}) : opts.packs).map(pack));
@@ -1690,7 +2956,7 @@ vec3 hfFbSheen(vec3 L, vec3 n, vec3 base) {
       preload: (ids) => Promise.all(ids.map(type)),
       /* a person's texture, for a game that builds its own material (pass it as { material } to hero or crowd) */
       texture: async (id) => (await type(id)).tex,
-      hero, crowd, update,
+      hero, crowd, update, closeups,
       /* clip packs (1.7): the names library.json offers, and pack(name) to load one (resolves to its clip names) */
       packs: Object.keys(lib.packs || {}), pack,
       /* where the drive clip's hands are: the steering wheel's middle, radius and tilt from a seated person's origin */

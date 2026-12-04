@@ -2,6 +2,10 @@
 
 Every version of Corley's Island, newest first, grouped by the day it went live (Central time). Made from `data/effort.js` by `tools/changelog.py`; don't edit it by hand. [Play any old version](https://corleys-island.vercel.app/versions/) · [Build log with charts](https://corleys-island.vercel.app/build.html)
 
+## Friday, December 4, 2026
+
+- **v519** (12:47 AM) Townsfolk (Human Forge 1.13): shot people stagger and fall for real (motion capture), feet on the stair treads, everyone walks their own way with hair and skirts swaying, walkers step aside for you and your machine, and close-up folk flinch at gunfire
+
 ## Thursday, December 3, 2026
 
 - **v518** (10:35 PM) Building Forge buildings share one copy of each identical material and picture (1,178 materials to 338; Tuning bfShare)
