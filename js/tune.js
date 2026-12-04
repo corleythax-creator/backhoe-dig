@@ -247,6 +247,7 @@ const TUNE=[
   ['lampLight','Day and night','Headlights, lamps and lit windows',1,'pct',0,300,5],
   // the lights of the town's buildings from Building Forge (forgetown.js bfLightTick): how bright the real ones are, how
   // near the camera a light must be to hold one, and how many real lights at once on each Graphics level (Low has none)
+  ['bfShare','Screen effects','Building Forge buildings share one copy of each material that is the same in several of them (fewer for the game to switch between each frame; 0 off, takes effect on the next load)',1,'n',0,1,1],
   ['bfEnv','Day and night','Building Forge buildings: how much sky light their materials take (more reads lighter and shinier, as in Daylight House Studio)',0.8,'pct',0,300,5],
   ['bfIn','Town','Town buildings from Building Forge: their insides (floors, inside walls) drawn within (0 always)',60,'ft',0,800,10],['bfDoor','Town','…and their doors drawn within (0 always)',150,'ft',0,1500,25],
   ['bfLight','Day and night','Building lights: how bright the lamps and ceiling lights in the town\'s buildings shine',1,'pct',0,400,5],
@@ -265,7 +266,7 @@ const TUNE=[
   ['fuelPrice','Work and pay','Fuel price, a gallon (does nothing while fuel burn is off)',3.85,'usd',0,20,0.05],
   ['payDig','Work and pay','Pay for dirt dug, a yd³',9,'usd',0,200,0.5],['payHaul','Work and pay','Pay for dirt hauled off in the truck, a yd³',14,'usd',0,200,0.5],
   ['paySkid','Work and pay','Pay for dirt moved by the skid steer, a yd³',6,'usd',0,200,0.5],['payMow','Work and pay','Pay for grass mowed, a 1,000 sq ft',8,'usd',0,200,0.5],
-  ['sleepStill','Screen effects','Things standing still skip working out where they are each frame until they move (less work for the game\'s code; 0 off)',1,'n',0,1,1],['boatFar','Screen effects','Boats at the marina are drawn plainer past this distance (a lighter model; 0 never)',45,'ft',30,600,10],['farCull','Screen effects','Far parts left out: a separate part smaller than this many pixels across on screen is not drawn (0 draws everything)',5,'n',0,30,0.5],
+  ['sleepStill','Screen effects','Things standing still skip working out where they are each frame until they move, and hidden things until they show (less work for the game\'s code; 0 off)',1,'n',0,1,1],['boatFar','Screen effects','Boats at the marina are drawn plainer past this distance (a lighter model; 0 never)',45,'ft',30,600,10],['farCull','Screen effects','Far parts left out: a separate part smaller than this many pixels across on screen is not drawn (0 draws everything)',5,'n',0,30,0.5],
   ['jobPar','Work and pay','Job par times (100% is the game\'s own; more gives longer to earn the on-time star)',1,'pct',25,400,5],
   ['jobOnTime','Work and pay','Job bonus for finishing inside par',0.25,'pct',0,200,5],['jobClean','Work and pay','Job bonus for a clean job (no line strike or cave-in)',0.25,'pct',0,200,5],
   ['jobRankPay','Work and pay','Job bonus added for each rank you hold',0.05,'pct',0,100,1],

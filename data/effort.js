@@ -1,7 +1,7 @@
 // Corley's Island build-time tracking, read as data by build.html and the master dashboard. Add a version entry when one ships.
 window.EFFORT = {
  "project": "Corley's Island",
- "updated": "2026-12-04T01:53:00Z",
+ "updated": "2026-12-04T04:35:00Z",
  "rateUsd": 100,
  "method": {
   "dh": "Developer hours without AI: what one experienced three.js developer would need to build each version's features by hand, judged feature by feature.",
@@ -246,9 +246,9 @@ window.EFFORT = {
   },
   {
    "d": "2026-12-03",
-   "dh": 4,
-   "act": 1.5,
-   "versions": 4
+   "dh": 10.5,
+   "act": 3,
+   "versions": 7
   }
  ],
  "extra": [
@@ -4893,6 +4893,33 @@ window.EFFORT = {
    "tris": 5464709,
    "chars": 3001793,
    "what": "Tour test: the four-wheeler lines up straight through the gap by Dexter's shed post before it reaches it"
+  },
+  {
+   "v": 516,
+   "asked": "2026-12-04T01:25:00-06:00",
+   "live": "2026-12-03T21:16:27-06:00",
+   "dh": 4,
+   "tris": 5461699,
+   "chars": 3005013,
+   "what": "Main Street: hidden things skip three.js's matrix pass (4 ms to 1 ms of the frame); shader warm-up once loaded builds only new materials' meshes, not the whole scene (the 180 ms frames in town)"
+  },
+  {
+   "v": 517,
+   "asked": "2026-12-04T03:05:00-06:00",
+   "live": "2026-12-03T21:32:36-06:00",
+   "dh": 1,
+   "tris": 5487385,
+   "chars": 3006134,
+   "what": "Tour test: quick runs of one part (Dexter's 1 min, town 4 min, lake 4 min), each with its own report and comparisons"
+  },
+  {
+   "v": 518,
+   "asked": "2026-12-04T03:40:00-06:00",
+   "live": "2026-12-03T22:35:26-06:00",
+   "dh": 1.5,
+   "tris": 5461778,
+   "chars": 3008753,
+   "what": "Building Forge buildings share one copy of each identical material and picture (1,178 materials to 338; Tuning bfShare)"
   }
  ]
 };
