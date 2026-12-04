@@ -1,7 +1,7 @@
 // Corley's Island build-time tracking, read as data by build.html and the master dashboard. Add a version entry when one ships.
 window.EFFORT = {
  "project": "Corley's Island",
- "updated": "2026-12-04T04:35:00Z",
+ "updated": "2026-12-04T06:47:00Z",
  "rateUsd": 100,
  "method": {
   "dh": "Developer hours without AI: what one experienced three.js developer would need to build each version's features by hand, judged feature by feature.",
@@ -249,6 +249,12 @@ window.EFFORT = {
    "dh": 10.5,
    "act": 3,
    "versions": 7
+  },
+  {
+   "d": "2026-12-04",
+   "dh": 3.8,
+   "act": 0.5,
+   "versions": 1
   }
  ],
  "extra": [
@@ -4920,6 +4926,15 @@ window.EFFORT = {
    "tris": 5461778,
    "chars": 3008753,
    "what": "Building Forge buildings share one copy of each identical material and picture (1,178 materials to 338; Tuning bfShare)"
+  },
+  {
+   "v": 519,
+   "asked": "2026-12-03T20:47:00-06:00",
+   "live": "2026-12-04T00:47:26-06:00",
+   "dh": 3.8,
+   "tris": 5462794,
+   "chars": 3017791,
+   "what": "Townsfolk (Human Forge 1.13): shot people stagger and fall for real (motion capture), feet on the stair treads, everyone walks their own way with hair and skirts swaying, walkers step aside for you and your machine, and close-up folk flinch at gunfire"
   }
  ]
 };
