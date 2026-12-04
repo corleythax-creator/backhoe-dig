@@ -15,6 +15,9 @@
  *   face.set({ blink, yaw, pitch, jaw })         // by hand (radians; blink 0..1); tick() overrides what it drives
  *   face.dispose()
  * Bone names and the API are a contract with the games: add, don't rename. Works on three r128 through r186.
+ * With the runtime 1.12, hero() rigs the face itself when this file is loaded first (rig() again returns that face),
+ * and the hero's update() drives it (eyes leading the head, blinks, h.talk(), h.react()); a game that calls tick() or
+ * set() each frame keeps the face to itself (face.touched tells the hero so).
  */
 (function (root) {
   'use strict';
@@ -117,9 +120,13 @@
         let w = cardW.get(c);
         if (w === undefined) {
           let bi = -1, bd = 1e9, be = 0;
-          for (let j = 0; j < n; j++) if (comp[j] === c) for (let s = 0; s < 2; s++) { const e = eyes[s], d = Math.hypot(A[j * 3] - e.c[0], A[j * 3 + 1] - e.c[1], A[j * 3 + 2] - e.c[2]); if (d < bd) { bd = d; bi = j; be = s; } }
+          let cy = 0, cm = 0;
+          for (let j = 0; j < n; j++) if (comp[j] === c) { cy += A[j * 3 + 1]; cm++; for (let s = 0; s < 2; s++) { const e = eyes[s], d = Math.hypot(A[j * 3] - e.c[0], A[j * 3 + 1] - e.c[1], A[j * 3 + 2] - e.c[2]); if (d < bd) { bd = d; bi = j; be = s; } } }
           const u = lidW(bi, eyes[be], true), l = lidW(bi, eyes[be], false);
-          w = u >= l ? [1 + 3 * be, u] : [2 + 3 * be, l]; cardW.set(c, w);
+          w = u >= l ? [1 + 3 * be, u] : [2 + 3 * be, l];
+          // a brow (its middle well over the eye: 0.7 of the eye's radius, where lashes sit near 0.1) stays with the head
+          if (cy / cm - eyes[be].c[1] > 0.45 * eyes[be].r) w = [0, 0];
+          cardW.set(c, w);
         }
         if (w[1] > 0.02) { bone[i] = w[0]; wt[i] = w[1]; }
         continue;
@@ -155,6 +162,7 @@
   const NAMES = ['lidU_l', 'lidL_l', 'eye_l', 'lidU_r', 'lidL_r', 'eye_r', 'jaw'];
   function rig(THREE, h, o) {
     o = o || {};
+    if (h.face && h.face.bones) return h.face;   // rigged already (the runtime rigs heroes itself since 1.12)
     const meshes = [];
     h.object.traverse((m) => { if (m.isSkinnedMesh) meshes.push(m); });
     if (!meshes.length) return null;
@@ -215,7 +223,7 @@
     const turn = (j, x, y) => { E.set(x, y, 0, 'YXZ'); bones[j].quaternion.copy(q0[j]).multiply(Q.setFromEuler(E)); };
     const face = {
       version: VERSION, bones, skeleton: S, mouth, found: { jaw: !!F0.seam, levels: found.map((x) => x[0].name), seam: F0.seam, eyes: F0.eyes },
-      set(p) { Object.assign(st, p || {}); face.apply(); return face; },
+      set(p) { Object.assign(st, p || {}); face.touched = true; face.apply(); return face; },
       apply() {
         // the upper lid down over the eye as it closes (and a little as the eye looks down), the lower lid up a little
         const shut = Math.min(1, st.blink + st.lids * 0.6), down = Math.max(0, st.pitch) * 0.55, up = Math.max(0, -st.pitch) * 0.35;
@@ -225,7 +233,7 @@
         return face;
       },
       tick(dt, p) {
-        p = p || {}; dt = Math.min(0.1, Math.max(0, dt || 0));
+        p = p || {}; dt = Math.min(0.1, Math.max(0, dt || 0)); face.touched = true;
         // blinks: every two to six seconds (more often while talking), a fast close and a slower open
         if (p.blink !== undefined) st.blink = p.blink;
         else {

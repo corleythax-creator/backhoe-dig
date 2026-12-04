@@ -214,9 +214,11 @@ function tfReady(){if(tf.q===undefined)return [0,1];if(!tf.q)return [1,1];if(tf.
 // one clip easing into the next (TU.tfBlend seconds) instead of cutting: each person carries the clip they left (p.bk)
 // at the time they left it (p.bct), held still, and the new clip's share (p.bw, 0 to 1). The crowd's shader (Human
 // Forge's, patched before it is first built, so there is still one shader per crowd) mixes the two clips' skin
-// matrices by that share; hfBl 1 is no blend, so the far and the settled cost what they did.
+// matrices by that share; hfBl 1 is no blend, so the far and the settled cost what they did. (Human Forge 1.12's
+// hfSkin2 blends the two baked rows bone by bone and lays the look, ground and their own walk over once, as the clip
+// they are in has it)
 const TF_BL_PARS=`attribute vec4 hfAnim2; attribute float hfBl;
-mat4 hfMat2(){float F=hfAnim2.w*hfAnim2.z;float I=floor(F);float K=F-I;int A=int(hfAnim2.x+mod(I,hfAnim2.y));int B=int(hfAnim2.x+mod(I+1.0,hfAnim2.y));return hfSkin(A)*(1.0-K)+hfSkin(B)*K;}
+mat4 hfMat2(){float F=hfAnim2.w*hfAnim2.z;float I=floor(F);int A=int(hfAnim2.x+mod(I,hfAnim2.y));int B=int(hfAnim2.x+mod(I+1.0,hfAnim2.y));return hfSkin2(A,B,F-I);}
 `;
 function tfBlendMat(M){if(!M||M.userData.tfBl)return;M.userData.tfBl=1;const ob=M.onBeforeCompile,ck=M.customProgramCacheKey;
   M.onBeforeCompile=function(sh,r){if(ob)ob.call(this,sh,r);const v=sh.vertexShader;if(v.indexOf('hfM = hfMat();')<0||v.indexOf('mat4 hfM;')<0){console.warn('townsfolk: clip blending left out (the crowd shader has changed)');return}
@@ -280,7 +282,20 @@ function tfFdVis(p,hp,die){const H=p.hit,t=H.t,o=Object.assign(TF_HV,hp);
   if(H.fd===1){if(die&&die.k==='fall_down'){o.tilt=o.roll=o.dy=0;o.kneel=0;if(p.slA!==undefined){const r=Math.min(1,(t-TF_LAND.chest)*4);if(r>0){o.tilt=p.slA*r;o.dy=p.slY*r}}}}
   else if(o.kneel){const u=Math.min(1,Math.max(0,(t-TF_STAG)/0.3));o.kneel=Math.max(0.001,u*u*(3-2*u))}
   return o}
-function tfFgPose(p,c,i,dt){let hp=p.dead||p.hurt||p.hit?tfHitPose(p):null;const die=tfDieFor(p,c);if(hp&&p.hit&&p.hit.fd)hp=tfFdVis(p,hp,die);const k=tfFgClip(p,c,dt,hp,die);c.place(i,tfFgAt(p,hp,die));c.anim(i,k,{offset:p.ct,fade:0});tfBlendSet(p,c,i,dt);tfFgLook(p,c,i,dt,hp)}
+function tfFgPose(p,c,dt){let hp=p.dead||p.hurt||p.hit?tfHitPose(p):null;const die=tfDieFor(p,c);if(hp&&p.hit&&p.hit.fd)hp=tfFdVis(p,hp,die);const k=tfFgClip(p,c,dt,hp,die),i=tfFgAdd(p,c,tfFgAt(p,hp,die),k);if(i<0)return;tfBlendSet(p,c,i,dt);tfFgLook(p,c,i,dt,hp)}
+// person p into crowd c this frame (tfDraw clear()s each crowd first): placed (o), in clip k at their own clip time, the
+// crowd's clock not moving it (speed 0: c.update runs only for making way); their seed (p.sd) keeps their own walk
+// (Human Forge 1.12) and their step aside (1.13) theirs whichever slot they are packed into
+const TF_ADD={x:0,y:0,z:0,heading:0,tilt:0,roll:0,scale:1,slope:null,seed:0,clip:'idle',offset:0,speed:0,fade:0};
+function tfFgAdd(p,c,o,k){const a=Object.assign(TF_ADD,o);a.seed=p.sd||(p.sd=tf.sdN=(tf.sdN||0)+1);a.clip=k;a.offset=p.ct||0;return c.add(a)}
+// making way (Human Forge 1.13, High and Ultra): walkers in town step aside from you on foot and from the machine you
+// drive (its length as a few points), glance at it and ease back; those standing take a half step out of its way.
+// Drawn only (where the game has them is unchanged); the close-up heroes take their crowd slot's step aside too
+const TF_WAYP=[{x:0,y:0,z:0},{x:0,y:0,z:0},{x:0,y:0,z:0},{x:0,y:0,z:0}],TF_WAYA=[];
+function tfWayFoot(){return mode==='walk'&&!wk.inside&&walker.visible?wk:null}
+function tfWayRide(){const k=wk.inside||rideOf(mode),R=k&&WK_RIDES[k],o=R&&R.o;if(!o||!isFinite(o.x)||mode==='walk'&&!wk.inside)return null;
+  const C=R.c||[0],s=Math.sin(o.yaw||0),c=Math.cos(o.yaw||0);TF_WAYA.length=0;for(let j=0;j<C.length&&j<TF_WAYP.length;j++){const q=TF_WAYP[j];q.x=o.x+s*C[j];q.y=o.y||0;q.z=o.z+c*C[j];TF_WAYA.push(q)}return TF_WAYA}
+function tfWayOn(c){const r=TU.tfWay??1.2;if(r<=0){if(c.way)c.makeWay(null,null);c.way=0;return}if(c.way===r)return;c.way=r;c.makeWay(null,null);c.makeWay(null,tfWayFoot,{radius:r});c.makeWay(null,tfWayRide,{radius:r+0.6})}
 // the ground's slope under person p (rise per metre along x, z; Human Forge 1.10 sets their feet on it in the crowd's
 // shader), from the ground, walk pads and decks (hAt) about them, kept until they move 8 in; none indoors, driving, at a
 // step's edge (the heights round them not in a line) or with TU.tfFeet off
@@ -392,16 +407,29 @@ function tfFootIK(p,h,dt){const k=TU.tfFeet??1,g=h.object,B=h._ik||(h._ik=['l','
 // you, glancing: talkBend), looking about otherwise, the lips moving as they speak (TU.tfFace); the dead's eyes shut
 const _tfFv=new THREE.Vector3();
 function tfFace(p,h,dt){const F=h.face;if(!F)return;const k=TU.tfFace??1;if(k<=0){F.set({blink:0,jaw:0,yaw:0,pitch:0});return}
+  // a passing reaction (tfReact) shows in the lids, jaw and eyes through Human Forge's own face drive (1.12), which
+  // stands aside again once this ticks the face
+  if(!p.dead&&p.rxE>performance.now()/1000)return;
   if(p.dead){F.tick(dt,{blink:1});return}
   const n=performance.now()/1000,S=p.tkB,say=p.tkSay>n,o=say?p.tkTo:p.tkHear>n?p.tkBy:null,V=_tfFv;let look=null;
   if(o&&!o.dead&&isFinite(o.x)){V.set(o.x,o.y+1.55*(o.sc||1),o.z);look=V}
   else if(S&&S.gw>0.35){if(mode==='walk')V.set(wk.x,wk.y+1.6,wk.z);else V.copy(camera.position);look=V}
   F.tick(dt,{talk:say?Math.min(1,k):0,look,lids:p.hurt?0.5:0})}
+// a close-up townsperson's passing reaction (Human Forge 1.12 h.react: the head, chest, shoulders, lids, jaw and eyes):
+// a shot past them or near them ('surprise'), hit and still up ('wince'); s seconds. Only on a hero; the crowd copy
+// has its own cower, stagger and run
+function tfReact(p,k,s){const h=p.uh;if(!h||!h.react||p.dead)return;h.react(k,s);p.rxE=performance.now()/1000+s}
 // person p on their hero: the crowd copy's clip, clip time and place (false, and back on the crowd, for a clip it lacks)
+// (tfDraw then adds them to their crowd, out of its drawn count, so making way reaches them too, and shows them: tfUhShow)
 function tfUhPose(p,c,dt){const h=p.uh,die=tfDieFor(p,c);let hp=p.dead||p.hurt||p.hit?tfHitPose(p):null;if(hp&&p.hit&&p.hit.fd)hp=tfFdVis(p,hp,die);const k=tfFgClip(p,c,dt,hp,die),o=tfFgAt(p,hp,die),g=h.object;
   _tfQ.setFromAxisAngle(_tfUp,o.heading);if(o.tilt||o.roll)_tfQ.multiply(_tfQ2.setFromEuler(_tfE.set(o.tilt,0,o.roll,'XYZ')));
   g.position.set(o.x,o.y-(o.slope&&p.gsUp||0),o.z);g.quaternion.copy(_tfQ);g.scale.setScalar(o.scale);
-  const a=h.actions[k];if(!a){tfUhFree(p);return false}if(h.clip!==k)h.play(k,{fade:p.dead&&!TF_FALLK.has(k)?0:TU.tfBlend??0.3});a.time=Math.max(0,p.ct-dt);h.breathe=!p.dead&&!p.hurt;h.update(dt);p.bw=1;tfFootIK(p,h,dt);if(typeof talkBend==='function')talkBend(p,h);tfFace(p,h,dt);h.lod('ultra');g.visible=tf.on;return true}
+  if(!h.actions[k]){tfUhFree(p);return false}const U=p.uhAt||(p.uhAt=Object.assign({},TF_PL));Object.assign(U,o);U.slope=o.slope?[o.slope[0],o.slope[1]]:null;p.uhK=k;p.uhI=-1;return true}
+const _tfM=new THREE.Matrix4(),_tfV=new THREE.Vector3(),_tfS=new THREE.Vector3();
+function tfUhShow(p,c,dt){const h=p.uh,k=p.uhK,g=h.object,a=h.actions[k];
+  // stepping aside (their crowd slot's place and heading as making way left it)
+  if(p.uhI>=0&&c.offsetOf){c.offsetOf(p.uhI,_tfV);if(_tfV.x||_tfV.z){c.object.getMatrixAt(p.uhI,_tfM);_tfM.decompose(_tfS,_tfQ,_tfV);g.position.x=_tfS.x;g.position.z=_tfS.z;g.quaternion.copy(_tfQ)}}
+  if(h.clip!==k)h.play(k,{fade:p.dead&&!TF_FALLK.has(k)?0:TU.tfBlend??0.3});a.time=Math.max(0,p.ct-dt);h.breathe=!p.dead&&!p.hurt;h.update(dt);p.bw=1;tfFootIK(p,h,dt);if(typeof talkBend==='function')talkBend(p,h);tfFace(p,h,dt);h.lod('ultra');g.visible=tf.on}
 // a car model (a node of models/cars.glb, standing on y = 0, nose to +z) on the game's materials; its paint is set per
 // car (tfCarPaint), its own:<name> materials keep the model's textures, and its wheels (wheel_* nodes, their origins at the hubs) turn about x. Each car holds the detailed
 // model and its light one (<kind>_lo), and shows the light one past TF_CAR_HI (tfDraw)
@@ -944,7 +972,7 @@ function tfTick(dt){tfLookU.value=TU.tfLook??1;if(!tf.q){if(tf.on)tfShow(false);
   tfDraw(dt);tfChip(dt)}
 function tfShow(on){tf.on=on;for(const k in tf.carM||{})tf.carM[k].visible=false;$('#tfChip').hidden=!on||PHONE;for(const k in tf.M||{}){tf.M[k].m.visible=on;if(tf.M[k].lo)tf.M[k].lo.m.visible=false}for(const k in tf.pkI||{})for(const im of tf.pkI[k].all)im.visible=false;for(const c of tf.drive)c.g.visible=on;tfParkedShow(on);
   if(!on){if(tf.F&&tf.F.uh)tfUhOff();for(const k in tf.M||{}){const c=tf.M[k].fg;if(c&&c.object)c.object.visible=false}for(const c of tf.drive.slice())tfCarDrop(c);for(const p of tf.people.slice())tfDrop(p)}}
-function tfDraw(dt){const M=tf.M,o3=tf.o,cx=camera.position.x,cz=camera.position.z,fo=tf.F&&tf.F.st===2&&!!gfxCur.forge,fh=gfxCur.folkHi||40;for(const k in M){M[k].n=M[k].fn=0;if(M[k].lo)M[k].lo.n=0}
+function tfDraw(dt){const M=tf.M,o3=tf.o,cx=camera.position.x,cz=camera.position.z,fo=tf.F&&tf.F.st===2&&!!gfxCur.forge,fh=gfxCur.folkHi||40,UL=tf.uhL||(tf.uhL=[]);UL.length=0;for(const k in M){M[k].n=M[k].fn=0;if(M[k].lo)M[k].lo.n=0;const c=M[k].fg;if(c&&c.clear)c.clear()}
   const uh=fo&&tfUhOn()?tfUhPick(cx,cz):null;if(!uh&&tf.F&&tf.F.uh)tfUhOff();
   const CL=tf.carL||(tf.carL=[]),TL=tf.tblL||(tf.tblL=[]);CL.length=TL.length=0;
   for(const p of tf.people){if(p.inside)continue;const B=M[p.body];if(!B)continue;
@@ -953,10 +981,17 @@ function tfDraw(dt){const M=tf.M,o3=tf.o,cx=camera.position.x,cz=camera.position
     if(p.room&&p.sit&&p.spot.tf&&!(p.dead||p.hurt||p.hit)&&(p.x-cx)**2+(p.z-cz)**2<1600)TL.push(p);
     const hp=p.dead||p.hurt||p.hit?tfHitPose(p):null,kn=hp&&hp.kneel||!hp&&p.cower>0;o3.position.set(p.x,p.y+(p.sit||kn?-0.42*p.sc:Math.abs(Math.cos(p.ph))*0.025*p.amp*p.sc),p.z);
     if(hp){o3.rotation.set(hp.tilt,hp.yaw,hp.roll,'YXZ');o3.position.y+=hp.dy}else o3.rotation.set(0,p.yaw,0,'YXZ');o3.scale.setScalar(p.sc);o3.updateMatrix();
-    if(fo){if(!B.fg)tfForgeCrowd(B,p.body);if(B.fg!==1){if(!p.uh)tfFgPose(p,B.fg,B.fn++,dt);else if(!tfUhPose(p,B.fg,dt))tfFgPose(p,B.fg,B.fn++,0);continue}}
+    if(fo){if(!B.fg)tfForgeCrowd(B,p.body);if(B.fg!==1){if(!p.uh)tfFgPose(p,B.fg,dt);else if(!tfUhPose(p,B.fg,dt))tfFgPose(p,B.fg,0);else UL.push(p);continue}}
     // past gfxCur.folkHi, the light mesh (folk_lo, once its picture is in): about 2,900 triangles to the detailed one's 7,300
     let D=B;if(B.lo){if(!B.lo.texing)tfTex(B.lo);if((p.x-cx)**2+(p.z-cz)**2>fh*fh&&B.lo.n<B.lo.cap&&B.lo.m.material.map)D=B.lo}if(D===B&&B.n>=B.cap)continue;
     if(!D.texing)tfTex(D);const i=D.n++,w=D.walk.array;D.m.setMatrixAt(i,o3.matrix);w[4*i]=p.ph;const lp=p.dead&&!p.sit?tfLimp(p):0;w[4*i+1]=(kn&&!lp)||p.sit&&!(p.dead||p.hurt)?-1:p.dead||p.hurt?0:p.amp;w[4*i+2]=lp;w[4*i+3]=p.g}
+  // (High and Ultra) each crowd's count drawn, then the close-up heroes into their crowds past it (making way reaches
+  // them; not drawn there), the crowds' making way worked out (c.update: their clocks stand still, every clip given
+  // speed 0), and the heroes shown
+  if(fo){for(const k in M){const c=M[k].fg;if(c&&c.clear)M[k].fn=c.count}
+    for(const p of UL){const c=M[p.body].fg;p.uhI=tfFgAdd(p,c,p.uhAt,p.uhK)}
+    for(const k in M){const c=M[k].fg;if(c&&c.clear&&c.makeWay){tfWayOn(c);if(c.way&&c.count)c.update(dt,camera)}}
+    for(const p of UL)tfUhShow(p,M[p.body].fg,dt)}
   tfCarryDraw(CL);tfTableDraw(TL);
   for(const k in M){const B=M[k];for(const D of B.lo?[B,B.lo]:[B]){D.m.count=D.n;D.m.visible=tf.on&&D.n>0;D.m.instanceMatrix.needsUpdate=true;D.walk.needsUpdate=true}
     const c=B.fg;if(c&&c.object){c.object.count=B.fn;c.object.visible=fo&&tf.on&&B.fn>0}}

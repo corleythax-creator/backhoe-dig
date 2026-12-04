@@ -448,7 +448,7 @@ function gunHit(p,e){const {k,x,z}=e;if(!p.hpMax){p.hpMax=TU.gunHp*(0.85+Math.ra
   const down=()=>{p.dead=1e-3;p.cower=0;if(p.cop)gun.copDowns=(gun.copDowns||0)+1;else gun.downs++;if(k!=='head'&&Math.random()<0.6)gunVox(p,'d');if(p.drv){const c=tf.drive.find(c=>c.drv===p);if(c)c.wreck=1}if(p.room)tf.shopKills=(tf.shopKills||0)+1;p.bleed=0;gunPoolAt(p);gunSnd('fall',p.x,p.y+0.2,p.z,k==='head'?0.5:k==='gut'?1.4:0.8)};
   if(p.hurt){if(p.hit)p.hit.jolt=0.25;if(p.hp<=0){p.hurt=0;down()}return}
   if(p.hp<=0){p.hit=Object.assign(H,{k:k==='arm'?'chest':k});Object.assign(p,{wait:0,spd:0,amp:0,flee:0});if(p.vt0){p.vt=p.vt0;p.vt0=0};down();return}
-  p.bleed=30;p.cower=0;gunVox(p,'p');
+  p.bleed=30;p.cower=0;gunVox(p,'p');if(typeof tfReact==='function')tfReact(p,'wince',0.9);
   if(k==='leg'||k==='slump'||k==='gut'&&p.hp<p.hpMax*0.5){p.hit=Object.assign(H,{k:k==='slump'?'slump':'leg'});Object.assign(p,{wait:0,spd:0,amp:0,flee:0});if(p.vt0){p.vt=p.vt0;p.vt0=0}p.hurt=1e-3;return}
   p.hit=Object.assign(H,{k:'arm'});gunRun(p,14)}
 // everyone within earshot near where it went (or near him) runs off for a while
@@ -456,6 +456,7 @@ function gunHit(p,e){const {k,x,z}=e;if(!p.hpMax){p.hpMax=TU.gunHp*(0.85+Math.ra
 // their heads instead (p.cower, townfolk.js); the seated just cry out
 function gunScare(x,z,not){for(const p of tf.people){if(p===not||p.dead||p.hurt||p.inside||p.drv||p.cop)continue;
   const d=Math.min(Math.hypot(p.x-x,p.z-z),Math.hypot(p.x-wk.x,p.z-wk.z)*1.6);if(d>=30)continue;
+  if(d<15&&typeof tfReact==='function')tfReact(p,'surprise',1.2);
   if(p.sit){if(Math.random()<0.15)gunVox(p,'s');continue}
   if(p.room||d<15&&Math.random()<0.25){if(!(p.cower>0)&&Math.random()<0.4)gunVox(p,'s');p.cower=Math.max(p.cower||0,8+Math.random()*6);continue}
   if(!(p.flee>0)&&Math.random()<0.3)gunVox(p,'s');gunRun(p,6+Math.random()*6)}}
