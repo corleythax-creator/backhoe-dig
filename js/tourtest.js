@@ -22,7 +22,16 @@ const TOUR_STUT=0.05;
 // on Dexter's: the four-wheeler's road to the top of the bank by the dock, then on foot down to the dock and out along it
 // (by the middle of the gap between the Jersey barriers' east end, -201, and the parked excavator twin, twins.js, at
 // -195, 213: the straight line from -196, 228 ran its corner, and the owner's v508 run was stuck twice at -198, 216)
-const TOUR_ATV=[[-197,230],[-200,218],[-200,203]],TOUR_DOCK=[[-200,193],[-200,186],[-200,178]];
+// Where the excavator twin stands comes from the player's save (the owner's v511 run found it across that gap), so the
+// way is picked when the drive starts (east of the excavator first: the gap west of it is 11 ft): the first of these routes whose line stays 4 ft (1.2 m) clear of every solid and parked machine (the pickup stands at -186, 236)
+const TOUR_ATVS=[[[-191.5,240],[-191.5,233],[-188,229],[-188,224],[-188,208],[-196,204],[-200,203]],[[-197,230],[-200,218],[-200,203]]];
+function tourClear(pts,x,z,m,me){let px=x,pz=z;for(const [qx,qz] of pts){const n=Math.ceil(Math.hypot(qx-px,qz-pz)/0.5);
+  for(let i=1;i<=n;i++){const sx=px+(qx-px)*i/n,sz=pz+(qz-pz)*i/n;
+    for(const b of SOLIDS)if(!b.foot&&Math.abs(sx-b.x)<b.hx+m&&Math.abs(sz-b.z)<b.hz+m)return false
+    for(const o of hvs){if(o===me)continue;const ex=sx-o.x,ez=sz-o.z,S=Math.sin(o.yaw||0),C=Math.cos(o.yaw||0);
+      if(Math.abs(ex*S+ez*C)<o.K.len/2+m&&Math.abs(ex*C-ez*S)<o.K.wid/2+m)return false}}px=qx;pz=qz}return true}
+function tourAtvRoute(h){return TOUR_ATVS.find(r=>tourClear(r,h.x,h.z,1.2,h))||TOUR_ATVS[0]}
+let TOUR_ATV=TOUR_ATVS[0];const TOUR_DOCK=[[-200,193],[-200,186],[-200,178]];
 // the town stop: the boat ties up beside the marina pier (clear of the town's own boat), and he walks ashore, along the
 // boardwalk, up Main Street and back, along the cross street and down to the pier again
 // (the berth: the pier's west side between the marina's own third and fourth boats, boats.js, 16 ft from each. Up to
@@ -214,7 +223,7 @@ function tourStep(dt){if(!tour.on)return;tour.t+=dt;tour.pt+=dt;tour.dt=dt;SL.x=
       if(tour.atv<0)tourGo('done');else tourGo('walk','On foot to the four-wheeler')}}
   else if(ph==='walk'){const h=hvs[tour.atv],k='hv'+tour.atv;tourWalkTo(h.x,h.z);
     if(wkNear()===k){seatToggle();tourCheck('Walked to the four-wheeler and got on',mode==='heavy'&&wk.inside===k,`${tour.pt.toFixed(1)} s on foot`);
-      if(mode==='heavy')tourGo('atv','Four-wheeler to the dock');else tourGo('done')}
+      if(mode==='heavy'){TOUR_ATV=tourAtvRoute(h);tourGo('atv','Four-wheeler to the dock')}else tourGo('done')}
     else if(tour.pt>40){tourCheck('Walked to the four-wheeler and got on',false,`not in reach after 40 s, ${tourFt(Math.hypot(h.x-wk.x,h.z-wk.z))} away`);tourGo('done')}}
   else if(ph==='atv'){const h=hvs[tour.atv],[x,z]=TOUR_ATV[tour.wi],last=tour.wi===TOUR_ATV.length-1,d=tourDrive(h,x,z,last?8:4,0.8);
     if(d<(last?2.5:4)){if(last){tourCheck('Drove the four-wheeler to the dock',true,`${tour.pt.toFixed(1)} s`);tourGo('atvOff')}else tour.wi++}
