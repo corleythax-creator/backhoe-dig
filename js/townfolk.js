@@ -359,7 +359,7 @@ function tfUhLoad(body,done){const F=tf.F,U=F.uh,id='island_'+body,fin=()=>{if(d
     h.object.traverse(o=>{if(o.isMesh){const M=o.material;M.envMap=skyEnv;M.envMapIntensity=0.5;tfSkinLook(M);o.castShadow=!!gfxCur.pbr}});h.object.visible=false;scene.add(h.object);(U.types||(U.types={}))[id]=h.type;
     U.busy=1;return gpuWarm(h.object).then(()=>{U.busy=0;tfUhPool(h);fin()})})
     .catch(e=>{U.busy=0;fin();console.warn('townsfolk ultra:',id,e)})}
-function tfUhFree(p){const h=p.uh;p.uh=null;h.object.visible=false;tfUhPool(h)}
+function tfUhFree(p){const h=p.uh;p.uh=null;h.object.visible=false;tfUhHold(null,h);tfUhPool(h)}
 // into the pool, dropping the oldest idle hero past tfUhPoolN() (keeping those wanted ahead); then free the GPU copies of characters past TU.tfUltraKeep
 function tfUhPool(h){const U=tf.F.uh,W=U.want||new Set();U.free.push(h);while(U.free.length>tfUhPoolN()){let i=U.free.findIndex(x=>!W.has(x.id));if(i<0)i=0;const o=U.free.splice(i,1)[0];o.dispose();o.object.traverse(m=>{if(m.isMesh)m.material.dispose()})}
   const live=new Set([...U.free.map(h=>h.id),...tf.people.filter(p=>p.uh).map(p=>p.uh.id)]);
@@ -429,7 +429,20 @@ const _tfM=new THREE.Matrix4(),_tfV=new THREE.Vector3(),_tfS=new THREE.Vector3()
 function tfUhShow(p,c,dt){const h=p.uh,k=p.uhK,g=h.object,a=h.actions[k];
   // stepping aside (their crowd slot's place and heading as making way left it)
   if(p.uhI>=0&&c.offsetOf){c.offsetOf(p.uhI,_tfV);if(_tfV.x||_tfV.z){c.object.getMatrixAt(p.uhI,_tfM);_tfM.decompose(_tfS,_tfQ,_tfV);g.position.x=_tfS.x;g.position.z=_tfS.z;g.quaternion.copy(_tfQ)}}
-  if(h.clip!==k)h.play(k,{fade:p.dead&&!TF_FALLK.has(k)?0:TU.tfBlend??0.3});a.time=Math.max(0,p.ct-dt);h.breathe=!p.dead&&!p.hurt;h.update(dt);p.bw=1;tfFootIK(p,h,dt);if(typeof talkBend==='function')talkBend(p,h);tfFace(p,h,dt);h.lod('ultra');g.visible=tf.on}
+  if(h.clip!==k)h.play(k,{fade:p.dead&&!TF_FALLK.has(k)?0:TU.tfBlend??0.3});a.time=Math.max(0,p.ct-dt);h.breathe=!p.dead&&!p.hurt;tfUhHold(p,h);h.update(dt);p.bw=1;tfFootIK(p,h,dt);if(typeof talkBend==='function')talkBend(p,h);tfFace(p,h,dt);tfUhUpright(h);h.lod('ultra');g.visible=tf.on}
+// what a close-up person carries (p.carry: a paper cup or a shopping bag, TF_CARRY) in their right hand (Human Forge
+// 1.14 h.hold: under the hand, the fingers closed round it) in place of the instanced copy at the hand's rough place
+// (tfCarryDraw leaves them out); the parcel carried in both hands stays as it was. While something is held the weight
+// shifts and resting arms are off, so a cup never goes into a pocket or under crossed arms. Each frame it is stood
+// upright (tfUhUpright) about where the hand grips it, the cup's middle and the bag's handles, as people keep a
+// coffee level and a bag hangs: the grip itself is the runtime's, made for a raised hand (a drink), and would lay a cup
+// held by a swinging arm on its side
+const TF_HOLD={cup:{grip:'cup',y:0},bag:{grip:'bag',y:-0.2}};
+function tfUhHold(p,h){if(!h.hold)return;const k=p&&!p.dead&&!p.hurt&&TF_HOLD[p.carry]?p.carry:null,H=h._tfH||(h._tfH={k:null,m:{}});if(H.k===k)return;
+  if(H.k)h.hold(null,{hand:'r'});H.k=k;h.shift=!k;if(!k)return;
+  let m=H.m[k];if(!m){const G=tf.holdG||(tf.holdG={});if(!G[k]){const T=TF_CARRY[k],g=T.g();g.translate(0,TF_HOLD[k].y,0);G[k]={g,m:new THREE.MeshStandardMaterial({color:T.c,roughness:0.75})}}m=H.m[k]=new THREE.Mesh(G[k].g,G[k].m);m.name='tf_hold_'+k}
+  m.castShadow=!!gfxCur.pbr;h.hold(m,{hand:'r',grip:TF_HOLD[k].grip})}
+function tfUhUpright(h){const H=h._tfH;if(!H||!H.k)return;const m=H.m[H.k],a=m.parent;if(!a)return;a.updateMatrixWorld(true);a.getWorldQuaternion(_tfQ).invert();h.object.getWorldQuaternion(_tfQ2);m.quaternion.copy(_tfQ.multiply(_tfQ2))}
 // a car model (a node of models/cars.glb, standing on y = 0, nose to +z) on the game's materials; its paint is set per
 // car (tfCarPaint), its own:<name> materials keep the model's textures, and its wheels (wheel_* nodes, their origins at the hubs) turn about x. Each car holds the detailed
 // model and its light one (<kind>_lo), and shows the light one past TF_CAR_HI (tfDraw)
@@ -917,7 +930,7 @@ const TF_CARRY={cup:{g:()=>new THREE.CylinderGeometry(0.042,0.034,0.14,10),c:0xf
   box:{g:()=>new THREE.BoxGeometry(0.46,0.32,0.36),c:0xa8865a,y:0,f:1}};
 function tfCarryDraw(L){const C=tf.carM||(tf.carM={}),o3=tf.o;
   for(const k in TF_CARRY){let I=C[k];if(!I){if(!L.length)continue;const T=TF_CARRY[k];I=C[k]=new THREE.InstancedMesh(T.g(),new THREE.MeshStandardMaterial({color:T.c,roughness:0.75}),48);I.frustumCulled=false;scene.add(I)}I.count=0}
-  for(const p of L){const I=C[p.carry],T=TF_CARRY[p.carry];if(!I||I.count>=48)continue;const sc=p.sc,c=Math.cos(p.yaw),n=Math.sin(p.yaw);let hx=-0.2,hy,hz;
+  for(const p of L){const I=C[p.carry],T=TF_CARRY[p.carry];if(!I||I.count>=48||p.uh&&p.uh._tfH&&p.uh._tfH.k===p.carry)continue;const sc=p.sc,c=Math.cos(p.yaw),n=Math.sin(p.yaw);let hx=-0.2,hy,hz;
     if(T.f){hx=0;hy=1.02;hz=0.36}else if(p.sit){hy=0.64;hz=0.33}else{const a=Math.sin(p.ph)*p.amp*0.85;hy=1.4-0.64*Math.cos(a);hz=-0.64*Math.sin(a)}
     o3.position.set(p.x+(hx*c+hz*n)*sc,p.y+(hy+T.y)*sc,p.z+(hz*c-hx*n)*sc);o3.rotation.set(0,p.yaw,0);o3.scale.setScalar(1);o3.updateMatrix();I.setMatrixAt(I.count++,o3.matrix)}
   for(const k in C){C[k].visible=tf.on&&C[k].count>0;C[k].castShadow=!!gfxCur.pbr;C[k].instanceMatrix.needsUpdate=true}}
@@ -972,6 +985,9 @@ function tfTick(dt){tfLookU.value=TU.tfLook??1;if(!tf.q){if(tf.on)tfShow(false);
   tfDraw(dt);tfChip(dt)}
 function tfShow(on){tf.on=on;for(const k in tf.carM||{})tf.carM[k].visible=false;$('#tfChip').hidden=!on||PHONE;for(const k in tf.M||{}){tf.M[k].m.visible=on;if(tf.M[k].lo)tf.M[k].lo.m.visible=false}for(const k in tf.pkI||{})for(const im of tf.pkI[k].all)im.visible=false;for(const c of tf.drive)c.g.visible=on;tfParkedShow(on);
   if(!on){if(tf.F&&tf.F.uh)tfUhOff();for(const k in tf.M||{}){const c=tf.M[k].fg;if(c&&c.object)c.object.visible=false}for(const c of tf.drive.slice())tfCarDrop(c);for(const p of tf.people.slice())tfDrop(p)}}
+// the breeze (rain.js's rainWind, in gusts, mph) on the townsfolk's loose shirts, skirts and hair (Human Forge 1.14
+// forge.wind, m/s), passed on ten times a second
+function tfWind(dt){const f=tf.F&&tf.F.f;if(!f||!f.wind||typeof rainWind==='undefined'||(tf.windT=(tf.windT||0)-dt)>0)return;tf.windT=0.1;f.wind({x:rainWind.x*0.447,y:0,z:rainWind.y*0.447})}
 function tfDraw(dt){const M=tf.M,o3=tf.o,cx=camera.position.x,cz=camera.position.z,fo=tf.F&&tf.F.st===2&&!!gfxCur.forge,fh=gfxCur.folkHi||40,UL=tf.uhL||(tf.uhL=[]);UL.length=0;for(const k in M){M[k].n=M[k].fn=0;if(M[k].lo)M[k].lo.n=0;const c=M[k].fg;if(c&&c.clear)c.clear()}
   const uh=fo&&tfUhOn()?tfUhPick(cx,cz):null;if(!uh&&tf.F&&tf.F.uh)tfUhOff();
   const CL=tf.carL||(tf.carL=[]),TL=tf.tblL||(tf.tblL=[]);CL.length=TL.length=0;
@@ -988,7 +1004,7 @@ function tfDraw(dt){const M=tf.M,o3=tf.o,cx=camera.position.x,cz=camera.position
   // (High and Ultra) each crowd's count drawn, then the close-up heroes into their crowds past it (making way reaches
   // them; not drawn there), the crowds' making way worked out (c.update: their clocks stand still, every clip given
   // speed 0), and the heroes shown
-  if(fo){for(const k in M){const c=M[k].fg;if(c&&c.clear)M[k].fn=c.count}
+  if(fo){tfWind(dt);for(const k in M){const c=M[k].fg;if(c&&c.clear)M[k].fn=c.count}
     for(const p of UL){const c=M[p.body].fg;p.uhI=tfFgAdd(p,c,p.uhAt,p.uhK)}
     for(const k in M){const c=M[k].fg;if(c&&c.clear&&c.makeWay){tfWayOn(c);if(c.way&&c.count)c.update(dt,camera)}}
     for(const p of UL)tfUhShow(p,M[p.body].fg,dt)}
