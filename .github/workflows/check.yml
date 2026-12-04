@@ -36,5 +36,9 @@ jobs:
       - if: runner.environment != 'github-hosted'
         run: npx -y playwright@1.56.1 install chromium
       - run: NODE_PATH=$(npm root -g) node tools/scene-check.js
-      - run: NODE_PATH=$(npm root -g) node tools/play.js --eval "const r=digTestRun();if(!r.ok)console.error('dig site test: '+r.checks.filter(c=>c.startsWith('FAIL')).join('; '));return r"
-      - run: NODE_PATH=$(npm root -g) node tools/play.js --eval "const r=jobTestRun();if(!r.ok)console.error('jobs test: '+r.checks.filter(c=>c.startsWith('FAIL')).join('; '));return r"
+      # a block scalar: the ": " inside this line would end a plain YAML string (every run failed to parse, Nov 26 to Dec 4)
+      - run: |
+          NODE_PATH=$(npm root -g) node tools/play.js --eval "const r=digTestRun();if(!r.ok)console.error('dig site test: '+r.checks.filter(c=>c.startsWith('FAIL')).join('; '));return r"
+      # a block scalar: the ": " inside this line would end a plain YAML string (every run failed to parse, Nov 26 to Dec 4)
+      - run: |
+          NODE_PATH=$(npm root -g) node tools/play.js --eval "const r=jobTestRun();if(!r.ok)console.error('jobs test: '+r.checks.filter(c=>c.startsWith('FAIL')).join('; '));return r"
