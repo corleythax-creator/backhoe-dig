@@ -30,3 +30,21 @@ function slpTick(){const on=(TU.sleepStill??1)>0;
     if(s[10]>=0&&s[0]===p.x&&s[1]===p.y&&s[2]===p.z&&s[3]===q.x&&s[4]===q.y&&s[5]===q.z&&s[6]===q.w&&s[7]===c.x&&s[8]===c.y&&s[9]===c.z){
       if(++s[10]>=2){slpHook(o);o.updateMatrix();o.matrixAutoUpdate=false;o.matrixWorldNeedsUpdate=true;slp.zz.add(o);s[10]=-1}}
     else{s[0]=p.x;s[1]=p.y;s[2]=p.z;s[3]=q.x;s[4]=q.y;s[5]=q.z;s[6]=q.w;s[7]=c.x;s[8]=c.y;s[9]=c.z;s[10]=0}}}
+// Hidden things skip it too. three.js's own pass (scene.updateMatrixWorld, at the start of every draw of the scene)
+// walks every object, shown or not: in town about 13,500, of which some 10,000 sit in hidden groups (the game's own
+// stand-ins for the Building Forge buildings, rooms' furniture out of reach, people and boats put away), 4 ms of the
+// frame's 30 in a headless measure of Main Street. Here the walk stops at anything hidden and marks it to be worked out
+// in full the first frame it shows again, so it is in its right place, after any move made while it was hidden, before
+// it is drawn. The shadow stand-ins (shadowproxy.js), hidden except while the shadow map draws, and a LOD's levels
+// (three.js picks the level to show after this pass, during the draw: the marina's boats) are still placed. Code
+// asking where a hidden thing is goes through getWorldPosition or its own updateMatrixWorld, as before.
+const slpU0=THREE.Object3D.prototype.updateMatrixWorld;
+function slpWorld(o,force){if(!o.visible&&!o.userData.shProxy&&!(o.parent&&o.parent.isLOD)){o.matrixWorldNeedsUpdate=true;return}
+  // (an object with its own updateMatrixWorld, a camera, runs that for itself and what it holds)
+  if(o.updateMatrixWorld!==slpU0&&o!==scene){o.updateMatrixWorld(force);return}
+  if(o.matrixAutoUpdate)o.updateMatrix();
+  if(o.matrixWorldNeedsUpdate||force){if(o.matrixWorldAutoUpdate===true){if(o.parent===null)o.matrixWorld.copy(o.matrix);else o.matrixWorld.multiplyMatrices(o.parent.matrixWorld,o.matrix)}
+    o.matrixWorldNeedsUpdate=false;force=true}
+  const c=o.children;for(let i=0,n=c.length;i<n;i++)slpWorld(c[i],force)}
+// (only three.js's own pass each draw: a call that forces it, as fixed.js's survey of the scene, places everything)
+scene.updateMatrixWorld=function(force){if(!force&&(TU.sleepStill??1)>0)slpWorld(this,false);else slpU0.call(this,force)};
