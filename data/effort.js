@@ -1,7 +1,7 @@
 // Corley's Island build-time tracking, read as data by build.html and the master dashboard. Add a version entry when one ships.
 window.EFFORT = {
  "project": "Corley's Island",
- "updated": "2026-12-04T01:13:00Z",
+ "updated": "2026-12-04T01:53:00Z",
  "rateUsd": 100,
  "method": {
   "dh": "Developer hours without AI: what one experienced three.js developer would need to build each version's features by hand, judged feature by feature.",
@@ -246,9 +246,9 @@ window.EFFORT = {
   },
   {
    "d": "2026-12-03",
-   "dh": 3.75,
-   "act": 1,
-   "versions": 3
+   "dh": 4,
+   "act": 1.5,
+   "versions": 4
   }
  ],
  "extra": [
@@ -4884,6 +4884,15 @@ window.EFFORT = {
    "tris": 5469206,
    "chars": 2999610,
    "what": "Tour test: after climbing off, he steps round the parked four-wheeler before walking to the dock"
+  },
+  {
+   "v": 515,
+   "asked": "2026-12-04T01:20:00-06:00",
+   "live": "2026-12-03T19:53:35-06:00",
+   "dh": 0.25,
+   "tris": 5464709,
+   "chars": 3001793,
+   "what": "Tour test: the four-wheeler lines up straight through the gap by Dexter's shed post before it reaches it"
   }
  ]
 };
