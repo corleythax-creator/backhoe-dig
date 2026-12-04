@@ -2,6 +2,10 @@
 
 Every version of Corley's Island, newest first, grouped by the day it went live (Central time). Made from `data/effort.js` by `tools/changelog.py`; don't edit it by hand. [Play any old version](https://corleys-island.vercel.app/versions/) · [Build log with charts](https://corleys-island.vercel.app/build.html)
 
+## Thursday, December 3, 2026
+
+- **v512** (6:24 PM) Tour test: the four-wheeler's way to the dock is picked clear of solids and parked machines, east of the excavator and west of the pickup
+
 ## Wednesday, December 2, 2026
 
 - **v511** (10:30 PM) Town draws: shut Building Forge door leaves merged per building and merged meshes culled again (about 130 fewer draw calls on Main Street); Dexter's start: pictures never sent wait out of view, models round the start warmed before the tour's timing, four-wheeler route clear of the excavator twin
