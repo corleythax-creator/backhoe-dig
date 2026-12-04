@@ -4,6 +4,7 @@ Every version of Corley's Island, newest first, grouped by the day it went live 
 
 ## Friday, December 4, 2026
 
+- **v520** (3:05 PM) Townsfolk (Human Forge 1.14): they shift their weight while standing, breathe harder after effort, keep their soles on the ground with relaxed hands, and loose tops, skirts and hair blow in the island breeze; up close they show teeth, lips that shape the words, smile and frown lines, wet eyes and eyes that jump like real ones, and a coffee or shopping bag is held upright in the hand
 - **v519** (12:47 AM) Townsfolk (Human Forge 1.13): shot people stagger and fall for real (motion capture), feet on the stair treads, everyone walks their own way with hair and skirts swaying, walkers step aside for you and your machine, and close-up folk flinch at gunfire
 
 ## Thursday, December 3, 2026
