@@ -407,6 +407,16 @@ function shKind(o,m){const a=o.geometry&&o.geometry.attributes||{};return (o.isI
 // the same as a number, for the every-frame check: a thing passed with this material and this number is passed again
 // without building the text (2.4 ms a frame at the harbor, v461's Profiler)
 function shSig(o,m){const a=o.geometry&&o.geometry.attributes;return ((o.instanceColor?1:0)|(a&&a.color?2:0)|(a&&a.tangent?4:0)|(o.morphTargetInfluences?8:0)|(o.receiveShadow?16:0)|(ltSl.night?32:0))+m.version*64}
+// a thing's pictures not yet on the graphics card (never sent, and not tried before: one sent before and changed since
+// is left to the frame, as a screen or sign repainted every few seconds would otherwise blink): added to TX, and the
+// thing to TH; true if any. Only the material's own picture slots are read (SH_TEX), not every field it has
+const SH_TEX=['map','normalMap','roughnessMap','metalnessMap','aoMap','emissiveMap','alphaMap','bumpMap','displacementMap','lightMap','specularMap',
+  'clearcoatMap','clearcoatNormalMap','clearcoatRoughnessMap','sheenColorMap','sheenRoughnessMap','specularIntensityMap','specularColorMap',
+  'transmissionMap','thicknessMap','iridescenceMap','iridescenceThicknessMap','anisotropyMap','gradientMap','matcap','envMap'];
+const shTexTried=new WeakSet(),shTexOk=im=>im&&(im.width||im.data||Array.isArray(im));
+function shTex(o,m,TX,TH){let hold=false;for(const k of SH_TEX){const t=m[k];if(!t||!t.isTexture||t.isRenderTargetTexture||t.isVideoTexture)continue;
+    if(shTexOk(t.image)&&!shTexTried.has(t)&&!renderer.properties.get(t).__webglTexture){TX.add(t);hold=true}}
+  if(hold&&TH[TH.length-1]!==o)TH.push(o);return hold}
 function shOk(o,m,add){let s=shGate.ok.get(m);if(!s){if(!add)return false;shGate.ok.set(m,s=new Set())}const k=shKind(o,m);if(add){s.add(k);return true}return s.has(k)}
 // Anything not checked yet for the lamp set and material version it is drawn with now is first built right here
 // (warmCompile and warmShadows over just those things). A shader that already exists is simply reused, so most of the
@@ -417,9 +427,16 @@ function shOk(o,m,add){let s=shGate.ok.get(m);if(!s){if(!add)return false;shGate
 function shGateTick(){const G=shGate;if(!LOADP.done||bench.on||vrOn()||TU.shGate===0)return;const t0=performance.now();
   // (what the loading built for the lamps as they are now is trusted)
   if(!G.seeded){G.seeded=true;scene.traverse(o=>{if(!o.material)return;for(const m of [].concat(o.material)){if(!m)continue;const pr=renderer.properties.get(m);if(pr&&pr.programs&&pr.programs.size)shOk(o,m,true)}});return}
-  const L=[];scene.traverseVisible(o=>{if(!o.material||G.wait.has(o)||!(o.isMesh||o.isPoints||o.isLine||o.isSprite)||!o.layers.mask)return;
-    const m1=o.material;if(!Array.isArray(m1)){const g=shSig(o,m1);if(o.shM===m1&&o.shS===g)return;if(m1.visible===false)return;if(shOk(o,m1)){o.shM=m1;o.shS=g}else L.push(o);return}
+  const L=[],TX=new Set(),TH=[];scene.traverseVisible(o=>{if(!o.material||G.wait.has(o)||!(o.isMesh||o.isPoints||o.isLine||o.isSprite)||!o.layers.mask)return;
+    const m1=o.material;if(!Array.isArray(m1)){const g=shSig(o,m1);if(o.shM===m1&&o.shS===g)return;if(m1.visible===false)return;if(shTex(o,m1,TX,TH))return;if(shOk(o,m1)){o.shM=m1;o.shS=g}else L.push(o);return}
+    for(const m of m1)if(m&&shTex(o,m,TX,TH))return;
     for(const m of m1)if(m&&m.visible!==false&&!shOk(o,m)){L.push(o);break}});
+  // (things whose pictures were never sent to the graphics card wait out of the picture while they go, a few a frame
+  // (gpuUp, gpuWarmTick), and are looked at again after: the owner's v508 tour, a 100 ms frame on his first steps toward
+  // the four-wheeler on Dexter's, where the first look south drew the lake boats, the furniture and the town's walls
+  // that had come in since the loading cover, 10 to 55 pictures sent in that one frame in the headless runs)
+  if(TH.length){G.n+=TH.length;G.busy++;for(const o of TH)G.wait.set(o,o.layers.mask),o.layers.mask=0;
+    const end=()=>{G.busy--;for(const o of TH){o.layers.mask|=G.wait.get(o);G.wait.delete(o)}};for(const t of TX)shTexTried.add(t);gpuUp(TX).then(end,end)}
   if(!L.length){G.ms=performance.now()-t0;return}
   G.checked+=L.length;const root={isObject3D:true,traverseVisible(){},traverse(cb){for(const o of L)cb(o)}};let p=null,q=null;
   if(typeof bnWarm==='function')try{bnWarm(L)}catch(e){}
