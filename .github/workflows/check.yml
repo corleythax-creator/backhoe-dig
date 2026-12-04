@@ -14,7 +14,8 @@ concurrency: { group: check, cancel-in-progress: true }
 permissions: { contents: read }
 jobs:
   check:
-    runs-on: ${{ vars.ISLAND_RUNNER || 'ubuntu-latest' }}
+    # Ubuntu 24.04, not ubuntu-latest: Playwright 1.56.1 can't install Chromium on 26.04 (Dec 4)
+    runs-on: ${{ vars.ISLAND_RUNNER || 'ubuntu-24.04' }}
     timeout-minutes: 15
     steps:
       # the game without versions/ (450 MB of snapshots it doesn't need)
