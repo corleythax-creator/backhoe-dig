@@ -2576,7 +2576,11 @@
        0.941,
        "l"
       ]
-     ]
+     ],
+     "remend": {
+      "foot_r": 1.59,
+      "ball_r": 2.78
+     }
     },
     {
      "name": "laugh",
@@ -2626,7 +2630,11 @@
        0.525,
        "r"
       ]
-     ]
+     ],
+     "remend": {
+      "foot_l": 1.79,
+      "ball_r": 3.27
+     }
     },
     {
      "name": "run_hard",
@@ -2750,7 +2758,10 @@
      "slide_cm": 0.6,
      "floor_cm": -0.0,
      "seam_deg": 0.0,
-     "mend_deg": 15.8
+     "mend_deg": 15.8,
+     "remend": {
+      "foot_r": 3.47
+     }
     },
     {
      "name": "push",
@@ -2818,7 +2829,10 @@
        0.839,
        "l"
       ]
-     ]
+     ],
+     "remend": {
+      "ball_l": 1.54
+     }
     },
     {
      "name": "walk_depressed",
@@ -2877,7 +2891,11 @@
        0.897,
        "l"
       ]
-     ]
+     ],
+     "remend": {
+      "foot_r": 1.54,
+      "ball_r": 3.61
+     }
     },
     {
      "name": "walk_limp",
@@ -2987,7 +3005,11 @@
        0.891,
        "r"
       ]
-     ]
+     ],
+     "remend": {
+      "foot_l": 1.53,
+      "ball_r": 2.2
+     }
     },
     {
      "name": "walk_achy",
@@ -3041,7 +3063,10 @@
        0.465,
        "l"
       ]
-     ]
+     ],
+     "remend": {
+      "calf_l": 1.95
+     }
     },
     {
      "name": "walk_hurt_leg",
@@ -3069,7 +3094,11 @@
        0.778,
        "r"
       ]
-     ]
+     ],
+     "remend": {
+      "foot_l": 2.26,
+      "ball_l": 1.88
+     }
     },
     {
      "name": "walk_drag_leg",
@@ -3093,7 +3122,10 @@
        0.711,
        "r"
       ]
-     ]
+     ],
+     "remend": {
+      "foot_l": 1.78
+     }
     },
     {
      "name": "walk_hurt_stomach",
@@ -3202,7 +3234,10 @@
        0.5,
        "l"
       ]
-     ]
+     ],
+     "remend": {
+      "foot_l": 1.55
+     }
     },
     {
      "name": "walk_lavish",
@@ -3472,7 +3507,10 @@
        0.525,
        "r"
       ]
-     ]
+     ],
+     "remend": {
+      "ball_r": 3.09
+     }
     },
     {
      "name": "sprint",
@@ -4345,7 +4383,11 @@
      "slide_cm": 0.2,
      "floor_cm": 0.0,
      "seam_deg": 0.9,
-     "mend_deg": 6.9
+     "mend_deg": 6.9,
+     "remend": {
+      "foot_l": 2.4,
+      "ball_r": 3.55
+     }
     },
     {
      "name": "crouch",

@@ -34,7 +34,7 @@
  */
 (function (root) {
   'use strict';
-  const VERSION = '1.10.0';
+  const VERSION = '1.11.0';
 
   // ------------------------------------------------------------------ GLB reading
   const CT = { 5126: Float32Array, 5121: Uint8Array, 5123: Uint16Array, 5125: Uint32Array, 5122: Int16Array, 5120: Int8Array };
@@ -1497,6 +1497,7 @@ vec3 hfFbSheen(vec3 L, vec3 n, vec3 base) {
       const scales = new Float32Array(max).fill(1);
       const _c = new THREE.Color();
       const heads = new Float32Array(max);   // each person's heading, for the ground's slope in their own frame
+      const at3 = new Float32Array(max * 3); // and where they stand, for look() (NaN x: placed by a matrix or tilted)
       const looks = new Map();               // person -> { at, max, y, p } while they look at something or ease back
       const eye = (t.height || 1.75) * 0.93; // eye height at scale 1 (m)
       const _li = new THREE.Matrix4(), _lv = new THREE.Vector3();
@@ -1520,9 +1521,17 @@ vec3 hfFbSheen(vec3 L, vec3 n, vec3 base) {
         return Math.abs(lx) + Math.abs(lz) < 0.01 ? [0, 0] : [lx, lz];
       };
       // playback rate: speed as given (0 stands still), or pace (m/s) over the clip's ground speed for this person's size
+      // (1.11) o.variety (0.07): a clip that goes nowhere (idle, talk, clap, sit...) and is given no speed, pace or
+      // offset plays a little faster or slower per person (1 +- variety), so a crowd doesn't move in step
+      const vary = o.variety === undefined ? 0.07 : o.variety;
       const rateOf = (i, name, p) => {
         if (p.pace !== undefined && info[name] && info[name].speed) return p.pace / (info[name].speed * (t.hip / refHip) * scales[i]);
-        return p.speed !== undefined ? p.speed : 1;
+        if (p.speed !== undefined) return p.speed;
+        if (vary && p.offset === undefined && !p.restart && !(info[name] && info[name].speed)) {
+          const h = Math.sin((i + 1) * 12.9898 + (id.length || 0) * 78.233) * 43758.5453;
+          return 1 + vary * (2 * (h - Math.floor(h)) - 1);
+        }
+        return 1;
       };
       const c = {
         id, object: mesh, type: t, max, clips: B.at,
@@ -1560,6 +1569,7 @@ vec3 hfFbSheen(vec3 L, vec3 n, vec3 base) {
           p = p || {};
           const L = looks.get(i) || { y: pose.getX(i), p: pose.getY(i) };
           L.at = at || null; L.max = p.max || 1.22; L.ease = p.ease || 4;
+          if (!at && !looks.has(i) && !pose.getX(i) && !pose.getY(i)) return;
           looks.set(i, L);
         },
         /* (1.10) person i's head, neck and chest turned now by yaw (radians, + to their left) and pitch (+ down), no
@@ -1571,7 +1581,7 @@ vec3 hfFbSheen(vec3 L, vec3 n, vec3 base) {
         /* p: x, y, z, heading (about +y), scale; tilt (radians about the person's own left-right axis: -PI/2 lays them
            on their back), roll (about their facing); or matrix (a Matrix4, used as is) */
         place(i, p) {
-          if (p.matrix) { mesh.setMatrixAt(i, p.matrix); scales[i] = p.scale || new THREE.Vector3().setFromMatrixScale(p.matrix).y; mesh.instanceMatrix.needsUpdate = true; return; }
+          if (p.matrix) { at3[i * 3] = NaN; mesh.setMatrixAt(i, p.matrix); scales[i] = p.scale || new THREE.Vector3().setFromMatrixScale(p.matrix).y; mesh.instanceMatrix.needsUpdate = true; return; }
           const sc = p.scale || 1;
           scales[i] = sc;
           _q.setFromAxisAngle(_up, p.heading || 0);
@@ -1582,6 +1592,7 @@ vec3 hfFbSheen(vec3 L, vec3 n, vec3 base) {
           mesh.setMatrixAt(i, _m);
           mesh.instanceMatrix.needsUpdate = true;
           heads[i] = p.heading || 0;
+          at3[i * 3] = p.tilt || p.roll ? NaN : _p.x; at3[i * 3 + 1] = _p.y; at3[i * 3 + 2] = _p.z;
           const [gx, gz] = slopeOf(i, p);
           if (gx !== pose.getZ(i) || gz !== pose.getW(i)) { pose.setZ(i, gx); pose.setW(i, gz); pose.needsUpdate = true; }
         },
@@ -1641,13 +1652,20 @@ vec3 hfFbSheen(vec3 L, vec3 n, vec3 base) {
           U.hfTime.value += dt;
           if (!looks.size) return;
           mesh.updateMatrixWorld();
+          _li.copy(mesh.matrixWorld).invert();
+          const tg = new Map(); // each target once a frame, in the crowd's own space
           looks.forEach((L, i) => {
             let y = 0, pt = 0;
             if (L.at) {
-              if (L.at.isObject3D) L.at.getWorldPosition(_lv); else _lv.copy(L.at);
-              mesh.getMatrixAt(i, _li);
-              _li.premultiply(mesh.matrixWorld).invert();
-              _lv.applyMatrix4(_li);
+              let q = tg.get(L.at);
+              if (!q) { q = (L.at.isObject3D ? L.at.getWorldPosition(new THREE.Vector3()) : L.at.clone()).applyMatrix4(_li); tg.set(L.at, q); }
+              const k = i * 3;
+              if (isNaN(at3[k])) { mesh.getMatrixAt(i, _m); _lv.copy(q).applyMatrix4(_m.invert()); }
+              else {
+                // into the person's own frame: less their place, turned back by their heading, over their scale
+                const dx = q.x - at3[k], dz = q.z - at3[k + 2], ch = Math.cos(heads[i]), sh = Math.sin(heads[i]), sc = scales[i] || 1;
+                _lv.set((dx * ch - dz * sh) / sc, (q.y - at3[k + 1]) / sc, (dx * sh + dz * ch) / sc);
+              }
               const yaw = Math.atan2(_lv.x, _lv.z);
               if (Math.abs(yaw) < 2.1) {
                 y = Math.max(-L.max, Math.min(L.max, yaw));
