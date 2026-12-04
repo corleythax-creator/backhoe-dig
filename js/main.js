@@ -501,7 +501,13 @@ function warmAllTick(){const W=warmAll;if(!W||bench.on||vrOn())return;const now=
     const c1=()=>{W.pend--;if(!W.c1)W.c1=performance.now();pfMark('Shader pass',pm0,pmN())};
     if(!LOADP.done){W.pend++;const s1=()=>{W.pend--;pfMark('Shadow shaders',pm0)};try{const q=warmShadows(warmRoot());if(q&&q.then)q.then(s1,s1);else W.pend--}catch(e){W.pend--}}
     // (the lamps' other set is built later, a few materials at a time: ltOtherTick)
-    try{const p=warmCompile(warmRoot(),scene);if(p&&p.then)p.then(c1,c1);else c1()}catch(e){c1()}
+    // once loaded, only the meshes whose materials are new are built: the whole scene's 2,000 materials gone through for
+    // the three that turned up was a 180 to 200 ms frame each time, in town on the owner's v514 tour (the shaders were all
+    // there already). Before that, and when the structures' pictures change, the whole scene as before
+    let root=null;const nw=W.seen&&LOADP.done&&brVer===W.vs?[...ms].filter(m=>!W.seen.has(m)):null;
+    if(nw){const N=new Set(nw),R=new THREE.Object3D();scene.traverse(o=>{const m=o.material;if(m&&(Array.isArray(m)?m.some(x=>N.has(x)):N.has(m)))R.children.push(o)});root=R}
+    W.seen=new Set(ms);W.vs=brVer;
+    try{const p=warmCompile(root||warmRoot(),scene);if(root)root.children=[];if(p&&p.then)p.then(c1,c1);else c1()}catch(e){if(root)root.children=[];c1()}
     pfMark('Shader pass set-up',pm0,pmN())}
   else W.still++;
   if(now-W.t0>180000&&W.pend===0&&(!W.q.length||help.hidden)&&(!W.at.length||!warmQuiet()))warmAll=null}
