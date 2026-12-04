@@ -1,7 +1,7 @@
 // Corley's Island build-time tracking, read as data by build.html and the master dashboard. Add a version entry when one ships.
 window.EFFORT = {
  "project": "Corley's Island",
- "updated": "2026-12-04T22:07:00Z",
+ "updated": "2026-12-04T23:09:00Z",
  "rateUsd": 100,
  "method": {
   "dh": "Developer hours without AI: what one experienced three.js developer would need to build each version's features by hand, judged feature by feature.",
@@ -252,9 +252,9 @@ window.EFFORT = {
   },
   {
    "d": "2026-12-04",
-   "dh": 11.3,
-   "act": 1.5,
-   "versions": 3
+   "dh": 12.8,
+   "act": 2,
+   "versions": 4
   }
  ],
  "extra": [
@@ -4953,6 +4953,15 @@ window.EFFORT = {
    "tris": 5369159,
    "chars": 3019827,
    "what": "Townsfolk up close keep their feet where they land (no sliding on starts, stops and turns) and turn in quicker steps; shoulders follow through; far crowds move smoothly; cleaned-up animations (no hands through bodies, no over-bent joints, no sinking feet). Human Forge 1.15."
+  },
+  {
+   "v": 522,
+   "asked": "2026-12-04T16:44:00-06:00",
+   "live": "2026-12-04T17:09:49-06:00",
+   "dh": 1.5,
+   "tris": 5662217,
+   "chars": 3020974,
+   "what": "Townsfolk clothes no longer show dark triangles at collars and shirt fronts, hands no longer sink into the body in several gestures and lying in bed, the sad gesture keeps the head off the shoulder, and on Ultra the nearest people going into a shop reach for the door handle as it swings open."
   }
  ]
 };
