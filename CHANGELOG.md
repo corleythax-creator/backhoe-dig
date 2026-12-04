@@ -4,6 +4,7 @@ Every version of Corley's Island, newest first, grouped by the day it went live 
 
 ## Thursday, December 3, 2026
 
+- **v516** (9:16 PM) Main Street: hidden things skip three.js's matrix pass (4 ms to 1 ms of the frame); shader warm-up once loaded builds only new materials' meshes, not the whole scene (the 180 ms frames in town)
 - **v515** (7:53 PM) Tour test: the four-wheeler lines up straight through the gap by Dexter's shed post before it reaches it
 - **v514** (7:13 PM) Tour test: after climbing off, he steps round the parked four-wheeler before walking to the dock
 - **v513** (7:12 PM) Townsfolk stand with both feet on sloped ground instead of one foot sunk in, and turn their heads toward whoever they are talking to or glance at you as you pass; the close-up people breathe.
