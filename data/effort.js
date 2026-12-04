@@ -1,7 +1,7 @@
 // Corley's Island build-time tracking, read as data by build.html and the master dashboard. Add a version entry when one ships.
 window.EFFORT = {
  "project": "Corley's Island",
- "updated": "2026-12-04T01:12:00Z",
+ "updated": "2026-12-04T01:13:00Z",
  "rateUsd": 100,
  "method": {
   "dh": "Developer hours without AI: what one experienced three.js developer would need to build each version's features by hand, judged feature by feature.",
@@ -246,9 +246,9 @@ window.EFFORT = {
   },
   {
    "d": "2026-12-03",
-   "dh": 3.5,
+   "dh": 3.75,
    "act": 1,
-   "versions": 2
+   "versions": 3
   }
  ],
  "extra": [
@@ -4875,6 +4875,15 @@ window.EFFORT = {
    "tris": 5487521,
    "chars": 3001374,
    "what": "Townsfolk stand with both feet on sloped ground instead of one foot sunk in, and turn their heads toward whoever they are talking to or glance at you as you pass; the close-up people breathe."
+  },
+  {
+   "v": 514,
+   "asked": "2026-12-04T00:40:00-06:00",
+   "live": "2026-12-03T19:13:27-06:00",
+   "dh": 0.25,
+   "tris": 5469206,
+   "chars": 2999610,
+   "what": "Tour test: after climbing off, he steps round the parked four-wheeler before walking to the dock"
   }
  ]
 };
