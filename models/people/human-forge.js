@@ -29,10 +29,12 @@
  * into the turns the game makes; hero.look(point or Object3D) turns the head, neck and chest to it; hero.ground =
  * (x, z) => y stands the feet on uneven ground; breathing on every clip (hero(id, { breathe: false }) for none);
  * hero.onstep = (side, position) => {} as each foot lands. Crowds: anim() fades from the last clip (p.fade, 0.25 s).
+ * Crowds (1.10), in the shader: crowd(id, { ground: (x, z) => y }) (or c.ground, or place()'s p.slope) stands each
+ * person's feet on the slope under them; c.look(i, point or Object3D or null) turns their head, neck and chest to it.
  */
 (function (root) {
   'use strict';
-  const VERSION = '1.9.0';
+  const VERSION = '1.10.0';
 
   // ------------------------------------------------------------------ GLB reading
   const CT = { 5126: Float32Array, 5121: Uint8Array, 5123: Uint16Array, 5125: Uint32Array, 5122: Int16Array, 5120: Int8Array };
@@ -1296,13 +1298,28 @@ vec3 hfFbSheen(vec3 L, vec3 n, vec3 base) {
       r.group.add(m);
       m.bind(r.skeleton, new THREE.Matrix4());
       const mixer = new THREE.AnimationMixer(r.group);
-      const nb = r.bones.length, cols = nb * 4 + 4; // the last 4 texels: the prop's matrix
+      // after the bones: 4 texels for the prop's matrix, then (1.10) 6 for the ground and look layers: each ankle
+      // (xyz, how planted 0..1), and the pivots of spine_02, spine_03, neck_01 and head (xyz; spine_02's w: standing 0..1)
+      const nb = r.bones.length, X = nb * 4 + 4, cols = X + 6;
+      const byName = {};
+      r.bones.forEach((b) => { byName[b.name] = b; });
+      const CHAIN = ['spine_02', 'spine_03', 'neck_01', 'head'].map((n) => byName[n]);
+      const ANK = [byName.foot_l, byName.foot_r];
+      // each bone's part: 1-4 the look's chain (every bone takes the nearest of them it hangs from: the arms turn with the
+      // chest, the jaw and eyes with the head), 5-7 the left thigh, calf and foot, 8-10 the right's
+      const ROLE = { spine_02: 1, spine_03: 2, neck_01: 3, head: 4, thigh_l: 5, calf_l: 6, foot_l: 7, thigh_r: 8, calf_r: 9, foot_r: 10 };
+      const role = new Float32Array(nb);
+      r.bones.forEach((b, i) => { for (let o = b; o && o.isBone; o = o.parent) if (ROLE[o.name]) { role[i] = ROLE[o.name]; break; } });
+      r.group.updateMatrixWorld(true);
+      const wp = (b, v) => (b ? b.getWorldPosition(v) : v.set(0, 0, 0));
+      const restAnk = Math.min(...ANK.map((b) => wp(b, _p).y)), restPel = byName.pelvis ? wp(byName.pelvis, _p).y : 1;
       const clips = names.map((n) => t.clips.find((c) => c.name === n)).filter(Boolean);
       const at = {};
       let rows = 0;
       clips.forEach((c) => { const n = Math.max(2, Math.round(c.duration * fps)); at[c.name] = { start: rows, frames: n, fps: n / c.duration, duration: c.duration }; rows += n; });
       const data = new Float32Array(cols * 4 * rows);
       const propM = new Float32Array(16 * rows);
+      const ank = new Float32Array(5 * rows); // per row: the ankles' x, z (left, right) and standing, for propAt
       clips.forEach((c) => {
         const a = mixer.clipAction(c);
         mixer.stopAllAction();
@@ -1316,6 +1333,16 @@ vec3 hfFbSheen(vec3 L, vec3 n, vec3 base) {
           data.set(r.skeleton.boneMatrices, (A.start + f) * cols * 4);
           r.prop.matrixWorld.toArray(propM, (A.start + f) * 16);
           data.set(r.prop.matrixWorld.elements, (A.start + f) * cols * 4 + nb * 16);
+          const o = ((A.start + f) * cols + X) * 4;
+          ANK.forEach((b, k) => {
+            wp(b, _p);
+            data.set([_p.x, _p.y, _p.z, 1 - sstep(restAnk + 0.03, restAnk + 0.14, _p.y)], o + k * 4);
+            ank[(A.start + f) * 5 + k * 2] = _p.x; ank[(A.start + f) * 5 + k * 2 + 1] = _p.z;
+          });
+          // standing: the pelvis near its rest height (sitting, lying and driving clips keep off the ground layer)
+          const st = sstep(0.62, 0.8, (byName.pelvis ? wp(byName.pelvis, _p).y : restPel) / restPel);
+          ank[(A.start + f) * 5 + 4] = st;
+          CHAIN.forEach((b, k) => { wp(b, _p); data.set([_p.x, _p.y, _p.z, k ? 1 : st], o + 8 + k * 4); });
         }
       });
       const tex = new THREE.DataTexture(data, cols, rows, THREE.RGBAFormat, THREE.FloatType);
@@ -1323,16 +1350,18 @@ vec3 hfFbSheen(vec3 L, vec3 n, vec3 base) {
       tex.generateMipmaps = false;
       tex.flipY = false;
       tex.needsUpdate = true;
-      return { tex, at, cols, rows, nb, propM };
+      return { tex, at, cols, rows, nb, X, role, propM, ank };
     }
 
     const GLSL_PARS = `
       #define HF_CROWD
       uniform sampler2D hfBones; uniform float hfTime;
       attribute vec4 hfAnim; // first row, frames, frames per second, time offset (s)
-      attribute float hfRate;
       attribute vec4 hfAnimB; // (1.9) the clip faded out of: as hfAnim
-      attribute vec4 hfFade;  // its rate, when the fade began (hfTime), how long it lasts (s; 0: no fade)
+      attribute vec4 hfFade;  // its rate, when the fade began (hfTime), how long it lasts (s; 0: no fade); w: the rate now
+      #define hfRate hfFade.w
+      attribute vec4 hfPose;  // (1.10) look yaw, pitch (radians); the ground's rise per metre along the person's x, z
+      uniform float hfRole[HF_NB];
       #ifndef USE_SKINNING
       attribute vec4 skinIndex; attribute vec4 skinWeight;
       #endif
@@ -1341,9 +1370,57 @@ vec3 hfFbSheen(vec3 L, vec3 n, vec3 base) {
         return mat4(texelFetch(hfBones, ivec2(c, row), 0), texelFetch(hfBones, ivec2(c + 1, row), 0),
                     texelFetch(hfBones, ivec2(c + 2, row), 0), texelFetch(hfBones, ivec2(c + 3, row), 0));
       }
+      // (1.10) the look and the ground, per bone on top of the baked pose (only for people given one: hfPose not zero)
+      vec4 hfX(int row, int k) { return texelFetch(hfBones, ivec2(HF_X + k, row), 0); }
+      mat4 hfAbout(vec3 p, mat3 R) { return mat4(vec4(R[0], 0.0), vec4(R[1], 0.0), vec4(R[2], 0.0), vec4(p - R * p, 1.0)); }
+      mat3 hfYP(float y, float p) {
+        float cy = cos(y), sy = sin(y), cp = cos(p), sp = sin(p);
+        return mat3(cy, 0.0, -sy, 0.0, 1.0, 0.0, sy, 0.0, cy) * mat3(1.0, 0.0, 0.0, 0.0, cp, sp, 0.0, -sp, cp);
+      }
+      mat3 hfTiltOf(vec3 n, float w) {
+        vec3 ax = vec3(n.z, 0.0, -n.x); float s = length(ax);
+        if (s < 1e-4 || w < 0.01) return mat3(1.0);
+        ax /= s; float a = asin(min(s, 1.0)) * w, c = cos(a), si = sin(a), t = 1.0 - c;
+        return mat3(t * ax.x * ax.x + c, t * ax.x * ax.y + si * ax.z, t * ax.x * ax.z - si * ax.y,
+                    t * ax.x * ax.y - si * ax.z, t * ax.y * ax.y + c, t * ax.y * ax.z + si * ax.x,
+                    t * ax.x * ax.z + si * ax.y, t * ax.y * ax.z - si * ax.x, t * ax.z * ax.z + c);
+      }
+      const float HF_YAW[5] = float[5](0.0, 0.1, 0.25, 0.55, 1.0);
+      const float HF_PIT[5] = float[5](0.0, 0.0, 0.1, 0.45, 1.0);
+      mat4 hfAdj(int row, int r, float db, float dl, float dr, vec4 aL, vec4 aR, vec3 n, float st) {
+        mat4 A = mat4(1.0);
+        if (r >= 1 && r <= 4 && (hfPose.x != 0.0 || hfPose.y != 0.0)) {
+          for (int k = 1; k <= 4; k++) {
+            if (k > r) break;
+            A = A * hfAbout(hfX(row, 1 + k).xyz, hfYP((HF_YAW[k] - HF_YAW[k - 1]) * hfPose.x, (HF_PIT[k] - HF_PIT[k - 1]) * hfPose.y));
+          }
+        }
+        float dy = db;
+        if (r >= 5) {
+          bool L = r <= 7; int s = L ? r - 4 : r - 7;
+          float d = (L ? dl : dr) - db;
+          dy += d * (s == 1 ? 0.35 : s == 2 ? 0.85 : 1.0);
+          if (s == 3) { vec4 a = L ? aL : aR; A = hfAbout(a.xyz, hfTiltOf(n, a.w * st)); }
+        }
+        A[3].y += dy;
+        return A;
+      }
       mat4 hfSkin(int row) {
-        return skinWeight.x * hfBone(row, skinIndex.x) + skinWeight.y * hfBone(row, skinIndex.y)
-             + skinWeight.z * hfBone(row, skinIndex.z) + skinWeight.w * hfBone(row, skinIndex.w);
+        mat4 b0 = hfBone(row, skinIndex.x), b1 = hfBone(row, skinIndex.y), b2 = hfBone(row, skinIndex.z), b3 = hfBone(row, skinIndex.w);
+        if (hfPose != vec4(0.0)) {
+          vec4 aL = vec4(0.0), aR = vec4(0.0); vec3 n = vec3(0.0, 1.0, 0.0);
+          float db = 0.0, dl = 0.0, dr = 0.0, st = 0.0;
+          if (hfPose.z != 0.0 || hfPose.w != 0.0) {
+            aL = hfX(row, 0); aR = hfX(row, 1); st = hfX(row, 2).w;
+            dl = clamp(dot(hfPose.zw, aL.xz), -0.25, 0.25) * st; dr = clamp(dot(hfPose.zw, aR.xz), -0.25, 0.25) * st;
+            db = min(dl, dr); n = normalize(vec3(-hfPose.z, 1.0, -hfPose.w));
+          }
+          b0 = hfAdj(row, int(hfRole[int(skinIndex.x)] + 0.5), db, dl, dr, aL, aR, n, st) * b0;
+          b1 = hfAdj(row, int(hfRole[int(skinIndex.y)] + 0.5), db, dl, dr, aL, aR, n, st) * b1;
+          b2 = hfAdj(row, int(hfRole[int(skinIndex.z)] + 0.5), db, dl, dr, aL, aR, n, st) * b2;
+          b3 = hfAdj(row, int(hfRole[int(skinIndex.w)] + 0.5), db, dl, dr, aL, aR, n, st) * b3;
+        }
+        return skinWeight.x * b0 + skinWeight.y * b1 + skinWeight.z * b2 + skinWeight.w * b3;
       }
     `;
     // the skin matrix, blended between the two baked frames either side of now; worked out once at the top of main()
@@ -1372,14 +1449,15 @@ vec3 hfFbSheen(vec3 L, vec3 n, vec3 base) {
         if (prev) prev.call(this, sh, r);
         sh.uniforms.hfBones = U.hfBones;
         sh.uniforms.hfTime = U.hfTime;
+        sh.uniforms.hfRole = U.hfRole;
         sh.vertexShader = sh.vertexShader
-          .replace('#include <common>', '#include <common>\n' + GLSL_PARS + GLSL_SKIN)
+          .replace('#include <common>', '#include <common>\n#define HF_NB ' + U.nb + '\n#define HF_X ' + U.X + '\n' + GLSL_PARS + GLSL_SKIN)
           .replace(/void\s+main\s*\(\s*\)\s*\{/, 'void main() {\n  hfM = hfMat();')
           .replace('#include <beginnormal_vertex>', '#include <beginnormal_vertex>\nobjectNormal = normalize(mat3(hfM) * objectNormal);')
           .replace('#include <begin_vertex>', '#include <begin_vertex>\ntransformed = (hfM * vec4(transformed, 1.0)).xyz;');
       };
       const key = mat.customProgramCacheKey;
-      mat.customProgramCacheKey = function () { return 'hf2' + (key ? key.call(this) : ''); };
+      mat.customProgramCacheKey = function () { return 'hf3_' + U.nb + (key ? key.call(this) : ''); };
       return mat;
     }
 
@@ -1394,14 +1472,16 @@ vec3 hfFbSheen(vec3 L, vec3 n, vec3 base) {
       const max = o.max || 256;
       const geo = t.lods[o.lod || 'md'].clone();
       const anim = new THREE.InstancedBufferAttribute(new Float32Array(max * 4), 4);
-      const rate = new THREE.InstancedBufferAttribute(new Float32Array(max).fill(1), 1);
       const animB = new THREE.InstancedBufferAttribute(new Float32Array(max * 4), 4);
-      const fadeA = new THREE.InstancedBufferAttribute(new Float32Array(max * 4), 4);
+      // (1.10) the playback rate rides in hfFade's w, as WebGL allows a mesh only 16 attributes (games add their own)
+      const fadeA = new THREE.InstancedBufferAttribute(new Float32Array(max * 4).map((v, k) => (k % 4 === 3 ? 1 : 0)), 4);
+      const rate = { getX: (i) => fadeA.getW(i), setX: (i, v) => fadeA.setW(i, v) };
       geo.setAttribute('hfAnim', anim);
-      geo.setAttribute('hfRate', rate);
       geo.setAttribute('hfAnimB', animB);
       geo.setAttribute('hfFade', fadeA);
-      const U = { hfBones: { value: B.tex }, hfTime: { value: 0 } };
+      const pose = new THREE.InstancedBufferAttribute(new Float32Array(max * 4), 4);
+      geo.setAttribute('hfPose', pose);
+      const U = { hfBones: { value: B.tex }, hfTime: { value: 0 }, hfRole: { value: B.role }, nb: B.nb, X: B.X };
       const mat = patch(o.material || material(t), U);
       const mesh = new THREE.InstancedMesh(geo, mat, max);
       mesh.name = 'forge_crowd_' + id;
@@ -1416,6 +1496,29 @@ vec3 hfFbSheen(vec3 L, vec3 n, vec3 base) {
       const free = [];
       const scales = new Float32Array(max).fill(1);
       const _c = new THREE.Color();
+      const heads = new Float32Array(max);   // each person's heading, for the ground's slope in their own frame
+      const looks = new Map();               // person -> { at, max, y, p } while they look at something or ease back
+      const eye = (t.height || 1.75) * 0.93; // eye height at scale 1 (m)
+      const _li = new THREE.Matrix4(), _lv = new THREE.Vector3();
+      // the ground's rise per metre along person i's own x and z, from the crowd's ground(x, z) (or p.slope, world x, z)
+      const slopeOf = (i, p) => {
+        // a lean of a few degrees keeps it; lying or falling (over 20 degrees) does not
+        if (p.ground === false || Math.abs(p.tilt || 0) > 0.35 || Math.abs(p.roll || 0) > 0.35 || p.matrix) return [0, 0];
+        let gx, gz;
+        if (p.slope) [gx, gz] = p.slope;
+        else if (c.ground) {
+          const x = p.x || 0, z = p.z || 0, d = 0.3 * (p.scale || 1);
+          const h = (a, b) => { const y = c.ground(a, b); return typeof y === 'number' && isFinite(y) ? y : null; };
+          const e = h(x + d, z), w = h(x - d, z), n = h(x, z + d), so = h(x, z - d);
+          if (e === null || w === null || n === null || so === null) return [0, 0];
+          gx = (e - w) / (2 * d); gz = (n - so) / (2 * d);
+        } else return [0, 0];
+        const ch = Math.cos(p.heading || 0), sh = Math.sin(p.heading || 0);
+        const lim = (v) => Math.max(-0.6, Math.min(0.6, v));
+        // under 1 in 100 counts as flat (the shader's extra work skipped)
+        const lx = lim(gx * ch - gz * sh), lz = lim(gx * sh + gz * ch);
+        return Math.abs(lx) + Math.abs(lz) < 0.01 ? [0, 0] : [lx, lz];
+      };
       // playback rate: speed as given (0 stands still), or pace (m/s) over the clip's ground speed for this person's size
       const rateOf = (i, name, p) => {
         if (p.pace !== undefined && info[name] && info[name].speed) return p.pace / (info[name].speed * (t.hip / refHip) * scales[i]);
@@ -1435,6 +1538,7 @@ vec3 hfFbSheen(vec3 L, vec3 n, vec3 base) {
         },
         remove(i) {
           slots[i] = false;
+          looks.delete(i); pose.setXYZW(i, 0, 0, 0, 0); pose.needsUpdate = true;
           _m.makeScale(0, 0, 0);
           mesh.setMatrixAt(i, _m);
           mesh.instanceMatrix.needsUpdate = true;
@@ -1443,7 +1547,27 @@ vec3 hfFbSheen(vec3 L, vec3 n, vec3 base) {
           while (mesh.count > 0 && !slots[mesh.count - 1]) { const k = free.indexOf(mesh.count - 1); if (k >= 0) free.splice(k, 1); mesh.count--; }
         },
         /* everyone out at once (for games that repack who is in view every frame: clear(), then add() each) */
-        clear() { slots.length = 0; free.length = 0; mesh.count = 0; },
+        clear() { slots.length = 0; free.length = 0; mesh.count = 0; looks.clear(); pose.array.fill(0); pose.needsUpdate = true; },
+        /* (1.10) the ground's height (y) at x, z, in place()'s own coordinates (or null): set, people standing on a slope
+           get their feet on it (the downhill leg reaching, the uphill one bending, the planted sole tilted), as heroes'
+           ground does but in the shader; sitting, lying and driving clips keep off it by themselves. place() samples it
+           four times per call; a game that knows its slope passes p.slope = [rise per metre along x, along z] instead,
+           and p.ground = false keeps one person off it */
+        ground: o.ground || null,
+        /* (1.10) person i turns head, neck and chest toward at (a world Vector3, an Object3D, or null to ease back):
+           p.max radians round (70 degrees), let go beyond 120 degrees behind them; p.ease per second (4) */
+        look(i, at, p) {
+          p = p || {};
+          const L = looks.get(i) || { y: pose.getX(i), p: pose.getY(i) };
+          L.at = at || null; L.max = p.max || 1.22; L.ease = p.ease || 4;
+          looks.set(i, L);
+        },
+        /* (1.10) person i's head, neck and chest turned now by yaw (radians, + to their left) and pitch (+ down), no
+           easing: for games that ease it themselves or fill the crowd afresh every frame (look() keeps to the slot) */
+        turn(i, yaw, pitch) {
+          looks.delete(i);
+          if (pose.getX(i) !== yaw || pose.getY(i) !== (pitch || 0)) { pose.setX(i, yaw); pose.setY(i, pitch || 0); pose.needsUpdate = true; }
+        },
         /* p: x, y, z, heading (about +y), scale; tilt (radians about the person's own left-right axis: -PI/2 lays them
            on their back), roll (about their facing); or matrix (a Matrix4, used as is) */
         place(i, p) {
@@ -1457,6 +1581,9 @@ vec3 hfFbSheen(vec3 L, vec3 n, vec3 base) {
           _m.compose(_p, _q, _s);
           mesh.setMatrixAt(i, _m);
           mesh.instanceMatrix.needsUpdate = true;
+          heads[i] = p.heading || 0;
+          const [gx, gz] = slopeOf(i, p);
+          if (gx !== pose.getZ(i) || gz !== pose.getW(i)) { pose.setZ(i, gx); pose.setW(i, gz); pose.needsUpdate = true; }
         },
         /* a colour multiplied over person i (a THREE.Color, hex number or css string; white clears it) */
         tint(i, col) {
@@ -1474,15 +1601,15 @@ vec3 hfFbSheen(vec3 L, vec3 n, vec3 base) {
           const fd = p.fade === undefined ? 0.25 : p.fade;
           if (fd > 0 && anim.getY(i) > 0 && anim.getX(i) !== A.start) {
             animB.setXYZW(i, anim.getX(i), anim.getY(i), anim.getZ(i), anim.getW(i));
-            fadeA.setXYZW(i, rate.getX(i), U.hfTime.value, fd, 0);
-          } else fadeA.setXYZW(i, 0, 0, 0, 0);
+            fadeA.setXYZW(i, rate.getX(i), U.hfTime.value, fd, rate.getX(i));
+          } else fadeA.setXYZW(i, 0, 0, 0, rate.getX(i));
           animB.needsUpdate = fadeA.needsUpdate = true;
           const sp = rateOf(i, name, p);
           // restart: the clip's first frame now; otherwise a phase (0..1) or an offset (s), random by default
           const off = p.restart ? -U.hfTime.value * sp : p.offset !== undefined ? p.offset : (p.phase !== undefined ? p.phase : Math.random()) * A.duration;
           anim.setXYZW(i, A.start, A.frames, A.fps, off);
           rate.setX(i, sp);
-          anim.needsUpdate = rate.needsUpdate = true;
+          anim.needsUpdate = fadeA.needsUpdate = true;
         },
         /* a new playback rate (or pace, m/s) for person i, keeping their place in the clip */
         rate(i, p) {
@@ -1492,7 +1619,7 @@ vec3 hfFbSheen(vec3 L, vec3 n, vec3 base) {
           if (Math.abs(old - sp) < 1e-3) return;
           anim.setW(i, anim.getW(i) + U.hfTime.value * (old - sp));
           rate.setX(i, sp);
-          anim.needsUpdate = rate.needsUpdate = true;
+          anim.needsUpdate = fadeA.needsUpdate = true;
         },
         /* the clip person i is playing */
         clipOf(i) { const s0 = anim.getX(i); for (const n in B.at) if (B.at[n].start === s0) return n; return null; },
@@ -1500,11 +1627,40 @@ vec3 hfFbSheen(vec3 L, vec3 n, vec3 base) {
         propAt(i, out) {
           const row = Math.floor(anim.getX(i) + ((U.hfTime.value * rate.getX(i) + anim.getW(i)) * anim.getZ(i)) % anim.getY(i));
           out.fromArray(B.propM, row * 16);
+          // on a slope the body is lowered by the lower foot's ground, the prop with it
+          const gx = pose.getZ(i), gz = pose.getW(i), a = B.ank, k = row * 5;
+          if (gx || gz) {
+            const cl = (v) => Math.max(-0.25, Math.min(0.25, v)) * a[k + 4];
+            out.elements[13] += Math.min(cl(gx * a[k] + gz * a[k + 1]), cl(gx * a[k + 2] + gz * a[k + 3]));
+          }
           mesh.getMatrixAt(i, _m);
           return out.premultiply(_m).premultiply(mesh.matrixWorld);
         },
         time: 0,
-        update(dt) { U.hfTime.value += dt; },
+        update(dt) {
+          U.hfTime.value += dt;
+          if (!looks.size) return;
+          mesh.updateMatrixWorld();
+          looks.forEach((L, i) => {
+            let y = 0, pt = 0;
+            if (L.at) {
+              if (L.at.isObject3D) L.at.getWorldPosition(_lv); else _lv.copy(L.at);
+              mesh.getMatrixAt(i, _li);
+              _li.premultiply(mesh.matrixWorld).invert();
+              _lv.applyMatrix4(_li);
+              const yaw = Math.atan2(_lv.x, _lv.z);
+              if (Math.abs(yaw) < 2.1) {
+                y = Math.max(-L.max, Math.min(L.max, yaw));
+                pt = Math.max(-0.6, Math.min(0.6, Math.atan2(eye - _lv.y, Math.max(0.3, Math.hypot(_lv.x, _lv.z)))));
+              }
+            }
+            const e = Math.min(1, dt * L.ease);
+            L.y += (y - L.y) * e; L.p += (pt - L.p) * e;
+            if (!L.at && Math.abs(L.y) < 0.004 && Math.abs(L.p) < 0.004) { L.y = L.p = 0; looks.delete(i); }
+            pose.setX(i, L.y); pose.setY(i, L.p);
+          });
+          pose.needsUpdate = true;
+        },
         dispose() { crowds.delete(c); geo.dispose(); mat.dispose(); mesh.removeFromParent && mesh.removeFromParent(); }
       };
       crowds.add(c);

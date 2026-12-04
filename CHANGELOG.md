@@ -4,6 +4,7 @@ Every version of Corley's Island, newest first, grouped by the day it went live 
 
 ## Thursday, December 3, 2026
 
+- **v513** (7:12 PM) Townsfolk stand with both feet on sloped ground instead of one foot sunk in, and turn their heads toward whoever they are talking to or glance at you as you pass; the close-up people breathe.
 - **v512** (6:24 PM) Tour test: the four-wheeler's way to the dock is picked clear of solids and parked machines, east of the excavator and west of the pickup
 
 ## Wednesday, December 2, 2026

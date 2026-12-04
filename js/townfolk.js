@@ -240,8 +240,8 @@ function tfFgClip(p,c,dt,hp,die){let k=die?die.k:p.cower>0&&!hp&&c.clips.cower?'
   if(k==='walk'){const w=tfWalkOf(p);if(c.clips[w])k=w}
   const A=c.clips[k];if(k!==p.fk){tfBlendFrom(p,k);p.fk=k;p.ct=k==='walk'||TF_WALKS[k]||k==='run'||k==='carry_plate'||TF_ONCE.has(k)?0.01:Math.random()*A.duration}
   if(die)p.ct=Math.min(A.duration-0.02,die.t);else if(TF_ONCE.has(k))p.ct=Math.min(A.duration-0.02,p.ct+dt);else if(k==='carry_plate')p.ct=(p.ct+dt*p.spd/(c.stride*p.sc))%A.duration;else if(k==='cower'||k==='point')p.ct=Math.min(A.duration-0.02,k==='point'?0.5:(p.ct||0)+dt);else if(!(p.dead||p.hurt))p.ct=(p.ct+dt*(k==='walk'?p.spd/(c.stride*p.sc):TF_WALKS[k]?p.spd/(c.stride*TF_WALKS[k].k*p.sc):k==='run'?p.spd/(c.runS*p.sc):1))%A.duration;return k}
-const TF_PL={x:0,y:0,z:0,heading:0,tilt:0,roll:0,scale:1};
-function tfFgAt(p,hp,die){const o=TF_PL,f=p.sit&&!p.drv?0.05:0;o.scale=p.sc;
+const TF_PL={x:0,y:0,z:0,heading:0,tilt:0,roll:0,scale:1,slope:null};
+function tfFgAt(p,hp,die){const o=TF_PL,f=p.sit&&!p.drv?0.05:0;o.scale=p.sc;o.slope=hp?null:tfSlope(p);
   if(hp){o.x=p.x;o.y=p.y+hp.dy-(hp.kneel&&!p.sit&&!die?0.32*p.sc:0);o.z=p.z;o.heading=hp.yaw;o.tilt=hp.tilt;o.roll=hp.roll}
   else{o.x=p.x+Math.sin(p.yaw)*f;o.y=p.y+(p.drv?0.1:0);o.z=p.z+Math.cos(p.yaw)*f;o.heading=p.yaw;tfLean(p);o.tilt=p.lnF;o.roll=p.lnS}return o}
 // the body's lean on foot (on top of the clip's own): into a turn as the speed and the turn ask (the way a cyclist leans,
@@ -252,7 +252,25 @@ function tfLean(p){const n=performance.now()/1000,dt=Math.min(0.1,n-(p.lnT||n));
   p.lnY=p.yaw;p.lnV=p.spd||0;const v=on?p.spd||0:0,e=Math.min(1,dt*5);
   p.lnS+=(clamp(-v*w/9.8*0.3*k,-0.06,0.06)-p.lnS)*e;p.lnF+=(clamp((0.011*v+0.012*clamp(acc,-2,2))*k,-0.03,0.07)-p.lnF)*e}
 const tfDieFor=(p,c)=>p.dead&&!p.sit&&c.clips.die_b?tfDieOf(p):null;
-function tfFgPose(p,c,i,dt){const hp=p.dead||p.hurt||p.hit?tfHitPose(p):null,die=tfDieFor(p,c),k=tfFgClip(p,c,dt,hp,die);c.place(i,tfFgAt(p,hp,die));c.anim(i,k,{offset:p.ct});tfBlendSet(p,c,i,dt)}
+function tfFgPose(p,c,i,dt){const hp=p.dead||p.hurt||p.hit?tfHitPose(p):null,die=tfDieFor(p,c),k=tfFgClip(p,c,dt,hp,die);c.place(i,tfFgAt(p,hp,die));c.anim(i,k,{offset:p.ct,fade:0});tfBlendSet(p,c,i,dt);tfFgLook(p,c,i,dt,hp)}
+// the ground's slope under person p (rise per metre along x, z; Human Forge 1.10 sets their feet on it in the crowd's
+// shader), from the ground, walk pads and decks (hAt) about them, kept until they move 8 in; none indoors, driving, at a
+// step's edge (the heights round them not in a line) or with TU.tfFeet off
+function tfSlope(p){if(p.room||p.go||p.drv||!((TU.tfFeet??1)>0))return null;
+  if(p.gsx===undefined||Math.abs(p.x-p.gsx)+Math.abs(p.z-p.gsz)>0.2){const d=0.3,l=p.y+0.45,h=(x,z)=>hAt(x,z,l),c=h(p.x,p.z),e=h(p.x+d,p.z),w=h(p.x-d,p.z),n=h(p.x,p.z+d),s=h(p.x,p.z-d);
+    p.gs=Math.abs(e+w-2*c)>0.08||Math.abs(n+s-2*c)>0.08?null:[(e-w)/(2*d),(n-s)/(2*d)];p.gsx=p.x;p.gsz=p.z}return p.gs}
+// a crowd copy's head, neck and chest turned (Human Forge 1.10 c.turn) to whoever they talk with, or in a glance at you
+// (or the machine you drive) when you come within 23 ft in front of them, as the close-up heroes do (talkBend); eased
+function tfFgLook(p,c,i,dt,hp){if(!c.turn)return;const n=performance.now()/1000;let y=0,pt=0;
+  if(!hp&&!p.dead&&!(p.cower>0)&&!p.drv){const o=p.tkSay>n?p.tkTo:p.tkHear>n?p.tkBy:null;let tx=0,ty=0,tz=0,ok=false;
+    if(o&&!o.dead&&isFinite(o.x)){tx=o.x;ty=o.y+1.55*(o.sc||1);tz=o.z;ok=true}
+    else{const gk=TU.tfGlance??1,me=mode==='walk'?wk:camera.position,gx=me.x-p.x,gz=me.z-p.z,gd=Math.hypot(gx,gz);let ga=Math.atan2(gx,gz)-p.yaw;ga=Math.atan2(Math.sin(ga),Math.cos(ga));
+      if(!(gk>0&&gd>0.6&&gd<7&&Math.abs(ga)<1.9))p.glT=0;else if(!p.glT&&n>(p.glA||0)){if(Math.random()<dt*gk*(gd<3?0.9:0.35))p.glT=n+1.2+Math.random()*2.8;else p.glA=n+0.25}
+      if(p.glT&&n>p.glT){p.glT=0;p.glA=n+(4+Math.random()*10)/Math.max(0.2,gk)}
+      if(p.glT){tx=me.x;ty=me===wk?wk.y+1.6:me.y;tz=me.z;ok=true}}
+    if(ok){let a=Math.atan2(tx-p.x,tz-p.z)-p.yaw;a=Math.atan2(Math.sin(a),Math.cos(a));
+      if(Math.abs(a)<2.1){y=clamp(a,-1.15,1.15);pt=clamp(Math.atan2(p.y+1.55*(p.sc||1)-ty,Math.max(0.5,Math.hypot(tx-p.x,tz-p.z))),-0.35,0.35)}}}
+  const e=Math.min(1,dt*4);p.lkY=(p.lkY||0)+(y-(p.lkY||0))*e;p.lkP=(p.lkP||0)+(pt-(p.lkP||0))*e;c.turn(i,p.lkY,p.lkP)}
 // ---------- Ultra graphics close up (gfxCur.fgUltra, not phones): the few townsfolk nearest the camera, within
 // TU.tfUltraR, swap from their crowd copy to a hero on their ultra mesh (Human Forge's ultra tier, ~100k triangles,
 // fetched from R2 the first time). The hero takes the crowd copy's place, clip and clip time (p.ct) every frame, its
@@ -339,7 +357,7 @@ function tfFace(p,h,dt){const F=h.face;if(!F)return;const k=TU.tfFace??1;if(k<=0
 function tfUhPose(p,c,dt){const h=p.uh,hp=p.dead||p.hurt||p.hit?tfHitPose(p):null,die=tfDieFor(p,c),k=tfFgClip(p,c,dt,hp,die),o=tfFgAt(p,hp,die),g=h.object;
   _tfQ.setFromAxisAngle(_tfUp,o.heading);if(o.tilt||o.roll)_tfQ.multiply(_tfQ2.setFromEuler(_tfE.set(o.tilt,0,o.roll,'XYZ')));
   g.position.set(o.x,o.y,o.z);g.quaternion.copy(_tfQ);g.scale.setScalar(o.scale);
-  const a=h.actions[k];if(!a){tfUhFree(p);return false}if(h.clip!==k)h.play(k,{fade:p.dead?0:TU.tfBlend??0.3});a.time=Math.max(0,p.ct-dt);h.mixer.update(dt);p.bw=1;tfFootIK(p,h,dt);if(typeof talkBend==='function')talkBend(p,h);tfFace(p,h,dt);h.lod('ultra');g.visible=tf.on;return true}
+  const a=h.actions[k];if(!a){tfUhFree(p);return false}if(h.clip!==k)h.play(k,{fade:p.dead?0:TU.tfBlend??0.3});a.time=Math.max(0,p.ct-dt);h.breathe=!p.dead&&!p.hurt;h.update(dt);p.bw=1;tfFootIK(p,h,dt);if(typeof talkBend==='function')talkBend(p,h);tfFace(p,h,dt);h.lod('ultra');g.visible=tf.on;return true}
 // a car model (a node of models/cars.glb, standing on y = 0, nose to +z) on the game's materials; its paint is set per
 // car (tfCarPaint), its own:<name> materials keep the model's textures, and its wheels (wheel_* nodes, their origins at the hubs) turn about x. Each car holds the detailed
 // model and its light one (<kind>_lo), and shows the light one past TF_CAR_HI (tfDraw)
