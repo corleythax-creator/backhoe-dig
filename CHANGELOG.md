@@ -4,6 +4,7 @@ Every version of Corley's Island, newest first, grouped by the day it went live 
 
 ## Thursday, December 3, 2026
 
+- **v518** (10:35 PM) Building Forge buildings share one copy of each identical material and picture (1,178 materials to 338; Tuning bfShare)
 - **v517** (9:32 PM) Tour test: quick runs of one part (Dexter's 1 min, town 4 min, lake 4 min), each with its own report and comparisons
 - **v516** (9:16 PM) Main Street: hidden things skip three.js's matrix pass (4 ms to 1 ms of the frame); shader warm-up once loaded builds only new materials' meshes, not the whole scene (the 180 ms frames in town)
 - **v515** (7:53 PM) Tour test: the four-wheeler lines up straight through the gap by Dexter's shed post before it reaches it
