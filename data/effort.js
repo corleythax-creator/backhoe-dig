@@ -1,7 +1,7 @@
 // Corley's Island build-time tracking, read as data by build.html and the master dashboard. Add a version entry when one ships.
 window.EFFORT = {
  "project": "Corley's Island",
- "updated": "2026-12-04T23:09:00Z",
+ "updated": "2026-12-04T23:48:00Z",
  "rateUsd": 100,
  "method": {
   "dh": "Developer hours without AI: what one experienced three.js developer would need to build each version's features by hand, judged feature by feature.",
@@ -252,9 +252,9 @@ window.EFFORT = {
   },
   {
    "d": "2026-12-04",
-   "dh": 12.8,
-   "act": 2,
-   "versions": 4
+   "dh": 14.8,
+   "act": 2.5,
+   "versions": 5
   }
  ],
  "extra": [
@@ -4962,6 +4962,15 @@ window.EFFORT = {
    "tris": 5662217,
    "chars": 3020974,
    "what": "Townsfolk clothes no longer show dark triangles at collars and shirt fronts, hands no longer sink into the body in several gestures and lying in bed, the sad gesture keeps the head off the shoulder, and on Ultra the nearest people going into a shop reach for the door handle as it swings open."
+  },
+  {
+   "v": 523,
+   "asked": "2026-12-04T17:29:00-06:00",
+   "live": "2026-12-04T17:48:37-06:00",
+   "dh": 2,
+   "tris": 5989738,
+   "chars": 3021563,
+   "what": "Loading is quicker: the town's buildings and the far world no longer wait between each one behind the loading cover (about 30 s of waiting in a minute's load on the PC); in play they still come in gently"
   }
  ]
 };
