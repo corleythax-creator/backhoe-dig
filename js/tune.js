@@ -238,6 +238,13 @@ const TUNE=[
   ['trSpeed','Train','The distant trains run at',35*0.44704,'mph',10,80,1],['trEvery','Train','A train comes out of the tunnel every',300,'min',1,60,1],
   // how the clock runs (☰ menu, Time) and how dark the night gets
   ['dayLen','Day and night','A whole day (24 hours) passes in',2880,'min',2,1440,1],
+  // island time (isle.js): the island's calendar is the real one (Central time): the day of the week, the season, storms and
+  // what they leave, the weekend fishing run, Oasis Fuel going up a stage each day you play
+  ['isleReal','Island time','The days of the week and the seasons follow the real calendar (1 yes, 0 the game clock\'s own)',1,'n',0,1,1],
+  ['isleStorm','Island time','How often a day brings a storm (100% = about one spring day in three)',1,'pct',0,300,5],
+  ['isleDebris','Island time','Pieces a storm leaves down to clear',10,'n',0,30,1],
+  ['islePay','Island time','Pay for clearing a piece after a storm',25,'usd',0,500,1],
+  ['isleFish','Island time','Fishing boats out of the marina on a weekend morning',2,'n',0,2,1],
   ['nightLight','Day and night','Moonlight and starlight at night',1,'pct',0,400,5],
   // the clouds in 3D (storm.js, Medium graphics and up)
   ['clBase','Weather','Cloud base height',460,'ft',500,6000,50],['clDense','Weather','How thick the clouds are',1,'pct',20,400,5],

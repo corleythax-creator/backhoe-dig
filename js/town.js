@@ -49,7 +49,8 @@ const TOWN_TAPS=['Cherry Sour','Maple Porter','Lake Fog Hazy IPA','Honey Kolsch'
 // ---------- hours (24 h clock; a close of 24 is midnight) by sign, else by kind (RM_KIND, interiors.js) ----------
 const TOWN_HRS={0:[6,15],2:[7,17],5:[6,21],11:[6,16],12:[11,22],15:[10,20],17:[8,17],21:[11,23],23:[0,24],24:[7,22],28:[10,19],29:[8,17],31:[12,23],32:[11,21],33:[9,20],34:[11,24],35:[8,19]};
 const TOWN_KHRS={eat:[7,20],shop:[9,18],salon:[9,18],office:[9,17],wash:[6,22],art:[10,18],gun:[9,19]};
-const townHour=()=>dnMin(dn.t)/60,townDow=()=>((fuelDayNo()+4)%7+7)%7,townWeekend=()=>{const d=townDow();return d===0||d===6};
+// the day of the week is the real one when the island keeps the real calendar (isle.js), else the game clock's own
+const townHour=()=>dnMin(dn.t)/60,townDow=()=>typeof isleDow==='function'&&isleOn()?isleDow():((fuelDayNo()+4)%7+7)%7,townWeekend=()=>{const d=townDow();return d===0||d===6};
 function townHrs(R){return R.si!=null?TOWN_HRS[R.si]||TOWN_KHRS[R.kind]||[9,18]:R.hrs||null}
 // (at: another hour of today to ask about, as townfolk.js does for staff coming in early and leaving late)
 function townRoomOpen(R,at){const h=at??townHour();
@@ -60,8 +61,10 @@ const townAmPm=h=>h%24===0?'midnight':h===12?'noon':(h%12||12)+(h<12?' AM':' PM'
 const TOWN_CURVE=[[0,0.05],[5,0.05],[6.5,0.35],[8,0.8],[10,0.7],[12,1],[14,0.85],[17,0.95],[19,0.75],[21,0.45],[23,0.15],[24,0.05]];
 function townBusy(R){const h=townHour();let i=1;while(i<TOWN_CURVE.length-1&&TOWN_CURVE[i][0]<h)i++;const [a,u]=TOWN_CURVE[i-1],[b,w]=TOWN_CURVE[i];
   let v=u+(w-u)*Math.min(1,Math.max(0,(h-a)/(b-a)));if(townWeekend())v*=h<10?0.7:1.1;
+  // the season (isle.js): more about on summer days, fewer in winter
+  if(typeof isleCal==='function'&&isleOn()){const se=isleCal().season;v*=se==='summer'?1.08:se==='winter'?0.92:1}
   // a pub or a brewery fills by its own evening (townfolk.js tfShopW), whatever the streets are doing
-  if(R&&!R.home&&!R.grp&&typeof tfShopW==='function'){const w=tfShopW(R);if(R.vk==='pm')v=Math.max(v*0.6,w)}
+  if(R&&!R.home&&!R.grp&&typeof tfShopW==='function'){const w=tfShopW(R);if(R.vk==='pm'){v=Math.max(v*0.6,w);const d=townDow();if((d===5||d===6)&&h>=17)v=Math.max(v,Math.min(1,w*1.4))}}
   return R?Math.min(1,Math.max(0.3,v)):Math.min(1,Math.max(TU.tfQuiet??0.12,v))}
 // a room with more people than it wants now (shut, or quieter): customers go first, then staff, the regular last, and only
 // out of sight (or well away from the worker) so nobody vanishes in front of him

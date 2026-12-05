@@ -104,7 +104,7 @@ function tourSights(){const S=TOUR_SEE.map(([n,x,z])=>({n,x,z,y:Math.max(WATER,b
   for(const b of BRIDGES)if(!b.dock)S.push({n:'the bridge',x:(b.x0+b.x1)/2,z:(b.z0+b.z1)/2,y:b.y+1});
   for(const h of hvs)S.push({n:'the '+h.K.n,x:h.x,z:h.z,y:h.y+1.3});
   for(const b of boats)if(b!==boats[3])S.push({n:b.n+' boat',x:b.x,z:b.z,y:b.y+1});
-  for(const o of lakeBoats)S.push({n:'a boat on the lake',x:o.x,z:o.z,y:WATER+1.5});
+  for(const o of lakeBoats)if(!o.run||o.out)S.push({n:'a boat on the lake',x:o.x,z:o.z,y:WATER+1.5});
   const p=crnBarge.position;S.push({n:'the crane barge',x:p.x,z:p.z,y:p.y+8});return S}
 // the eye: where it is, which way the seat faces (world yaw) and how far the seat's own view tips down
 function tourEye(){if(mode==='walk')return {x:wk.x,y:wk.y+WK_H,z:wk.z,yaw:0,p0:0,walk:true};
