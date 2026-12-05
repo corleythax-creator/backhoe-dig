@@ -1,7 +1,7 @@
 // Corley's Island build-time tracking, read as data by build.html and the master dashboard. Add a version entry when one ships.
 window.EFFORT = {
  "project": "Corley's Island",
- "updated": "2026-12-05T03:29:00Z",
+ "updated": "2026-12-05T04:31:00Z",
  "rateUsd": 100,
  "method": {
   "dh": "Developer hours without AI: what one experienced three.js developer would need to build each version's features by hand, judged feature by feature.",
@@ -252,9 +252,9 @@ window.EFFORT = {
   },
   {
    "d": "2026-12-04",
-   "dh": 19.8,
-   "act": 4.5,
-   "versions": 10
+   "dh": 21.8,
+   "act": 5,
+   "versions": 11
   }
  ],
  "extra": [
@@ -5016,6 +5016,15 @@ window.EFFORT = {
    "tris": 5377915,
    "chars": 3021145,
    "what": "Townsfolk animations cleaned for every body: feet stay put while walking and carrying, arms swing clear of bigger builds and bulky clothes, people sitting or standing still breathe and sway a little, seated feet stay on the floor (Human Forge's third clip clean-up)."
+  },
+  {
+   "v": 529,
+   "asked": "2026-12-04T22:08:00-06:00",
+   "live": "2026-12-04T22:31:33-06:00",
+   "dh": 2,
+   "tris": 5660908,
+   "chars": 3021797,
+   "what": "Fewer shaders to build: the shadows' depth shaders no longer split on pictures they never use (62 to 38, 266 shaders in all to 242), so a load with nothing saved in the browser (after a crash or a Chrome update) has less to build; shadows look the same"
   }
  ]
 };

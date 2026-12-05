@@ -7,6 +7,11 @@ let actx=null,snd=null;
 // the start screen's loading cover (LOADP, start.js) counts every file a loading manager fetches, started and finished
 function loadCount(m){const c=[0,0],s=m.itemStart,e=m.itemEnd;LOADP.mgr.push(c);m.itemStart=function(u){c[1]++;return s.call(this,u)};m.itemEnd=function(u){c[0]++;return e.call(this,u)}}
 loadCount(THREE.DefaultLoadingManager);
+// a shadow's depth material keeps its picture only where it cuts out (alphaTest, alphaHash): without either, the depth
+// shader's output never reads it (three.js depth.glsl: the colour written is the depth and the opacity), but a picture
+// set made it another shader, built for the sun's shadow pass of every kind of object (24 of the 62 shadow shaders of a
+// load on High; each one built from scratch when the browser's shader store is empty, as after a crash or update)
+Object.defineProperty(THREE.MeshDepthMaterial.prototype,'map',{configurable:true,get(){return this.alphaTest>0||this.alphaHash?this._shMap||null:null},set(v){this._shMap=v}});
 const reduceMotion=matchMedia('(prefers-reduced-motion: reduce)').matches;
 
 // ---------- renderer / scene ----------

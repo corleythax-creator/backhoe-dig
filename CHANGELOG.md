@@ -4,6 +4,7 @@ Every version of Corley's Island, newest first, grouped by the day it went live 
 
 ## Friday, December 4, 2026
 
+- **v529** (10:31 PM) Fewer shaders to build: the shadows' depth shaders no longer split on pictures they never use (62 to 38, 266 shaders in all to 242), so a load with nothing saved in the browser (after a crash or a Chrome update) has less to build; shadows look the same
 - **v528** (9:29 PM) Townsfolk animations cleaned for every body: feet stay put while walking and carrying, arms swing clear of bigger builds and bulky clothes, people sitting or standing still breathe and sway a little, seated feet stay on the floor (Human Forge's third clip clean-up).
 - **v527** (9:23 PM) Loading is about 12 s quicker on the PC: the far scenery's batches no longer pause a fifth of a second between each other behind the loading cover (in play they still do)
 - **v526** (8:44 PM) v522's townsfolk update is back (cleaner clothes and gestures; on Ultra, close-up folk reach for door handles): it was taken out in v525 while Chrome crashed, and loads with the same memory as v525
