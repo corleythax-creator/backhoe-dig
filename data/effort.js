@@ -1,7 +1,7 @@
 // Corley's Island build-time tracking, read as data by build.html and the master dashboard. Add a version entry when one ships.
 window.EFFORT = {
  "project": "Corley's Island",
- "updated": "2026-12-05T03:23:00Z",
+ "updated": "2026-12-05T03:29:00Z",
  "rateUsd": 100,
  "method": {
   "dh": "Developer hours without AI: what one experienced three.js developer would need to build each version's features by hand, judged feature by feature.",
@@ -252,9 +252,9 @@ window.EFFORT = {
   },
   {
    "d": "2026-12-04",
-   "dh": 18.3,
+   "dh": 19.8,
    "act": 4.5,
-   "versions": 9
+   "versions": 10
   }
  ],
  "extra": [
@@ -5007,6 +5007,15 @@ window.EFFORT = {
    "tris": 5665812,
    "chars": 3021145,
    "what": "Loading is about 12 s quicker on the PC: the far scenery's batches no longer pause a fifth of a second between each other behind the loading cover (in play they still do)"
+  },
+  {
+   "v": 528,
+   "asked": "2026-12-04T20:38:00-06:00",
+   "live": "2026-12-04T21:29:09-06:00",
+   "dh": 1.5,
+   "tris": 5377915,
+   "chars": 3021145,
+   "what": "Townsfolk animations cleaned for every body: feet stay put while walking and carrying, arms swing clear of bigger builds and bulky clothes, people sitting or standing still breathe and sway a little, seated feet stay on the floor (Human Forge's third clip clean-up)."
   }
  ]
 };
