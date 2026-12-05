@@ -37,10 +37,24 @@
  *     they look at, the gaze held still in the world while the head turns (as eyes do), now and then a glance away
  *     (larger when idle), a blink with some big jumps.
  *
+ * 1.2 (2026-12-05), from the realism review:
+ *   - the mouth's shadow on the skin stops 5-7 cm behind the lips' line: it had no far side and drew a dark square on
+ *     the nape of every face with teeth, level with the mouth.
+ *   - the eyeballs are the round pieces with a mirror on the other side: a scrap of hair or a visor's edge that passed
+ *     for one left a person with no face at all.
+ *   - a face that falls back to 1.0's mouth (lips' corners open at rest) keeps its brows and its mouth corners' bones:
+ *     a reaction still lifts or knits the brows and turns the corners up or down (they were off with the teeth).
+ *   - a smile is half as wide again and the teeth take the light as the lips draw back; the jaw opens to 0.09 rad
+ *     talking (0.07: an open ah was cut off). Wider shows the hi meshes' leftover flaps across the lips' line.
+ *   - 1.2.1: under a full upper lip the lips' line was found too high (inside, behind the lip) and the jaw tore the
+ *     lip in a zigzag: its height now from where the lips' fronts meet. A face falls back at corners 8 mm apart (3 mm
+ *     before the library's lips were rebuilt whole): 127 of the 130 take the full mouth.
+ *
  *   const face = HumanForgeFace.rig(THREE, hero, { levels: ['ultra', 'hi'], teeth, visemes, wrinkles, wet, saccades,
  *                                                  brows, light, jawMax, fallback })   // null when no face was found
- *     jawMax: how far the jaw opens with teeth or mouth shapes on (0.07 rad); fallback: false keeps the new mouth on a
- *     mesh whose lips' corners are open at rest (else 1.0's mouth there: face.found.fellBack names the level)
+ *     jawMax: how far the jaw opens with teeth or mouth shapes on (0.09 rad; 0.07 before 1.2); fallback: false keeps
+ *     the new mouth on a mesh whose lips' corners are open at rest (else 1.0's mouth there, under 1.2's brows and
+ *     corners: face.found.fellBack names the level)
  *   face.tick(dt, { talk, look, lids, blink, react })   // each frame after the clip: talk (bool or 0..1), look (a world
  *                                                // THREE.Vector3 to look at, or null to look about), lids 0..1 (sleepy),
  *                                                // react ('happy', 'surprise', 'angry', 'wince', 'sad' or null)
@@ -58,21 +72,23 @@
  */
 (function (root) {
   'use strict';
-  const VERSION = '1.1.1';
+  const VERSION = '1.2.1';
   const sm = (a, b, x) => { const t = Math.max(0, Math.min(1, (x - a) / (b - a))); return t * t * (3 - 2 * t); };
   const clamp = (x, a, b) => (x < a ? a : x > b ? b : x);
   const wrap = (a) => { while (a > Math.PI) a -= 2 * Math.PI; while (a < -Math.PI) a += 2 * Math.PI; return a; };
   const cache = new WeakMap();  // source geometry -> what was found on it (or null)
-  const DEFAULTS = { teeth: true, visemes: true, wrinkles: true, wet: true, saccades: true, brows: true, light: null, jawMax: 0.07, fallback: true };
+  const DEFAULTS = { teeth: true, visemes: true, wrinkles: true, wet: true, saccades: true, brows: true, light: null, jawMax: 0.09, fallback: true };
 
   // ---------- finding the face on one level's geometry (rest pose, the mesh's own space: x left, y up, z ahead) ----------
   // the face's bones, 1-based codes in F.fb: lidU_l 1, lidL_l 2, eye_l 3, lidU_r 4, lidL_r 5, eye_r 6, jaw 7,
   // lipU 8, lipL 9, lipCorner_l 10, lipCorner_r 11, brow_l 12, brow_r 13
-  function find(geo, head, tex, v11) {
+  function find(geo, head, tex, v11, lip11) {
     v11 = v11 !== false;   // (1.1) the lips, brows and the lips' line moved to where they meet; false: 1.0's weights
+    lip11 = v11 && lip11 !== false;   // (1.2) false: 1.0's mouth under 1.1's brows and mouth corners (rig()'s fallback)
+    const key = v11 ? (lip11 ? 'true' : 'brows') : 'false';
     let byV = cache.get(geo); if (!byV) cache.set(geo, byV = {});
-    if (byV[v11] !== undefined) return byV[v11];
-    const done = (F) => { byV[v11] = F; return F; };
+    if (byV[key] !== undefined) return byV[key];
+    const done = (F) => { byV[key] = F; return F; };
     const P = geo.attributes.position, n = P.count, A = P.array, ix = geo.index ? geo.index.array : null, NR = geo.attributes.normal || null;
     if (!ix || !geo.attributes.skinIndex) return done(null);
     // welded by place (seams split a piece into several), then the pieces (connected parts)
@@ -94,7 +110,11 @@
       c.c[1] > head.y - 0.03 && c.c[1] < head.y + 0.13 && c.c[2] > head.z + 0.02);
     const side = (s) => {
       const R = round.filter((c) => Math.sign(c.c[0]) === s); if (!R.length) return null;
-      const big = R.reduce((a, b) => (b.s[0] > a.s[0] ? b : a));
+      // (1.2) of several round pieces a side (a scrap of hair or of a visor can pass for one), those with their mirror
+      // on the other side: the face went unfound when a scrap was the widest
+      const twin = (c) => round.some((d) => Math.sign(d.c[0]) === -s && Math.abs(d.c[0] + c.c[0]) < 0.006 && Math.abs(d.c[1] - c.c[1]) < 0.005 && Math.abs(d.s[0] - c.s[0]) < 0.25 * c.s[0]);
+      const Rm = R.filter(twin), Rb = Rm.length ? Rm : R;
+      const big = Rb.reduce((a, b) => (b.s[0] > a.s[0] ? b : a));
       const parts = R.filter((c) => Math.hypot(c.c[0] - big.c[0], c.c[1] - big.c[1]) < 0.008);
       const r = (big.s[0] + big.s[1]) / 4, zf = Math.max(...parts.map((c) => c.mx[2]));
       return { c: [big.c[0], big.c[1], zf - r], r, parts: new Set(parts.map((c) => c.id)) };
@@ -142,7 +162,7 @@
     let seam = null;
     // (1.1) where the lips meet down the middle line: the one point there where the face's picture, the upper and the
     // lower lip's insides all meet (its place cut three ways on the picture: three or more copies), the frontmost
-    if (v11 && UV) {
+    if (lip11 && UV) {
       const G = new Map();
       for (let i = 0; i < n; i++) {
         const x = A[i * 3], y = A[i * 3 + 1], z = A[i * 3 + 2];
@@ -152,6 +172,17 @@
       }
       let bz = -1e9;
       for (const g of G.values()) if (g.uv.size >= 3 && A[g.i * 3 + 2] > bz) { bz = A[g.i * 3 + 2]; seam = [0, A[g.i * 3 + 1], bz]; }
+      // (1.2.1) under a full upper lip that point (inside, behind the lip) is some millimetres above where the lips'
+      // fronts meet, and the jaw's line then cut the upper lip in a zigzag: the seam's height from the frontmost point
+      // ahead of it on the middle line that the picture cuts two ways (the face's and a lining's), when it is lower
+      if (seam) {
+        let fz = seam[2] + 0.002 * k, fy = null;
+        for (const g of G.values()) {
+          const y = A[g.i * 3 + 1], z = A[g.i * 3 + 2];
+          if (g.uv.size >= 2 && Math.abs(A[g.i * 3]) < 0.0015 * k && Math.abs(y - seam[1]) < 0.006 * k && z > fz) { fz = z; fy = y; }
+        }
+        if (fy !== null && fy < seam[1] - 0.0015 * k) { seam.push(seam[1]); seam[1] = fy; }
+      }
     }
     // the lips' line is drawn darkest on the skin's picture: down the middle of the mouth, the darkest few millimetres
     const U = UV;
@@ -167,7 +198,7 @@
       // (1.1) only near the dip between the lips' fronts where there is one (a dark crease over the chin, or the nose's
       // shadow, can be darker): within 4 mm of it
       let i0 = 0, i1 = ks.length - 1;
-      if (v11 && dip) { const d = ks.map((b) => Math.abs(ey + b * 0.0015 - dip.y)), near = ks.map((b, i) => i).filter((i) => d[i] < 0.0042 * k); if (near.length) { i0 = near[0]; i1 = near[near.length - 1]; } }
+      if (lip11 && dip) { const d = ks.map((b) => Math.abs(ey + b * 0.0015 - dip.y)), near = ks.map((b, i) => i).filter((i) => d[i] < 0.0042 * k); if (near.length) { i0 = near[0]; i1 = near[near.length - 1]; } }
       let bi = -1;
       for (let i = i0; i <= i1; i++) { const v = (lum[Math.max(0, i - 1)] + 2 * lum[i] + lum[Math.min(ks.length - 1, i + 1)]) / 4; if (bi < 0 || v < bi.v) bi = { i, v }; }
       if (bi && bi.i >= 0 && ks.length > 6) { const b = ks[bi.i]; seam = [0, ey + b * 0.0015, lb.get(b).z]; }
@@ -190,7 +221,7 @@
     // (1.1) how far apart the lips' inside edges are at the corners at rest (the picture's seams there: the face's,
     // the upper and lower linings'): a mesh made with its corners open parts there in flaps, and rig() falls back
     let cgap = 0;
-    if (v11 && seam && UV) {
+    if (lip11 && seam && UV) {
       const G = new Map();
       for (let i = 0; i < n; i++) {
         const x = Math.abs(A[i * 3]), dy = A[i * 3 + 1] - seam[1];
@@ -253,9 +284,9 @@
         const xk = x / k, yk = (y - seam[1]) / k, zk = (z - seam[2]) / k, ax = Math.abs(xk);
         // (1.1) the line just under where the lips meet, level ahead of the seam (the lips
         // stand forward of it: tilted there, it left the lower lip's top with the head)
-        const line = v11 ? (yk + 0.0005) * ny + Math.min(0, zk) * nz : yk * ny + zk * nz;
+        const line = lip11 ? (yk + 0.0005) * ny + Math.min(0, zk) * nz : yk * ny + zk * nz;
         // (1.1) behind the lips, inside the mouth, softer (a fine mesh's lining would part along a zigzag in spikes)
-        const soft = v11 ? sm(0.003, 0.009, -zk) : 0;
+        const soft = lip11 ? sm(0.003, 0.009, -zk) : 0;
         let w = sm(-0.0003 - 0.005 * soft, 0.0009 + 0.3 * Math.max(0, ax - 0.012) + 0.007 * soft, line);  // sharp at the lips' line (the skin has no slit: only the line's own thin strip stretches, and it is drawn dark)
         w *= sm(HZ / k, HZ / k + 0.045, zk) * sm(-0.075, -0.042, yk + 0.25 * (zk + 0.02)) * (1 - sm(0.055, 0.075, ax));
         w *= 1 - 0.75 * sm(0.012, 0.027, ax) * (1 - sm(0.004, 0.018, -yk));  // the mouth's corners held back near the line (they barely move talking; moved, they fold)
@@ -264,16 +295,16 @@
         const dyS = y - seam[1], adx = Math.abs(x);
         // (1.1) behind where the lips meet, the lower lip's lining (it looks up) goes with the jaw: on a fine mesh it
         // reaches above the line there and would stand up in flaps as the mouth opens
-        if (v11 && NR && z < seam[2] - 0.001 * k && dyS < 0.002 * k && dyS > -0.013 * k && adx < cw && NR.getY(i) > 0.3) w = Math.max(w, 1 - sm(0.7 * cw, cw, adx));
+        if (lip11 && NR && z < seam[2] - 0.001 * k && dyS < 0.002 * k && dyS > -0.013 * k && adx < cw && NR.getY(i) > 0.3) w = Math.max(w, 1 - sm(0.7 * cw, cw, adx));
         const low = w > 0.5 ? 1 : 0;
         fa[i * 4 + 2] = low;
-        const strip = v11 && adx < cw * 1.12 && Math.abs(dyS) < 0.013 * k && z > seam[2] - 0.012 * k;
+        const strip = lip11 && adx < cw * 1.12 && Math.abs(dyS) < 0.013 * k && z > seam[2] - 0.012 * k;
         if (strip) fa[i * 4 + 1] = 1;
         const lips = (wj, lo, B, W) => {
           let wc = 0, wm = 0;
           if (v11 && adx < 1.7 * cw && dyS < 0.02 * k && dyS > -0.022 * k && z > seam[2] - 0.016 * k) {
             wc = 1 - sm(0.3, 1, Math.hypot((adx - cw) / (0.55 * cw), dyS / (0.012 * k)));
-            wm = (1 - sm(0.3 * cw, 1.0 * cw, adx)) * (lo ? 1 - sm(0.008 * k, 0.017 * k, -dyS) : 1 - sm(0.007 * k, 0.016 * k, dyS));
+            wm = !lip11 ? 0 : (1 - sm(0.3 * cw, 1.0 * cw, adx)) * (lo ? 1 - sm(0.008 * k, 0.017 * k, -dyS) : 1 - sm(0.007 * k, 0.016 * k, dyS));
             wm *= 1 - wc;
           }
           const r = 1 - wc;
@@ -284,7 +315,7 @@
         // an upper point on the lips' edge stays with the head in the middle (its double goes with the jaw)
         // (1.1) the mouth's corners: each point there half on the jaw, the more the nearer the corner (within 1 cm, by
         // the distance to it), so the lips part as a lens closed at the corners, not split into flaps
-        const cn = v11 && z > seam[2] - 0.014 * k ? (1 - sm(0.002 * k, 0.011 * k, Math.hypot(adx - cw, dyS))) : 0;
+        const cn = lip11 && z > seam[2] - 0.014 * k ? (1 - sm(0.002 * k, 0.011 * k, Math.hypot(adx - cw, dyS))) : 0;
         const half = (v) => v + (0.5 - v) * cn;
         lips(half(strip && !low ? w * sm(0.6 * cw, 0.9 * cw, adx) : w), low, fb, fw);
         // the double of an upper point on the lips' edge: on the jaw in the mouth's middle, as the point itself at its ends
@@ -296,7 +327,7 @@
     // (1.1) the inside of the lips and the mouth (out of sight from ahead at rest: behind the skin's front there by over
     // 2 mm) drawn in the mouth's shadow as they part: their picture is a red lining. The front's depth from the
     // triangles, on a 1 mm grid; kept in the eye's pupil slot, free on the skin
-    if (v11 && seam && ix) {
+    if (lip11 && seam && ix) {
       const gx = Math.ceil(1.5 * cw / 0.001), gy = Math.ceil(0.05 * k / 0.001), GW = 2 * gx + 1, D = new Float32Array(GW * (2 * gy + 1)).fill(-1e9);
       const zone = (v) => Math.abs(A[v * 3]) < 1.5 * cw && Math.abs(A[v * 3 + 1] - seam[1]) < 0.05 * k && A[v * 3 + 2] > seam[2] - 0.12 * k;
       for (let t = 0; t < ix.length; t += 3) {
@@ -319,7 +350,7 @@
       }
     }
     // the iris and pupil on the picture (from the left eye's): how big, for the pupils to open and close
-    const F = { eyes: eyes.map((e) => ({ c: e.c, r: e.r })), seam, pupil, pupils, hinge: seam ? [0, seam[1] + HY, seam[2] + HZ] : null, k, cw, cgap, fb, fw, fa, fe, dup, fbD, fwD, v11 };
+    const F = { eyes: eyes.map((e) => ({ c: e.c, r: e.r })), seam, pupil, pupils, hinge: seam ? [0, seam[1] + HY, seam[2] + HZ] : null, k, cw, cgap, fb, fw, fa, fe, dup, fbD, fwD, v11, lips: lip11 };
     return done(F);
   }
 
@@ -560,8 +591,9 @@ vec2 hfEyeUv(vec2 uv) {
       const uvN = /vMapUv/.test(THREE.ShaderChunk.map_fragment) ? 'vMapUv' : 'vUv';
       const mapChunk = THREE.ShaderChunk.map_fragment.replace(/texture2D\(\s*map\s*,\s*(vMapUv|vUv)\s*\)/, 'texture2D( map, hfEyeUv( $1 ) )');
       fs = fs.replace('#include <map_fragment>', mapChunk +
-        // (1.1) the mouth's lining behind the lips in its own shadow (a dark mouth, not a lit pink cave)
-        '\n#ifdef HF_MOUTH\n\t{ float hfK = hfFS.z, hfD = smoothstep( 0.001 * hfK, 0.007 * hfK, hfFS.y - vHfFP.z ) * ( 1.0 - smoothstep( 0.6 * hfFS.w, 0.95 * hfFS.w, abs( vHfFP.x ) ) ) * ( 1.0 - smoothstep( 0.012 * hfK, 0.022 * hfK, abs( vHfFP.y - hfFS.x ) ) );' +
+        // (1.1) the mouth's lining behind the lips in its own shadow (a dark mouth, not a lit pink cave); (1.2) only as
+        // far back as the mouth goes (5-7 cm: with no far side it drew a dark square on the nape, level with the mouth)
+        '\n#ifdef HF_MOUTH\n\t{ float hfK = hfFS.z, hfD = smoothstep( 0.001 * hfK, 0.007 * hfK, hfFS.y - vHfFP.z ) * ( 1.0 - smoothstep( 0.05 * hfK, 0.07 * hfK, hfFS.y - vHfFP.z ) ) * ( 1.0 - smoothstep( 0.6 * hfFS.w, 0.95 * hfFS.w, abs( vHfFP.x ) ) ) * ( 1.0 - smoothstep( 0.012 * hfK, 0.022 * hfK, abs( vHfFP.y - hfFS.x ) ) );' +
         ' hfD = max( hfD, ( 1.0 - step( 0.01, vHfFB.x ) ) * max( vHfFB.z, vHfFB.w * hfFO.x ) );' +
         // the picture's red lining (far redder than lips or skin: in linear light, red over green above 4.5) where it shows past the lips' line as they part
         ' hfD = max( hfD, smoothstep( 4.5, 7.5, diffuseColor.r / max( diffuseColor.g, 0.004 ) ) * ( 1.0 - smoothstep( 1.15 * hfFS.w, 1.4 * hfFS.w, abs( vHfFP.x ) ) ) * ( 1.0 - smoothstep( 0.014 * hfK, 0.022 * hfK, abs( vHfFP.y - hfFS.x ) ) ) );' +
@@ -620,7 +652,7 @@ vec2 hfEyeUv(vec2 uv) {
   // a reaction's mouth, brows and wrinkles: [corner out, up, ahead, upper lip up, ahead, lower lip up, ahead], brows [up, in],
   // wrinkles [forehead, crow's feet, frown, fold]; the runtime's own lids for each (to read how far the reaction is on)
   const EXPR = {
-    happy: { lip: [3.2, 3.6, -1.8, 0.8, 0, -0.3, 0], brow: [0.3, 0], wr: [0, 1, 0, 0.7], lids: 0.25, jaw: 0.02 },
+    happy: { lip: [4.8, 5.2, -2.6, 1.1, 0, -0.4, 0], brow: [0.3, 0], wr: [0, 1, 0, 0.7], lids: 0.25, jaw: 0.02 },   // (1.2) the corners half as far again (3 mm read as no smile at a talking distance)
     surprise: { lip: [-0.45, -0.2, 0.3, 0.3, 0.3, 0, 0.2], brow: [2.8, -0.3], wr: [1, 0, 0, 0], lids: -0.25, jaw: 0.08 },
     wince: { lip: [2.2, 0.6, -1.6, 1.4, 0, -0.6, 0], brow: [-1.3, 0.9], wr: [0, 0.8, 1, 0.6], lids: 0.8, jaw: 0.015 },
     sad: { lip: [-0.3, -1.8, 0, 0, 0, 0.4, 0.6], brow: [0.7, 0.4], wr: [0.45, 0, 0.35, 0], lids: 0.45, jaw: 0 },
@@ -641,13 +673,15 @@ vec2 hfEyeUv(vec2 uv) {
     const HM = new THREE.Matrix4().copy(S0.boneInverses[hi]).invert(), HMi = S0.boneInverses[hi], head = new THREE.Vector3().setFromMatrixPosition(HM);
     const levels = o.levels || ['ultra', 'hi'];
     const found = [];
-    for (const m of meshes) { const lv = m.name.replace(/^body_/, ''); if (!levels.includes(lv)) continue; const F = find(m.geometry, head, sampler(m.material), !!(fl.teeth || fl.visemes || fl.brows)); if (F) found.push([m, F]); }
+    for (const m of meshes) { const lv = m.name.replace(/^body_/, ''); if (!levels.includes(lv)) continue; const F = find(m.geometry, head, sampler(m.material), !!(fl.teeth || fl.visemes || fl.brows), !o.fellBack); if (F) found.push([m, F]); }
     if (!found.length) return null;
-    // (1.1) a level whose lips' corners are open at rest (over 3 mm: they would part in flaps) takes 1.0's mouth: the
-    // face is rigged again without teeth, mouth shapes and brows (all levels: the teeth are one for the head)
+    // (1.1) a level whose lips' corners are open at rest (over 8 mm; 3 mm before 1.2.1, when the library's lips were
+    // cut down unevenly and the seam sat too high under full lips: they would part in flaps) takes 1.0's mouth: the
+    // face is rigged again without teeth and mouth shapes (all levels: the teeth are one for the head); (1.2) the brows
+    // stay, and the mouth's corners keep their bones, so a reaction still lifts the brows and turns the corners up
     if (fl.fallback !== false && (fl.teeth || fl.visemes) && !o.fellBack) {
-      const bad = found.filter(([m, F]) => m.name !== 'body_ultra' && F.v11 && F.cgap > 0.003 * F.k).map(([m]) => m.name);
-      if (bad.length) return rig(THREE, h, Object.assign({}, o, { teeth: false, visemes: false, brows: false, fellBack: bad }));
+      const bad = found.filter(([m, F]) => m.name !== 'body_ultra' && F.v11 && F.cgap > 0.008 * F.k).map(([m]) => m.name);
+      if (bad.length) return rig(THREE, h, Object.assign({}, o, { teeth: false, visemes: false, fellBack: bad }));
     }
     // each eye's pupil where the picture has it (the darkest spot near the eye's front point), for the pupils' stretch
     for (const [m, F] of found) {
@@ -657,7 +691,7 @@ vec2 hfEyeUv(vec2 uv) {
     }
     // the bones where the best level (the most points) found them
     // (1.1) the hi level's when it has one (the ultra's fuller lips put the found seam a little ahead of the teeth's place)
-    const fHi = found.find((x) => x[0].name === 'body_hi' && x[1].seam && x[1].v11);
+    const fHi = found.find((x) => x[0].name === 'body_hi' && x[1].seam && x[1].lips);
     const F0 = fHi ? fHi[1] : found.reduce((a, b) => (b[0].geometry.attributes.position.count > a[0].geometry.attributes.position.count ? b : a))[1];
     const k = F0.k, sm0 = F0.seam || [0, F0.eyes[0].c[1] - 0.065 * k, F0.eyes[0].c[2] + 0.02 * k], E0 = F0.eyes[0], E1 = F0.eyes[1];
     const at = [E0.c, E0.c, E0.c, E1.c, E1.c, E1.c, F0.hinge || E0.c,
@@ -834,7 +868,8 @@ vec2 hfEyeUv(vec2 uv) {
     } else if (F0.seam && F0.pupil) {
       const sg = new THREE.SphereGeometry(1, 14, 8), P = sg.attributes.position, nv = P.count;
       for (let i = 0; i < nv; i++) P.setXYZ(i, P.getX(i) * 0.016 * k, F0.seam[1] - 0.003 * k + P.getY(i) * 0.01 * k, F0.seam[2] - 0.014 * k + P.getZ(i) * 0.01 * k);
-      const uv = new Float32Array(nv * 2); for (let i = 0; i < nv; i++) { uv[i * 2] = F0.pupil[0]; uv[i * 2 + 1] = F0.pupil[1]; }
+      const pc = (eyeI && eyeI.c) || F0.pupil;  // the pupil's darkest middle (the eye's front point can fall on a blue or green iris)
+      const uv = new Float32Array(nv * 2); for (let i = 0; i < nv; i++) { uv[i * 2] = pc[0]; uv[i * 2 + 1] = pc[1]; }
       sg.setAttribute('uv', new THREE.BufferAttribute(uv, 2));
       const si = new Uint16Array(nv * 4), sw = new Float32Array(nv * 4); for (let i = 0; i < nv; i++) { si[i * 4] = hi; sw[i * 4] = 1; }
       sg.setAttribute('skinIndex', new THREE.BufferAttribute(si, 4)); sg.setAttribute('skinWeight', new THREE.BufferAttribute(sw, 4));
@@ -904,7 +939,7 @@ vec2 hfEyeUv(vec2 uv) {
       for (let q = 0; q < 7; q++) {
         let v = 0;
         for (let s = 0; s < VNAMES.length; s++) if (LV.vw[s] > 1e-3) v += LV.vw[s] * VIS[VNAMES[s]][q + 1] * (VNAMES[s] === 'm' || VNAMES[s] === 'f' ? 1 : env);
-        if (R && fl.visemes) v += R.lip[q] * rw;
+        if (R && (fl.visemes || (q < 3 && o.fellBack && fl.brows))) v += R.lip[q] * rw;   // (1.2) a fallen-back face: the corners alone
         lipBase[q] = v;
       }
       for (let q = 0; q < 7; q++) LV.lips[q] += (lipBase[q] - LV.lips[q]) * ke;
@@ -988,7 +1023,8 @@ vec2 hfEyeUv(vec2 uv) {
       // the lips' gap (m), about: the jaw's turn at the seam, the lips' own moves; the strip let go in proportion
       const gap = Math.min(st.jaw, fl.teeth || fl.visemes ? fl.jawMax : 9) * 0.124 * k * 0.92 + (LV.lips[3] - LV.lips[5]) * 0.001 * k;
       // the light into the mouth: little through closed lips, more as they part
-      if (mouthMat) { const l = 0.1 + 0.72 * sm(0.0005 * k, 0.008 * k, gap); mouthMat.color.setRGB(l, l, l); }
+      // (1.2) a smile draws the lips back off the teeth: they take the light then too (they were grey in a smile)
+      if (mouthMat) { const l = 0.1 + 0.72 * Math.max(sm(0.0005 * k, 0.008 * k, gap), 0.55 * clamp(LV.lips[0] / 4, 0, 1)); mouthMat.color.setRGB(l, l, l); }
       O.x = fl.teeth ? sm(0.0002 * k, 0.002 * k, gap) : 0;   // how far the lips' line is open (for its stretched triangles)
       O.y = fl.wet ? clamp(LV.pupil, 0.15, 0.7) : U.hfFI.value.y;
       O.z = fl.wet ? 1 : 0;

@@ -107,10 +107,26 @@
  *     thing, the fingers closing by grip; null eases back.
  *   - the chest and shoulders follow through a moment behind a start, stop or turn.
  * Crowds (1.15): far people (setFar's step) blend from pose to pose instead of jumping; far: { smooth: false } as before.
+ * Variety (1.16), crowds, each from the person's p.seed (else their slot), on by default:
+ *   - carriage: each person's own walk now also has a mood (confident, tired, brisk, relaxed or plain) and their age's
+ *     way of moving (library.json's age: a child's bounce, a teenager's slouch, from 55 a shorter swing and a forward
+ *     stoop), and standing still they keep their lean, neck, chin, shoulders and arms too. Heroes: h.style(seed |
+ *     { lean, ... } | false), hero(id, { seed }) or { style: true }; close-ups take their slot's.
+ *   - mirroring: half the people (crowd(id, { mirror: 0.5 }); 0 none; only when o.clips is given) play their clips
+ *     mirrored left for right (name~m; not clips with a prop, in a car, in bed, or facing one side on purpose).
+ *   - idle pools: a crowd asked for idle, talk, sit or walk also bakes the other loops of that kind it has (POOLS; the
+ *     packs loaded, mocap_idle's among them) and each person plays their own; c.clipOf(i) is still the clip asked for,
+ *     c.playing(i) theirs; crowd(id, { pools: false }) none, { pools: { idle: [...] } } your own. Packs library.json marks
+ *     auto (mocap_idle) load with load() ({ autoPacks: false }: not).
+ *   - glances: people at ease (no ground speed, nothing in hand, not lying, driving or busy) look aside now and then
+ *     in the shader (every 6 to 14 s, 15 to 45 degrees) unless the game gives them a look; { glance: false } none.
+ *   - fidgets: someone in the idle pool now and then (40 to 110 s) stretches and yawns once and goes back; { fidget:
+ *     false } none.
+ *   - hands: standing at rest the hands hang open and relaxed (heroes too).
  */
 (function (root) {
   'use strict';
-  const VERSION = '1.15.0';
+  const VERSION = '1.16.0';
   const VOICE = { ctx: null, els: new WeakMap() };   // (1.15) h.voice(): the AudioContext made, each element's source (made once)
 
   // ------------------------------------------------------------------ GLB reading
@@ -771,7 +787,44 @@ vec3 hfFbSheen(vec3 L, vec3 n, vec3 base) {
     load: 0.2, unload: 0.2, weed: 0.25, fix_kneeling: 0.2 };
   // (1.14) standing clips whose arms hang at rest: a person playing one now and then settles into a hand in a pocket,
   // arms crossed, a hand on the hip or the hands clasped
-  const ARMS_FREE = /^(idle|stand_listen|wait|idle_plain|look_around)$/;
+  const ARMS_FREE = /^(idle|stand_listen|wait|idle_plain|look_around|idle_stand|idle_strong)(~m)?$/;
+  // (1.16) idle pools: a crowd asked for the first clip of a pool also bakes the others it has (packs loaded) and plays
+  // each person one of them, picked by their seed (crowd(id, { pools: false }) none; or { pools: { idle: [...] } } its
+  // own). Only loops, and only the same kind (standing with the hands free, talking standing, seated on a chair).
+  const POOLS = {
+    idle: ['idle', 'idle_stand', 'idle_strong', 'stand_listen'],
+    talk: ['talk', 'talk_explain'],
+    sit: ['sit', 'sit_still', 'sit_listen', 'sit_chat'],
+    walk: ['walk', 'walk_easy', 'walk_plain']
+  };
+  // (1.16) now and then (every 40 to 110 s) a person standing in an idle pool's clip plays one of these once and goes back
+  const FIDGETS = ['stretch_yawn'];
+  // (1.12) a person's own way of walking: each number's name and how far it goes either side (a bell)
+  const STYLE_KEYS = [['swing', 0.25], ['bob', 0.3], ['lean', 0.045], ['neck', 0.07], ['chin', 0.05], ['roll', 0.06], ['raise', 0.04], ['out', 0.04]];
+  // (1.16) carriages, as [share, [swing, bob, lean, neck, chin, roll, raise, out]] on top of each person's own (the
+  // shader's signs: lean and neck + forward, chin + down, roll + forward, raise + up, out + away from the body)
+  const MOODS = [
+    [0.2, [0.15, 0, -0.02, -0.03, -0.035, -0.04, -0.01, 0.01]],      // confident: chest up, chin up, shoulders back
+    [0.2, [-0.25, -0.2, 0.035, 0.05, 0.04, 0.05, -0.01, -0.01]],     // tired: a slouch, the head down, little swing
+    [0.15, [0.2, 0.12, 0.015, 0, 0, 0, 0, 0]],                        // brisk
+    [0.15, [-0.08, -0.05, -0.01, 0, 0, 0.02, 0, 0.025]],              // relaxed: loose arms
+    [0.3, [0, 0, 0, 0, 0, 0, 0, 0]]                                  // plain
+  ];
+  // (1.16) by age (library.json's people[].age): children bounce and swing, teenagers slouch a little, from 55 the swing
+  // and bob shorten and the back and neck come forward, more with every year
+  function ageStyle(p) {
+    const a = p && p.age, z = [0, 0, 0, 0, 0, 0, 0, 0];
+    if (!(a > 0)) return z;
+    if (a < 13) return [0.15, 0.3, -0.01, 0, -0.02, 0, 0, 0];
+    if (a < 18) return [0, 0.05, 0.005, 0.02, 0.01, 0.025, 0, 0];
+    if (a < 55) return z;
+    const k = Math.min(1, (a - 55) / 25);
+    return [-0.3 * k, -0.3 * k, 0.07 * k, 0.07 * k, -0.025 * k, 0.04 * k, 0.005 * k, 0.02 * k];
+  }
+  // (1.16) clips a crowd's glances leave alone: lying, driving, falling, kneeling, turning, or looking somewhere already
+  const NO_GLANCE = /drive|ride|lie|sleep|bed|swim|tread|fall|roll|get_up|turn|crouch|kneel|weed|look_around|read|type|write|sit_tv|phone|wash|brush|shave|comb|chop|pour|stir|fold|wipe|scrub|oven|fridge|load|cast|pistol|sword|punch|box|hit_|jump|dance|exercise|flex|lift/;
+  // (1.16) standing at rest with the hands hanging: they relax open (the realism review's fix 14)
+  const STAND_REST = /^(idle|stand_listen|idle_plain|idle_stand|idle_strong)$/;
 
   // ------------------------------------------------------------------ the forge
   async function load(THREE, base, opts) {
@@ -852,9 +905,12 @@ vec3 hfFbSheen(vec3 L, vec3 n, vec3 base) {
         const lim = 6 * Math.PI / 180;
         // the library's own resting hand (idle's) is already relaxed: only the stiff ones (the packs' claw, flat open)
         if (near(GRIPQ.idle) >= lim && (near(GRIPQ.claw) < lim || near(GRIPQ.open) < lim)) out[s] = 'relax';
+        // (1.16) standing at rest the hands hang open and relaxed, not in the loose fists idle's own hand makes
+        else if (STAND_REST.test(c.mirror || name)) out[s] = 'relax';
       });
-      const ag = AUTO_GRIP[name];
-      if (ag) { const [sd, gr] = ag.split(':'); for (const s of sd) out[s] = gr; }
+      // (1.16) a mirrored clip's grip is its original's on the other hand
+      const mb = c.mirror, ag = AUTO_GRIP[mb || name];
+      if (ag) { const [sd, gr] = ag.split(':'); for (const s of sd) out[mb ? (s === 'l' ? 'r' : s === 'r' ? 'l' : s) : s] = gr; }
       if (out.l || out.r) c.hands = out;
       return c.hands;
     }
@@ -998,6 +1054,58 @@ vec3 hfFbSheen(vec3 L, vec3 n, vec3 base) {
         return raw.map((c) => c.name);
       });
       return packs[name];
+    }
+
+    // (1.16) a clip mirrored left for right (name + '~m'): the rig is symmetric (each _l bone's rest frame the mirror of
+    // its _r partner's across x), so mirroring is swapping the sides' tracks, a rotation (x, y, z, w) going to
+    // (x, -y, -z, w) and a translation (x, y, z) to (-x, y, z) in every bone's own frame. Made once, the first time a
+    // crowd bakes it or a close-up plays it, and handed to every person loaded since, as a pack's clips are. Clips with
+    // a prop, seated in a car, or that face one side on purpose are not mirrored (MIRROR_NOT).
+    const MIRROR_NOT = /drive|ride|bed|lie_|sleep|turn_|get_up|fridge|oven|brush_teeth_sink|wash_hands|tie_trash|open_door|unload|load|sit_eat|sit_drink|sit_tv|type|write|read|chop|pour|stir/;
+    const sideOf = (n) => (/_l$/.test(n) ? n.slice(0, -2) + '_r' : /_r$/.test(n) ? n.slice(0, -2) + '_l' : n);
+    function mirrorable(name) {
+      const c = info[name];
+      return !!rawOfName(name) && !(c && c.prop) && !MIRROR_NOT.test(name) && !/~m$/.test(name);
+    }
+    function mirrorOf(name) {
+      const mn = name + '~m';
+      if (rawOfName(mn)) return mn;
+      if (!mirrorable(name)) return null;
+      const c = rawOfName(name);
+      const m = { name: mn, ref: c.ref, duration: c.duration, pack: c.pack, lift: c.lift, mirror: name,
+        tracks: c.tracks.map((t) => {
+          const v = t.vals.slice();
+          if (t.path === 'rotation') for (let i = 0; i < v.length; i += 4) { v[i + 1] = -v[i + 1]; v[i + 2] = -v[i + 2]; }
+          else if (t.path === 'translation') for (let i = 0; i < v.length; i += 3) v[i] = -v[i];
+          return { node: sideOf(t.node), path: t.path, times: t.times, vals: v };
+        }) };
+      if (c.prep) { m.prep = true; m.stand = c.stand; }
+      if (c.hands !== undefined) m.hands = c.hands && { l: c.hands.r, r: c.hands.l };
+      rawClips.push(m); rawBy[mn] = m;
+      const ci = info[name];
+      if (ci) info[mn] = Object.assign({}, ci, { name: mn, mirror: name, steps: ci.steps && ci.steps.map(([t, s]) => [t, s === 'l' ? 'r' : 'l']) });
+      loaded.forEach((t) => t.clips.push(clipOf(m, t.hip)));
+      heroes.forEach((h) => { const cl = h.type.clips.find((x) => x.name === mn); if (cl && !h.actions[mn]) h.actions[mn] = h.mixer.clipAction(cl); });
+      return mn;
+    }
+
+    // (1.12, 1.16) a person's own way of walking and standing from a seed (a number or string) and who they are (id: their
+    // age): 8 numbers (STYLE_KEYS' order) into out, times k
+    function styleFor(id, seed, k, out) {
+      let a = 0;
+      if (typeof seed === 'string') { for (let q = 0; q < seed.length; q++) a = Math.imul(a ^ seed.charCodeAt(q), 2654435761); }
+      else a = Math.imul((seed | 0) + 0x9e3779b9, 2654435761) ^ Math.imul(Math.floor((seed % 1) * 1e6), 40503);
+      a ^= id.length * 0x27d4eb2d;
+      const rnd = () => { a = (a + 0x6d2b79f5) | 0; let q = Math.imul(a ^ (a >>> 15), 1 | a); q = (q + Math.imul(q ^ (q >>> 7), 61 | q)) ^ q; return ((q ^ (q >>> 14)) >>> 0) / 4294967296; };
+      // three uniforms make a bell from -1 to 1: most people near the middle, a few far out
+      for (let q = 0; q < 8; q++) out[q] = k * STYLE_KEYS[q][1] * ((rnd() + rnd() + rnd()) / 1.5 - 1);
+      // (1.16) a carriage of their own on top (MOODS: confident, tired, brisk, relaxed or plain, by the seed) and their
+      // age's (ageStyle: a child's bounce, a teenager's slouch, an older person's shorter swing and forward stoop)
+      let r = rnd(), mood = MOODS[MOODS.length - 1];
+      for (const m of MOODS) { if (r < m[0]) { mood = m; break; } r -= m[0]; }
+      const ag = ageStyle((lib.people || []).find((x) => x.id === id));
+      for (let q = 0; q < 8; q++) out[q] += k * (mood[1][q] + ag[q]);
+      return out;
     }
 
     async function texOf(g, i, data) {
@@ -1402,6 +1510,19 @@ vec3 hfFbSheen(vec3 L, vec3 n, vec3 base) {
         /* (1.12) the gait's own speed (m/s) as move() eases it: a game that moves the person by it, starting and
            stopping, keeps the feet from sliding */
         get speed() { return B.loco ? B.loco.v : 0; },
+        /* (1.16) their own carriage, as a crowd person's (the lean, neck, chin, shoulders, arms; walking, running or
+           standing): h.style(seed) (a number or string: the same seed, the same carriage as in a crowd), h.style({ lean,
+           neck, chin, roll, raise, out } in radians), h.style(false) none; hero(id, { seed }) or { style: true } (a random
+           one) from the start. Close-ups take their slot's. */
+        style(v) {
+          if (v === false || v === null) { B.st = null; return h; }
+          const out = B.st || new Float32Array(8);
+          if (typeof v === 'object' && v.length === 8) for (let k = 0; k < 8; k++) out[k] = +v[k] || 0;
+          else if (typeof v === 'object') for (let k = 0; k < 8; k++) out[k] = +v[STYLE_KEYS[k][0]] || 0;
+          else styleFor(id, v, 1, out);
+          B.st = out;
+          return h;
+        },
         /* (1.12) talking: h.talk(true or 0..1) moves the jaw by syllables (4-6 a second, a few degrees, in phrases with
            pauses), h.talk(false) or 0 keeps it shut, h.talk(null) leaves it to the clip (talk-type clips: talk,
            sit_chat... at 0.8). Needs the face (h.can.jaw). */
@@ -1533,6 +1654,8 @@ vec3 hfFbSheen(vec3 L, vec3 n, vec3 base) {
         ultra: !!u
       };
       h.lod(o.lod || (u ? 'ultra' : 'hi'));
+      // (1.16) a carriage of their own when asked: { style: true } (a random one), { seed } or { style: { lean, ... } }
+      if (o.style === true || (o.style && typeof o.style === 'object') || (o.seed !== undefined && o.style !== false)) h.style(o.style && typeof o.style === 'object' ? o.style : o.seed !== undefined ? o.seed : Math.floor(Math.random() * 1e9));
       h.play(o.clip || 'idle', { fade: 0, phase: o.phase !== undefined ? o.phase : Math.random() });
       // (1.12) the face add-on (human-forge-face.js) loaded: the close-up face rigged now (eyes, lids, jaw), driven by
       // update(); { face: false } leaves it to the game, { face: { levels } } picks the levels (ultra and hi)
@@ -1585,7 +1708,7 @@ vec3 hfFbSheen(vec3 L, vec3 n, vec3 base) {
         b.__hfS = stamp; b.__hfE = e;
       };
       const B = {
-        loco: null, ground: o.ground || null, breathe: o.breathe !== false,
+        loco: null, ground: o.ground || null, breathe: o.breathe !== false, st: null, stW: 0,
         look: null, lookW: 0, lookMax: 70, yaw: 0, pitch: 0, wYaw: 0, lead: 0,
         bt: Math.random() * 20, exert: 0, lean: 0, heading: null, turn: 0,
         drop: 0, off: { l: 0, r: 0 }, phase: {},
@@ -1712,7 +1835,7 @@ vec3 hfFbSheen(vec3 L, vec3 n, vec3 base) {
         const faceOn = B.face && h.face && h.face.bones;
         const reacting = B.re || B.rx[3] || B.rx[4] || B.rx[5] || B.rx[6] || B.rx[7] || B.rx[0] || B.rx[1] || B.rx[2];
         const life = B.shiftOn || B.feet2 || B.handsOn || B.looseOn || B.hw.l || B.hw.r || B.plant || B.reach.l || B.reach.r;
-        if (!B.breathe && !turning && !B.stepTurn && !B.look && !B.lookW && !B.wYaw && !B.ground && !h.onstep && !faceOn && !reacting && !life) return;
+        if (!B.breathe && !turning && !B.stepTurn && !B.look && !B.lookW && !B.wYaw && !B.ground && !h.onstep && !faceOn && !reacting && !life && !B.st) return;
         // (1.14) the weight shifted from one leg to the other now and then standing, the arms settled for a while
         if (B.shiftOn || B.shW) shift(h, dt);
         // (1.12) stepping round when turned standing (before the look: the head leads such a turn too)
@@ -1732,6 +1855,23 @@ vec3 hfFbSheen(vec3 L, vec3 n, vec3 base) {
           turnG(bone.spine_03, _X, -0.5 * amp * s);
           turnG(bone.clavicle_l, _Z, 0.9 * amp * (s + 1) * 0.5);
           turnG(bone.clavicle_r, _Z, -0.9 * amp * (s + 1) * 0.5);
+        }
+
+        // (1.16) their own carriage (h.style): the lean, the neck and chin, the shoulders rolled and raised and the arms
+        // held out, as a crowd person's, walking, running or standing still (not seated, lying or holding something)
+        if (B.st) {
+          const ci = info[h.clip] || {}, rc = rawOfName(h.clip);
+          const k = L || ((ci.speed > 0 || (rc && rc.stand)) && !ci.prop) ? (L || ci.speed > 0 ? 1 : 0.8) : 0;
+          B.stW += (k - B.stW) * ease(dt, 3);
+          const S = B.st, w = B.stW;
+          if (w > 0.002) {
+            turnG(bone.spine_02, _X, S[2] * w);
+            turnG(bone.neck_01, _X, S[3] * w);
+            turnG(bone.head, _X, (S[4] - 0.7 * S[3]) * w);
+            turnG(bone.clavicle_l, _Y, -S[5] * w); turnG(bone.clavicle_l, _Z, S[6] * w);
+            turnG(bone.clavicle_r, _Y, S[5] * w); turnG(bone.clavicle_r, _Z, -S[6] * w);
+            turnG(bone.upperarm_l, _Z, S[7] * w); turnG(bone.upperarm_r, _Z, -S[7] * w);
+          }
         }
 
         // the lean into a turn, the whole body about the feet: as a body leans to go round (tan = v w / g); and (1.12)
@@ -2767,6 +2907,8 @@ vec3 hfFbSheen(vec3 L, vec3 n, vec3 base) {
           stand = Math.min(stand, ank[(A.start + f) * 5 + 4]);
         }
         const loco = sp > 0 && stand > 0.5 ? (prop ? 2 : 1) : 0;
+        // (1.16) clips at ease (no ground speed, nothing in hand, upright or seated, not busy looking somewhere) glance about
+        const glance = !(sp > 0) && !prop && !NO_GLANCE.test(c.name.replace(/~m$/, '')) ? 1 : 0;
         for (let f = 0; f < A.frames; f++) {
           const o = ((A.start + f) * cols + X) * 4;
           data[o + 27] = loco;
@@ -2775,6 +2917,7 @@ vec3 hfFbSheen(vec3 L, vec3 n, vec3 base) {
           data[o + 39] = loco === 1 ? data[o + 39] - mean[2] : 0;
           data[o + 40] = sp * (t.hip / refHip);
           data[o + 41] = raw && raw.stand ? 1 : 0;   // (1.14) stands still on both feet: the weight shifts
+          data[o + 42] = glance;                     // (1.16) at ease: glances about now and then
         }
       });
       const tex = new THREE.DataTexture(data, cols, rows, THREE.RGBAFormat, THREE.FloatType);
@@ -3004,6 +3147,32 @@ vec3 hfFbSheen(vec3 L, vec3 n, vec3 base) {
       uniform sampler2D hfPer; uniform sampler2D hfLoose; uniform vec3 hfEye; uniform vec4 hfFar; uniform vec4 hfStep;
       uniform vec2 hfFarS; // their own walk: full to x m, none past y
       float hfW, hfSw, hfSt, hfQ; vec4 hfS0, hfS1;
+      // (1.14, 1.16) a hash per person (gl_InstanceID) for the weight shifts and the glances
+      uint hfHash(uint x) { x ^= x >> 16u; x *= 0x7feb352du; x ^= x >> 15u; x *= 0x846ca68bu; x ^= x >> 16u; return x; }
+      float hfU(uint x) { return float(hfHash(x) >> 8u) / 16777216.0; }
+      // (1.16) the look as it stands: the game's (hfPose.xy) or, given none, a glance about now and then (hfGl): people at
+      // ease in a clip that allows it (texel 10's z) look aside every 6 to 14 s for 1 to 3.5 s, 15 to 45 degrees, a
+      // little up or down, each on their own clock
+      vec2 hfGl, hfLk;
+      void hfGlance() {
+        hfGl = vec2(0.0);
+        #ifdef HF_LIFE
+        if (hfW <= 0.0 || hfPose.x != 0.0 || hfPose.y != 0.0) return;
+        float a = hfX(int(hfAnim.x), 10).z;
+        float k = hfFade.z > 0.0 ? clamp((hfTime - hfFade.y) / hfFade.z, 0.0, 1.0) : 1.0;
+        if (k < 1.0) a = mix(hfX(int(hfAnimB.x), 10).z, a, k * k * (3.0 - 2.0 * k));
+        if (a <= 0.0) return;
+        uint u = uint(gl_InstanceID);
+        float per = 6.0 + 8.0 * hfU(u * 5u + 11u), T = hfTime / per + hfU(u * 5u + 12u) * 9.0, i = floor(T), f = (T - i) * per;
+        uint c = uint(i);
+        float hold = 1.0 + 2.5 * hfU(u * 13u + c * 7u + 3u);
+        float w = smoothstep(0.0, 0.6, f) * (1.0 - smoothstep(hold + 0.6, hold + 1.2, f));
+        float yw = hfU(u * 17u + c * 11u + 5u) * 2.0 - 1.0;
+        yw = sign(yw) * (0.26 + 0.52 * abs(yw));
+        float pt = (hfU(u * 19u + c * 3u + 9u) - 0.45) * 0.3;
+        hfGl = vec2(yw, pt) * (w * a * hfW);
+        #endif
+      }
       void hfInit() {
         #ifdef USE_INSTANCING
         float d = distance((modelMatrix * instanceMatrix * vec4(0.0, 1.0, 0.0, 1.0)).xyz, hfEye);
@@ -3014,6 +3183,7 @@ vec3 hfFbSheen(vec3 L, vec3 n, vec3 base) {
         hfSw = hfStep.w * (1.0 - smoothstep(hfFar.z, hfFar.w, d));
         hfQ = hfStep.x > 0.0 ? smoothstep(hfStep.x, hfStep.x * 1.2, d) : 0.0;
         hfSt = hfStep.z * (1.0 - smoothstep(hfFarS.x, hfFarS.y, d));
+        hfGlance(); hfLk = hfPose.xy + hfGl;
         hfS0 = vec4(0.0); hfS1 = vec4(0.0);
         if (hfSt > 0.0) {
           int k = gl_InstanceID * 2;
@@ -3033,14 +3203,14 @@ vec3 hfFbSheen(vec3 L, vec3 n, vec3 base) {
       mat4 hfAdj(int row, float rv, float db, float dl, float dr, vec4 aL, vec4 aR, vec3 n, float st, float sw, bool arms, float bob) {
         int ri = int(rv + 0.5), r = ri - (ri / 16) * 16, arm = ri / 16;
         mat3 R = mat3(1.0); vec3 T = vec3(0.0), p; mat3 Q;
-        bool look = hfPose.x != 0.0 || hfPose.y != 0.0;
+        bool look = hfLk.x != 0.0 || hfLk.y != 0.0;
         if (r >= 1 && r <= 4 && (look || sw > 0.0)) {
           for (int k = 1; k <= 4; k++) {
             if (k > r) break;
             // (1.12) their lean at spine_02, the neck carried forward at neck_01 and the head mostly back up, plus the chin
             float own = k == 1 ? hfS0.z : k == 3 ? hfS0.w : k == 4 ? hfS1.x - 0.7 * hfS0.w : 0.0;
-            float pt = (HF_PIT[k] - HF_PIT[k - 1]) * hfPose.y * hfW + own * sw;
-            p = hfXi(1 + k).xyz; Q = look ? hfYP((HF_YAW[k] - HF_YAW[k - 1]) * hfPose.x * hfW, pt) : hfRX(pt);
+            float pt = (HF_PIT[k] - HF_PIT[k - 1]) * hfLk.y * hfW + own * sw;
+            p = hfXi(1 + k).xyz; Q = look ? hfYP((HF_YAW[k] - HF_YAW[k - 1]) * hfLk.x * hfW, pt) : hfRX(pt);
             T += R * (p - Q * p); R = R * Q;
           }
         }
@@ -3074,8 +3244,13 @@ vec3 hfFbSheen(vec3 L, vec3 n, vec3 base) {
         vec4 aL = vec4(0.0), aR = vec4(0.0); vec3 n = vec3(0.0, 1.0, 0.0);
         float db = 0.0, dl = 0.0, dr = 0.0, st = 0.0;
         if (hfW > 0.0 || hfSt > 0.0) {
-          if (hfSt > 0.0) { vec4 lo = hfX(ra, 6); if (lo.w > 0.5) { sw = hfSt; arms = lo.w < 1.5; bob = hfXi(7).w; } }
-          adj = (hfW > 0.0 && hfPose != vec4(0.0)) || sw > 0.0;
+          if (hfSt > 0.0) {
+            vec4 lo = hfX(ra, 6);
+            if (lo.w > 0.5) { sw = hfSt; arms = lo.w < 1.5; bob = hfXi(7).w; }
+            // (1.16) standing still on both feet, their own carriage too (the lean, neck, chin, shoulders and arms; no swing)
+            else if (hfX(ra, 10).y > 0.5) { sw = hfSt * 0.8; arms = true; bob = 0.0; }
+          }
+          adj = (hfW > 0.0 && (hfPose != vec4(0.0) || hfGl != vec2(0.0))) || sw > 0.0;
           if (hfW > 0.0 && (hfPose.z != 0.0 || hfPose.w != 0.0)) {
             aL = hfXi(0); aR = hfXi(1); st = hfXi(2).w * hfW;
             dl = clamp(dot(hfPose.zw, aL.xz), -0.25, 0.25) * st; dr = clamp(dot(hfPose.zw, aR.xz), -0.25, 0.25) * st;
@@ -3159,8 +3334,6 @@ vec3 hfFbSheen(vec3 L, vec3 n, vec3 base) {
       // (1.14) the weight shifts of people standing still (their clip stands: texel 10's y), as heroes': every 9 to 17 s
       // (per person) over a second or two from one hip to the other (now and then to the middle), 2.8 cm at the hips,
       // the feet kept, less of it up the chest. The same hash in the runtime (shiftOf) starts a close-up where it was.
-      uint hfHash(uint x) { x ^= x >> 16u; x *= 0x7feb352du; x ^= x >> 15u; x *= 0x846ca68bu; x ^= x >> 16u; return x; }
-      float hfU(uint x) { return float(hfHash(x) >> 8u) / 16777216.0; }
       float hfSide(uint u, uint i) {
         float a = hfU(u * 7919u + i * 31u);
         float m = a < 0.2 ? 0.15 * (a * 10.0 - 1.0) : 0.55 + 0.45 * (a - 0.2) / 0.8;
@@ -3197,7 +3370,7 @@ vec3 hfFbSheen(vec3 L, vec3 n, vec3 base) {
         const l14 = U.sway && U.loose14, nrm = l14 && !this.isMeshDepthMaterial && !this.isMeshDistanceMaterial;
         if (l14) sh.uniforms.hfWind = U.hfWind;
         if (U.shift) sh.uniforms.hfShY = U.hfShY;
-        const pre = (l14 ? '#define HF_LOOSE14\nuniform vec3 hfWind;\n' : '') + (U.shift ? '#define HF_SHIFT\n' : '');
+        const pre = (l14 ? '#define HF_LOOSE14\nuniform vec3 hfWind;\n' : '') + (U.shift ? '#define HF_SHIFT\n' : '') + (U.life ? '#define HF_LIFE\n' : '');
         const swayAdd = nrm ? '{ vec3 hfD = hfSway(hfP0, hfLv.xy); float hfI = dot(hfD, objectNormal); if (hfI < 0.0 && hfLv.y < 0.5) hfD -= 0.8 * hfI * objectNormal; transformed += hfD; }' : 'transformed += hfSway(hfP0, hfLv.xy);';
         sh.vertexShader = sh.vertexShader
           .replace('#include <common>', '#include <common>\n#define HF_NB ' + U.nb + '\n#define HF_X ' + U.X + '\n' + (U.sway ? '#define HF_SWAY\n' : '') + pre + GLSL_PARS + GLSL_SKIN)
@@ -3208,7 +3381,7 @@ vec3 hfFbSheen(vec3 L, vec3 n, vec3 base) {
             '\n#ifdef HF_SHIFT\nif (hfW > 0.0) transformed += hfShift(hfP0);\n#endif');
       };
       const key = mat.customProgramCacheKey;
-      mat.customProgramCacheKey = function () { return 'hf4_' + U.nb + (U.sway ? 's' : '') + (U.sway && U.loose14 ? 'w' : '') + (U.shift ? 'h' : '') + (key ? key.call(this) : ''); };
+      mat.customProgramCacheKey = function () { return 'hf4_' + U.nb + (U.sway ? 's' : '') + (U.sway && U.loose14 ? 'w' : '') + (U.shift ? 'h' : '') + (U.life ? 'g' : '') + (key ? key.call(this) : ''); };
       return mat;
     }
 
@@ -3218,10 +3391,27 @@ vec3 hfFbSheen(vec3 L, vec3 n, vec3 base) {
       const names = o.clips || Object.keys(info);
       const fps = o.fps || 15;
       t.bakes = t.bakes || {};
+      // (1.16) variety: each idle pool's other loops (POOLS) for a pool's first clip asked for, the fidgets beside an idle,
+      // and (o.clips given) every clip that can be mirrored mirrored, for o.mirror of the people (0.5; 0 none)
+      const pools = o.pools === false ? null : Object.assign({}, POOLS, typeof o.pools === 'object' ? o.pools : null);
+      const poolOf = {}, bakeN = names.slice();
+      const addN = (n) => { if (bakeN.indexOf(n) < 0) bakeN.push(n); };
+      const isLoop = (n) => !info[n] || info[n].loop !== false;
+      if (pools) names.forEach((n) => {
+        const P = pools[n];
+        if (!P || !rawOfName(n)) return;
+        const v = [n].concat(P.filter((x) => x !== n && rawOfName(x) && isLoop(x)));
+        if (v.length < 2) return;
+        poolOf[n] = v; v.forEach(addN);
+      });
+      const fidgets = pools && poolOf.idle && o.fidget !== false ? FIDGETS.filter((n) => rawOfName(n)) : [];
+      fidgets.forEach(addN);
+      const share = o.mirror === undefined ? (o.clips ? 0.5 : 0) : +o.mirror || 0;
+      if (share > 0) bakeN.slice().forEach((n) => { const m = mirrorOf(n); if (m) addN(m); });
       // (1.14) the hands and soles baked in unless { hands: false } / { feet: false }
       const F = { hands: o.hands !== false, feet: o.feet !== false };
-      const bk = names.join(',') + '@' + fps + (F.hands ? '+h' : '') + (F.feet ? '+f' : '');
-      const B = t.bakes[bk] || (t.bakes[bk] = bake(t, names, fps, F));
+      const bk = bakeN.join(',') + '@' + fps + (F.hands ? '+h' : '') + (F.feet ? '+f' : '');
+      const B = t.bakes[bk] || (t.bakes[bk] = bake(t, bakeN, fps, F));
       const max = o.max || 256;
       const lod = o.lod || 'md';
       const geo = t.lods[lod].clone();
@@ -3246,6 +3436,7 @@ vec3 hfFbSheen(vec3 L, vec3 n, vec3 base) {
       // (1.14) loose tops and the wind ({ loose: false }: as 1.13); the weight shifts of standers ({ shift: false })
       U.loose14 = o.loose !== false; U.hfWind = { value: WIND };
       U.shift = o.shift !== false;
+      U.life = o.glance !== false;   // (1.16) glances about ({ glance: false }: none)
       U.hfShY = { value: new THREE.Vector2(0.09 * B.rest.hip, B.rest.hip) };
       const mat = patch(o.material || material(t), U);
       const mesh = new THREE.InstancedMesh(geo, mat, max);
@@ -3304,19 +3495,10 @@ vec3 hfFbSheen(vec3 L, vec3 n, vec3 base) {
       // and bob x 1 +- about a quarter and a third, a lean of +-2.5 degrees, the neck carried forward or back, the chin,
       // the shoulders rolled and raised, the arms held out, all within a few degrees (o.style scales them; 0 none)
       const seeds = new Array(max);
-      const ST = [['swing', 0.25], ['bob', 0.3], ['lean', 0.045], ['neck', 0.07], ['chin', 0.05], ['roll', 0.06], ['raise', 0.04], ['out', 0.04]];
+      const ST = STYLE_KEYS;
       const setStyle = (i, v) => { for (let k = 0; k < 8; k++) per[i * 8 + k] = v[k]; perTex.needsUpdate = true; };
       const _sv = new Float32Array(8);
-      const styleOf = (i, seed) => {
-        let a = 0;
-        if (typeof seed === 'string') { for (let k = 0; k < seed.length; k++) a = Math.imul(a ^ seed.charCodeAt(k), 2654435761); }
-        else a = Math.imul((seed | 0) + 0x9e3779b9, 2654435761) ^ Math.imul(Math.floor((seed % 1) * 1e6), 40503);
-        a ^= id.length * 0x27d4eb2d;
-        const rnd = () => { a = (a + 0x6d2b79f5) | 0; let q = Math.imul(a ^ (a >>> 15), 1 | a); q = (q + Math.imul(q ^ (q >>> 7), 61 | q)) ^ q; return ((q ^ (q >>> 14)) >>> 0) / 4294967296; };
-        // three uniforms make a bell from -1 to 1: most people near the middle, a few far out
-        for (let k = 0; k < 8; k++) _sv[k] = styleK * ST[k][1] * ((rnd() + rnd() + rnd()) / 1.5 - 1);
-        setStyle(i, _sv);
-      };
+      const styleOf = (i, seed) => { styleFor(id, seed, styleK, _sv); setStyle(i, _sv); };
       // the ground's rise per metre along person i's own x and z, from the crowd's ground(x, z) (or p.slope, world x, z)
       const G2v = [0, 0], G2 = (a, b) => { G2v[0] = a; G2v[1] = b; return G2v; };
       const slopeOf = (i, p, px, pz, ph) => {
@@ -3352,6 +3534,28 @@ vec3 hfFbSheen(vec3 L, vec3 n, vec3 base) {
       };
       // (1.13) close-ups (forge.closeups) and making way (c.makeWay): nothing of either is made or done until used
       const useed = new Array(max);   // p.seed as the game gave it (close-ups and making way know people again by it)
+      // (1.16) each person's variety, from their p.seed (else their slot): mirrored or not, which of a pool's clips, when
+      // they fidget. asked: the clip the game asked for (clipOf), the person playing their own pick of it
+      const asked = new Array(max);
+      const h32 = (i, salt) => {
+        const sd = useed[i] !== undefined ? useed[i] : i;
+        let a = 0x811c9dc5 ^ salt;
+        const str = typeof sd === 'string' ? sd : String(sd);
+        for (let k = 0; k < str.length; k++) a = Math.imul(a ^ str.charCodeAt(k), 16777619);
+        a ^= a >>> 15; a = Math.imul(a, 0x2c1b3c6d); a ^= a >>> 12; a = Math.imul(a, 0x297a2d39); a ^= a >>> 15;
+        return (a >>> 0) / 4294967296;
+      };
+      const saltOf = (n) => { let a = 7; for (let k = 0; k < n.length; k++) a = Math.imul(a ^ n.charCodeAt(k), 31) | 0; return a; };
+      const mirrored = (i) => share > 0 && h32(i, 0x5bd1e995) < share;
+      const pick = (i, name) => {
+        const v = poolOf[name];
+        let n = v ? v[Math.floor(h32(i, saltOf(name)) * v.length) % v.length] : name;
+        if (mirrored(i) && B.at[n + '~m']) n += '~m';
+        return n;
+      };
+      // (1.16) fidgets: when person i next plays one (hfTime; 0 never) and when the one playing ends (0 none)
+      const fidAt = fidgets.length ? new Float32Array(max) : null, fidEnd = fidgets.length ? new Float32Array(max) : null;
+      const fidPlan = (i) => { if (fidAt) { fidEnd[i] = 0; fidAt[i] = asked[i] === 'idle' ? U.hfTime.value + 40 + 70 * Math.random() : 0; } };
       let hid = null, kept = null;    // people a close-up's hero draws meanwhile: their matrix kept here, the instance's 0
       const matOf = (i, m) => (hid && hid[i] ? m.fromArray(kept, i * 16) : mesh.getMatrixAt(i, m));
       const putM = (i, m) => { if (hid && hid[i]) m.toArray(kept, i * 16); else mesh.setMatrixAt(i, m); mesh.instanceMatrix.needsUpdate = true; };
@@ -3628,7 +3832,8 @@ vec3 hfFbSheen(vec3 L, vec3 n, vec3 base) {
           if (hk.remove) hk.remove(i);
           if (hid) hid[i] = 0;
           if (W) { if (W.rec[i] >= 0) wayFree(W.recs[W.rec[i]], false); W.rawOK[i] = 0; }
-          slots[i] = false;
+          slots[i] = false; asked[i] = undefined;
+          if (fidAt) fidAt[i] = fidEnd[i] = 0;
           looks.delete(i); pose.setXYZW(i, 0, 0, 0, 0); pose.needsUpdate = true;
           _m.makeScale(0, 0, 0);
           mesh.setMatrixAt(i, _m);
@@ -3651,6 +3856,7 @@ vec3 hfFbSheen(vec3 L, vec3 n, vec3 base) {
             }
           }
           if (W) W.rawOK.fill(0);
+          if (fidAt) { fidAt.fill(0); fidEnd.fill(0); }
           slots.length = 0; free.length = 0; mesh.count = 0; looks.clear(); pose.array.fill(0); pose.needsUpdate = true;
         },
         /* (1.10) the ground's height (y) at x, z, in place()'s own coordinates (or null): set, people standing on a slope
@@ -3706,8 +3912,40 @@ vec3 hfFbSheen(vec3 L, vec3 n, vec3 base) {
            (1.9) from another clip it fades over p.fade seconds (0.25; 0 cuts) */
         anim(i, name, p) {
           p = p || {};
+          if (!B.at[name]) throw new Error('Human Forge: crowd ' + id + ' has no clip ' + name + ' (baked: ' + names.join(', ') + ')');
+          asked[i] = name;
+          fidPlan(i);
+          play(i, pick(i, name), p);
+        },
+        /* (1.16) the clip person i is playing now: their own pick of what was asked (a pool's, mirrored: name~m) */
+        playing(i) { const s0 = anim.getX(i); for (const n in B.at) if (B.at[n].start === s0) return n; return null; },
+        /* (1.16) the clip a game asked person i to play (variety picks the one they play: playing(i)) */
+        clipOf(i) { return asked[i] !== undefined ? asked[i] : c.playing(i); },
+        /* (1.16) a person's variety: { mirrored, pick (the clip they would play for name) } */
+        varietyOf(i, name) { return { mirrored: mirrored(i), pick: pick(i, name || asked[i] || names[0]) }; }
+      };
+      // (1.16) fidgets: a person in the idle pool now and then plays one of the fidgets once, then their idle again
+      function fidTick() {
+        const now = U.hfTime.value, n = mesh.count;
+        for (let i = 0; i < n; i++) {
+          if (!slots[i]) continue;
+          if (fidEnd[i]) {
+            if (now < fidEnd[i]) continue;
+            fidEnd[i] = 0; fidAt[i] = now + 40 + 70 * Math.random();
+            play(i, pick(i, asked[i]), { fade: 0.45 });
+          } else if (fidAt[i] && now >= fidAt[i]) {
+            let f = fidgets[Math.floor(Math.random() * fidgets.length)];
+            if (mirrored(i) && B.at[f + '~m']) f += '~m';
+            const A = B.at[f];
+            if (!A) { fidAt[i] = 0; continue; }
+            play(i, f, { fade: 0.45, restart: true, speed: 1 });
+            fidEnd[i] = now + Math.max(0.5, A.duration - 0.45);
+          }
+        }
+      }
+      // the part of anim() that sets the instance going on baked clip name (after the pick)
+      function play(i, name, p) {
           const A = B.at[name];
-          if (!A) throw new Error('Human Forge: crowd ' + id + ' has no clip ' + name + ' (baked: ' + names.join(', ') + ')');
           let fd = p.fade === undefined ? 0.25 : p.fade;
           if (fd > 0 && far.adjust[1] < 1e6 && farOf(i) > far.adjust[1]) fd = 0; // (1.12) too far for a fade to show
           if (fd > 0 && anim.getY(i) > 0 && anim.getX(i) !== A.start) {
@@ -3727,10 +3965,11 @@ vec3 hfFbSheen(vec3 L, vec3 n, vec3 base) {
           anim.setXYZW(i, A.start, A.frames, A.fps, off);
           rate.setX(i, sp);
           anim.needsUpdate = fadeA.needsUpdate = true;
-        },
+      }
+      Object.defineProperties(c, Object.getOwnPropertyDescriptors({
         /* a new playback rate (or pace, m/s) for person i, keeping their place in the clip */
         rate(i, p) {
-          const n = c.clipOf(i);
+          const n = c.playing(i);
           let sp = rateOf(i, n, p);
           if (W) { W.grate[i] = sp; if (W.rec[i] >= 0) sp *= W.recs[W.rec[i]].k; }
           const old = rate.getX(i);
@@ -3739,8 +3978,6 @@ vec3 hfFbSheen(vec3 L, vec3 n, vec3 base) {
           rate.setX(i, sp);
           anim.needsUpdate = fadeA.needsUpdate = true;
         },
-        /* the clip person i is playing */
-        clipOf(i) { const s0 = anim.getX(i); for (const n in B.at) if (B.at[n].start === s0) return n; return null; },
         /* the prop's world matrix for person i (a shovel or bag the game draws), into out (a Matrix4) */
         propAt(i, out) {
           const row = Math.floor(anim.getX(i) + ((U.hfTime.value * rate.getX(i) + anim.getW(i)) * anim.getZ(i)) % anim.getY(i));
@@ -3772,6 +4009,7 @@ vec3 hfFbSheen(vec3 L, vec3 n, vec3 base) {
           U.hfTime.value += dt;
           if (camera && camera.matrixWorld) { const e = camera.matrixWorld.elements; U.hfEye.value.set(e[12], e[13], e[14]); eyeOK = true; }
           if (W && (W.obs.length || W.used)) wayTick(dt, camera);
+          if (fidAt) fidTick();
           if (!looks.size) return;
           mesh.updateMatrixWorld();
           _li.copy(mesh.matrixWorld).invert();
@@ -3854,7 +4092,7 @@ vec3 hfFbSheen(vec3 L, vec3 n, vec3 base) {
           return out.set(_bo[0], _bo[1], _bo[2]).applyMatrix4(_m).applyMatrix4(mesh.matrixWorld);
         },
         dispose() { if (hk.dispose) hk.dispose(); crowds.delete(c); geo.dispose(); mat.dispose(); perTex.dispose(); mesh.removeFromParent && mesh.removeFromParent(); }
-      };
+      }));
       // boneAt's bones: their index by name and their rest place (from the inverse bind matrices), once asked
       const _bo = [0, 0, 0], bpos = {};
       const bix = (name) => {
@@ -3869,6 +4107,7 @@ vec3 hfFbSheen(vec3 L, vec3 n, vec3 base) {
       CI.set(c, { mesh, anim, animB, fadeA, pose, looks, U, matOf, hide, unhide, hk, at3, scales, slots, useed, byStart, names, eye,
         // (1.14) the shader's weight shift for slot i now (-1..1, + toward the person's left), for a close-up to take up
         shiftOf: (i) => (U.shift ? shiftAt(i, U.hfTime.value) : 0),
+        styleOf: (i) => (styleK > 0 ? per.subarray(i * 8, i * 8 + 8) : false),
         get hid() { return hid; } });
       crowds.add(c);
       return c;
@@ -3993,6 +4232,7 @@ vec3 hfFbSheen(vec3 L, vec3 n, vec3 base) {
         heroes.add(h);
         mirror(e, dt, true);
         if (B && B.shiftSet && B.shiftOn && X.shiftOf && X.U.shift) { const sv = X.shiftOf(i); if (sv) B.shiftSet(sv); }   // (1.14)
+        if (X.styleOf) h.style(X.styleOf(i));   // (1.16) the slot's own carriage (none if the crowd has none)
         X.hide(i);
         list.push(e);
         for (let k = 0; k < enter.length; k++) enter[k](e);
@@ -4161,6 +4401,9 @@ vec3 hfFbSheen(vec3 L, vec3 n, vec3 base) {
     }
 
     if (opts.packs) await Promise.all((opts.packs === true ? Object.keys(lib.packs || {}) : opts.packs).map(pack));
+    // (1.16) packs library.json marks auto (mocap_idle: the idle pools' clips, small) load with the library wherever a
+    // game has them wired; load(THREE, base, { autoPacks: false }) leaves them to forge.pack()
+    if (opts.autoPacks !== false) await Promise.all(Object.keys(lib.packs || {}).filter((n) => lib.packs[n].auto).map((n) => pack(n).catch((e) => console.warn('Human Forge: pack ' + n, e))));
 
     return {
       version: VERSION, library: lib, base, clips: info, people: lib.people,
