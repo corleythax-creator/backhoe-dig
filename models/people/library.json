@@ -3,20 +3,20 @@
   {
    "id": "island_cal_f",
    "file": "island_cal_f.glb",
-   "bytes": 543812,
+   "bytes": 645108,
    "height": 1.64,
    "lods": {
     "hi": {
-     "tris": 9125,
-     "verts": 5481
+     "tris": 9021,
+     "verts": 5744
     },
     "md": {
-     "tris": 3929,
-     "verts": 2629
+     "tris": 3989,
+     "verts": 2873
     },
     "lo": {
-     "tris": 1598,
-     "verts": 1254
+     "tris": 1583,
+     "verts": 1351
     }
    },
    "gender": 0,
@@ -26,12 +26,6 @@
     "town"
    ],
    "name": "cal_f",
-   "ultra": {
-    "file": "people/island_cal_f.ultra.6e14693be9.glb",
-    "bytes": 3303724,
-    "tris": 105020,
-    "verts": 55526
-   },
    "mind": {
     "name": "Callie",
     "traits": [
@@ -58,25 +52,44 @@
     "from": "Biloxi",
     "goal": "take Cal on a real honeymoon, finally",
     "worry": "tourist season drying up"
+   },
+   "ultra": {
+    "file": "people/island_cal_f.ultra.1750abf3d1.glb",
+    "bytes": 3731612,
+    "tris": 100436,
+    "verts": 53243
+   },
+   "kind": "human",
+   "bind_box": {
+    "min": [
+     -0.512,
+     -0.013,
+     -0.123
+    ],
+    "max": [
+     0.512,
+     1.653,
+     0.319
+    ]
    }
   },
   {
    "id": "island_cal_k",
    "file": "island_cal_k.glb",
-   "bytes": 562440,
+   "bytes": 661200,
    "height": 1.38,
    "lods": {
     "hi": {
-     "tris": 9245,
-     "verts": 5689
+     "tris": 9139,
+     "verts": 5879
     },
     "md": {
-     "tris": 4135,
-     "verts": 2906
+     "tris": 4201,
+     "verts": 3130
     },
     "lo": {
-     "tris": 1682,
-     "verts": 1354
+     "tris": 1646,
+     "verts": 1427
     }
    },
    "gender": 1,
@@ -87,56 +100,42 @@
    ],
    "name": "cal_k",
    "ultra": {
-    "file": "people/island_cal_k.ultra.63906570a2.glb",
-    "bytes": 2974016,
-    "tris": 94914,
-    "verts": 50508
+    "file": "people/island_cal_k.ultra.4dbb9ebb22.glb",
+    "bytes": 3447732,
+    "tris": 90010,
+    "verts": 48036
    },
-   "mind": {
-    "name": "Cody",
-    "traits": [
-     "curious",
-     "chatty",
-     "silly"
+   "kind": "human",
+   "bind_box": {
+    "min": [
+     -0.432,
+     -0.015,
+     -0.093
     ],
-    "mood": "playful",
-    "about": "Ten, Cal and Callie's boy, in fifth grade at the island school, who knows every crab hole on the beach.",
-    "voice": "fast and excited, lots of questions",
-    "smarts": 3,
-    "knack": "hands",
-    "values": [
-     "family",
-     "fun",
-     "adventure"
-    ],
-    "likes": [
-     "sea",
-     "animals",
-     "games"
-    ],
-    "school": "fifth grade at the island school",
-    "from": "the island",
-    "goal": "catch a redfish bigger than his dad's",
-    "worry": "his spelling test on Friday"
+    "max": [
+     0.432,
+     1.388,
+     0.284
+    ]
    }
   },
   {
    "id": "island_cal_m",
    "file": "island_cal_m.glb",
-   "bytes": 544500,
+   "bytes": 659232,
    "height": 1.78,
    "lods": {
     "hi": {
-     "tris": 9128,
-     "verts": 5644
+     "tris": 9031,
+     "verts": 5968
     },
     "md": {
-     "tris": 3897,
-     "verts": 2719
+     "tris": 3858,
+     "verts": 2904
     },
     "lo": {
-     "tris": 1586,
-     "verts": 1310
+     "tris": 1565,
+     "verts": 1398
     }
    },
    "gender": 1,
@@ -146,12 +145,6 @@
     "town"
    ],
    "name": "cal_m",
-   "ultra": {
-    "file": "people/island_cal_m.ultra.1f8ae2b841.glb",
-    "bytes": 3468808,
-    "tris": 113192,
-    "verts": 60053
-   },
    "mind": {
     "name": "Cal",
     "traits": [
@@ -178,25 +171,44 @@
     "from": "the island",
     "goal": "pay off the boat loan",
     "worry": "a hurricane season like the bad one"
+   },
+   "ultra": {
+    "file": "people/island_cal_m.ultra.a0a3f36833.glb",
+    "bytes": 4189696,
+    "tris": 110016,
+    "verts": 58602
+   },
+   "kind": "human",
+   "bind_box": {
+    "min": [
+     -0.575,
+     -0.006,
+     -0.14
+    ],
+    "max": [
+     0.575,
+     1.795,
+     0.374
+    ]
    }
   },
   {
    "id": "island_f15_pack",
    "file": "island_f15_pack.glb",
-   "bytes": 593280,
+   "bytes": 690388,
    "height": 1.6,
    "lods": {
     "hi": {
-     "tris": 9130,
-     "verts": 5898
+     "tris": 8998,
+     "verts": 6056
     },
     "md": {
-     "tris": 3947,
-     "verts": 2814
+     "tris": 4007,
+     "verts": 3032
     },
     "lo": {
-     "tris": 1626,
-     "verts": 1348
+     "tris": 1605,
+     "verts": 1403
     }
    },
    "gender": 0,
@@ -207,56 +219,42 @@
    ],
    "name": "f15_pack",
    "ultra": {
-    "file": "people/island_f15_pack.ultra.fc9cbd622e.glb",
-    "bytes": 3380580,
-    "tris": 107512,
-    "verts": 57931
+    "file": "people/island_f15_pack.ultra.1afd380f4a.glb",
+    "bytes": 3854676,
+    "tris": 100576,
+    "verts": 54436
    },
-   "mind": {
-    "name": "Kayla",
-    "traits": [
-     "witty",
-     "chatty",
-     "curious"
+   "kind": "human",
+   "bind_box": {
+    "min": [
+     -0.486,
+     -0.012,
+     -0.143
     ],
-    "mood": "playful",
-    "about": "Fifteen, Heather's middle one, a sophomore who runs the school paper's photo page.",
-    "voice": "quick, a bit sarcastic, always half on her phone",
-    "smarts": 4,
-    "knack": "creative",
-    "values": [
-     "freedom",
-     "fun",
-     "honesty"
-    ],
-    "likes": [
-     "art",
-     "music",
-     "movies"
-    ],
-    "school": "tenth grade at the high school on the mainland",
-    "from": "the island",
-    "goal": "get a real camera",
-    "worry": "her driver's permit test"
+    "max": [
+     0.486,
+     1.608,
+     0.304
+    ]
    }
   },
   {
    "id": "island_f16_teen",
    "file": "island_f16_teen.glb",
-   "bytes": 590744,
+   "bytes": 709436,
    "height": 1.63,
    "lods": {
     "hi": {
-     "tris": 9133,
-     "verts": 6127
+     "tris": 9013,
+     "verts": 6221
     },
     "md": {
-     "tris": 4350,
-     "verts": 3031
+     "tris": 4420,
+     "verts": 3274
     },
     "lo": {
-     "tris": 2341,
-     "verts": 1836
+     "tris": 2352,
+     "verts": 1938
     }
    },
    "gender": 0,
@@ -267,56 +265,42 @@
    ],
    "name": "f16_teen",
    "ultra": {
-    "file": "people/island_f16_teen.ultra.048291d728.glb",
-    "bytes": 3449320,
-    "tris": 112026,
-    "verts": 62271
+    "file": "people/island_f16_teen.ultra.409c6c11d4.glb",
+    "bytes": 4053504,
+    "tris": 107426,
+    "verts": 60031
    },
-   "mind": {
-    "name": "Brianna",
-    "traits": [
-     "practical",
-     "warm",
-     "proud"
+   "kind": "human",
+   "bind_box": {
+    "min": [
+     -0.502,
+     -0.013,
+     -0.138
     ],
-    "mood": "calm",
-    "about": "Sixteen, lives with her grandmother Denise, a junior who works weekends at the ice cream stand and wants to be a nurse.",
-    "voice": "polite with grown-ups, warm, a little tired",
-    "smarts": 4,
-    "knack": "people",
-    "values": [
-     "family",
-     "ambition",
-     "kindness"
-    ],
-    "likes": [
-     "music",
-     "food",
-     "books"
-    ],
-    "school": "eleventh grade at the high school on the mainland",
-    "from": "Pascagoula",
-    "goal": "save up for nursing school",
-    "worry": "her grandmother working nights"
+    "max": [
+     0.502,
+     1.653,
+     0.317
+    ]
    }
   },
   {
    "id": "island_f25_capri",
    "file": "island_f25_capri.glb",
-   "bytes": 611160,
+   "bytes": 746808,
    "height": 1.68,
    "lods": {
     "hi": {
-     "tris": 9241,
-     "verts": 6012
+     "tris": 9100,
+     "verts": 6827
     },
     "md": {
-     "tris": 4288,
-     "verts": 3117
+     "tris": 4162,
+     "verts": 3498
     },
     "lo": {
-     "tris": 1746,
-     "verts": 1479
+     "tris": 1660,
+     "verts": 1516
     }
    },
    "gender": 0,
@@ -326,12 +310,6 @@
     "town"
    ],
    "name": "f25_capri",
-   "ultra": {
-    "file": "people/island_f25_capri.ultra.923733247f.glb",
-    "bytes": 10786728,
-    "tris": 316738,
-    "verts": 161865
-   },
    "mind": {
     "name": "Amber",
     "traits": [
@@ -358,25 +336,44 @@
     "from": "the island",
     "goal": "move to New Orleans",
     "worry": "never getting off the island"
+   },
+   "ultra": {
+    "file": "people/island_f25_capri.ultra.00a1e7ae94.glb",
+    "bytes": 6109644,
+    "tris": 144770,
+    "verts": 76346
+   },
+   "kind": "human",
+   "bind_box": {
+    "min": [
+     -0.508,
+     -0.009,
+     -0.119
+    ],
+    "max": [
+     0.508,
+     1.693,
+     0.305
+    ]
    }
   },
   {
    "id": "island_f25_pink",
    "file": "island_f25_pink.glb",
-   "bytes": 782296,
+   "bytes": 937816,
    "height": 1.6,
    "lods": {
     "hi": {
-     "tris": 9333,
-     "verts": 7986
+     "tris": 9229,
+     "verts": 8555
     },
     "md": {
-     "tris": 4220,
-     "verts": 3842
+     "tris": 4116,
+     "verts": 4095
     },
     "lo": {
-     "tris": 1720,
-     "verts": 1800
+     "tris": 1675,
+     "verts": 1797
     }
    },
    "gender": 0,
@@ -386,12 +383,6 @@
     "town"
    ],
    "name": "f25_pink",
-   "ultra": {
-    "file": "people/island_f25_pink.ultra.7cc0364f5f.glb",
-    "bytes": 11585136,
-    "tris": 329352,
-    "verts": 176359
-   },
    "mind": {
     "name": "Destiny",
     "traits": [
@@ -418,25 +409,44 @@
     "from": "the island",
     "goal": "sing on a real stage",
     "worry": "being told she isn't good enough"
+   },
+   "ultra": {
+    "file": "people/island_f25_pink.ultra.173188271b.glb",
+    "bytes": 4537628,
+    "tris": 105754,
+    "verts": 64286
+   },
+   "kind": "human",
+   "bind_box": {
+    "min": [
+     -0.489,
+     -0.009,
+     -0.122
+    ],
+    "max": [
+     0.489,
+     1.635,
+     0.295
+    ]
    }
   },
   {
    "id": "island_f28_maroon",
    "file": "island_f28_maroon.glb",
-   "bytes": 549196,
+   "bytes": 673452,
    "height": 1.66,
    "lods": {
     "hi": {
-     "tris": 9135,
-     "verts": 5977
+     "tris": 9016,
+     "verts": 6350
     },
     "md": {
-     "tris": 3884,
-     "verts": 2866
+     "tris": 3822,
+     "verts": 3058
     },
     "lo": {
-     "tris": 1583,
-     "verts": 1373
+     "tris": 1509,
+     "verts": 1429
     }
    },
    "gender": 0,
@@ -446,12 +456,6 @@
     "town"
    ],
    "name": "f28_maroon",
-   "ultra": {
-    "file": "people/island_f28_maroon.ultra.7b6c510b24.glb",
-    "bytes": 4641888,
-    "tris": 130020,
-    "verts": 69919
-   },
    "mind": {
     "name": "Lacey",
     "traits": [
@@ -478,25 +482,44 @@
     "from": "the island",
     "goal": "open her own bar, with no tourists",
     "worry": "ending up stuck here for good"
+   },
+   "ultra": {
+    "file": "people/island_f28_maroon.ultra.4455a11032.glb",
+    "bytes": 5427064,
+    "tris": 127732,
+    "verts": 68842
+   },
+   "kind": "human",
+   "bind_box": {
+    "min": [
+     -0.505,
+     -0.018,
+     -0.112
+    ],
+    "max": [
+     0.505,
+     1.681,
+     0.308
+    ]
    }
   },
   {
    "id": "island_f30_jog",
    "file": "island_f30_jog.glb",
-   "bytes": 591512,
+   "bytes": 707848,
    "height": 1.62,
    "lods": {
     "hi": {
-     "tris": 9126,
-     "verts": 5839
+     "tris": 9067,
+     "verts": 6088
     },
     "md": {
-     "tris": 3828,
-     "verts": 2703
+     "tris": 3822,
+     "verts": 2801
     },
     "lo": {
-     "tris": 1569,
-     "verts": 1243
+     "tris": 1572,
+     "verts": 1315
     }
    },
    "gender": 0,
@@ -506,12 +529,6 @@
     "town"
    ],
    "name": "f30_jog",
-   "ultra": {
-    "file": "people/island_f30_jog.ultra.0ca659167f.glb",
-    "bytes": 3347784,
-    "tris": 105320,
-    "verts": 56545
-   },
    "mind": {
     "name": "Megan",
     "traits": [
@@ -538,25 +555,44 @@
     "from": "Mobile",
     "goal": "run the Boston Marathon",
     "worry": "her patients giving up on their exercises"
+   },
+   "ultra": {
+    "file": "people/island_f30_jog.ultra.045fbc3432.glb",
+    "bytes": 4048120,
+    "tris": 103376,
+    "verts": 55669
+   },
+   "kind": "human",
+   "bind_box": {
+    "min": [
+     -0.493,
+     -0.013,
+     -0.115
+    ],
+    "max": [
+     0.493,
+     1.627,
+     0.305
+    ]
    }
   },
   {
    "id": "island_f35_denim",
    "file": "island_f35_denim.glb",
-   "bytes": 604180,
+   "bytes": 713980,
    "height": 1.7,
    "lods": {
     "hi": {
-     "tris": 9125,
-     "verts": 5930
+     "tris": 9057,
+     "verts": 6158
     },
     "md": {
-     "tris": 3850,
-     "verts": 2715
+     "tris": 3875,
+     "verts": 2885
     },
     "lo": {
-     "tris": 1570,
-     "verts": 1218
+     "tris": 1596,
+     "verts": 1318
     }
    },
    "gender": 0,
@@ -566,12 +602,6 @@
     "town"
    ],
    "name": "f35_denim",
-   "ultra": {
-    "file": "people/island_f35_denim.ultra.8ca7ea03ac.glb",
-    "bytes": 3297828,
-    "tris": 100832,
-    "verts": 54076
-   },
    "mind": {
     "name": "Jolene",
     "traits": [
@@ -598,25 +628,44 @@
     "from": "the island",
     "goal": "keep the store open another twenty years",
     "worry": "the big box store on the mainland"
+   },
+   "ultra": {
+    "file": "people/island_f35_denim.ultra.7597219800.glb",
+    "bytes": 3895272,
+    "tris": 98872,
+    "verts": 53194
+   },
+   "kind": "human",
+   "bind_box": {
+    "min": [
+     -0.522,
+     -0.013,
+     -0.1
+    ],
+    "max": [
+     0.522,
+     1.727,
+     0.326
+    ]
    }
   },
   {
    "id": "island_f45_mom",
    "file": "island_f45_mom.glb",
-   "bytes": 622828,
+   "bytes": 783496,
    "height": 1.63,
    "lods": {
     "hi": {
-     "tris": 9194,
-     "verts": 6037
+     "tris": 9109,
+     "verts": 6883
     },
     "md": {
-     "tris": 4100,
-     "verts": 3064
+     "tris": 4059,
+     "verts": 3469
     },
     "lo": {
-     "tris": 1674,
-     "verts": 1469
+     "tris": 1651,
+     "verts": 1558
     }
    },
    "gender": 0,
@@ -626,12 +675,6 @@
     "town"
    ],
    "name": "f45_mom",
-   "ultra": {
-    "file": "people/island_f45_mom.ultra.f51abb3a9e.glb",
-    "bytes": 10590152,
-    "tris": 312486,
-    "verts": 159927
-   },
    "mind": {
     "name": "Heather",
     "traits": [
@@ -658,25 +701,44 @@
     "from": "Ocean Springs",
     "goal": "get all three teenagers through school",
     "worry": "one of them on the road at night"
+   },
+   "ultra": {
+    "file": "people/island_f45_mom.ultra.bf405ddb43.glb",
+    "bytes": 5812948,
+    "tris": 134016,
+    "verts": 71113
+   },
+   "kind": "human",
+   "bind_box": {
+    "min": [
+     -0.502,
+     -0.009,
+     -0.103
+    ],
+    "max": [
+     0.502,
+     1.64,
+     0.326
+    ]
    }
   },
   {
    "id": "island_f50_scrubs",
    "file": "island_f50_scrubs.glb",
-   "bytes": 602476,
+   "bytes": 746656,
    "height": 1.65,
    "lods": {
     "hi": {
-     "tris": 9250,
-     "verts": 6105
+     "tris": 9168,
+     "verts": 6963
     },
     "md": {
-     "tris": 4239,
-     "verts": 3180
+     "tris": 4174,
+     "verts": 3606
     },
     "lo": {
-     "tris": 1727,
-     "verts": 1512
+     "tris": 1660,
+     "verts": 1575
     }
    },
    "gender": 0,
@@ -686,12 +748,6 @@
     "town"
    ],
    "name": "f50_scrubs",
-   "ultra": {
-    "file": "people/island_f50_scrubs.ultra.d024da9554.glb",
-    "bytes": 10685036,
-    "tris": 318950,
-    "verts": 163321
-   },
    "mind": {
     "name": "Denise",
     "traits": [
@@ -718,25 +774,44 @@
     "from": "Pascagoula",
     "goal": "sleep through a whole night",
     "worry": "a bad case coming in when she's alone"
+   },
+   "ultra": {
+    "file": "people/island_f50_scrubs.ultra.12b4e9ff6f.glb",
+    "bytes": 6082152,
+    "tris": 146358,
+    "verts": 77554
+   },
+   "kind": "human",
+   "bind_box": {
+    "min": [
+     -0.521,
+     -0.01,
+     -0.118
+    ],
+    "max": [
+     0.521,
+     1.665,
+     0.339
+    ]
    }
   },
   {
    "id": "island_f55_teal",
    "file": "island_f55_teal.glb",
-   "bytes": 591264,
+   "bytes": 745848,
    "height": 1.6,
    "lods": {
     "hi": {
-     "tris": 9243,
-     "verts": 6107
+     "tris": 9163,
+     "verts": 6916
     },
     "md": {
-     "tris": 4288,
-     "verts": 3213
+     "tris": 4193,
+     "verts": 3587
     },
     "lo": {
-     "tris": 1747,
-     "verts": 1512
+     "tris": 1694,
+     "verts": 1587
     }
    },
    "gender": 0,
@@ -746,12 +821,6 @@
     "town"
    ],
    "name": "f55_teal",
-   "ultra": {
-    "file": "people/island_f55_teal.ultra.a09822ddea.glb",
-    "bytes": 10671228,
-    "tris": 316916,
-    "verts": 162122
-   },
    "mind": {
     "name": "Rosalind",
     "traits": [
@@ -778,25 +847,44 @@
     "from": "New Orleans",
     "goal": "have a show in a real gallery",
     "worry": "losing her eyesight"
+   },
+   "ultra": {
+    "file": "people/island_f55_teal.ultra.1ebd231976.glb",
+    "bytes": 6032084,
+    "tris": 144044,
+    "verts": 76196
+   },
+   "kind": "human",
+   "bind_box": {
+    "min": [
+     -0.493,
+     -0.008,
+     -0.107
+    ],
+    "max": [
+     0.493,
+     1.606,
+     0.327
+    ]
    }
   },
   {
    "id": "island_f70_cardigan",
    "file": "island_f70_cardigan.glb",
-   "bytes": 651852,
+   "bytes": 796360,
    "height": 1.6,
    "lods": {
     "hi": {
-     "tris": 9233,
-     "verts": 6226
+     "tris": 9138,
+     "verts": 7004
     },
     "md": {
-     "tris": 4238,
-     "verts": 3183
+     "tris": 4232,
+     "verts": 3565
     },
     "lo": {
-     "tris": 1725,
-     "verts": 1508
+     "tris": 1711,
+     "verts": 1580
     }
    },
    "gender": 0,
@@ -806,12 +894,6 @@
     "town"
    ],
    "name": "f70_cardigan",
-   "ultra": {
-    "file": "people/island_f70_cardigan.ultra.8ad495a75e.glb",
-    "bytes": 11856976,
-    "tris": 340683,
-    "verts": 175012
-   },
    "mind": {
     "name": "Miss Evelyn",
     "traits": [
@@ -838,25 +920,44 @@
     "from": "the island",
     "goal": "teach one more child to love reading",
     "worry": "nobody reading proper books anymore"
+   },
+   "ultra": {
+    "file": "people/island_f70_cardigan.ultra.792f67fb1f.glb",
+    "bytes": 6389144,
+    "tris": 145880,
+    "verts": 77303
+   },
+   "kind": "human",
+   "bind_box": {
+    "min": [
+     -0.509,
+     -0.008,
+     -0.11
+    ],
+    "max": [
+     0.509,
+     1.613,
+     0.357
+    ]
    }
   },
   {
    "id": "island_f80_jacket",
    "file": "island_f80_jacket.glb",
-   "bytes": 673288,
+   "bytes": 821704,
    "height": 1.58,
    "lods": {
     "hi": {
-     "tris": 9341,
-     "verts": 6207
+     "tris": 9340,
+     "verts": 7015
     },
     "md": {
-     "tris": 4564,
-     "verts": 3353
+     "tris": 4576,
+     "verts": 3718
     },
     "lo": {
-     "tris": 2140,
-     "verts": 1744
+     "tris": 2154,
+     "verts": 1820
     }
    },
    "gender": 0,
@@ -866,12 +967,6 @@
     "town"
    ],
    "name": "f80_jacket",
-   "ultra": {
-    "file": "people/island_f80_jacket.ultra.4a41828b72.glb",
-    "bytes": 11739008,
-    "tris": 333343,
-    "verts": 174113
-   },
    "mind": {
     "name": "Mrs. Pearl Dubois",
     "traits": [
@@ -898,25 +993,44 @@
     "from": "the island",
     "goal": "die in her own house on her own island",
     "worry": "her children making her move"
+   },
+   "ultra": {
+    "file": "people/island_f80_jacket.ultra.10eb8e18f3.glb",
+    "bytes": 6402940,
+    "tris": 144054,
+    "verts": 77873
+   },
+   "kind": "human",
+   "bind_box": {
+    "min": [
+     -0.495,
+     -0.008,
+     -0.106
+    ],
+    "max": [
+     0.495,
+     1.594,
+     0.36
+    ]
    }
   },
   {
    "id": "island_k7_boy",
    "file": "island_k7_boy.glb",
-   "bytes": 541480,
+   "bytes": 638856,
    "height": 1.22,
    "lods": {
     "hi": {
-     "tris": 9249,
-     "verts": 5504
+     "tris": 9133,
+     "verts": 5715
     },
     "md": {
-     "tris": 4033,
-     "verts": 2660
+     "tris": 4058,
+     "verts": 2859
     },
     "lo": {
-     "tris": 1644,
-     "verts": 1250
+     "tris": 1578,
+     "verts": 1271
     }
    },
    "gender": 1,
@@ -927,56 +1041,42 @@
    ],
    "name": "k7_boy",
    "ultra": {
-    "file": "people/island_k7_boy.ultra.43528288a8.glb",
-    "bytes": 3059124,
-    "tris": 96648,
-    "verts": 50971
+    "file": "people/island_k7_boy.ultra.f7a3582ef5.glb",
+    "bytes": 3608704,
+    "tris": 92368,
+    "verts": 48927
    },
-   "mind": {
-    "name": "Eli",
-    "traits": [
-     "bold",
-     "silly",
-     "curious"
+   "kind": "human",
+   "bind_box": {
+    "min": [
+     -0.38,
+     -0.013,
+     -0.091
     ],
-    "mood": "playful",
-    "about": "Seven, in second grade, who thinks every big yellow machine is the best thing he has ever seen.",
-    "voice": "loud, bouncy, talks with his hands",
-    "smarts": 2,
-    "knack": "hands",
-    "values": [
-     "fun",
-     "adventure",
-     "family"
-    ],
-    "likes": [
-     "cars",
-     "animals",
-     "games"
-    ],
-    "school": "second grade at the island school",
-    "from": "the island",
-    "goal": "ride in a real excavator",
-    "worry": "the dark at bedtime"
+    "max": [
+     0.38,
+     1.233,
+     0.247
+    ]
    }
   },
   {
    "id": "island_k8_girl",
    "file": "island_k8_girl.glb",
-   "bytes": 572288,
+   "bytes": 720316,
    "height": 1.28,
    "lods": {
     "hi": {
-     "tris": 9126,
-     "verts": 5666
+     "tris": 9001,
+     "verts": 6335
     },
     "md": {
-     "tris": 3945,
-     "verts": 2725
+     "tris": 3990,
+     "verts": 3068
     },
     "lo": {
-     "tris": 1605,
-     "verts": 1299
+     "tris": 1738,
+     "verts": 1525
     }
    },
    "gender": 0,
@@ -987,56 +1087,42 @@
    ],
    "name": "k8_girl",
    "ultra": {
-    "file": "people/island_k8_girl.ultra.8f4ceea801.glb",
-    "bytes": 3454744,
-    "tris": 106480,
-    "verts": 56712
+    "file": "people/island_k8_girl.ultra.a56a6de902.glb",
+    "bytes": 4143144,
+    "tris": 106660,
+    "verts": 58491
    },
-   "mind": {
-    "name": "Lily",
-    "traits": [
-     "shy",
-     "kind",
-     "dreamy"
+   "kind": "human",
+   "bind_box": {
+    "min": [
+     -0.391,
+     -0.01,
+     -0.111
     ],
-    "mood": "shy",
-    "about": "Eight, in third grade, who draws pelicans on everything and is a little shy with grown-ups.",
-    "voice": "quiet, gets braver once she knows you",
-    "smarts": 3,
-    "knack": "creative",
-    "values": [
-     "kindness",
-     "family",
-     "beauty"
-    ],
-    "likes": [
-     "art",
-     "animals",
-     "sea"
-    ],
-    "school": "third grade at the island school",
-    "from": "the island",
-    "goal": "have a drawing hung up at the library",
-    "worry": "her loose tooth"
+    "max": [
+     0.391,
+     1.294,
+     0.251
+    ]
    }
   },
   {
    "id": "island_k9_girl",
    "file": "island_k9_girl.glb",
-   "bytes": 573952,
+   "bytes": 667040,
    "height": 1.33,
    "lods": {
     "hi": {
-     "tris": 9128,
-     "verts": 5895
+     "tris": 8951,
+     "verts": 6015
     },
     "md": {
-     "tris": 3948,
-     "verts": 2808
+     "tris": 3941,
+     "verts": 2977
     },
     "lo": {
-     "tris": 1622,
-     "verts": 1312
+     "tris": 1628,
+     "verts": 1420
     }
    },
    "gender": 0,
@@ -1047,56 +1133,42 @@
    ],
    "name": "k9_girl",
    "ultra": {
-    "file": "people/island_k9_girl.ultra.93169f566e.glb",
-    "bytes": 3320284,
-    "tris": 107112,
-    "verts": 57683
+    "file": "people/island_k9_girl.ultra.aba99ccdb2.glb",
+    "bytes": 3790792,
+    "tris": 100904,
+    "verts": 54622
    },
-   "mind": {
-    "name": "Maddie",
-    "traits": [
-     "bold",
-     "chatty",
-     "cheerful"
+   "kind": "human",
+   "bind_box": {
+    "min": [
+     -0.408,
+     -0.012,
+     -0.142
     ],
-    "mood": "happy",
-    "about": "Nine, in fourth grade, the fastest runner in her class and very sure of it.",
-    "voice": "bright and bossy, laughs a lot",
-    "smarts": 4,
-    "knack": "people",
-    "values": [
-     "fun",
-     "fairness",
-     "family"
-    ],
-    "likes": [
-     "sport",
-     "games",
-     "food"
-    ],
-    "school": "fourth grade at the island school",
-    "from": "the island",
-    "goal": "win the field day relay",
-    "worry": "being picked last, even though she never is"
+    "max": [
+     0.408,
+     1.337,
+     0.267
+    ]
    }
   },
   {
    "id": "island_m14_pack",
    "file": "island_m14_pack.glb",
-   "bytes": 560376,
+   "bytes": 669700,
    "height": 1.62,
    "lods": {
     "hi": {
-     "tris": 9116,
-     "verts": 5543
+     "tris": 8922,
+     "verts": 5825
     },
     "md": {
-     "tris": 3905,
-     "verts": 2698
+     "tris": 3789,
+     "verts": 2764
     },
     "lo": {
-     "tris": 1590,
-     "verts": 1236
+     "tris": 1493,
+     "verts": 1233
     }
    },
    "gender": 1,
@@ -1107,56 +1179,42 @@
    ],
    "name": "m14_pack",
    "ultra": {
-    "file": "people/island_m14_pack.ultra.35439380e7.glb",
-    "bytes": 2955880,
-    "tris": 91714,
-    "verts": 48715
+    "file": "people/island_m14_pack.ultra.14d18e8ec6.glb",
+    "bytes": 3572964,
+    "tris": 88138,
+    "verts": 47289
    },
-   "mind": {
-    "name": "Mason",
-    "traits": [
-     "quiet",
-     "curious",
-     "witty"
+   "kind": "human",
+   "bind_box": {
+    "min": [
+     -0.507,
+     -0.017,
+     -0.119
     ],
-    "mood": "thoughtful",
-    "about": "Fourteen, Heather's youngest, a ninth grader who takes the ferry to the high school and builds model rockets.",
-    "voice": "mumbly, dry jokes, perks up about rockets",
-    "smarts": 4,
-    "knack": "numbers",
-    "values": [
-     "knowledge",
-     "independence",
-     "fun"
-    ],
-    "likes": [
-     "stars",
-     "games",
-     "books"
-    ],
-    "school": "ninth grade at the high school on the mainland",
-    "from": "the island",
-    "goal": "launch a rocket over the marsh",
-    "worry": "his science fair project"
+    "max": [
+     0.507,
+     1.627,
+     0.328
+    ]
    }
   },
   {
    "id": "island_m15_skate",
    "file": "island_m15_skate.glb",
-   "bytes": 598108,
+   "bytes": 701228,
    "height": 1.7,
    "lods": {
     "hi": {
-     "tris": 9248,
-     "verts": 5784
+     "tris": 9189,
+     "verts": 6397
     },
     "md": {
-     "tris": 4255,
-     "verts": 3043
+     "tris": 4112,
+     "verts": 3234
     },
     "lo": {
-     "tris": 1732,
-     "verts": 1471
+     "tris": 1548,
+     "verts": 1386
     }
    },
    "gender": 1,
@@ -1167,56 +1225,42 @@
    ],
    "name": "m15_skate",
    "ultra": {
-    "file": "people/island_m15_skate.ultra.2a012b2c54.glb",
-    "bytes": 3113340,
-    "tris": 90940,
-    "verts": 48917
+    "file": "people/island_m15_skate.ultra.4525c08bad.glb",
+    "bytes": 3729672,
+    "tris": 93062,
+    "verts": 50891
    },
-   "mind": {
-    "name": "Jace",
-    "traits": [
-     "bold",
-     "silly",
-     "cheerful"
+   "kind": "human",
+   "bind_box": {
+    "min": [
+     -0.534,
+     -0.016,
+     -0.115
     ],
-    "mood": "happy",
-    "about": "Fifteen, Bobby's son, who skates the seawall every afternoon and is always fixing his board.",
-    "voice": "easygoing, says dude a lot",
-    "smarts": 2,
-    "knack": "hands",
-    "values": [
-     "freedom",
-     "fun",
-     "loyalty"
-    ],
-    "likes": [
-     "sport",
-     "music",
-     "sea"
-    ],
-    "school": "tenth grade at the high school on the mainland",
-    "from": "the island",
-    "goal": "land a kickflip off the seawall steps",
-    "worry": "his grades in English"
+    "max": [
+     0.534,
+     1.718,
+     0.348
+    ]
    }
   },
   {
    "id": "island_m17_hoops",
    "file": "island_m17_hoops.glb",
-   "bytes": 602804,
+   "bytes": 679548,
    "height": 1.83,
    "lods": {
     "hi": {
-     "tris": 9251,
-     "verts": 6056
+     "tris": 9119,
+     "verts": 6155
     },
     "md": {
-     "tris": 4062,
-     "verts": 2942
+     "tris": 4111,
+     "verts": 3166
     },
     "lo": {
-     "tris": 1653,
-     "verts": 1330
+     "tris": 1606,
+     "verts": 1388
     }
    },
    "gender": 1,
@@ -1227,56 +1271,42 @@
    ],
    "name": "m17_hoops",
    "ultra": {
-    "file": "people/island_m17_hoops.ultra.0492f55c1f.glb",
-    "bytes": 3145824,
-    "tris": 96312,
-    "verts": 51873
+    "file": "people/island_m17_hoops.ultra.766cf8ccd1.glb",
+    "bytes": 3554192,
+    "tris": 91248,
+    "verts": 49353
    },
-   "mind": {
-    "name": "Tyler",
-    "traits": [
-     "cheerful",
-     "bold",
-     "warm"
+   "kind": "human",
+   "bind_box": {
+    "min": [
+     -0.587,
+     -0.019,
+     -0.121
     ],
-    "mood": "happy",
-    "about": "Seventeen, Heather's oldest, a senior and the high school basketball team's point guard.",
-    "voice": "friendly, confident, a bit of a show-off",
-    "smarts": 3,
-    "knack": "people",
-    "values": [
-     "loyalty",
-     "ambition",
-     "family"
-    ],
-    "likes": [
-     "sport",
-     "food",
-     "music"
-    ],
-    "school": "twelfth grade at the high school on the mainland",
-    "from": "the island",
-    "goal": "play ball in college",
-    "worry": "college letters"
+    "max": [
+     0.587,
+     1.863,
+     0.394
+    ]
    }
   },
   {
    "id": "island_m25_hoodie",
    "file": "island_m25_hoodie.glb",
-   "bytes": 556104,
+   "bytes": 668368,
    "height": 1.8,
    "lods": {
     "hi": {
-     "tris": 9245,
-     "verts": 5696
+     "tris": 9140,
+     "verts": 5929
     },
     "md": {
-     "tris": 4029,
-     "verts": 2789
+     "tris": 4070,
+     "verts": 3000
     },
     "lo": {
-     "tris": 1639,
-     "verts": 1342
+     "tris": 1598,
+     "verts": 1395
     }
    },
    "gender": 1,
@@ -1286,12 +1316,6 @@
     "town"
    ],
    "name": "m25_hoodie",
-   "ultra": {
-    "file": "people/island_m25_hoodie.ultra.febf79d790.glb",
-    "bytes": 3153160,
-    "tris": 98290,
-    "verts": 52221
-   },
    "mind": {
     "name": "Jayden",
     "traits": [
@@ -1318,25 +1342,44 @@
     "from": "the island",
     "goal": "get his comic printed",
     "worry": "showing anyone his drawings"
+   },
+   "ultra": {
+    "file": "people/island_m25_hoodie.ultra.0cf5ae90d3.glb",
+    "bytes": 3701760,
+    "tris": 93226,
+    "verts": 49738
+   },
+   "kind": "human",
+   "bind_box": {
+    "min": [
+     -0.584,
+     -0.017,
+     -0.121
+    ],
+    "max": [
+     0.584,
+     1.807,
+     0.389
+    ]
    }
   },
   {
    "id": "island_m30_run",
    "file": "island_m30_run.glb",
-   "bytes": 609536,
+   "bytes": 691136,
    "height": 1.78,
    "lods": {
     "hi": {
-     "tris": 9127,
-     "verts": 6066
+     "tris": 9008,
+     "verts": 6294
     },
     "md": {
-     "tris": 3942,
-     "verts": 2907
+     "tris": 3954,
+     "verts": 3101
     },
     "lo": {
-     "tris": 1604,
-     "verts": 1338
+     "tris": 1540,
+     "verts": 1386
     }
    },
    "gender": 1,
@@ -1346,12 +1389,6 @@
     "town"
    ],
    "name": "m30_run",
-   "ultra": {
-    "file": "people/island_m30_run.ultra.6dfbf37300.glb",
-    "bytes": 3359644,
-    "tris": 106222,
-    "verts": 57203
-   },
    "mind": {
     "name": "Kevin",
     "traits": [
@@ -1378,25 +1415,44 @@
     "from": "Gulfport",
     "goal": "finish his first marathon",
     "worry": "hitting the wall at mile twenty"
+   },
+   "ultra": {
+    "file": "people/island_m30_run.ultra.e4bf834038.glb",
+    "bytes": 3974348,
+    "tris": 103206,
+    "verts": 55909
+   },
+   "kind": "human",
+   "bind_box": {
+    "min": [
+     -0.571,
+     -0.018,
+     -0.121
+    ],
+    "max": [
+     0.571,
+     1.797,
+     0.38
+    ]
    }
   },
   {
    "id": "island_m30_tee",
    "file": "island_m30_tee.glb",
-   "bytes": 559396,
+   "bytes": 680068,
    "height": 1.85,
    "lods": {
     "hi": {
-     "tris": 9128,
-     "verts": 5629
+     "tris": 9090,
+     "verts": 6055
     },
     "md": {
-     "tris": 3945,
-     "verts": 2773
+     "tris": 3895,
+     "verts": 2921
     },
     "lo": {
-     "tris": 1609,
-     "verts": 1275
+     "tris": 1622,
+     "verts": 1396
     }
    },
    "gender": 1,
@@ -1406,12 +1462,6 @@
     "town"
    ],
    "name": "m30_tee",
-   "ultra": {
-    "file": "people/island_m30_tee.ultra.a9a9fd1a6e.glb",
-    "bytes": 3417472,
-    "tris": 111018,
-    "verts": 58764
-   },
    "mind": {
     "name": "Travis",
     "traits": [
@@ -1438,25 +1488,44 @@
     "from": "the island",
     "goal": "captain his own charter boat",
     "worry": "a slow season"
+   },
+   "ultra": {
+    "file": "people/island_m30_tee.ultra.3059a9f426.glb",
+    "bytes": 4136304,
+    "tris": 108818,
+    "verts": 57856
+   },
+   "kind": "human",
+   "bind_box": {
+    "min": [
+     -0.604,
+     -0.019,
+     -0.111
+    ],
+    "max": [
+     0.604,
+     1.859,
+     0.415
+    ]
    }
   },
   {
    "id": "island_m35_office",
    "file": "island_m35_office.glb",
-   "bytes": 531204,
+   "bytes": 650048,
    "height": 1.74,
    "lods": {
     "hi": {
-     "tris": 9130,
-     "verts": 5640
+     "tris": 9003,
+     "verts": 5905
     },
     "md": {
-     "tris": 3896,
-     "verts": 2714
+     "tris": 3898,
+     "verts": 2910
     },
     "lo": {
-     "tris": 1586,
-     "verts": 1304
+     "tris": 1559,
+     "verts": 1367
     }
    },
    "gender": 1,
@@ -1466,12 +1535,6 @@
     "town"
    ],
    "name": "m35_office",
-   "ultra": {
-    "file": "people/island_m35_office.ultra.575dae486b.glb",
-    "bytes": 3424648,
-    "tris": 113144,
-    "verts": 60017
-   },
    "mind": {
     "name": "Nathan",
     "traits": [
@@ -1498,25 +1561,44 @@
     "from": "Mobile",
     "goal": "buy a house on the mainland",
     "worry": "missing the ferry"
+   },
+   "ultra": {
+    "file": "people/island_m35_office.ultra.3b17121e0a.glb",
+    "bytes": 4161660,
+    "tris": 110056,
+    "verts": 58615
+   },
+   "kind": "human",
+   "bind_box": {
+    "min": [
+     -0.558,
+     -0.006,
+     -0.167
+    ],
+    "max": [
+     0.558,
+     1.756,
+     0.358
+    ]
    }
   },
   {
    "id": "island_m35_vest",
    "file": "island_m35_vest.glb",
-   "bytes": 551060,
+   "bytes": 662124,
    "height": 1.75,
    "lods": {
     "hi": {
-     "tris": 9251,
-     "verts": 5649
+     "tris": 9168,
+     "verts": 5874
     },
     "md": {
-     "tris": 4090,
-     "verts": 2788
+     "tris": 4109,
+     "verts": 2991
     },
     "lo": {
-     "tris": 1665,
-     "verts": 1324
+     "tris": 1557,
+     "verts": 1343
     }
    },
    "gender": 1,
@@ -1526,12 +1608,6 @@
     "town"
    ],
    "name": "m35_vest",
-   "ultra": {
-    "file": "people/island_m35_vest.ultra.8c0ab71d45.glb",
-    "bytes": 3150328,
-    "tris": 100234,
-    "verts": 53273
-   },
    "mind": {
     "name": "Brandon",
     "traits": [
@@ -1558,25 +1634,44 @@
     "from": "Bay St. Louis",
     "goal": "catch the poachers working the north marsh",
     "worry": "the marsh shrinking every year"
+   },
+   "ultra": {
+    "file": "people/island_m35_vest.ultra.4f5bbfbe12.glb",
+    "bytes": 3712740,
+    "tris": 94946,
+    "verts": 50569
+   },
+   "kind": "human",
+   "bind_box": {
+    "min": [
+     -0.557,
+     -0.025,
+     -0.113
+    ],
+    "max": [
+     0.557,
+     1.756,
+     0.37
+    ]
    }
   },
   {
    "id": "island_m40_cargo",
    "file": "island_m40_cargo.glb",
-   "bytes": 550696,
+   "bytes": 636892,
    "height": 1.79,
    "lods": {
     "hi": {
-     "tris": 9307,
-     "verts": 5578
+     "tris": 9111,
+     "verts": 5698
     },
     "md": {
-     "tris": 4218,
-     "verts": 2874
+     "tris": 4012,
+     "verts": 2886
     },
     "lo": {
-     "tris": 1718,
-     "verts": 1452
+     "tris": 1527,
+     "verts": 1271
     }
    },
    "gender": 1,
@@ -1586,12 +1681,6 @@
     "town"
    ],
    "name": "m40_cargo",
-   "ultra": {
-    "file": "people/island_m40_cargo.ultra.924715bde0.glb",
-    "bytes": 7178632,
-    "tris": 207960,
-    "verts": 106731
-   },
    "mind": {
     "name": "Wes",
     "traits": [
@@ -1618,25 +1707,44 @@
     "from": "Gulfport",
     "goal": "get his truck running for good",
     "worry": "his truck"
+   },
+   "ultra": {
+    "file": "people/island_m40_cargo.ultra.ccd009f5ed.glb",
+    "bytes": 3851824,
+    "tris": 99226,
+    "verts": 52158
+   },
+   "kind": "human",
+   "bind_box": {
+    "min": [
+     -0.582,
+     -0.011,
+     -0.113
+    ],
+    "max": [
+     0.582,
+     1.805,
+     0.375
+    ]
    }
   },
   {
    "id": "island_m40_yard",
    "file": "island_m40_yard.glb",
-   "bytes": 545632,
+   "bytes": 620348,
    "height": 1.76,
    "lods": {
     "hi": {
-     "tris": 9152,
-     "verts": 5464
+     "tris": 8539,
+     "verts": 5546
     },
     "md": {
-     "tris": 3999,
-     "verts": 2705
+     "tris": 3583,
+     "verts": 2602
     },
     "lo": {
-     "tris": 1638,
-     "verts": 1380
+     "tris": 1501,
+     "verts": 1240
     }
    },
    "gender": 1,
@@ -1646,12 +1754,6 @@
     "town"
    ],
    "name": "m40_yard",
-   "ultra": {
-    "file": "people/island_m40_yard.ultra.b68549b8b5.glb",
-    "bytes": 7617488,
-    "tris": 221306,
-    "verts": 113754
-   },
    "mind": {
     "name": "Bobby",
     "traits": [
@@ -1678,25 +1780,44 @@
     "from": "the island",
     "goal": "buy a second mower",
     "worry": "the rain ruining a week of work"
+   },
+   "ultra": {
+    "file": "people/island_m40_yard.ultra.bca49c95dd.glb",
+    "bytes": 4334412,
+    "tris": 114944,
+    "verts": 60625
+   },
+   "kind": "human",
+   "bind_box": {
+    "min": [
+     -0.568,
+     -0.009,
+     -0.12
+    ],
+    "max": [
+     0.568,
+     1.766,
+     0.386
+    ]
    }
   },
   {
    "id": "island_m50_tie",
    "file": "island_m50_tie.glb",
-   "bytes": 538940,
+   "bytes": 683640,
    "height": 1.8,
    "lods": {
     "hi": {
-     "tris": 9138,
-     "verts": 5584
+     "tris": 9023,
+     "verts": 6183
     },
     "md": {
-     "tris": 3935,
-     "verts": 2666
+     "tris": 3907,
+     "verts": 2880
     },
     "lo": {
-     "tris": 1607,
-     "verts": 1257
+     "tris": 1624,
+     "verts": 1360
     }
    },
    "gender": 1,
@@ -1706,12 +1827,6 @@
     "town"
    ],
    "name": "m50_tie",
-   "ultra": {
-    "file": "people/island_m50_tie.ultra.4b21c1aba5.glb",
-    "bytes": 5444412,
-    "tris": 153666,
-    "verts": 80678
-   },
    "mind": {
     "name": "Mr. Gaines",
     "traits": [
@@ -1738,25 +1853,44 @@
     "from": "the island",
     "goal": "get the island its own bridge",
     "worry": "the island losing its families to the mainland"
+   },
+   "ultra": {
+    "file": "people/island_m50_tie.ultra.5d50ee345c.glb",
+    "bytes": 3644004,
+    "tris": 93124,
+    "verts": 49626
+   },
+   "kind": "human",
+   "bind_box": {
+    "min": [
+     -0.562,
+     -0.005,
+     -0.151
+    ],
+    "max": [
+     0.562,
+     1.807,
+     0.371
+    ]
    }
   },
   {
    "id": "island_m60_cap",
    "file": "island_m60_cap.glb",
-   "bytes": 682556,
+   "bytes": 802780,
    "height": 1.77,
    "lods": {
     "hi": {
-     "tris": 9132,
-     "verts": 6210
+     "tris": 9090,
+     "verts": 6449
     },
     "md": {
-     "tris": 3943,
-     "verts": 2992
+     "tris": 3887,
+     "verts": 3006
     },
     "lo": {
-     "tris": 1604,
-     "verts": 1378
+     "tris": 1567,
+     "verts": 1368
     }
    },
    "gender": 1,
@@ -1766,12 +1900,6 @@
     "town"
    ],
    "name": "m60_cap",
-   "ultra": {
-    "file": "people/island_m60_cap.ultra.56ba422f97.glb",
-    "bytes": 3761284,
-    "tris": 105582,
-    "verts": 57352
-   },
    "mind": {
     "name": "Hank",
     "traits": [
@@ -1798,25 +1926,44 @@
     "from": "the island",
     "goal": "take his old boat out one more season",
     "worry": "the shrimp not coming back"
+   },
+   "ultra": {
+    "file": "people/island_m60_cap.ultra.4684e47525.glb",
+    "bytes": 4588292,
+    "tris": 103990,
+    "verts": 56610
+   },
+   "kind": "human",
+   "bind_box": {
+    "min": [
+     -0.555,
+     -0.025,
+     -0.133
+    ],
+    "max": [
+     0.555,
+     1.797,
+     0.36
+    ]
    }
   },
   {
    "id": "island_m65_church",
    "file": "island_m65_church.glb",
-   "bytes": 610048,
+   "bytes": 724512,
    "height": 1.76,
    "lods": {
     "hi": {
-     "tris": 9134,
-     "verts": 6052
+     "tris": 8995,
+     "verts": 6549
     },
     "md": {
-     "tris": 3845,
-     "verts": 2802
+     "tris": 3815,
+     "verts": 2959
     },
     "lo": {
-     "tris": 1569,
-     "verts": 1291
+     "tris": 1527,
+     "verts": 1290
     }
    },
    "gender": 1,
@@ -1826,12 +1973,6 @@
     "town"
    ],
    "name": "m65_church",
-   "ultra": {
-    "file": "people/island_m65_church.ultra.fe58426c32.glb",
-    "bytes": 5114644,
-    "tris": 139014,
-    "verts": 74174
-   },
    "mind": {
     "name": "Deacon Willis",
     "traits": [
@@ -1858,25 +1999,44 @@
     "from": "the island",
     "goal": "build a new hall for the church",
     "worry": "the sick ones nobody visits"
+   },
+   "ultra": {
+    "file": "people/island_m65_church.ultra.d144799462.glb",
+    "bytes": 3643720,
+    "tris": 91218,
+    "verts": 49713
+   },
+   "kind": "human",
+   "bind_box": {
+    "min": [
+     -0.56,
+     -0.006,
+     -0.128
+    ],
+    "max": [
+     0.56,
+     1.778,
+     0.369
+    ]
    }
   },
   {
    "id": "island_m70_flannel",
    "file": "island_m70_flannel.glb",
-   "bytes": 644036,
+   "bytes": 731332,
    "height": 1.74,
    "lods": {
     "hi": {
-     "tris": 9131,
-     "verts": 6194
+     "tris": 8994,
+     "verts": 6458
     },
     "md": {
-     "tris": 3899,
-     "verts": 2969
+     "tris": 3840,
+     "verts": 3082
     },
     "lo": {
-     "tris": 1587,
-     "verts": 1399
+     "tris": 1504,
+     "verts": 1407
     }
    },
    "gender": 1,
@@ -1886,12 +2046,6 @@
     "town"
    ],
    "name": "m70_flannel",
-   "ultra": {
-    "file": "people/island_m70_flannel.ultra.eec394c243.glb",
-    "bytes": 3793520,
-    "tris": 113806,
-    "verts": 61498
-   },
    "mind": {
     "name": "Walter",
     "traits": [
@@ -1918,6 +2072,25 @@
     "from": "the island",
     "goal": "get the old ferry back in service",
     "worry": "the new captains not knowing the channel"
+   },
+   "ultra": {
+    "file": "people/island_m70_flannel.ultra.3f42063032.glb",
+    "bytes": 4511364,
+    "tris": 110726,
+    "verts": 60107
+   },
+   "kind": "human",
+   "bind_box": {
+    "min": [
+     -0.545,
+     -0.006,
+     -0.129
+    ],
+    "max": [
+     0.545,
+     1.758,
+     0.347
+    ]
    }
   }
  ],
@@ -2724,6 +2897,14 @@
  },
  "from": "human-forge",
  "ultraBase": "https://tiles.cruisin.cc/",
+ "skin": {
+  "micro": "skin_micro.webp",
+  "tile_mm": 16.0
+ },
+ "fabric": {
+  "a": "fabric_a.webp",
+  "b": "fabric_b.webp"
+ },
  "packs": {
   "mocap": {
    "fps": 30,
@@ -5776,6 +5957,86 @@
        1.9
       ]
      }
+    }
+   ]
+  },
+  "mocap_idle": {
+   "fps": 30,
+   "ref_hip": 0.9628,
+   "ref_pelvis": 0.9742,
+   "ref_height": 1.8162,
+   "about": "standing variety for idle pools: standing idles (at ease, broad) and talking with the hands",
+   "licences": {
+    "cmu": "CMU Graphics Lab Motion Capture Database (mocap.cs.cmu.edu), free for any use including commercial; created with funding from NSF EIA-0196217. BVH conversion by Bruce Hahne (cgspeed), same terms."
+   },
+   "file": "mocap_idle.glb",
+   "auto": true,
+   "clips": [
+    {
+     "name": "idle_stand",
+     "length": 3.1333,
+     "loop": true,
+     "prop": false,
+     "about": "standing at ease",
+     "source": "cmu",
+     "take": "data/077/77_02.bvh",
+     "speed": 0.0,
+     "slide_cm": 0.4,
+     "floor_cm": 0.0,
+     "seam_deg": 8.8,
+     "mend_deg": 2.6,
+     "arms": {
+      "l": [
+       8.8,
+       0.7,
+       9.4
+      ],
+      "r": [
+       1.2,
+       0.8,
+       0.4
+      ]
+     }
+    },
+    {
+     "name": "talk_explain",
+     "length": 3.0,
+     "loop": true,
+     "prop": false,
+     "about": "standing, explaining with the hands",
+     "source": "cmu",
+     "take": "data/018/18_08.bvh",
+     "speed": 0.0,
+     "slide_cm": 0.2,
+     "floor_cm": -0.0,
+     "seam_deg": 18.5,
+     "mend_deg": 2.6,
+     "arms": {
+      "l": [
+       4.9,
+       0.9,
+       4.7
+      ],
+      "r": [
+       7.0,
+       0.6,
+       5.9
+      ]
+     }
+    },
+    {
+     "name": "idle_strong",
+     "length": 3.2333,
+     "loop": true,
+     "prop": false,
+     "about": "standing broad, waiting",
+     "source": "cmu",
+     "take": "data/137/137_41.bvh",
+     "speed": 0.0,
+     "slide_cm": 0.1,
+     "floor_cm": -0.0,
+     "seam_deg": 36.7,
+     "mend_deg": 1.7
     }
    ]
   }
