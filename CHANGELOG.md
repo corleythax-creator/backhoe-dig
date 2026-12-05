@@ -2,6 +2,10 @@
 
 Every version of Corley's Island, newest first, grouped by the day it went live (Central time). Made from `data/effort.js` by `tools/changelog.py`; don't edit it by hand. [Play any old version](https://corleys-island.vercel.app/versions/) · [Build log with charts](https://corleys-island.vercel.app/build.html)
 
+## Saturday, December 5, 2026
+
+- **v530** (12:00 AM) Townsfolk each move their own way: brisk or tired carriage, children and elders carry themselves for their age, half do gestures with the other hand, standers glance around and now and then stretch or yawn, idle, talk, sit and walk poses come in several versions; faces add-on 1.2.1 and rebuilt people
+
 ## Friday, December 4, 2026
 
 - **v529** (10:31 PM) Fewer shaders to build: the shadows' depth shaders no longer split on pictures they never use (62 to 38, 266 shaders in all to 242), so a load with nothing saved in the browser (after a crash or a Chrome update) has less to build; shadows look the same
