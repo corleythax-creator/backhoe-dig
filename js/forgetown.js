@@ -23,7 +23,7 @@ const BF_SITE='https://corley-forge-studio.vercel.app/building/library/',BF_PLAC
 // before the loading cover lifts, the rest one at a time behind the game with BF_GAP ms between them for frames to be
 // drawn (bfSync1). BF_ONLY, a set of building ids, brings in only those (the loading-speed test of Nov 10 had the
 // brewery alone); the rest then keep the game's own stand-ins
-const BF_ONLY=null,BF_FIRST=70,BF_GAP=250,BF_AHEAD=4;
+const BF_ONLY=null,BF_FIRST=70,BF_GAP=250;
 const BF_NEAR=30,BF_OPEN=1.35,BF_STAFF=new Set(['counter','desk','island']),BF_SHOP=new Set(['counter','washer','dryer','desk','island','fridge','range','vanity']);
 const bf={lib:null,places:null,kinds:{},inst:{},lots:[],gen:0,qa:new THREE.Quaternion(),ay:new THREE.Vector3(0,1,0)};
 // which setting draws an area's buildings
@@ -667,12 +667,7 @@ async function bfSync1(){if(typeof FX==='undefined'||!FX.length)return;const gen
     bf.done=false;const first=todo.filter((p,i)=>!i||d2(p)<BF_FIRST*BF_FIRST);
     if(first.length&&!await put(first))return;
     bfLay();bf.ready=true;
-    // (behind the loading cover, which waits for the whole town, no gap and the next BF_AHEAD downloading meanwhile: the
-    // 250 ms gaps alone were about 20 s of the owner's 60 s load, v517; in play, BF_GAP as before)
-    const rest=todo.slice(first.length);
-    for(let i=0;i<rest.length;i++){const p=rest[i],cover=typeof LOADP!=='undefined'&&!LOADP.done;
-      if(cover)for(const q of rest.slice(i+1,i+1+BF_AHEAD))bfKind(q.id).catch(()=>{});
-      await new Promise(r=>setTimeout(r,cover?0:BF_GAP));if(gen!==bf.gen)return;
+    for(const p of todo.slice(first.length)){await new Promise(r=>setTimeout(r,BF_GAP));if(gen!==bf.gen)return;
       try{if(!await put([p]))return}catch(e){console.warn('Building Forge: '+p.id+' not loaded',e)}}
     bf.done=true}
   catch(e){console.warn('Building Forge: the town not loaded',e);bfLay();return}}

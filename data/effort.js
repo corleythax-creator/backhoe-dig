@@ -1,7 +1,7 @@
 // Corley's Island build-time tracking, read as data by build.html and the master dashboard. Add a version entry when one ships.
 window.EFFORT = {
  "project": "Corley's Island",
- "updated": "2026-12-04T23:48:00Z",
+ "updated": "2026-12-05T00:21:00Z",
  "rateUsd": 100,
  "method": {
   "dh": "Developer hours without AI: what one experienced three.js developer would need to build each version's features by hand, judged feature by feature.",
@@ -252,9 +252,9 @@ window.EFFORT = {
   },
   {
    "d": "2026-12-04",
-   "dh": 14.8,
-   "act": 2.5,
-   "versions": 5
+   "dh": 15.3,
+   "act": 3,
+   "versions": 6
   }
  ],
  "extra": [
@@ -4971,6 +4971,15 @@ window.EFFORT = {
    "tris": 5989738,
    "chars": 3021563,
    "what": "Loading is quicker: the town's buildings and the far world no longer wait between each one behind the loading cover (about 30 s of waiting in a minute's load on the PC); in play they still come in gently"
+  },
+  {
+   "v": 524,
+   "asked": "2026-12-04T18:09:00-06:00",
+   "live": "2026-12-04T18:21:36-06:00",
+   "dh": 0.5,
+   "tris": 5667651,
+   "chars": 3020974,
+   "what": "Loading is back to how it was in v522: v523's quicker town loading made the PC's load slower (still building shaders at 127 s)"
   }
  ]
 };
