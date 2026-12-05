@@ -129,11 +129,13 @@ function isleCoffee(){if(!townPay(2.5,'coffee'))return;town.pep=Math.max(town.pe
 // ---------- every frame (main.js) ----------
 function isleTick(dt){if(!ISLE.built)isleLay();
   // ISLE.t: seconds of play since the loading cover lifted and the start card went
-  if((typeof LOADP!=='object'||LOADP.done)&&(typeof help!=='object'||help.hidden))ISLE.t+=dt;
+  // (wall-clock seconds: the frame's dt is capped, so a slow frame would stretch them)
+  const now=performance.now(),rd=ISLE.now?Math.min(2,(now-ISLE.now)/1000):0;ISLE.now=now;
+  if((typeof LOADP!=='object'||LOADP.done)&&(typeof help!=='object'||help.hidden))ISLE.t+=rd;
   // a new day while playing: the next stage, the note again
   if((ISLE.saveT-=dt)<=0){ISLE.saveT=5;isleDay();isleLay();isleSave()}
   if(!ISLE.noted&&ISLE.t>6&&!bench.on&&!edOn){ISLE.noted=true;isleNote()}
-  if(ISLE.noteT>0&&(ISLE.noteT-=dt)<=0){const el=document.getElementById('isleNote');if(el)el.hidden=true}
+  if(ISLE.noteT>0&&(ISLE.noteT-=rd)<=0){const el=document.getElementById('isleNote');if(el)el.hidden=true}
   // today's storm: the first afternoon of a stormy day, on Auto weather
   if(bench.on||edOn)return;const c=isleCal(),h=townHour();
   if(!ISLE.storm&&weather.mode==='auto'&&ISLE.st.storm!==c.no&&isleStormy()&&h>=13&&h<18&&ISLE.t>40){
