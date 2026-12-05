@@ -14,7 +14,10 @@ const LB_ROUTES={
   fishB:[[250,-90],[390,-40],[390,130],[260,80]],
   sailA:[[130,60],[330,30],[370,165],[180,150]],
   sailB:[[-130,380],[-340,360],[-360,500],[-150,500]],
-  tug:[[-120,40],[-330,30],[-340,140],[-140,140]]};
+  tug:[[-120,40],[-330,30],[-340,140],[-140,140]],
+  // the fishing run out of the town marina (isle.js isleRun): from beside its fuel dock out to the east bay and back
+  runA:[[80,468],[90,432],[168,404],[244,424],[250,468],[178,466],[118,462]],
+  runB:[[74,466],[64,424],[118,384],[200,372],[160,440],[110,456]]};
 // ---------- the models (waterline at y=0, bow toward +z) ----------
 // a person sitting: hips at y, facing +z; arms forward (to a tiller or a rod)
 function lbFigure(K,x,y,z,shirt,cap){K.box(0.34,0.48,0.22,shirt,x,y+0.3,z);K.box(0.2,0.22,0.2,0xc68a62,x,y+0.68,z);K.box(0.24,0.08,0.26,cap,x,y+0.82,z+0.03);
@@ -59,6 +62,9 @@ const lakeBoats=[
   {kind:'fish',route:LB_ROUTES.fishB,spd:4.2,turn:0.35,hl:2.2,hb:0.9,hr:2.6,mass:1,wakeK:0.8,eng:1,g:lbFishModel(0x3d5a3a)},
   {kind:'sail',route:LB_ROUTES.sailA,spd:2.6,turn:0.18,hl:3.9,hb:0.9,hr:3.5,mass:1.6,wakeK:0.45,heel:0.14,g:lbSailModel(0x1f3a5f)},
   {kind:'sail',route:LB_ROUTES.sailB,spd:2.3,turn:0.18,hl:3.9,hb:0.9,hr:3.5,mass:1.6,wakeK:0.45,heel:-0.12,g:lbSailModel(0xf2f1ec)},
+  // the weekend fishing run (isle.js): out only while isleRun says, else put away
+  {kind:'fish',run:1,route:LB_ROUTES.runA,spd:4.6,turn:0.35,hl:2.2,hb:0.9,hr:2.6,mass:1,wakeK:0.8,eng:1,g:lbFishModel(0x6f7a82)},
+  {kind:'fish',run:2,route:LB_ROUTES.runB,spd:4.0,turn:0.35,hl:2.2,hb:0.9,hr:2.6,mass:1,wakeK:0.8,eng:1,g:lbFishModel(0x7a3b2a)},
   {kind:'tug',route:LB_ROUTES.tug,spd:2.2,turn:0.1,hl:10,hb:2.8,hr:6,mass:5,wakeK:1.2,eng:2,g:lbTugModel()}];
 // the detailed models (models.js, Machine models Detailed; tools/models/lakeboats.js): each boat's group takes its
 // kind's node, and a child group the part that differs boat to boat (the fishing boats' and sloops' hulls, and the
@@ -72,6 +78,11 @@ const BT_HULLS=boats.concat(lakeBoats);
 for(const b of boats)b.hr=3;
 function lakeBoatsTick(dt){
   for(let i=0;i<lakeBoats.length;i++){const b=lakeBoats[i],R=b.route;
+    // a run boat: set out from the dock when its run starts; once it is over, put away where nobody is looking
+    if(b.run){const on=typeof isleRun==='function'&&isleRun(b);
+      if(on&&!b.out){b.out=true;const [x,z]=R[0],[nx,nz]=R[1];Object.assign(b,{x,z,wp:1,yaw:Math.atan2(nx-x,nz-z),v:0})}
+      if(!on&&b.out&&Math.hypot(camera.position.x-b.x,camera.position.z-b.z)>140){b.out=false;b.g.visible=false}
+      if(!b.out){b.g.visible=false;b.x=b.z=1e5;continue}b.g.visible=true}
     let [tx,tz]=R[b.wp];if(Math.hypot(tx-b.x,tz-b.z)<12){b.wp=(b.wp+1)%R.length;[tx,tz]=R[b.wp]}
     const sy=Math.sin(b.yaw),cy=Math.cos(b.yaw);
     // give way: something within about 20 m ahead and a few metres either side slows it and swings it away from that side

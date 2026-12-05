@@ -255,6 +255,10 @@ button.sq{width:34px;padding:0;font-size:var(--t2);letter-spacing:0}
 #lawnList .lwrow b{font-variant-numeric:tabular-nums}
 #lawnList .lwrow>i{grid-column:1/-1;display:block;height:4px;border-radius:var(--r-s);background:rgba(255,255,255,.12);overflow:hidden}
 #lawnList .lwrow>i>i{display:block;height:100%;background:#9bd46a}
+#isleNote{position:absolute;left:50%;top:calc(env(safe-area-inset-top,0px) + 58px);transform:translateX(-50%);zoom:var(--s);z-index:3;max-width:min(560px,86cqw);display:flex;flex-direction:column;gap:3px;
+  background:rgba(12,15,18,.78);border-left:3px solid var(--machine);border-radius:var(--r);padding:9px 14px;font:500 var(--t2)/1.3 var(--f-display);color:#eef1f3;cursor:pointer}
+#isleNote b{font-weight:700;letter-spacing:.03em}
+#isleNote[hidden]{display:none}
 #toast{position:absolute;left:0;right:0;bottom:calc(env(safe-area-inset-bottom,0px) + 64px);display:flex;justify-content:center;pointer-events:none;z-index:3}
 #toast span{font:600 var(--t2)/1.25 var(--f-display);letter-spacing:.03em;background:rgba(12,15,18,.72);border:0;border-left:3px solid var(--machine);padding:7px 14px;border-radius:var(--r);text-align:center;max-width:80%;opacity:0;transform:translateY(6px);transition:opacity .25s,transform .25s;box-shadow:var(--lift)}
 #toast span.show{opacity:1;transform:none}
@@ -926,6 +930,8 @@ body.fps #hud .bbar .stats{display:block}
     <button id="heatKey" hidden title="Tap to change what the heatmap shows"><b id="heatName"></b><i id="heatBar"></i><span><span id="heatLo"></span><span id="heatHi"></span></span></button>
     <button id="updBtn" hidden></button>
     <div id="lockHint" hidden></div>
+    <!-- what today brings on the island, once a day (js/isle.js) -->
+    <div id="isleNote" hidden></div>
     <div id="toast"><span id="toastText"></span><span id="toastText2"></span></div>
     <div id="recBadge" hidden>● REC</div>
   </div>
@@ -1368,7 +1374,7 @@ const TUNE=[
   ['packShed','Excavator','How fast packed clay drops off',1,'pct',0,500,5],
   ['caveDepth','Cave-ins','Walls start to cave in deeper than',1.2,'ft',1,30,0.5],['caveSpoil','Cave-ins','Spoil this close to the edge loads the wall',0.64,'ft',0,10,0.5],
   // the townsfolk (townfolk.js): how fast the town's cars drive its streets and its people walk
-  ['tfCarV','Town','Town traffic speed',11.2,'mph',5,45,1],['tfWalk','Town','Townsfolk walking pace',1.3,'mph',1,5,0.1],['tfBlend','Town','Townsfolk: one movement eases into the next over',0.3,'s',0,1.5,0.05],['tfFeet','Town','Townsfolk close by (Ultra graphics): feet set on the steps, curbs and slopes under them',1,'pct',0,100,5],['tfFace','Town','Townsfolk close by (Ultra graphics): blinking, moving eyes and lips that move as they talk (how much the lips open)',1,'pct',0,150,5],['tfTurn','Town','Townsfolk: fastest they turn while walking',3.5,'deg',60,720,10],['tfLean','Town','Townsfolk: how much they lean into turns and with their pace',1,'pct',0,300,10],['tfGlance','Town','Townsfolk close by (Ultra graphics): how often they glance at you',1,'pct',0,300,10],['stEvery','Town','Shop windows: how often the street they reflect is taken again (High and Ultra)',6,'s',1,60,1],['tfLook','Town','Townsfolk skin and cloth: light through skin edges and the sheen of cloth',1,'pct',0,200,5],['tfUltraR','Town','Ultra graphics: townsfolk shown in full detail within',6,'ft',6,40,1],['tfUltraPre','Town','Ultra graphics: full-detail townsfolk loaded ahead within',25,'ft',20,250,5],['tfUltraKeep','Town','Ultra graphics: full-detail townsfolk looks kept loaded (each about 60 MB of graphics memory)',8,'n',2,24,1],['townZ','Town','Machines on the islands hidden once you are this far south (town)',420,'ft',1000,2300,10],
+  ['tfCarV','Town','Town traffic speed',11.2,'mph',5,45,1],['tfWalk','Town','Townsfolk walking pace',1.3,'mph',1,5,0.1],['tfBlend','Town','Townsfolk: one movement eases into the next over',0.3,'s',0,1.5,0.05],['tfFeet','Town','Townsfolk close by (Ultra graphics): feet set on the steps, curbs and slopes under them',1,'pct',0,100,5],['tfFace','Town','Townsfolk close by (Ultra graphics): blinking, moving eyes and lips that move as they talk (how much the lips open)',1,'pct',0,150,5],['tfTurn','Town','Townsfolk: fastest they turn while walking',3.5,'deg',60,720,10],['tfLean','Town','Townsfolk: how much they lean into turns and with their pace',1,'pct',0,300,10],['tfGlance','Town','Townsfolk close by (Ultra graphics): how often they glance at you',1,'pct',0,300,10],['stEvery','Town','Shop windows: how often the street they reflect is taken again (High and Ultra)',6,'s',1,60,1],['tfLook','Town','Townsfolk skin and cloth: light through skin edges and the sheen of cloth',1,'pct',0,200,5],['tfWay','Town','Townsfolk (High and Ultra graphics): room they make for you on foot as they pass (your machine gets 2 ft more; 0 off)',1.2,'ft',0,8,0.5],['tfUltraR','Town','Ultra graphics: townsfolk shown in full detail within',6,'ft',6,40,1],['tfUltraPre','Town','Ultra graphics: full-detail townsfolk loaded ahead within',25,'ft',20,250,5],['tfUltraKeep','Town','Ultra graphics: full-detail townsfolk looks kept loaded (each about 60 MB of graphics memory)',8,'n',2,24,1],['townZ','Town','Machines on the islands hidden once you are this far south (town)',420,'ft',1000,2300,10],
   // which townsfolk characters stay home: one bit per character, in models/peds/peds.json order (bit 0 = cal_m); set on the Townsfolk page
   ['tfOut','Town','Townsfolk left out (a bit per character; set it on the Townsfolk page)',0,'n',0,4294967295,1],
   // the town's life (town.js): money, shop hours, greetings and talk
@@ -1489,6 +1495,13 @@ const TUNE=[
   ['trSpeed','Train','The distant trains run at',35*0.44704,'mph',10,80,1],['trEvery','Train','A train comes out of the tunnel every',300,'min',1,60,1],
   // how the clock runs (☰ menu, Time) and how dark the night gets
   ['dayLen','Day and night','A whole day (24 hours) passes in',2880,'min',2,1440,1],
+  // island time (isle.js): the island's calendar is the real one (Central time): the day of the week, the season, storms and
+  // what they leave, the weekend fishing run, Oasis Fuel going up a stage each day you play
+  ['isleReal','Island time','The days of the week and the seasons follow the real calendar (1 yes, 0 the game clock\'s own)',1,'n',0,1,1],
+  ['isleStorm','Island time','How often a day brings a storm (100% = about one spring day in three)',1,'pct',0,300,5],
+  ['isleDebris','Island time','Pieces a storm leaves down to clear',10,'n',0,30,1],
+  ['islePay','Island time','Pay for clearing a piece after a storm',25,'usd',0,500,1],
+  ['isleFish','Island time','Fishing boats out of the marina on a weekend morning',2,'n',0,2,1],
   ['nightLight','Day and night','Moonlight and starlight at night',1,'pct',0,400,5],
   // the clouds in 3D (storm.js, Medium graphics and up)
   ['clBase','Weather','Cloud base height',460,'ft',500,6000,50],['clDense','Weather','How thick the clouds are',1,'pct',20,400,5],
@@ -1498,6 +1511,7 @@ const TUNE=[
   ['lampLight','Day and night','Headlights, lamps and lit windows',1,'pct',0,300,5],
   // the lights of the town's buildings from Building Forge (forgetown.js bfLightTick): how bright the real ones are, how
   // near the camera a light must be to hold one, and how many real lights at once on each Graphics level (Low has none)
+  ['bfShare','Screen effects','Building Forge buildings share one copy of each material that is the same in several of them (fewer for the game to switch between each frame; 0 off, takes effect on the next load)',1,'n',0,1,1],
   ['bfEnv','Day and night','Building Forge buildings: how much sky light their materials take (more reads lighter and shinier, as in Daylight House Studio)',0.8,'pct',0,300,5],
   ['bfIn','Town','Town buildings from Building Forge: their insides (floors, inside walls) drawn within (0 always)',60,'ft',0,800,10],['bfDoor','Town','…and their doors drawn within (0 always)',150,'ft',0,1500,25],
   ['bfLight','Day and night','Building lights: how bright the lamps and ceiling lights in the town\'s buildings shine',1,'pct',0,400,5],
@@ -1681,6 +1695,23 @@ const WORDS=[
   ['blkTooHigh','Blocks','Too high to reach. Climb up first.'],['blkStandingThere','Blocks','You are standing there. Step back.'],
   ['blkTooCloseEx','Blocks','Too close to the excavator. Reach out farther.'],['blkUnderTruck','Blocks','That spot is under the truck.'],
   ['blkFP','Blocks','Blocks go where the dot is. The mouse wheel (or [blkNear] [blkFar]) pulls them in and pushes them out.'],
+  ['isleToday','Island time','{day} · {season}','{day}: the weekday and date; {season}: the season'],
+  ['isleBand','Island time','The band plays on the brewery roof tonight, and the bar will be full.'],
+  ['isleBusy','Island time','A Friday: the bar fills up after work.'],
+  ['isleFishing','Island time','Fishing boats head out of the marina in the morning.'],
+  ['isleStormy','Island time','Storms likely this afternoon. Whatever they knock down, you can clear for pay.'],
+  ['isleCalm','Island time','A quiet day on the lake.'],
+  ['isleStormIn','Island time','A storm is rolling in. Get under cover.'],
+  ['isleStormOut','Island time','The storm has passed. It left {n} things down round the island and the town: [enter] by one clears it for {pay}.','{n}: how many; {pay}: the pay each'],
+  ['isleClear','Island time','Cleared. {pay} earned, {n} left.','{pay}: the pay; {n}: how many are left'],
+  ['isleClearAll','Island time','All cleared. {pay} earned.','{pay}: the pay'],
+  ['isleUseClear','Island time','Clear the {what} · {pay}','{what}: branch or debris; {pay}: the pay'],
+  ['isleUseBoard','Island time','Read the site board'],
+  ['isleUseCoffee','Island time','Buy a coffee · {pay}','{pay}: the price'],
+  ['isleCoffee','Island time','A coffee from Oasis Fuel. {pay}.','{pay}: the price'],
+  ['isleGas','Island time','Oasis Fuel, day {n}: {now}.','{n}: the day; {now}: what was done'],
+  ['isleGasNext','Island time','Next time: {next}.','{next}: what comes next'],
+  ['isleGasDone','Island time','Oasis Fuel is finished and open. Thanks for coming by every day.'],
   ['rainIn','Weather and water','Rain coming in. Dirt, clay and low ground will turn to mud.'],
   ['wipeTip','Weather and water','Rain on the glass. [wipers] runs the wipers.'],
   ['rainOut','Weather and water','Rain has stopped. The ground will dry out over the next several minutes.'],

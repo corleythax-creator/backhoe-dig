@@ -826,7 +826,7 @@ function mainStreets(){const K=shopKit(),F=famKit(),G=baseHeight,asph=shopLib('a
   // the cross street each side of it and the beach road west and east (into the marina's car park) in asphalt; across
   // Harbor Square (square.js) the beach road is brick pavers
   sheet(stSurfMat(1),-X,X,MST.z0,MST.z1,MST.lift,2);for(const s of [-1,1])sheet(asph,s<0?-XE:X,s<0?-X:XE,C0,C1,MST.lift,2);
-  ribbon(asph,[[-170,576],[-106,574.84]],5,MST.lift);ribbon(shopLib('herringbone'),[[-106,574.84],[-60,574],[-X,574]],5,MST.lift);ribbon(asph,[[X,574],[26,574],[36,582],[58.5,586.6]],5,MST.lift);
+  ribbon(asph,[[-208,576.4],[-170,576],[-106,574.84]],5,MST.lift);ribbon(shopLib('herringbone'),[[-106,574.84],[-60,574],[-X,574]],5,MST.lift);ribbon(asph,[[X,574],[26,574],[36,582],[58.5,586.6]],5,MST.lift);
   // curbs, gutters and sidewalks along Main Street (from the beach road to the store's lot, round the cross street) and the cross street
   for(const s of [-1,1]){for(const [z0,z1] of [[BZ,C0],[C1,MST.z1]]){curb('z',z0,z1,s*X,s);sheet(walk,Math.min(s*W,s*WE),Math.max(s*W,s*WE),z0,z1,rampAt,0.6);
       for(let z=z0+1.5;z<z1-0.5;z+=1.5)sheet(joint,Math.min(s*W,s*WE),Math.max(s*W,s*WE),z-0.012,z+0.012,(x,zz)=>rampAt(x,zz)+0.004,2)}

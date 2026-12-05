@@ -32,6 +32,8 @@ function useCtx(){
   // something in your hands, or a pickup's load at its tailgate, comes first
   if(c&&(pbS.hold||c.a==='unload'))return {lbl,run:pbAct};
   if(wkNear())return {lbl:say('useIn'),run:seatToggle};
+  // a storm's leavings to clear, Lakeside Fuel's site board or its kiosk (isle.js)
+  {const i=typeof isleUse==='function'&&isleUse();if(i)return i}
   const g=famGameNear();if(g)return {lbl:g.b,run:seatToggle};
   // a free seat at a bar within reach comes before talking to whoever is at the next one (not before the counter, till he has a drink in his hand)
   if(!(c&&c.a==='order'&&!bar.drink)){const b=barCtx(false,true);if(b)return b}

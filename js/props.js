@@ -96,6 +96,9 @@ const PROPS={
   umbrella:{n:'Patio table',cat:4,w:2.6,d:2.6,cap:40,solid:[0.5,0.5]},
   gazebo:{n:'Gazebo',cat:4,w:3.6,d:3.6,cap:10,tint:1,deep:1,pad:[0.2,1.7,1.7]},
   woodpile:{n:'Firewood stack',cat:4,w:1.6,d:0.5,cap:40,solid:1},
+  // what a storm leaves down (isle.js): a broken-off limb with its leaves, and roofing and boards blown about
+  limb:{n:'Fallen limb',cat:7,w:3.4,d:1.6,cap:60},
+  debris:{n:'Storm debris',cat:3,w:2.2,d:1.6,cap:60},
   bollard:{n:'Bollard',cat:6,w:0.26,d:0.26,cap:300,solid:[0.12,0.12]},
   flagpole:{n:'Flag pole',cat:4,w:0.3,d:0.3,cap:40,solid:[0.06,0.06]},
   doghouse:{n:'Dog house',cat:4,w:1.0,d:1.2,cap:20,solid:1,tint:1},
@@ -311,6 +314,14 @@ const PROP_MODELS={
   gazebo:B=>{B.cyl(1.8,1.85,0.2,8,0xa98a6a,0,0.1,0,0,Math.PI/8,0);for(let k=0;k<8;k++){const a=k*Math.PI/4;B.box(0.12,2.4,0.12,0xf2efe8,Math.sin(a)*1.6,1.4,Math.cos(a)*1.6);
       if(k){const b=a+Math.PI/8;B.box(1.2,0.08,0.06,0xf2efe8,Math.sin(b)*1.5,0.9,Math.cos(b)*1.5,0,b+Math.PI/2,0)}}
     B.cyl(0.08,2.15,1.0,8,0x5a4a44,0,3.1,0,0,Math.PI/8,0);B.cyl(0.1,0.1,0.3,6,0x5a4a44,0,3.7,0)},
+  limb:B=>{B.cyl(0.06,0.1,3.3,7,0x4e3c2c,0,0.09,0,0,0,Math.PI/2);B.cyl(0.1,0.1,0.05,7,0xc9a77c,-1.66,0.09,0,0,0,Math.PI/2);
+    for(const [x,z,l,r,a] of [[0.5,0.42,1.3,0.04,-0.9],[-0.55,-0.38,1.1,0.035,0.8],[1.15,-0.28,0.85,0.025,0.6],[0.95,0.3,0.7,0.02,-0.4],[-0.1,0.3,0.6,0.02,-1.2],[1.45,0.05,0.6,0.018,0.1]])
+      B.cyl(r*0.6,r,l,5,0x4e3c2c,x,0.1,z,0,a,Math.PI/2);
+    for(const [x,z,r,c] of [[0.95,0.8,0.22,0x3f5a26],[1.3,0.55,0.2,0x4c6a2c],[1.6,0.15,0.26,0x3f5a26],[1.55,-0.4,0.2,0x56702e],[1.2,-0.55,0.18,0x4c6a2c],
+      [-0.9,-0.7,0.22,0x3f5a26],[-1.1,-0.45,0.17,0x56702e],[0.1,0.6,0.16,0x4c6a2c],[0.6,0.95,0.17,0x56702e],[1.85,-0.1,0.18,0x3f5a26]])B.ball(r,c,x,0.12+r*0.35,z,1.5,0.6,1.2)},
+  debris:B=>{B.box(2.0,0.04,0.2,0x9a8a74,0.1,0.05,0.2,0,0.25,0.04);B.box(1.2,0.05,0.14,0x8a7a64,-0.2,0.04,-0.45,0,-0.7,0);
+    for(const [x,z,r] of [[-0.7,0.4,0.3],[0.6,-0.5,1.2],[-0.3,-0.1,2.4],[0.9,0.55,0.7],[-0.85,-0.55,1.9],[0.2,0.25,2.9]])B.box(0.9,0.015,0.32,0x3c3f44,x,0.03,z,0.05,r,0.03);
+    B.cyl(0.26,0.24,0.86,10,0x8e9296,-0.2,0.26,0.62,Math.PI/2,0.4,0)},
   woodpile:B=>{for(const x of [-0.78,0.78])B.box(0.06,1.1,0.06,0x5a4030,x,0.55,0);B.box(1.6,0.05,0.4,0x5a4030,0,0.03,0);
     for(let r=0;r<5;r++)for(let k=0;k<9;k++)B.cyl(0.075,0.075,0.42,6,[0x8a6a48,0x9c7a52,0x7a5a3a][(r+k)%3],-0.66+k*0.165+(r%2?0.04:0),0.13+r*0.15,0,Math.PI/2,0,0)},
   flagpole:B=>{B.cyl(0.04,0.06,7.6,8,0xeeeeee,0,3.8,0);B.ball(0.08,0xd4af37,0,7.66,0);
@@ -421,7 +432,22 @@ const PROP_FF={
   gardenbenchgreen:{f:'ff_garden_bench_green',n:'Garden bench (oak and green)',cat:4,sh:'box',col:0x2f6a3a,w:1.54,d:0.64,h:0.91,solid:[0.75,0.3],sit:[[-0.4,0,0],[0.4,0,0]],cap:80},
   grillred:{f:'ff_gas_grill_red',n:'Gas grill (red)',cat:4,sh:'box',col:0xb5332a,w:1.37,d:0.58,h:1.16,solid:[0.68,0.29],cap:40},
   granite:{f:'ff_boulder_granite',n:'Boulder, granite (3 ft)',cat:7,sh:'box',col:0x9a9a98,w:0.91,d:0.73,h:0.61,solid:[0.43,0.35],cap:300},
-  fieldstone:{f:'ff_boulder_fieldstone',n:'Boulder, fieldstone (3 ft)',cat:7,sh:'box',col:0x8a8272,w:0.91,d:0.73,h:0.61,solid:[0.46,0.34],cap:300}};
+  fieldstone:{f:'ff_boulder_fieldstone',n:'Boulder, fieldstone (3 ft)',cat:7,sh:'box',col:0x8a8272,w:0.91,d:0.73,h:0.61,solid:[0.46,0.34],cap:300},
+  // the fuel stop (Forge Studio's desert fuel stop pieces): Oasis Fuel on the beach road (isle.js) is built of these, and
+  // they are in the Things library too; cull: the simple model is left out of the frame when no copy of it is in view. rails: the canopy's four columns, its roof overhead stopping nothing
+  fuelpad:{cull:1,f:'ff_fuel_pad',n:'Fuel stop apron (58 × 36 ft)',cat:6,sh:'box',col:0xc9c6bd,w:17.68,d:10.97,h:0.065,solid:0,pad:[0.065,8.84,5.48],cap:8},
+  fuelcanopy:{cull:1,f:'ff_fuel_canopy',n:'Fuel canopy',cat:6,sh:'frame',col:0xe8e8e4,w:13.53,d:7.46,h:5.55,solid:0,rails:[[-3.66,-1.68,0.25,0.62],[3.66,-1.68,0.25,0.62],[-3.66,1.68,0.25,0.62],[3.66,1.68,0.25,0.62]],
+    lamp:['post',[[-3.4,5.0,0],[3.4,5.0,0]]],cap:8},
+  gaspump:{cull:1,f:'gas_dispenser',n:'Gas pump',cat:6,sh:'box',col:0xd8d8d4,w:1.37,d:0.79,h:2.24,solid:[0.68,0.4],cap:24},
+  pumpbin:{cull:1,f:'ff_island_bin',n:'Pump island trash bin',cat:6,sh:'box',col:0x3a4a42,w:0.76,d:0.59,h:1.42,solid:[0.36,0.25],cap:24},
+  polesign:{cull:1,f:'ff_pole_sign_gas_cafe',n:'Gas and café pole sign',cat:6,sh:'post',col:0xc8402a,w:2.96,d:0.42,h:8,solid:[0.82,0.2],cap:8},
+  pricesign:{cull:1,f:'ff_price_sign_monument',n:'Fuel price sign',cat:6,sh:'box',col:0x5a5650,w:1.8,d:0.66,h:2.36,solid:[0.9,0.33],cap:8},
+  ustank:{cull:1,f:'site_fueltank',n:'Fuel tank (to bury)',cat:3,sh:'tank',col:0xd8d8d4,w:5.89,d:2.68,h:3.58,solid:[2.9,1.3],cap:8},
+  lotlight:{cull:1,f:'ff_lot_light',n:'Parking lot light (25 ft)',cat:5,sh:'post',col:0x4a4d50,w:0.64,d:1.65,h:7.62,solid:[0.27,0.27],lamp:['street',[[0,7.4,0.46]]],cap:40},
+  airmachine:{cull:1,f:'ff_air_machine',n:'Air machine',cat:6,sh:'box',col:0xc8402a,w:0.64,d:0.5,h:1.7,solid:[0.32,0.25],cap:8},
+  propanecage:{cull:1,f:'ff_propane_cage',n:'Propane exchange cage',cat:6,sh:'box',col:0xd8d8d4,w:1.56,d:0.82,h:2.05,solid:[0.75,0.4],cap:8},
+  kiosk:{cull:1,f:'ff_patio_shack',n:'Pay kiosk',cat:1,sh:'box',col:0xd8c8a0,w:3.1,d:3.05,h:2.98,solid:[1.4,1.23],deep:1,cap:8},
+  sodamachine:{cull:1,f:'ff_vending_soda',n:'Soda machine',cat:6,sh:'box',col:0xb5332a,w:1,d:0.84,h:1.83,solid:[0.5,0.42],cap:20}};
 // a stand-in by shape, w by d by h: a box, an upright cylinder, a tank lying along x, a sign or lamp on a post, an
 // umbrella, a fence panel between two posts, or a frame of four posts with a top
 const FF_KIT={
@@ -513,11 +539,14 @@ function propY(a){const P=PROPS[a.t];if(P.float)return Math.max(surfAt(a.x,a.z),
 // each laid-out asset's instance and the height it stands at ({im, i, py}), for knocking it over (crash.js); kept off
 // the asset itself, which the editor copies as JSON
 const propInst=new WeakMap();
+// things the game lays itself, drawn and solid like placed ones but not the map's to save or edit: Oasis Fuel's
+// pieces and a storm's debris (isle.js fills it and calls propsBuild)
+const PROP_EXTRA=[];
 // the instances and the solid boxes from the asset list; assetsBuild (scenery.js) calls it after every change
 function propsBuild(){const o=new THREE.Object3D(),col=new THREE.Color(),n={};
   for(let i=SOLIDS.length-1;i>=0;i--)if(SOLIDS[i].prop)SOLIDS.splice(i,1);walkPadsDrop('prop');if(typeof crReset==='function')crReset();
   for(const k in PROPS)n[k]=0;for(const k in PROP_WIM)for(const im of PROP_WIM[k])im.userData.n=0;
-  for(const a of assets){const P=PROPS[a.t];if(a.hd||!P||n[a.t]>=P.cap)continue;const wd=P.wood?boardIx(a.c):-1,im=wd<0?propIMs[a.t]:PROP_WIM[a.t][wd],i=wd<0?n[a.t]++:(n[a.t]++,im.userData.n++);if(wd>=0)boardNeed(wd);
+  for(const a of PROP_EXTRA.length?assets.concat(PROP_EXTRA):assets){const P=PROPS[a.t];if(a.hd||!P||n[a.t]>=P.cap)continue;const wd=P.wood?boardIx(a.c):-1,im=wd<0?propIMs[a.t]:PROP_WIM[a.t][wd],i=wd<0?n[a.t]++:(n[a.t]++,im.userData.n++);if(wd>=0)boardNeed(wd);
     const py=propY(a);o.position.set(a.x,py,a.z);o.rotation.set(0,a.yaw,0);
     // what you can stand on (a pallet, the gazebo's floor, the sandbox): its top (pad: [height, half width, half depth])
     if(P.pad)walkPad(a.x,a.z,P.pad[1]*a.s,P.pad[2]*a.s,a.yaw,py+P.pad[0]*a.s,{tag:'prop',rise:(P.pad[3]||0)*a.s});o.scale.setScalar(a.s);o.updateMatrix();im.setMatrixAt(i,o.matrix);
@@ -528,7 +557,9 @@ function propsBuild(){const o=new THREE.Object3D(),col=new THREE.Color(),n={};
     // (a railing: a turned box of its own off the middle)
     if(P.rails)for(const [u,v,lx,lz] of P.rails){const c=Math.cos(a.yaw),s=Math.sin(a.yaw),L=lx*a.s,Z=lz*a.s;
       SOLIDS.push({x:a.x+(u*c+v*s)*a.s,z:a.z+(-u*s+v*c)*a.s,lx:L,lz:Z,cs:c,sn:s,hx:Math.abs(c)*L+Math.abs(s)*Z,hz:Math.abs(s)*L+Math.abs(c)*Z,prop:1})}}
-  for(const k in PROPS)for(const im of PROP_WIM[k]||[propIMs[k]]){const c=PROP_WIM[k]?im.userData.n:n[k];im.count=c;im.visible=c>0;im.instanceMatrix.needsUpdate=true;im.instanceColor.needsUpdate=true}
+  for(const k in PROPS)for(const im of PROP_WIM[k]||[propIMs[k]]){const c=PROP_WIM[k]?im.userData.n:n[k];im.count=c;im.visible=c>0;im.instanceMatrix.needsUpdate=true;im.instanceColor.needsUpdate=true;
+    // (cull: a kind that mostly stands in one place, Oasis Fuel's, is left out of the frame when none of it is in view)
+    if(PROPS[k].cull){im.frustumCulled=true;im.boundingSphere=null}}
   propLampsBuild();if(typeof sqSpots==='function')sqSpots();ffNeed()}
 // the Forge models of the kinds standing on the map, each fetched once (forgetown.js's loader: meshopt glTF), with
 // Machine models on Detailed: one mesh and one material of its own (colour, normal and roughness pictures, kept as
@@ -602,7 +633,7 @@ const propSpots=[0,1,2,3,4,5,6,7].map(()=>{const l=new THREE.SpotLight(0xffffff,
 function propLampGfx(on,n,sh){n=n||4;propSpots.forEach((l,i)=>{l.visible=!!on&&i<n;l.castShadow=l.visible&&i<(sh||0)})}
 propLampGfx(gfxCur.propLt,gfxCur.propLtN,gfxCur.propLtSh);
 function propLampsBuild(){const H={p:[],c:[],s:[],f:[]},Q={p:[],c:[],f:[],u:[],i:[]},col=new THREE.Color(),v=new THREE.Vector3(),o=new THREE.Object3D();propLamps.length=0;
-  for(const a of assets){const P=PROPS[a.t];if(a.hd||!P||!P.lamp)continue;const K=LAMP_K[P.lamp[0]],fx=K.fx||0;
+  for(const a of PROP_EXTRA.length?assets.concat(PROP_EXTRA):assets){const P=PROPS[a.t];if(a.hd||!P||!P.lamp)continue;const K=LAMP_K[P.lamp[0]],fx=K.fx||0;
     col.setHex(K.col||LAMP_COLS[(a.c|0)%LAMP_COLS.length]);o.position.set(a.x,propY(a),a.z);o.rotation.set(0,a.yaw,0);o.scale.setScalar(a.s);o.updateMatrix();
     let mx=0,my=0,mz=0;const hs=P.lamp[1];
     for(const h of hs){v.set(h[0],h[1],h[2]).applyMatrix4(o.matrix);H.p.push(v.x,v.y,v.z);H.c.push(col.r,col.g,col.b);H.s.push(K.h*a.s);H.f.push(fx);mx+=v.x/hs.length;my+=v.y/hs.length;mz+=v.z/hs.length}

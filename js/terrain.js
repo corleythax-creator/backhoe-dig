@@ -359,7 +359,7 @@ const ISLAND_ROADS=[
   {w:3.6,mid:1,pts:[[0,-336],[60,-333],[180,-337],[320,-331],[400,-334]]},
   {w:6,mid:0,pts:[[0,500],[0,566]]},
   {w:8,mid:0,pts:[[0,566],[0,725]]},
-  {w:5,mid:0,pts:[[-170,576],[-60,574],[0,574]]},
+  {w:5,mid:0,pts:[[-208,576.4],[-170,576],[-60,574],[0,574]]},
   {w:5,mid:0,pts:[[0,574],[26,574],[36,582],[57.5,586.4]]},
   {w:6,mid:0,pts:[[-140,652],[0,652],[140,652]]},
   // Overlook Road and the Lookout Trail up the foothills (graded in fhGround; paved and laid in hills.js)
