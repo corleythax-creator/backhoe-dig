@@ -1,7 +1,7 @@
 // Corley's Island build-time tracking, read as data by build.html and the master dashboard. Add a version entry when one ships.
 window.EFFORT = {
  "project": "Corley's Island",
- "updated": "2026-12-05T02:44:00Z",
+ "updated": "2026-12-05T03:23:00Z",
  "rateUsd": 100,
  "method": {
   "dh": "Developer hours without AI: what one experienced three.js developer would need to build each version's features by hand, judged feature by feature.",
@@ -252,9 +252,9 @@ window.EFFORT = {
   },
   {
    "d": "2026-12-04",
-   "dh": 16.8,
-   "act": 4,
-   "versions": 8
+   "dh": 18.3,
+   "act": 4.5,
+   "versions": 9
   }
  ],
  "extra": [
@@ -4998,6 +4998,15 @@ window.EFFORT = {
    "tris": 5674314,
    "chars": 3020974,
    "what": "v522's townsfolk update is back (cleaner clothes and gestures; on Ultra, close-up folk reach for door handles): it was taken out in v525 while Chrome crashed, and loads with the same memory as v525"
+  },
+  {
+   "v": 527,
+   "asked": "2026-12-04T20:56:00-06:00",
+   "live": "2026-12-04T21:23:11-06:00",
+   "dh": 1.5,
+   "tris": 5665812,
+   "chars": 3021145,
+   "what": "Loading is about 12 s quicker on the PC: the far scenery's batches no longer pause a fifth of a second between each other behind the loading cover (in play they still do)"
   }
  ]
 };

@@ -4,6 +4,7 @@ Every version of Corley's Island, newest first, grouped by the day it went live 
 
 ## Friday, December 4, 2026
 
+- **v527** (9:23 PM) Loading is about 12 s quicker on the PC: the far scenery's batches no longer pause a fifth of a second between each other behind the loading cover (in play they still do)
 - **v526** (8:44 PM) v522's townsfolk update is back (cleaner clothes and gestures; on Ultra, close-up folk reach for door handles): it was taken out in v525 while Chrome crashed, and loads with the same memory as v525
 - **v525** (6:51 PM) Townsfolk and their models are back to v521's: since v522 the game crashed Chrome on the PC
 - **v524** (6:21 PM) Loading is back to how it was in v522: v523's quicker town loading made the PC's load slower (still building shaders at 127 s)
