@@ -639,6 +639,11 @@ body.editing #hud>:is(.tbar,.rpane,.sticks,.bbar){display:none}
 /* while the mouse is taken for mouse look: one quiet line just above the frame rate (controls.js) */
 #lockHint{position:absolute;left:50%;bottom:calc(env(safe-area-inset-bottom,0px) + 44px);transform:translateX(-50%);z-index:3;pointer-events:none;
   font:600 var(--t1)/1 var(--f-display);letter-spacing:.06em;text-transform:uppercase;color:rgba(255,255,255,.62);text-shadow:0 1px 3px rgba(0,0,0,.8)}
+/* on foot on a computer, before the mouse is first taken: how to start looking around (controls.js fpTick) */
+#lookPrompt{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);z-index:3;pointer-events:none;padding:12px 22px;border-radius:10px;background:rgba(12,16,22,.78);color:#fff;font:600 18px/1.2 var(--f-display);letter-spacing:.03em;text-align:center;white-space:nowrap}
+/* walking with the mouse taken: the top bar, job, wallet, minimap and gauges step out of the way until Esc
+   (the profiler line, the gun's readout, notices and the hint stay) */
+.immersed .tbar,.immersed #cashChip,.immersed #jobChip,.immersed #tfChip,.immersed #mini,.immersed #status,.immersed .sticks{opacity:0!important;pointer-events:none!important;transition:opacity .25s}
 /* mouse and keyboard (☰ Sticks, Auto off a touch screen): no on-screen sticks, and the buttons that stay (Get in, Drive / Dig,
    Sprint, Jump) sit lower and smaller over the key captions */
 .nostk .stick{display:none}
@@ -930,6 +935,7 @@ body.fps #hud .bbar .stats{display:block}
     <button id="heatKey" hidden title="Tap to change what the heatmap shows"><b id="heatName"></b><i id="heatBar"></i><span><span id="heatLo"></span><span id="heatHi"></span></span></button>
     <button id="updBtn" hidden></button>
     <div id="lockHint" hidden></div>
+    <div id="lookPrompt" hidden></div>
     <!-- what today brings on the island, once a day (js/isle.js) -->
     <div id="isleNote" hidden></div>
     <div id="toast"><span id="toastText"></span><span id="toastText2"></span></div>
@@ -1634,6 +1640,7 @@ const WORDS=[
   ['tipCardsOff','Other','Machine tips are off. Turn them back on in How to play.'],['tipCardsAgain','Other','Each machine shows its tip again the next time you get in.'],
   ['famPlayAt','Other','Play {game} at {url}','{game}: chess or checkers; {url}: where'],
   ['lockHint','Other','Esc frees the mouse · any key takes it back'],
+  ['lookPrompt','Other','Click to look around · W A S D walk · Esc for the menu'],
   ['mouseLook','On foot','Mouse look. Move the mouse to look around, wheel or [zoom] zooms. Esc frees the mouse.'],
   ['bikeTip','Dirt bike','On Dexter\'s dirt bike. [lUp] gas, [lDown] brake and back up, [lLeft] [lRight] steer. Hit the jump with some speed; gas in the air lifts the front. [enter] to climb off.',''],
   ['capL_bike','Captions','{lv} Gas / brake\n{lh} Steer','Left stick, Dirt bike'],['capR_bike','Captions','{rh} Look around','Right stick, Dirt bike'],
