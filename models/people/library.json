@@ -27,8 +27,8 @@
    ],
    "name": "cal_f",
    "ultra": {
-    "file": "people/island_cal_f.ultra.848069b14b.glb",
-    "bytes": 3340008,
+    "file": "people/island_cal_f.ultra.6e14693be9.glb",
+    "bytes": 3303724,
     "tris": 105020,
     "verts": 55526
    },
@@ -87,8 +87,8 @@
    ],
    "name": "cal_k",
    "ultra": {
-    "file": "people/island_cal_k.ultra.c88cedd154.glb",
-    "bytes": 2981908,
+    "file": "people/island_cal_k.ultra.63906570a2.glb",
+    "bytes": 2974016,
     "tris": 94914,
     "verts": 50508
    },
@@ -147,8 +147,8 @@
    ],
    "name": "cal_m",
    "ultra": {
-    "file": "people/island_cal_m.ultra.56a698eef7.glb",
-    "bytes": 3488856,
+    "file": "people/island_cal_m.ultra.1f8ae2b841.glb",
+    "bytes": 3468808,
     "tris": 113192,
     "verts": 60053
    },
@@ -207,8 +207,8 @@
    ],
    "name": "f15_pack",
    "ultra": {
-    "file": "people/island_f15_pack.ultra.ec8d60e6a1.glb",
-    "bytes": 3418940,
+    "file": "people/island_f15_pack.ultra.fc9cbd622e.glb",
+    "bytes": 3380580,
     "tris": 107512,
     "verts": 57931
    },
@@ -267,8 +267,8 @@
    ],
    "name": "f16_teen",
    "ultra": {
-    "file": "people/island_f16_teen.ultra.ef59bcc9e8.glb",
-    "bytes": 3453324,
+    "file": "people/island_f16_teen.ultra.048291d728.glb",
+    "bytes": 3449320,
     "tris": 112026,
     "verts": 62271
    },
@@ -327,8 +327,8 @@
    ],
    "name": "f25_capri",
    "ultra": {
-    "file": "people/island_f25_capri.ultra.019d6a8db2.glb",
-    "bytes": 10809072,
+    "file": "people/island_f25_capri.ultra.923733247f.glb",
+    "bytes": 10786728,
     "tris": 316738,
     "verts": 161865
    },
@@ -387,8 +387,8 @@
    ],
    "name": "f25_pink",
    "ultra": {
-    "file": "people/island_f25_pink.ultra.34ce98c6e0.glb",
-    "bytes": 11601340,
+    "file": "people/island_f25_pink.ultra.7cc0364f5f.glb",
+    "bytes": 11585136,
     "tris": 329352,
     "verts": 176359
    },
@@ -447,8 +447,8 @@
    ],
    "name": "f28_maroon",
    "ultra": {
-    "file": "people/island_f28_maroon.ultra.64768ec163.glb",
-    "bytes": 4650924,
+    "file": "people/island_f28_maroon.ultra.7b6c510b24.glb",
+    "bytes": 4641888,
     "tris": 130020,
     "verts": 69919
    },
@@ -507,8 +507,8 @@
    ],
    "name": "f30_jog",
    "ultra": {
-    "file": "people/island_f30_jog.ultra.6cdea4a794.glb",
-    "bytes": 3377492,
+    "file": "people/island_f30_jog.ultra.0ca659167f.glb",
+    "bytes": 3347784,
     "tris": 105320,
     "verts": 56545
    },
@@ -567,8 +567,8 @@
    ],
    "name": "f35_denim",
    "ultra": {
-    "file": "people/island_f35_denim.ultra.d85e3fcc5b.glb",
-    "bytes": 3311808,
+    "file": "people/island_f35_denim.ultra.8ca7ea03ac.glb",
+    "bytes": 3297828,
     "tris": 100832,
     "verts": 54076
    },
@@ -627,8 +627,8 @@
    ],
    "name": "f45_mom",
    "ultra": {
-    "file": "people/island_f45_mom.ultra.f5a180839c.glb",
-    "bytes": 10626440,
+    "file": "people/island_f45_mom.ultra.f51abb3a9e.glb",
+    "bytes": 10590152,
     "tris": 312486,
     "verts": 159927
    },
@@ -687,8 +687,8 @@
    ],
    "name": "f50_scrubs",
    "ultra": {
-    "file": "people/island_f50_scrubs.ultra.664260abcf.glb",
-    "bytes": 10705832,
+    "file": "people/island_f50_scrubs.ultra.d024da9554.glb",
+    "bytes": 10685036,
     "tris": 318950,
     "verts": 163321
    },
@@ -747,8 +747,8 @@
    ],
    "name": "f55_teal",
    "ultra": {
-    "file": "people/island_f55_teal.ultra.3f9c8f0680.glb",
-    "bytes": 10683316,
+    "file": "people/island_f55_teal.ultra.a09822ddea.glb",
+    "bytes": 10671228,
     "tris": 316916,
     "verts": 162122
    },
@@ -807,8 +807,8 @@
    ],
    "name": "f70_cardigan",
    "ultra": {
-    "file": "people/island_f70_cardigan.ultra.a30c4f660f.glb",
-    "bytes": 11877728,
+    "file": "people/island_f70_cardigan.ultra.8ad495a75e.glb",
+    "bytes": 11856976,
     "tris": 340683,
     "verts": 175012
    },
@@ -867,8 +867,8 @@
    ],
    "name": "f80_jacket",
    "ultra": {
-    "file": "people/island_f80_jacket.ultra.b25f4dd292.glb",
-    "bytes": 11747396,
+    "file": "people/island_f80_jacket.ultra.4a41828b72.glb",
+    "bytes": 11739008,
     "tris": 333343,
     "verts": 174113
    },
@@ -927,8 +927,8 @@
    ],
    "name": "k7_boy",
    "ultra": {
-    "file": "people/island_k7_boy.ultra.b502f06d1d.glb",
-    "bytes": 3081844,
+    "file": "people/island_k7_boy.ultra.43528288a8.glb",
+    "bytes": 3059124,
     "tris": 96648,
     "verts": 50971
    },
@@ -987,8 +987,8 @@
    ],
    "name": "k8_girl",
    "ultra": {
-    "file": "people/island_k8_girl.ultra.b114e7176c.glb",
-    "bytes": 3464444,
+    "file": "people/island_k8_girl.ultra.8f4ceea801.glb",
+    "bytes": 3454744,
     "tris": 106480,
     "verts": 56712
    },
@@ -1047,8 +1047,8 @@
    ],
    "name": "k9_girl",
    "ultra": {
-    "file": "people/island_k9_girl.ultra.b4fc481aac.glb",
-    "bytes": 3337172,
+    "file": "people/island_k9_girl.ultra.93169f566e.glb",
+    "bytes": 3320284,
     "tris": 107112,
     "verts": 57683
    },
@@ -1107,8 +1107,8 @@
    ],
    "name": "m14_pack",
    "ultra": {
-    "file": "people/island_m14_pack.ultra.cf78dcc379.glb",
-    "bytes": 2968420,
+    "file": "people/island_m14_pack.ultra.35439380e7.glb",
+    "bytes": 2955880,
     "tris": 91714,
     "verts": 48715
    },
@@ -1167,8 +1167,8 @@
    ],
    "name": "m15_skate",
    "ultra": {
-    "file": "people/island_m15_skate.ultra.93172d4cc4.glb",
-    "bytes": 3135776,
+    "file": "people/island_m15_skate.ultra.2a012b2c54.glb",
+    "bytes": 3113340,
     "tris": 90940,
     "verts": 48917
    },
@@ -1227,8 +1227,8 @@
    ],
    "name": "m17_hoops",
    "ultra": {
-    "file": "people/island_m17_hoops.ultra.a68ba054ba.glb",
-    "bytes": 3155708,
+    "file": "people/island_m17_hoops.ultra.0492f55c1f.glb",
+    "bytes": 3145824,
     "tris": 96312,
     "verts": 51873
    },
@@ -1287,8 +1287,8 @@
    ],
    "name": "m25_hoodie",
    "ultra": {
-    "file": "people/island_m25_hoodie.ultra.6a782b427e.glb",
-    "bytes": 3170168,
+    "file": "people/island_m25_hoodie.ultra.febf79d790.glb",
+    "bytes": 3153160,
     "tris": 98290,
     "verts": 52221
    },
@@ -1347,8 +1347,8 @@
    ],
    "name": "m30_run",
    "ultra": {
-    "file": "people/island_m30_run.ultra.20bb167245.glb",
-    "bytes": 3406592,
+    "file": "people/island_m30_run.ultra.6dfbf37300.glb",
+    "bytes": 3359644,
     "tris": 106222,
     "verts": 57203
    },
@@ -1407,8 +1407,8 @@
    ],
    "name": "m30_tee",
    "ultra": {
-    "file": "people/island_m30_tee.ultra.9bc4d04d7a.glb",
-    "bytes": 3424360,
+    "file": "people/island_m30_tee.ultra.a9a9fd1a6e.glb",
+    "bytes": 3417472,
     "tris": 111018,
     "verts": 58764
    },
@@ -1467,8 +1467,8 @@
    ],
    "name": "m35_office",
    "ultra": {
-    "file": "people/island_m35_office.ultra.81966c47eb.glb",
-    "bytes": 3441916,
+    "file": "people/island_m35_office.ultra.575dae486b.glb",
+    "bytes": 3424648,
     "tris": 113144,
     "verts": 60017
    },
@@ -1527,8 +1527,8 @@
    ],
    "name": "m35_vest",
    "ultra": {
-    "file": "people/island_m35_vest.ultra.e86d841c84.glb",
-    "bytes": 3167880,
+    "file": "people/island_m35_vest.ultra.8c0ab71d45.glb",
+    "bytes": 3150328,
     "tris": 100234,
     "verts": 53273
    },
@@ -1587,8 +1587,8 @@
    ],
    "name": "m40_cargo",
    "ultra": {
-    "file": "people/island_m40_cargo.ultra.bbe0011999.glb",
-    "bytes": 7191784,
+    "file": "people/island_m40_cargo.ultra.924715bde0.glb",
+    "bytes": 7178632,
     "tris": 207960,
     "verts": 106731
    },
@@ -1647,8 +1647,8 @@
    ],
    "name": "m40_yard",
    "ultra": {
-    "file": "people/island_m40_yard.ultra.f673d9d835.glb",
-    "bytes": 7619340,
+    "file": "people/island_m40_yard.ultra.b68549b8b5.glb",
+    "bytes": 7617488,
     "tris": 221306,
     "verts": 113754
    },
@@ -1707,8 +1707,8 @@
    ],
    "name": "m50_tie",
    "ultra": {
-    "file": "people/island_m50_tie.ultra.ce26397d6d.glb",
-    "bytes": 5457740,
+    "file": "people/island_m50_tie.ultra.4b21c1aba5.glb",
+    "bytes": 5444412,
     "tris": 153666,
     "verts": 80678
    },
@@ -1767,8 +1767,8 @@
    ],
    "name": "m60_cap",
    "ultra": {
-    "file": "people/island_m60_cap.ultra.b1b5461d0a.glb",
-    "bytes": 3797876,
+    "file": "people/island_m60_cap.ultra.56ba422f97.glb",
+    "bytes": 3761284,
     "tris": 105582,
     "verts": 57352
    },
@@ -1827,8 +1827,8 @@
    ],
    "name": "m65_church",
    "ultra": {
-    "file": "people/island_m65_church.ultra.704c7b8eef.glb",
-    "bytes": 5165720,
+    "file": "people/island_m65_church.ultra.fe58426c32.glb",
+    "bytes": 5114644,
     "tris": 139014,
     "verts": 74174
    },
@@ -1887,8 +1887,8 @@
    ],
    "name": "m70_flannel",
    "ultra": {
-    "file": "people/island_m70_flannel.ultra.5a595ab64d.glb",
-    "bytes": 3839100,
+    "file": "people/island_m70_flannel.ultra.eec394c243.glb",
+    "bytes": 3793520,
     "tris": 113806,
     "verts": 61498
    },

@@ -359,7 +359,18 @@ function tfUhLoad(body,done){const F=tf.F,U=F.uh,id='island_'+body,fin=()=>{if(d
     h.object.traverse(o=>{if(o.isMesh){const M=o.material;M.envMap=skyEnv;M.envMapIntensity=0.5;tfSkinLook(M);o.castShadow=!!gfxCur.pbr}});h.object.visible=false;scene.add(h.object);(U.types||(U.types={}))[id]=h.type;
     U.busy=1;return gpuWarm(h.object).then(()=>{U.busy=0;tfUhPool(h);fin()})})
     .catch(e=>{U.busy=0;fin();console.warn('townsfolk ultra:',id,e)})}
-function tfUhFree(p){const h=p.uh;p.uh=null;h.object.visible=false;tfUhHold(null,h);tfUhPool(h)}
+function tfUhFree(p){const h=p.uh;p.uh=null;h.object.visible=false;tfUhHold(null,h);tfUhReach(null,h);tfUhPool(h)}
+// a close-up going in or out of a shop reaches for the door's handle as it swings open (Human Forge 1.15 h.reach: the
+// palm brought to the handle, the fingers closing round it), with the hand on the handle's side that holds nothing,
+// and lets go once the door is most of the way open or they are past it; sliding doors open by themselves
+function tfUhReach(p,h){if(!h.reach)return;const R=h._tfR||(h._tfR={s:null,v:new THREE.Vector3(),l:new THREE.Vector3()});
+  const G=p&&!p.dead&&!p.hurt&&p.go,d=G&&G.E&&G.E.d;let s=null;
+  if(d&&!d.sl&&d.a<0.85){const mx=d.x+Math.cos(d.f)*d.w/2,mz=d.z-Math.sin(d.f)*d.w/2,ux=Math.sin(d.f),uz=Math.cos(d.f),
+      zs=((p.x-mx)*ux+(p.z-mz)*uz)>=0?0.07:-0.07,a=d.f+d.a*Math.PI*0.48,c=Math.cos(a),n=Math.sin(a),hx=d.w*0.8;
+    R.v.set(d.x+hx*c+zs*n,d.y+1.04,d.z-hx*n+zs*c);
+    if(Math.hypot(R.v.x-p.x,R.v.z-p.z)<1.0){h.object.updateMatrixWorld(true);R.l.copy(R.v);h.object.worldToLocal(R.l);
+      const hold=h._tfH&&h._tfH.k?'r':null;s=R.l.x>0?'l':'r';if(s===hold)s=s==='l'?'r':'l'}}
+  if(s===R.s)return;if(R.s)h.reach(R.s,null);R.s=s;if(s)h.reach(s,R.v,{ease:5,grip:0.6})}
 // into the pool, dropping the oldest idle hero past tfUhPoolN() (keeping those wanted ahead); then free the GPU copies of characters past TU.tfUltraKeep
 function tfUhPool(h){const U=tf.F.uh,W=U.want||new Set();U.free.push(h);while(U.free.length>tfUhPoolN()){let i=U.free.findIndex(x=>!W.has(x.id));if(i<0)i=0;const o=U.free.splice(i,1)[0];o.dispose();o.object.traverse(m=>{if(m.isMesh)m.material.dispose()})}
   const live=new Set([...U.free.map(h=>h.id),...tf.people.filter(p=>p.uh).map(p=>p.uh.id)]);
@@ -429,7 +440,7 @@ const _tfM=new THREE.Matrix4(),_tfV=new THREE.Vector3(),_tfS=new THREE.Vector3()
 function tfUhShow(p,c,dt){const h=p.uh,k=p.uhK,g=h.object,a=h.actions[k];
   // stepping aside (their crowd slot's place and heading as making way left it)
   if(p.uhI>=0&&c.offsetOf){c.offsetOf(p.uhI,_tfV);if(_tfV.x||_tfV.z){c.object.getMatrixAt(p.uhI,_tfM);_tfM.decompose(_tfS,_tfQ,_tfV);g.position.x=_tfS.x;g.position.z=_tfS.z;g.quaternion.copy(_tfQ)}}
-  if(h.clip!==k)h.play(k,{fade:p.dead&&!TF_FALLK.has(k)?0:TU.tfBlend??0.3});a.time=Math.max(0,p.ct-dt);h.breathe=!p.dead&&!p.hurt;tfUhHold(p,h);h.update(dt);p.bw=1;tfFootIK(p,h,dt);if(typeof talkBend==='function')talkBend(p,h);tfFace(p,h,dt);tfUhUpright(h);h.lod('ultra');g.visible=tf.on}
+  if(h.clip!==k)h.play(k,{fade:p.dead&&!TF_FALLK.has(k)?0:TU.tfBlend??0.3});a.time=Math.max(0,p.ct-dt);h.breathe=!p.dead&&!p.hurt;tfUhHold(p,h);tfUhReach(p,h);h.update(dt);p.bw=1;tfFootIK(p,h,dt);if(typeof talkBend==='function')talkBend(p,h);tfFace(p,h,dt);tfUhUpright(h);h.lod('ultra');g.visible=tf.on}
 // what a close-up person carries (p.carry: a paper cup or a shopping bag, TF_CARRY) in their right hand (Human Forge
 // 1.14 h.hold: under the hand, the fingers closed round it) in place of the instanced copy at the hand's rough place
 // (tfCarryDraw leaves them out); the parcel carried in both hands stays as it was. While something is held the weight
