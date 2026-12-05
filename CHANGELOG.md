@@ -4,6 +4,7 @@ Every version of Corley's Island, newest first, grouped by the day it went live 
 
 ## Friday, December 4, 2026
 
+- **v525** (6:51 PM) Townsfolk and their models are back to v521's: since v522 the game crashed Chrome on the PC
 - **v524** (6:21 PM) Loading is back to how it was in v522: v523's quicker town loading made the PC's load slower (still building shaders at 127 s)
 - **v523** (5:48 PM) Loading is quicker: the town's buildings and the far world no longer wait between each one behind the loading cover (about 30 s of waiting in a minute's load on the PC); in play they still come in gently
 - **v522** (5:09 PM) Townsfolk clothes no longer show dark triangles at collars and shirt fronts, hands no longer sink into the body in several gestures and lying in bed, the sad gesture keeps the head off the shoulder, and on Ultra the nearest people going into a shop reach for the door handle as it swings open.
