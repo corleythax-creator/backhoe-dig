@@ -1,7 +1,7 @@
 // Corley's Island build-time tracking, read as data by build.html and the master dashboard. Add a version entry when one ships.
 window.EFFORT = {
  "project": "Corley's Island",
- "updated": "2026-12-05T06:00:00Z",
+ "updated": "2026-12-05T23:10:00Z",
  "rateUsd": 100,
  "method": {
   "dh": "Developer hours without AI: what one experienced three.js developer would need to build each version's features by hand, judged feature by feature.",
@@ -258,9 +258,9 @@ window.EFFORT = {
   },
   {
    "d": "2026-12-05",
-   "dh": 6,
-   "act": 0.5,
-   "versions": 1
+   "dh": 16,
+   "act": 1,
+   "versions": 2
   }
  ],
  "extra": [
@@ -5040,6 +5040,15 @@ window.EFFORT = {
    "tris": 5368261,
    "chars": 3021797,
    "what": "Townsfolk each move their own way: brisk or tired carriage, children and elders carry themselves for their age, half do gestures with the other hand, standers glance around and now and then stretch or yawn, idle, talk, sit and walk poses come in several versions; faces add-on 1.2.1 and rebuilt people"
+  },
+  {
+   "v": 531,
+   "asked": "2026-12-05T16:14:00-06:00",
+   "live": "2026-12-05T17:10:01-06:00",
+   "dh": 10,
+   "tris": 5670550,
+   "chars": 3043163,
+   "what": "Island time: the real day of the week and season (Friday and Saturday nights fill the bar and bring the band, weekend fishing runs out of the marina, seasonal storms that leave branches and roofing to clear for pay, a note each day on what it brings); Oasis Fuel, a gas station going up at the west end of the beach road one stage each day you play, from Forge Studio's fuel stop pieces"
   }
  ]
 };
