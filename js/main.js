@@ -667,12 +667,11 @@ function warmNearTick(){const N=warmNear;if(LOADP.done||N.done||vrOn()||edOn)ret
     // (at most 4 looks or 30 s: things that keep turning up are drawn ahead in play, as before)
     N.n=(N.n||0)+1;if(!more||N.n>=4||performance.now()-N.t0>30000){N.done=true;pfMark('Near world all drawn',N.t0,N.n+' looks')}}}
 const warmNearDone=()=>warmNear.done;
-// (one a frame in play; behind the loading cover as many as fit in 30 ms. The next batch 200 ms later in play, at once
-// behind the cover: those 200 ms between 59 batches were about 12 s of the owner's 60 s load, v517)
+// (one a frame in play; behind the loading cover as many as fit in 30 ms)
 function warmDrawTick(){const F=warmFar;if(!F.pre)return;const T=performance.now();
   do{const e=F.pre.pop();if(e&&e[0].parent&&!vrOn()&&!edOn)try{const t0=performance.now();warmDraw(e[0]);const ms=performance.now()-t0;if(ms>100)pfMark('Far thing first drawn',t0,e[0].name||e[0].type)}catch(x){}}
   while(F.pre.length&&!LOADP.done&&performance.now()-T<30);
-  if(F.pre.length)return;const done=new Set(F.preB);F.pre=F.preB=null;F.busy=false;F.t=performance.now()+(LOADP.done?200:0);if(F.L)F.L=F.L.filter(x=>!done.has(x))}
+  if(F.pre.length)return;const done=new Set(F.preB);F.pre=F.preB=null;F.busy=false;F.t=performance.now()+200;if(F.L)F.L=F.L.filter(x=>!done.has(x))}
 
 // the loading report: once a visit, a minute after the cover lifted (the loading and the first minute of play), how the getting
 // ready went on this device goes to the shared board (island_tour_put, kind 'load'; the Vercel site only, as sync is):
