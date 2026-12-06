@@ -4,6 +4,7 @@ Every version of Corley's Island, newest first, grouped by the day it went live 
 
 ## Saturday, December 5, 2026
 
+- **v533** (6:26 PM) Townsfolk in the crowds have their hair again: their hair shader had one input too many for the graphics card and wasn't drawn.
 - **v532** (6:21 PM) Townsfolk now hold things properly: the fork in their fingers, a hand round the glass, the book by its edges, the phone in the palm with its screen to their eyes, and the jar from the shelf in their grip.
 - **v531** (5:10 PM) Island time: the real day of the week and season (Friday and Saturday nights fill the bar and bring the band, weekend fishing runs out of the marina, seasonal storms that leave branches and roofing to clear for pay, a note each day on what it brings); Oasis Fuel, a gas station going up at the west end of the beach road one stage each day you play, from Forge Studio's fuel stop pieces
 - **v530** (12:00 AM) Townsfolk each move their own way: brisk or tired carriage, children and elders carry themselves for their age, half do gestures with the other hand, standers glance around and now and then stretch or yawn, idle, talk, sit and walk poses come in several versions; faces add-on 1.2.1 and rebuilt people
