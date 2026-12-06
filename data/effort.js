@@ -1,7 +1,7 @@
 // Corley's Island build-time tracking, read as data by build.html and the master dashboard. Add a version entry when one ships.
 window.EFFORT = {
  "project": "Corley's Island",
- "updated": "2026-12-06T00:30:00Z",
+ "updated": "2026-12-06T00:55:00Z",
  "rateUsd": 100,
  "method": {
   "dh": "Developer hours without AI: what one experienced three.js developer would need to build each version's features by hand, judged feature by feature.",
@@ -258,9 +258,9 @@ window.EFFORT = {
   },
   {
    "d": "2026-12-05",
-   "dh": 20,
+   "dh": 21,
    "act": 2,
-   "versions": 5
+   "versions": 6
   }
  ],
  "extra": [
@@ -5076,6 +5076,15 @@ window.EFFORT = {
    "tris": 5668892,
    "chars": 3044708,
    "what": "On foot on a computer, the game says Click to look around until you do; while the mouse looks, the top bar, job, wallet, minimap and on-screen buttons step aside (Esc brings them back), and W A S D take the mouse again."
+  },
+  {
+   "v": 535,
+   "asked": "2026-12-05T17:38:00-06:00",
+   "live": "2026-12-05T18:55:51-06:00",
+   "dh": 1,
+   "tris": 5665511,
+   "chars": 3045657,
+   "what": "When the game changes the shadow size (graphics setting or the speed governor), nothing goes missing for a frame any more, and reflections made at that moment keep everything in them."
   }
  ]
 };
