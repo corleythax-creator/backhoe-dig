@@ -1,7 +1,7 @@
 // Corley's Island build-time tracking, read as data by build.html and the master dashboard. Add a version entry when one ships.
 window.EFFORT = {
  "project": "Corley's Island",
- "updated": "2026-12-06T20:54:00Z",
+ "updated": "2026-12-06T22:44:00Z",
  "rateUsd": 100,
  "method": {
   "dh": "Developer hours without AI: what one experienced three.js developer would need to build each version's features by hand, judged feature by feature.",
@@ -264,9 +264,9 @@ window.EFFORT = {
   },
   {
    "d": "2026-12-06",
-   "dh": 1.5,
-   "act": 0.5,
-   "versions": 1
+   "dh": 3,
+   "act": 1,
+   "versions": 2
   }
  ],
  "extra": [
@@ -5100,6 +5100,15 @@ window.EFFORT = {
    "tris": 5657727,
    "chars": 3047665,
    "what": "Townsfolk crowds' shader compiles its skinning twice instead of five times (46k to 21k words), so Windows builds it far faster on a load"
+  },
+  {
+   "v": 537,
+   "asked": "2026-12-06T16:19:00-06:00",
+   "live": "2026-12-06T16:44:55-06:00",
+   "dh": 1.5,
+   "tris": 5677175,
+   "chars": 3048598,
+   "what": "On the brewery's roof and porch the chase camera stays under the string lights (it rose among the bulbs, which filled the night sky with big pale blobs)"
   }
  ]
 };
