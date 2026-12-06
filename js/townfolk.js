@@ -220,14 +220,36 @@ function tfReady(){if(tf.q===undefined)return [0,1];if(!tf.q)return [1,1];if(tf.
 // hfBl rides in hfAnim2.x's fraction (row + (1 - share) / 2): a separate attribute put the crowd's hair shader (with
 // Human Forge's strand directions and the instance matrix and colour) one over the 16 vertex inputs a graphics card
 // allows, and it failed to build, so no crowd drew its hair (found Dec 5, 2026)
+// The skin matrix is worked out by Human Forge's hfSkin2 (about 8,000 words of shader with the look, ground and walk
+// laid over each bone), and every place the shader calls it is a whole copy once compiled: as Human Forge writes it,
+// two in hfMatOf times two in hfMat (the clip it fades from), plus the blend here, five copies. On Windows (Direct3D)
+// building that took the owner's v535 load 76 s and froze one frame 30 s whenever the crowd's shaders were new to
+// the browser. So hfMatOf and hfMat are replaced by one that picks the rows first and calls hfSkin2 at most twice:
+// the clip now and the one it eases from (this blend's when there is one, else Human Forge's own fade). Same picture,
+// but for the rare moment both fades run at once, when this one is shown (Dec 6, 2026)
 const TF_BL_PARS=`attribute vec4 hfAnim2;
 #define hfBl (1.0 - fract(hfAnim2.x) * 2.0)
-mat4 hfMat2(){float F=hfAnim2.w*hfAnim2.z;float I=floor(F);float R0=floor(hfAnim2.x);int A=int(R0+mod(I,hfAnim2.y));int B=int(R0+mod(I+1.0,hfAnim2.y));return hfSkin2(A,B,F-I);}
-`;
+`,TF_BL_MAT=`vec3 hfRowsOf(vec4 an, float rt) {
+        float hfF = (hfTime * rt + an.w) * an.z;
+        if (hfQ > 0.5 && hfStep.y < 0.0) { float hfSt2 = -hfStep.y, hfR = floor(hfF / hfSt2) * hfSt2; return vec3(an.x + mod(hfR, an.y), an.x + mod(hfR + hfSt2, an.y), (hfF - hfR) / hfSt2); }
+        if (hfQ > 0.0 && hfStep.y > 0.0) hfF = mix(hfF, floor(hfF / hfStep.y) * hfStep.y, hfQ);
+        float hfI = floor(hfF); return vec3(an.x + mod(hfI, an.y), an.x + mod(hfI + 1.0, an.y), hfF - hfI);
+      }
+      mat4 hfMat() {
+        vec3 a = hfRowsOf(hfAnim, hfRate), b = a; float w = 1.0;
+        if (hfBl < 0.999) { float F = hfAnim2.w * hfAnim2.z, I = floor(F), R0 = floor(hfAnim2.x); b = vec3(R0 + mod(I, hfAnim2.y), R0 + mod(I + 1.0, hfAnim2.y), F - I); w = hfBl; }
+        else { float k = hfFade.z > 0.0 ? clamp((hfTime - hfFade.y) / hfFade.z, 0.0, 1.0) : 1.0; if (k < 1.0) { b = hfRowsOf(hfAnimB, hfFade.x); w = k * k * (3.0 - 2.0 * k); } }
+        mat4 m = hfSkin2(int(a.x), int(a.y), a.z);
+        if (w < 0.999) m = hfSkin2(int(b.x), int(b.y), b.z) * (1.0 - w) + m * w;
+        return m;
+      }`;
+// the stretch of Human Forge's shader from hfMatOf to the end of hfMat (-1 when it is not as expected)
+function tfBlCut(v){const i=v.indexOf('mat4 hfMatOf(vec4 an, float rt) {'),j=v.indexOf('mat4 hfMat() {',i),k=v.indexOf('return m;',j),e=v.indexOf('}',k);
+  return i<0||j<0||k<0||e<0||v.indexOf('hfMatOf(',e)>=0?null:[i,e+1]}
 function tfBlendMat(M){if(!M||M.userData.tfBl)return;M.userData.tfBl=1;const ob=M.onBeforeCompile,ck=M.customProgramCacheKey;
-  M.onBeforeCompile=function(sh,r){if(ob)ob.call(this,sh,r);const v=sh.vertexShader;if(v.indexOf('hfM = hfMat();')<0||v.indexOf('mat4 hfM;')<0){console.warn('townsfolk: clip blending left out (the crowd shader has changed)');return}
-    sh.vertexShader=v.replace('mat4 hfM;',TF_BL_PARS+'mat4 hfM;').replace('hfM = hfMat();','hfM = hfMat(); if (hfBl < 0.999) hfM = hfMat2() * (1.0 - hfBl) + hfM * hfBl;')};
-  M.customProgramCacheKey=function(){return (ck?ck.call(this):'')+'|tfBl'};M.needsUpdate=true}
+  M.onBeforeCompile=function(sh,r){if(ob)ob.call(this,sh,r);const v=sh.vertexShader,c=tfBlCut(v);if(!c||v.indexOf('hfM = hfMat();')<0||v.indexOf('mat4 hfM;')<0){console.warn('townsfolk: clip blending left out (the crowd shader has changed)');return}
+    const w=v.slice(0,c[0])+TF_BL_MAT+v.slice(c[1]);sh.vertexShader=w.replace('mat4 hfM;',TF_BL_PARS+'mat4 hfM;')};
+  M.customProgramCacheKey=function(){return (ck?ck.call(this):'')+'|tfBl2'};M.needsUpdate=true}
 function tfBlendOn(c){const m=c.object,G=m.geometry;G.setAttribute('hfAnim2',new THREE.InstancedBufferAttribute(new Float32Array(c.max*4),4));
   tfBlendMat(m.material);if(m.customDepthMaterial)tfBlendMat(m.customDepthMaterial)}
 // a clip change: the one left is held where it was and eased out (not into or out of a made fall, which has its own
