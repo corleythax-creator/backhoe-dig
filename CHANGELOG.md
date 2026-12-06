@@ -4,6 +4,7 @@ Every version of Corley's Island, newest first, grouped by the day it went live 
 
 ## Sunday, December 6, 2026
 
+- **v537** (4:44 PM) On the brewery's roof and porch the chase camera stays under the string lights (it rose among the bulbs, which filled the night sky with big pale blobs)
 - **v536** (2:54 PM) Townsfolk crowds' shader compiles its skinning twice instead of five times (46k to 21k words), so Windows builds it far faster on a load
 
 ## Saturday, December 5, 2026

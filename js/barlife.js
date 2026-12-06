@@ -18,7 +18,7 @@ const bar={L:null,g:null,R:null,band:[null,null],bsp:[],seat:null,me:{me:1},drin
 // ---------- the lights, and the band's corner ----------
 function barMat(c,r,m){return new THREE.MeshStandardMaterial({color:c,roughness:r,metalness:m||0,envMap:skyEnv,envMapIntensity:0.5})}
 function barSetup(L){const B=L.b,it=bf.lib[L.id],K=B.K,lv=it.levels&&it.levels[1];if(!lv||!Array.isArray(it.walls))return;
-  const g=new THREE.Group();g.name='barlife';B.g.add(g);bar.g=g;bar.L=L;bar.R=B.gameR;
+  const g=new THREE.Group();g.name='barlife';B.g.add(g);bar.g=g;bar.L=L;bar.R=B.gameR;bar.cv=[];
   const W=it.walls.filter(w=>w[5]===1),xs=W.flatMap(w=>[w[0],w[2]]),zs=W.flatMap(w=>[w[1],w[3]]);if(!W.length)return;
   const x0=Math.min(...xs)+0.25,x1=Math.max(...xs)-0.25,z0=Math.min(...zs)+0.25,z1=Math.max(...zs)-0.25,fy=lv.floorY,top=fy+3.55;
   const poles=[],runs=[],pole=(x,y,z,h)=>poles.push([x,y,z,h]),run=(a,b,sag)=>runs.push([a,b,sag]);
@@ -30,8 +30,9 @@ function barSetup(L){const B=L.b,it=bf.lib[L.id],K=B.K,lv=it.levels&&it.levels[1
   if(deck){const [cx,cz,hx,hz,,dy]=deck.box,zw=cz-hz+0.14,ze=cz+hz-0.18,st=Math.max(0,...K.items.filter(P=>P.kind==='platform').map(P=>P.box[2]))+0.4,pt=dy+2.95,wy=dy+3.5;
     const X=[-hx+0.25,-(hx+st)/2,-st,st,(hx+st)/2,hx-0.25].map(x=>cx+x),P=X.map(x=>[x,pt,ze]);
     for(const x of X)pole(x,dy,ze,pt-dy);for(let i=0;i<P.length;i++){run([X[i],wy,zw],P[i],0.3);if(i)run(P[i-1],P[i],0.2)}
-    bar.deck=[cx,cz,dy]}
+    bar.deck=[cx,cz,dy];bar.cv.push([cx-hx-0.3,cx+hx+0.3,zw-0.3,ze+0.3,dy,dy+2.3])}
   // bulbs every couple of feet along each string, hanging a little under it
+  bar.cv.unshift([x0-0.3,x1+0.3,z0-0.3,z1+0.3,fy,top-1.25]);
   const pts=[],wire=[];for(const [a,b,sag] of runs){const len=Math.hypot(b[0]-a[0],b[1]-a[1],b[2]-a[2]),n=Math.max(2,Math.round(len/0.6)),at=t=>[a[0]+(b[0]-a[0])*t,a[1]+(b[1]-a[1])*t-sag*4*t*(1-t),a[2]+(b[2]-a[2])*t];
     for(let i=0;i<n;i++){const p=at(i/n),q=at((i+1)/n);wire.push(...p,...q);if(i)pts.push(p)}}
   const o=new THREE.Object3D();
@@ -62,6 +63,14 @@ function barGuitar(dark){const g=new THREE.Group(),top=barMat(dark?0x7a4a22:0xc9
   disc(0.048,0.05,blk,0.003).position.z=0.054;
   const box=(w,h,d,m,x,y,z)=>{const b=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),m);b.position.set(x,y,z);b.castShadow=true;g.add(b)};
   box(0.5,0.05,0.022,blk,0.47,0,0.045);box(0.14,0.07,0.018,side,0.78,0,0.04);box(0.09,0.03,0.012,blk,-0.15,0,0.058);return g}
+// on foot under the strings (the roof's, the porch's) the chase camera stays below their bulbs, as it stays under a room's
+// ceiling (interiors.js rmCamClip; main.js calls this after it): let up among them, a bulb a hand's width from the lens
+// filled the sky with big pale blobs. bar.cv: [x0, x1, z0, z1, floor, ceiling] in the building's own space
+function barCamClip(c){if(mode!=='walk'||wk.inside||!bar.g||!bar.cv||!bar.cv.length||!bar.L||!bar.L.b)return false;
+  const G=bar.L.b.g;if(!G.visible)return false;const q=bar.v.set(wk.x,wk.y,wk.z);G.worldToLocal(q);
+  for(const [x0,x1,z0,z1,fy,ty] of bar.cv)if(q.x>x0&&q.x<x1&&q.z>z0&&q.z<z1&&q.y>fy-0.6&&q.y<ty){const y=bar.v.set(0,ty,0).applyMatrix4(G.matrixWorld).y;
+    if(c.y>y){c.y=y;return true}return false}
+  return false}
 // once a second: the building found (built again when the town comes back), the band's seats where the building
 // stands, the band there on its nights
 function barSlow(){const L=bf.lots.find(l=>l.id===BAR_ID&&l.b);
