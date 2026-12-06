@@ -152,7 +152,11 @@ function warmCompile(o,sc,other){if(postOn()&&!postRT){const v=new THREE.Vector2
 // cost after the scene itself); in between, the last shadow picture is used where it was drawn, so shadows stay put on
 // the ground and a moving machine's lags by a frame
 let shFrameN=0;
-function shadowCadence(){const n=renderer.xr.isPresenting?1:gfxCur.shEvery||1;renderer.shadowMap.autoUpdate=n<=1;
+// a light's shadow map thrown away for a new size (gfx.js, daynight.js) is drawn again before anything reads it: with
+// no map, three binds a plain picture to the shadow sampler and the graphics card skips those draws ("Mismatch between
+// texture format and sampler type"), even in a capture made with shadows held still (found Dec 5, 2026)
+function shNoMap(){if(!renderer.shadowMap.enabled)return false;for(const l of [sun,typeof sunFar!=='undefined'?sunFar:null,typeof dnHead!=='undefined'?dnHead:null])if(l&&l.castShadow&&!l.shadow.map)return true;return false}
+function shadowCadence(){if(shNoMap())renderer.shadowMap.needsUpdate=true;const n=renderer.xr.isPresenting?1:gfxCur.shEvery||1;renderer.shadowMap.autoUpdate=n<=1;
   if(n>1&&++shFrameN>=n){shFrameN=0;renderer.shadowMap.needsUpdate=true}}
 function postRender(){shadowCadence();ultraTick();hazeTick();bounceTick();clVolRender();if(!postOn()){pudSsrU.uSsr.value.x=0;renderer.render(scene,camera);aeTick();return}
   renderer.getDrawingBufferSize(postSz);postSize(postSz.x,postSz.y);
