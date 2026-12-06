@@ -74,6 +74,7 @@ const WORDS=[
   ['tipCardsOff','Other','Machine tips are off. Turn them back on in How to play.'],['tipCardsAgain','Other','Each machine shows its tip again the next time you get in.'],
   ['famPlayAt','Other','Play {game} at {url}','{game}: chess or checkers; {url}: where'],
   ['lockHint','Other','Esc frees the mouse · any key takes it back'],
+  ['lookPrompt','Other','Click to look around · W A S D walk · Esc for the menu'],
   ['mouseLook','On foot','Mouse look. Move the mouse to look around, wheel or [zoom] zooms. Esc frees the mouse.'],
   ['bikeTip','Dirt bike','On Dexter\'s dirt bike. [lUp] gas, [lDown] brake and back up, [lLeft] [lRight] steer. Hit the jump with some speed; gas in the air lifts the front. [enter] to climb off.',''],
   ['capL_bike','Captions','{lv} Gas / brake\n{lh} Steer','Left stick, Dirt bike'],['capR_bike','Captions','{rh} Look around','Right stick, Dirt bike'],

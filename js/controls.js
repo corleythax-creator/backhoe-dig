@@ -182,7 +182,8 @@ function fpMouseLock(on){
 // the gesture the browser wants; right after Esc it may refuse for a second, and the next key tries again). A click on
 // a button or panel never takes it, so the mouse stays free for the screen until you play on
 document.addEventListener('pointerlockchange',()=>{if(document.pointerLockElement===canvas)fpl.want=true});
-addEventListener('keydown',e=>{if(!fpl.want||PHONE||edOn||camMode!=='cab'||document.pointerLockElement===canvas||e.repeat)return;
+addEventListener('keydown',e=>{if(PHONE||edOn||document.pointerLockElement===canvas||e.repeat)return;
+  if(!(fpl.want&&camMode==='cab'||mode==='walk'&&!vrOn()&&/^(Key[WASD]|Arrow)/.test(e.code)))return;
   if(e.code==='Escape'||/^(Shift|Control|Alt|Meta|Tab)/.test(e.code)||e.target&&/^(INPUT|TEXTAREA|SELECT)$/.test(e.target.tagName))return;
   if(!help.hidden||!bigEl.hidden||!menuEl.hidden||blkOn&&!blkFP()||document.querySelector('#townShop:not([hidden]),#gunShop:not([hidden]),#keysBox:not([hidden]),#ctrlsBox:not([hidden]),#howBox:not([hidden])'))return;fpMouseLock(true)});
 // while the mouse is taken a small line under the top bar says how to let it go
@@ -198,8 +199,12 @@ function fpTick(dt){if(fpl.home){const k=Math.min(1,dt*8);fpl.yaw-=fpl.yaw*k;fpl
   const zt=camMode!=='cab'?1:held('zoom')?Math.max(fpl.zt,3):fpl.zt;fpl.zoom+=(zt-fpl.zoom)*Math.min(1,dt*10);
   const f=camFov/fpl.zoom;if(Math.abs(camera.fov-f)>0.01){camera.fov=f;camera.updateProjectionMatrix()}
   if(edOn||!help.hidden||!bigEl.hidden||!menuEl.hidden||blkOn&&!blkFP())fpMouseLock(false);
-  const aim=camMode==='cab'&&mode==='walk'&&!bench.on;if(aimEl.hidden===aim)aimEl.hidden=!aim}
-const aimEl=$('#aim'),bigEl=$('#bigmap'),menuEl=$('#menu');
+  const aim=camMode==='cab'&&mode==='walk'&&!bench.on;if(aimEl.hidden===aim)aimEl.hidden=!aim;
+  // on foot with the mouse taken the HUD steps aside (css .immersed); before it is first taken, "Click to look around"
+  const lk=document.pointerLockElement===canvas,imm=lk&&mode==='walk'&&!edOn&&!vrOn();if(htmlEl.classList.contains('immersed')!==imm)htmlEl.classList.toggle('immersed',imm);
+  const lp=!PHONE&&!fpl.want&&!lk&&mode==='walk'&&!edOn&&!bench.on&&!vrOn()&&help.hidden&&bigEl.hidden&&menuEl.hidden&&!(blkOn&&!blkFP());
+  if(lookPr.hidden===lp){lookPr.hidden=!lp;if(lp)lookPr.textContent=say('lookPrompt')}}
+const aimEl=$('#aim'),bigEl=$('#bigmap'),menuEl=$('#menu'),lookPr=$('#lookPrompt'),htmlEl=document.documentElement;
 
 function setCaps(){const m=mode,two=(a,b)=>`${keyLabel(a)} ${keyLabel(b)}`,lh=kbUsed?two('lLeft','lRight'):'◀ ▶',lv=kbUsed?two('lUp','lDown'):'▲ ▼',rh=kbUsed?two('rLeft','rRight'):'◀ ▶',rv=kbUsed?two('rUp','rDown'):'▲ ▼';
   const sv={lh,lv,rh,rv},cap=id=>{const h=say(id,sv,true);return h.includes('<br>')?h:h+'<br>&nbsp;'},kb=m==='mow'&&kbUsed?'Kb':'';
