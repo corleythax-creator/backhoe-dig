@@ -2,6 +2,10 @@
 
 Every version of Corley's Island, newest first, grouped by the day it went live (Central time). Made from `data/effort.js` by `tools/changelog.py`; don't edit it by hand. [Play any old version](https://corleys-island.vercel.app/versions/) · [Build log with charts](https://corleys-island.vercel.app/build.html)
 
+## Sunday, December 6, 2026
+
+- **v536** (2:54 PM) Townsfolk crowds' shader compiles its skinning twice instead of five times (46k to 21k words), so Windows builds it far faster on a load
+
 ## Saturday, December 5, 2026
 
 - **v535** (6:55 PM) When the game changes the shadow size (graphics setting or the speed governor), nothing goes missing for a frame any more, and reflections made at that moment keep everything in them.

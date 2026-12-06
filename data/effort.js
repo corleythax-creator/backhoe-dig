@@ -1,7 +1,7 @@
 // Corley's Island build-time tracking, read as data by build.html and the master dashboard. Add a version entry when one ships.
 window.EFFORT = {
  "project": "Corley's Island",
- "updated": "2026-12-06T00:55:00Z",
+ "updated": "2026-12-06T20:54:00Z",
  "rateUsd": 100,
  "method": {
   "dh": "Developer hours without AI: what one experienced three.js developer would need to build each version's features by hand, judged feature by feature.",
@@ -261,6 +261,12 @@ window.EFFORT = {
    "dh": 21,
    "act": 2,
    "versions": 6
+  },
+  {
+   "d": "2026-12-06",
+   "dh": 1.5,
+   "act": 0.5,
+   "versions": 1
   }
  ],
  "extra": [
@@ -5085,6 +5091,15 @@ window.EFFORT = {
    "tris": 5665511,
    "chars": 3045657,
    "what": "When the game changes the shadow size (graphics setting or the speed governor), nothing goes missing for a frame any more, and reflections made at that moment keep everything in them."
+  },
+  {
+   "v": 536,
+   "asked": "2026-12-06T14:28:00-06:00",
+   "live": "2026-12-06T14:54:14-06:00",
+   "dh": 1.5,
+   "tris": 5657727,
+   "chars": 3047665,
+   "what": "Townsfolk crowds' shader compiles its skinning twice instead of five times (46k to 21k words), so Windows builds it far faster on a load"
   }
  ]
 };
