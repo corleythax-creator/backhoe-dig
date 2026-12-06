@@ -217,21 +217,25 @@ function tfReady(){if(tf.q===undefined)return [0,1];if(!tf.q)return [1,1];if(tf.
 // matrices by that share; hfBl 1 is no blend, so the far and the settled cost what they did. (Human Forge 1.12's
 // hfSkin2 blends the two baked rows bone by bone and lays the look, ground and their own walk over once, as the clip
 // they are in has it)
-const TF_BL_PARS=`attribute vec4 hfAnim2; attribute float hfBl;
-mat4 hfMat2(){float F=hfAnim2.w*hfAnim2.z;float I=floor(F);int A=int(hfAnim2.x+mod(I,hfAnim2.y));int B=int(hfAnim2.x+mod(I+1.0,hfAnim2.y));return hfSkin2(A,B,F-I);}
+// hfBl rides in hfAnim2.x's fraction (row + (1 - share) / 2): a separate attribute put the crowd's hair shader (with
+// Human Forge's strand directions and the instance matrix and colour) one over the 16 vertex inputs a graphics card
+// allows, and it failed to build, so no crowd drew its hair (found Dec 5, 2026)
+const TF_BL_PARS=`attribute vec4 hfAnim2;
+#define hfBl (1.0 - fract(hfAnim2.x) * 2.0)
+mat4 hfMat2(){float F=hfAnim2.w*hfAnim2.z;float I=floor(F);float R0=floor(hfAnim2.x);int A=int(R0+mod(I,hfAnim2.y));int B=int(R0+mod(I+1.0,hfAnim2.y));return hfSkin2(A,B,F-I);}
 `;
 function tfBlendMat(M){if(!M||M.userData.tfBl)return;M.userData.tfBl=1;const ob=M.onBeforeCompile,ck=M.customProgramCacheKey;
   M.onBeforeCompile=function(sh,r){if(ob)ob.call(this,sh,r);const v=sh.vertexShader;if(v.indexOf('hfM = hfMat();')<0||v.indexOf('mat4 hfM;')<0){console.warn('townsfolk: clip blending left out (the crowd shader has changed)');return}
     sh.vertexShader=v.replace('mat4 hfM;',TF_BL_PARS+'mat4 hfM;').replace('hfM = hfMat();','hfM = hfMat(); if (hfBl < 0.999) hfM = hfMat2() * (1.0 - hfBl) + hfM * hfBl;')};
   M.customProgramCacheKey=function(){return (ck?ck.call(this):'')+'|tfBl'};M.needsUpdate=true}
-function tfBlendOn(c){const m=c.object,G=m.geometry;G.setAttribute('hfAnim2',new THREE.InstancedBufferAttribute(new Float32Array(c.max*4),4));G.setAttribute('hfBl',new THREE.InstancedBufferAttribute(new Float32Array(c.max).fill(1),1));
+function tfBlendOn(c){const m=c.object,G=m.geometry;G.setAttribute('hfAnim2',new THREE.InstancedBufferAttribute(new Float32Array(c.max*4),4));
   tfBlendMat(m.material);if(m.customDepthMaterial)tfBlendMat(m.customDepthMaterial)}
 // a clip change: the one left is held where it was and eased out (not into or out of a made fall, which has its own
 // timing; into the mocap fall it is)
 function tfBlendFrom(p,k){if(p.fk&&(TU.tfBlend??0.3)>0.02&&(!p.dead||TF_FALLK.has(k))){p.bk=p.fk;p.bct=p.ct||0;p.bw=0}else p.bw=1}
-function tfBlendSet(p,c,i,dt){const G=c.object.geometry,A2=G.attributes.hfAnim2,W=G.attributes.hfBl;if(!A2)return;let w=1;
-  if(p.bw<1&&p.bk&&c.clips[p.bk]){p.bw=Math.min(1,p.bw+dt/Math.max(0.05,TU.tfBlend??0.3));const A=c.clips[p.bk];A2.setXYZW(i,A.start,A.frames,A.fps,p.bct);A2.needsUpdate=true;w=p.bw*p.bw*(3-2*p.bw)}
-  if(W.getX(i)!==w){W.setX(i,w);W.needsUpdate=true}}
+function tfBlendSet(p,c,i,dt){const A2=c.object.geometry.attributes.hfAnim2;if(!A2)return;
+  if(p.bw<1&&p.bk&&c.clips[p.bk]){p.bw=Math.min(1,p.bw+dt/Math.max(0.05,TU.tfBlend??0.3));const A=c.clips[p.bk],w=p.bw*p.bw*(3-2*p.bw);A2.setXYZW(i,Math.floor(A.start)+(1-w)*0.5,A.frames,A.fps,p.bct);A2.needsUpdate=true;return}
+  const x=A2.getX(i),r=Math.floor(x);if(x!==r){A2.setX(i,r);A2.needsUpdate=true}}
 // person p as instance i of crowd c: walking (pace = their speed), sitting (the clip's origin is on the floor under the
 // seat's middle, its seat 18 in up like the rooms' chairs and benches), driving (its seat 14 in up: lifted to where the
 // old seated pose's seat was, 18 in over p.y), or standing easy or talking (staff and customers)
