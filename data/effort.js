@@ -1,7 +1,7 @@
 // Corley's Island build-time tracking, read as data by build.html and the master dashboard. Add a version entry when one ships.
 window.EFFORT = {
  "project": "Corley's Island",
- "updated": "2026-12-06T22:44:00Z",
+ "updated": "2026-12-06T23:32:00Z",
  "rateUsd": 100,
  "method": {
   "dh": "Developer hours without AI: what one experienced three.js developer would need to build each version's features by hand, judged feature by feature.",
@@ -264,9 +264,9 @@ window.EFFORT = {
   },
   {
    "d": "2026-12-06",
-   "dh": 3,
-   "act": 1,
-   "versions": 2
+   "dh": 6,
+   "act": 1.5,
+   "versions": 3
   }
  ],
  "extra": [
@@ -5109,6 +5109,15 @@ window.EFFORT = {
    "tris": 5677175,
    "chars": 3048598,
    "what": "On the brewery's roof and porch the chase camera stays under the string lights (it rose among the bulbs, which filled the night sky with big pale blobs)"
+  },
+  {
+   "v": 538,
+   "asked": "2026-12-06T16:29:00-06:00",
+   "live": "2026-12-06T17:32:02-06:00",
+   "dh": 3,
+   "tris": 5792733,
+   "chars": 3048598,
+   "what": "Townsfolk take out a phone now and then: texting as they walk, stand or sit, or a call at the ear (Human Forge runtime 1.17)"
   }
  ]
 };
