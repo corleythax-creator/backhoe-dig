@@ -1,7 +1,7 @@
 // Corley's Island build-time tracking, read as data by build.html and the master dashboard. Add a version entry when one ships.
 window.EFFORT = {
  "project": "Corley's Island",
- "updated": "2026-12-05T23:10:00Z",
+ "updated": "2026-12-06T00:26:00Z",
  "rateUsd": 100,
  "method": {
   "dh": "Developer hours without AI: what one experienced three.js developer would need to build each version's features by hand, judged feature by feature.",
@@ -258,9 +258,9 @@ window.EFFORT = {
   },
   {
    "d": "2026-12-05",
-   "dh": 16,
-   "act": 1,
-   "versions": 2
+   "dh": 18.5,
+   "act": 1.5,
+   "versions": 4
   }
  ],
  "extra": [
@@ -5049,6 +5049,24 @@ window.EFFORT = {
    "tris": 5670550,
    "chars": 3043163,
    "what": "Island time: the real day of the week and season (Friday and Saturday nights fill the bar and bring the band, weekend fishing runs out of the marina, seasonal storms that leave branches and roofing to clear for pay, a note each day on what it brings); Oasis Fuel, a gas station going up at the west end of the beach road one stage each day you play, from Forge Studio's fuel stop pieces"
+  },
+  {
+   "v": 532,
+   "asked": "2026-12-05T17:38:00-06:00",
+   "live": "2026-12-05T18:21:30-06:00",
+   "dh": 1.5,
+   "tris": 5649718,
+   "chars": 3043163,
+   "what": "Townsfolk now hold things properly: the fork in their fingers, a hand round the glass, the book by its edges, the phone in the palm with its screen to their eyes, and the jar from the shelf in their grip."
+  },
+  {
+   "v": 533,
+   "asked": "2026-12-05T17:38:00-06:00",
+   "live": "2026-12-05T18:26:11-06:00",
+   "dh": 1,
+   "tris": 5678871,
+   "chars": 3043446,
+   "what": "Townsfolk in the crowds have their hair again: their hair shader had one input too many for the graphics card and wasn't drawn."
   }
  ]
 };
