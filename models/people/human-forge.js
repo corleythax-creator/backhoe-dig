@@ -123,10 +123,25 @@
  *   - fidgets: someone in the idle pool now and then (40 to 110 s) stretches and yawns once and goes back; { fidget:
  *     false } none.
  *   - hands: standing at rest the hands hang open and relaxed (heroes too).
+ * Phones (1.17), on by default:
+ *   - crowds: people take a phone out by themselves now and then and put it away again, each on their own habit from
+ *     their p.seed (a spell of 8 to 50 s every 40 s to 3 minutes; about a quarter of a crowd at a time), texting (the
+ *     phone in the right hand in front of the chest, the screen to the eyes, the head bowed) or, one time in four, on a
+ *     call (at the right ear, the head leaning into it, talking): while the game asks for a walk, idle or sit (and their
+ *     pools), they play its phone variant in step, the phone growing into the hand over the fade. The phones are one more
+ *     instanced mesh per crowd (one draw call, 92 triangles a phone) skinned to the hand by the crowd's own shader. c.clipOf(i)
+ *     stays the clip asked for; c.playing(i) shows walk~text, idle~call... crowd(id, { phones: false }) none, a number
+ *     the share of people who ever do (1); children under 10 never. Close-ups hold a phone in step.
+ *   - forge.phoneOf(clip, 'text' | 'call') makes any clip's phone variant (clip~text, clip~call: the right arm, and for
+ *     text the head, in the phone's pose; the legs and pace the clip's own), fitted to each person by arm IK so the
+ *     phone is at the ear or before the eyes on every body; h.phone('text' | 'call' | null) plays the variant of what a
+ *     hero plays; a hero playing a phone clip holds a phone by itself (h.phoneObj) unless its hand already holds
+ *     something. forge.phone() is the phone mesh (a 6.1 in phone, lit screen, for hold(obj, { grip: 'phone' })).
+ *   - hold()'s 'phone' grip turned over: the back of the phone in the palm and fingers, the thumb over the screen.
  */
 (function (root) {
   'use strict';
-  const VERSION = '1.16.0';
+  const VERSION = '1.17.0';
   const VOICE = { ctx: null, els: new WeakMap() };   // (1.15) h.voice(): the AudioContext made, each element's source (made once)
 
   // ------------------------------------------------------------------ GLB reading
@@ -770,7 +785,7 @@ vec3 hfFbSheen(vec3 L, vec3 n, vec3 base) {
   // where what is held sits in the right hand, from the same clips' prop node (the hand bone's frame; place in hand
   // lengths, wrist to the middle finger's knuckle): bar the shovel's (+y along the handle), cup the glass's, phone the
   // phone's, bag the bag's (hook grip)
-  const HOLDAT = {"bar":{"p":[0.262,1.036,0.391],"q":[0.791,-0.473,0.108,-0.373]},"cup":{"p":[0.061,0.162,0.226],"q":[-0.675,-0.339,0.017,0.655]},"phone":{"p":[0.226,0.618,0.245],"q":[0.336,0.808,0.397,-0.276]},"bag":{"p":[-0.199,-0.491,-0.059],"q":[-0.054,0.64,0.013,0.767]}};
+  const HOLDAT = {"bar":{"p":[0.262,1.036,0.391],"q":[0.791,-0.473,0.108,-0.373]},"cup":{"p":[0.061,0.162,0.226],"q":[-0.675,-0.339,0.017,0.655]},"phone":{"p":[0.226,0.618,0.245],"q":[-0.397,-0.276,0.336,-0.808]},"bag":{"p":[-0.199,-0.491,-0.059],"q":[-0.054,0.64,0.013,0.767]}};
   // clips whose hands plainly hold something the clip's fingers do not close round (the packs': motion capture has no
   // fingers): the hand and the grip
   const AUTO_GRIP = { answer_phone: 'r:phone', dial_phone: 'l:phone', sip_coffee: 'r:cup', drink_water: 'r:cup', drink: 'r:cup', chug: 'r:cup',
@@ -799,6 +814,25 @@ vec3 hfFbSheen(vec3 L, vec3 n, vec3 base) {
   };
   // (1.16) now and then (every 40 to 110 s) a person standing in an idle pool's clip plays one of these once and goes back
   const FIDGETS = ['stretch_yawn'];
+  // (1.17) phones: a clip's phone variants (name~text: looking at the screen in the right hand; name~call: the phone at
+  // the right ear) are the clip with the right arm (and for text the neck and head) put in these local turns (the rig's
+  // bones, x y z w), moving a little: a thumb's scroll for text, the head leaning into it for a call. Made in place by
+  // phoneOf() from any clip; crowds make them from the walks, idle and sit (PHONE_FROM), and their people take a phone
+  // out now and then (crowd(id, { phones })).
+  const PHONE_POSE = /* PHONE_POSE */{"text":{"clavicle_r":[-0.0303,-0.0537,0.8362,0.5449],"upperarm_r":[0.2086,-0.0608,0.5878,0.7793],"lowerarm_r":[-0.1279,-0.5202,-0.8312,-0.1489],"hand_r":[0.3653,0.8125,0.4331,0.1371],"neck_01":[0.3267,0.013,-0.0039,0.945],"head":[-0.0053,0.0183,-0.0009,0.9998]},
+    "call":{"clavicle_r":[0.1126,-0.145,0.5791,0.7943],"upperarm_r":[0.6498,0.0924,0.3287,0.6791],"lowerarm_r":[0.9577,0.0714,0.0016,0.2789],"hand_r":[-0.4776,-0.6741,-0.5455,0.1409]}}/* /PHONE_POSE */;
+  // where the phone is held (its middle, +y up the screen, the screen +z) in a bone's frame, for the reference body
+  // (library.json's ref_height; scaled by each person's height): text in front of the chest, about 16 in from the eyes
+  // and 50 degrees below them, the screen facing them; call against the right ear, the bottom toward the mouth. Each
+  // person's arm reaches it (two-bone IK per key, phoneFit) so a short or tall body holds it in the same place.
+  const PHONE_AT = /* PHONE_AT */{"text":{"bone":"spine_03","p":[-0.0347,0.1335,0.4303],"q":[0.0476,0.8681,0.4911,-0.0542]},"call":{"bone":"head","p":[-0.0974,-0.0149,0.0305],"q":[-0.3467,0.7084,-0.2603,0.557]}}/* /PHONE_AT */;
+  // how much of the pose the neck and head take over the clip's own (the rest of the body is the clip's)
+  const PHONE_HEAD = { text: 0.85, call: 0 };
+  const PHONE_MODES = ['text', 'call'];
+  // the clips crowds make phone variants of; a pool's other clips use their pool's first (idle, sit)
+  const PHONE_FROM = /^(walk|walk_easy|walk_plain|walk_formal|walk_slow|walk_happy|walk_confident|walk_cool|walk_quick|idle|sit)$/;
+  // the phone (6.1 in: 5 3/4 by 2 7/8 by 5/16 in): its outline's corner radius, the screen's border
+  const PHONE_SIZE = { l: 0.1468, w: 0.0716, t: 0.0079, r: 0.0105, b: 0.0025 };
   // (1.12) a person's own way of walking: each number's name and how far it goes either side (a bell)
   const STYLE_KEYS = [['swing', 0.25], ['bob', 0.3], ['lean', 0.045], ['neck', 0.07], ['chin', 0.05], ['roll', 0.06], ['raise', 0.04], ['out', 0.04]];
   // (1.16) carriages, as [share, [swing, bob, lean, neck, chin, roll, raise, out]] on top of each person's own (the
@@ -822,7 +856,7 @@ vec3 hfFbSheen(vec3 L, vec3 n, vec3 base) {
     return [-0.3 * k, -0.3 * k, 0.07 * k, 0.07 * k, -0.025 * k, 0.04 * k, 0.005 * k, 0.02 * k];
   }
   // (1.16) clips a crowd's glances leave alone: lying, driving, falling, kneeling, turning, or looking somewhere already
-  const NO_GLANCE = /drive|ride|lie|sleep|bed|swim|tread|fall|roll|get_up|turn|crouch|kneel|weed|look_around|read|type|write|sit_tv|phone|wash|brush|shave|comb|chop|pour|stir|fold|wipe|scrub|oven|fridge|load|cast|pistol|sword|punch|box|hit_|jump|dance|exercise|flex|lift/;
+  const NO_GLANCE = /~text|drive|ride|lie|sleep|bed|swim|tread|fall|roll|get_up|turn|crouch|kneel|weed|look_around|read|type|write|sit_tv|phone|wash|brush|shave|comb|chop|pour|stir|fold|wipe|scrub|oven|fridge|load|cast|pistol|sword|punch|box|hit_|jump|dance|exercise|flex|lift/;
   // (1.16) standing at rest with the hands hanging: they relax open (the realism review's fix 14)
   const STAND_REST = /^(idle|stand_listen|idle_plain|idle_stand|idle_strong)$/;
 
@@ -911,6 +945,7 @@ vec3 hfFbSheen(vec3 L, vec3 n, vec3 base) {
       // (1.16) a mirrored clip's grip is its original's on the other hand
       const mb = c.mirror, ag = AUTO_GRIP[mb || name];
       if (ag) { const [sd, gr] = ag.split(':'); for (const s of sd) out[mb ? (s === 'l' ? 'r' : s === 'r' ? 'l' : s) : s] = gr; }
+      if (c.phone) out.r = 'phone';   // (1.17) a phone variant: the right hand round the phone
       if (out.l || out.r) c.hands = out;
       return c.hands;
     }
@@ -966,6 +1001,7 @@ vec3 hfFbSheen(vec3 L, vec3 n, vec3 base) {
     // its frames against idle's, t.lvRef: the soles' floor as the library's own idle has it), its pelvis moved up by that
     function prepClip(name, t) {
       const c = rawOfName(name);
+      if (c && c.phone) phoneFit(name, t);
       if (!c || (c.prep && t.lvRef !== undefined)) return;
       const first = !c.prep;
       c.prep = true;
@@ -1065,7 +1101,7 @@ vec3 hfFbSheen(vec3 L, vec3 n, vec3 base) {
     const sideOf = (n) => (/_l$/.test(n) ? n.slice(0, -2) + '_r' : /_r$/.test(n) ? n.slice(0, -2) + '_l' : n);
     function mirrorable(name) {
       const c = info[name];
-      return !!rawOfName(name) && !(c && c.prop) && !MIRROR_NOT.test(name) && !/~m$/.test(name);
+      return !!rawOfName(name) && !(c && c.prop) && !MIRROR_NOT.test(name) && !/~(m|text|call)$/.test(name);
     }
     function mirrorOf(name) {
       const mn = name + '~m';
@@ -1087,6 +1123,167 @@ vec3 hfFbSheen(vec3 L, vec3 n, vec3 base) {
       loaded.forEach((t) => t.clips.push(clipOf(m, t.hip)));
       heroes.forEach((h) => { const cl = h.type.clips.find((x) => x.name === mn); if (cl && !h.actions[mn]) h.actions[mn] = h.mixer.clipAction(cl); });
       return mn;
+    }
+
+    // (1.17) a clip's phone variant (name~text, name~call): the clip with the right arm in PHONE_POSE's turns (and for
+    // text the neck and head mostly), keyed 12 times a second over the clip, with a little life: the hand's slow scroll
+    // and the thumb's taps for text (the hand's grip is 'phone', handsOf), the head tipping toward the phone for a call.
+    // Everything else, the legs and the walk's own pace and steps, is the clip's. Made once, the first time it is asked
+    // for, and handed to every person loaded since, as mirrorOf's are.
+    const _pq = new THREE.Quaternion(), _pr = new THREE.Quaternion(), _pa = new THREE.Vector3();
+    function sampleQ(tr, tm, out) {
+      const T = tr.times, V = tr.vals, n = T.length;
+      if (n < 2 || tm <= T[0]) return out.fromArray(V, 0);
+      if (tm >= T[n - 1]) return out.fromArray(V, (n - 1) * 4);
+      let lo = 0, hi = n - 1;
+      while (hi - lo > 1) { const m = (lo + hi) >> 1; if (T[m] <= tm) lo = m; else hi = m; }
+      out.fromArray(V, lo * 4);
+      return out.slerp(_pr.fromArray(V, hi * 4), (tm - T[lo]) / (T[hi] - T[lo] || 1));
+    }
+    function phoneOf(name, mode) {
+      if (!name) return null;
+      const pn = name + '~' + mode;
+      if (rawOfName(pn)) return pn;
+      const c = rawOfName(name), P = PHONE_POSE[mode];
+      if (!c || !P || c.phone || c.mirror || /~/.test(name)) return null;
+      const n = Math.max(3, Math.round(c.duration * 12) + 1), times = [];
+      for (let k = 0; k < n; k++) times.push((k / (n - 1)) * c.duration);
+      // the life: whole cycles over the clip, so a loop stays a loop
+      const cyc = (per) => (2 * Math.PI * Math.max(1, Math.round(c.duration / per))) / c.duration;
+      const wS = cyc(2.6), wT = cyc(0.45), wH = cyc(3.4), hk = PHONE_HEAD[mode] || 0;
+      const tracks = c.tracks.filter((t) => !(t.path === 'rotation' && P[t.node] && (hk > 0 || !/^(neck_01|head)$/.test(t.node))));
+      Object.keys(P).forEach((b) => {
+        const head = b === 'neck_01' || b === 'head';
+        if (head && !hk) return;
+        const own = c.tracks.find((t) => t.node === b && t.path === 'rotation'), vals = [];
+        times.forEach((tm) => {
+          _pq.fromArray(P[b]);
+          if (b === 'hand_r' && mode === 'text') {
+            // the scroll: the wrist rocks a few degrees, now and then quicker (a flick)
+            const a = 0.035 * Math.sin(wS * tm) + 0.012 * Math.sin(wT * tm) * (Math.sin(wS * tm * 0.5) > 0.3 ? 1 : 0);
+            _pq.multiply(_pr.setFromAxisAngle(_pa.set(1, 0, 0), a));
+          }
+          if (b === 'head' && mode === 'text') _pq.multiply(_pr.setFromAxisAngle(_pa.set(0, 0, 1), 0.03 * Math.sin(wH * tm)));
+          if (head && own) { const q = sampleQ(own, tm, new THREE.Quaternion()); _pq.copy(q.slerp(_pq, hk)); }
+          vals.push(_pq.x, _pq.y, _pq.z, _pq.w);
+        });
+        tracks.push({ node: b, path: 'rotation', times, vals });
+      });
+      if (mode === 'call') {
+        // the head leans a little into the phone (toward the right shoulder), turning slowly while they talk
+        const own = c.tracks.find((t) => t.node === 'head' && t.path === 'rotation');
+        if (own) {
+          const vals = [];
+          times.forEach((tm) => {
+            sampleQ(own, tm, _pq).multiply(_pr.setFromAxisAngle(_pa.set(0, 0, 1), -0.12 + 0.03 * Math.sin(wH * tm)));
+            vals.push(_pq.x, _pq.y, _pq.z, _pq.w);
+          });
+          const k = tracks.indexOf(own);
+          tracks.splice(k, 1, { node: 'head', path: 'rotation', times, vals });
+        }
+      }
+      const m = { name: pn, ref: c.ref, duration: c.duration, pack: c.pack, lift: c.lift, phone: mode, base: name, tracks,
+        wob: mode === 'text' ? (tm) => 0.035 * Math.sin(wS * tm) + 0.012 * Math.sin(wT * tm) * (Math.sin(wS * tm * 0.5) > 0.3 ? 1 : 0) : null };
+      rawClips.push(m); rawBy[pn] = m;
+      const ci = info[name];
+      info[pn] = Object.assign({}, ci || { loop: true, speed: 0 }, { name: pn, phone: mode, base: name, prop: false,
+        about: ((ci && ci.about) || name) + (mode === 'text' ? ', looking at a phone in the right hand' : ', on the phone at the right ear') });
+      loaded.forEach((t) => t.clips.push(clipOf(m, t.hip)));
+      heroes.forEach((h) => { const cl = h.type.clips.find((x) => x.name === pn); if (cl && !h.actions[pn]) h.actions[pn] = h.mixer.clipAction(cl); });
+      return pn;
+    }
+    // (1.17) a phone clip fitted to one person: per key, the clip posed, the phone's place (PHONE_AT, scaled by their
+    // height) from the bone it goes with, the wrist put where the hand holds it there (hold()'s 'phone' place, in their
+    // hand lengths) by two-bone IK in the plane PHONE_POSE bends the elbow in, the hand turned to it. Written into
+    // their own copy of the clip (t.clips), once per person and clip, before it is played or baked.
+    const _fm = new THREE.Matrix4(), _fa = new THREE.Matrix4(), _fp = new THREE.Vector3(), _fq = new THREE.Quaternion(), _fs = new THREE.Vector3();
+    function phoneFit(name, t) {
+      t.phFit = t.phFit || {};
+      if (t.phFit[name]) return;
+      t.phFit[name] = true;
+      const raw = rawOfName(name), cl = t.clips.find((x) => x.name === name), A = PHONE_AT[raw.phone];
+      if (!cl || !A) return;
+      const r = rig(t), by = {};
+      r.bones.forEach((b) => { by[b.name] = b; });
+      const U = by.upperarm_r, L = by.lowerarm_r, Hd = by.hand_r, ref = by[A.bone], mb = by.middle_01_r;
+      if (!U || !L || !Hd || !ref) return;
+      const tr = (b) => cl.tracks.find((x) => x.name === b + '.quaternion');
+      const tU = tr('upperarm_r'), tL = tr('lowerarm_r'), tH = tr('hand_r');
+      if (!tU || !tL || !tH) return;
+      const k = (t.height || 1.75) / ((lib.anims && lib.anims.ref_height) || 1.8162);
+      const hl = mb ? mb.position.length() : 0.1, H = HOLDAT.phone;
+      // the hand's place from the phone's: the inverse of hold()'s anchor
+      _fa.compose(_fp.set(H.p[0], H.p[1], H.p[2]).multiplyScalar(hl), _fq.set(H.q[0], H.q[1], H.q[2], H.q[3]).normalize(), _fs.set(1, 1, 1)).invert();
+      const rel = new THREE.Matrix4().compose(new THREE.Vector3().fromArray(A.p).multiplyScalar(k), new THREE.Quaternion().fromArray(A.q).normalize(), _fs.set(1, 1, 1));
+      const mixer = new THREE.AnimationMixer(r.group), act = mixer.clipAction(cl);
+      act.play();
+      const tg = new THREE.Vector3(), hq = new THREE.Quaternion();
+      const times = tH.times;
+      for (let f = 0; f < times.length; f++) {
+        act.time = times[f];
+        mixer.update(0);
+        r.group.updateMatrixWorld(true);
+        _fm.copy(ref.matrixWorld).multiply(rel).multiply(_fa);       // where the hand bone goes (world)
+        _fm.decompose(tg, hq, _fs);
+        ik2(U, L, Hd, tg, hq, r.group);
+        if (raw.wob) Hd.quaternion.multiply(_fq.setFromAxisAngle(_fp.set(1, 0, 0), raw.wob(times[f])));
+        U.quaternion.toArray(tU.values, f * 4); L.quaternion.toArray(tL.values, f * 4); Hd.quaternion.toArray(tH.values, f * 4);
+      }
+      act.stop(); mixer.uncacheRoot(r.group);
+    }
+    // (1.17) the phone itself: one small mesh (92 triangles), the screen lit. Its origin in the middle, +y up the screen,
+    // the screen facing +z (as hold()'s 'phone' grip has it). Vertex colours (the dark body, the screen) and hfGlow (the
+    // screen's own light). xf: a Matrix4 the vertices go through (a crowd's: into the hand's place at rest).
+    function phoneGeo(xf) {
+      const S = PHONE_SIZE, ring = (w, l, r) => {
+        const pts = [];
+        [[1, 1], [-1, 1], [-1, -1], [1, -1]].forEach(([sx, sy], q) => {
+          for (let k = 0; k <= 3; k++) {
+            const a = (q + k / 3) * Math.PI / 2;
+            pts.push([sx * (w / 2 - r) + r * Math.cos(a), sy * (l / 2 - r) + r * Math.sin(a)]);
+          }
+        });
+        return pts;
+      };
+      const O = ring(S.w, S.l, S.r), I = ring(S.w - 2 * S.b, S.l - 2 * S.b, S.r - S.b), N = O.length, z = S.t / 2;
+      const pos = [], nrm = [], col = [], glow = [];
+      const BODY = [0.05, 0.052, 0.058], SCR = [0.3, 0.38, 0.5];
+      const tri = (a, b, c, n, cl, g) => { [a, b, c].forEach((v) => { pos.push(v[0], v[1], v[2]); nrm.push(n[0], n[1], n[2]); col.push(cl[0], cl[1], cl[2]); glow.push(g); }); };
+      const cI = [0, 0, z + 0.0002], cB = [0, 0, -z];
+      for (let k = 0; k < N; k++) {
+        const j = (k + 1) % N, o0 = O[k], o1 = O[j], i0 = I[k], i1 = I[j];
+        tri(cI, [i0[0], i0[1], z + 0.0002], [i1[0], i1[1], z + 0.0002], [0, 0, 1], SCR, 1);                     // the screen
+        tri([o0[0], o0[1], z], [o1[0], o1[1], z], [i1[0], i1[1], z], [0, 0, 1], BODY, 0);                       // its border
+        tri([o0[0], o0[1], z], [i1[0], i1[1], z], [i0[0], i0[1], z], [0, 0, 1], BODY, 0);
+        tri(cB, [o1[0], o1[1], -z], [o0[0], o0[1], -z], [0, 0, -1], BODY, 0);                                    // the back
+        const nx = (o0[0] + o1[0]) / 2, ny = (o0[1] + o1[1]) / 2, nl = Math.hypot(nx, ny) || 1, sn = [nx / nl, ny / nl, 0];
+        tri([o0[0], o0[1], -z], [o1[0], o1[1], -z], [o1[0], o1[1], z], sn, BODY, 0);                            // the band
+        tri([o0[0], o0[1], -z], [o1[0], o1[1], z], [o0[0], o0[1], z], sn, BODY, 0);
+      }
+      const g = new THREE.BufferGeometry();
+      g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+      g.setAttribute('normal', new THREE.Float32BufferAttribute(nrm, 3));
+      g.setAttribute('color', new THREE.Float32BufferAttribute(col, 3));
+      g.setAttribute('hfGlow', new THREE.Float32BufferAttribute(glow, 1));
+      if (xf) g.applyMatrix4(xf);
+      return g;
+    }
+    let phoneMatOne = null;
+    function phoneMat(crowdKey) {
+      const m = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.3, metalness: 0.4 });
+      m.name = 'forge_phone';
+      m.onBeforeCompile = (sh) => {
+        sh.vertexShader = 'attribute float hfGlow;\nvarying float vHfGlow;\n' + sh.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\nvHfGlow = hfGlow;');
+        sh.fragmentShader = 'varying float vHfGlow;\n' + sh.fragmentShader.replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\ntotalEmissiveRadiance += vHfGlow * vec3(0.22, 0.3, 0.42);');
+      };
+      m.customProgramCacheKey = () => 'hfphone' + (crowdKey || '');
+      return m;
+    }
+    function phoneMesh() {
+      if (!phoneMatOne) phoneMatOne = { g: phoneGeo(null), m: phoneMat() };
+      const ms = new THREE.Mesh(phoneMatOne.g, phoneMatOne.m);
+      ms.name = 'phone'; ms.userData.grip = 'phone'; ms.castShadow = true;
+      return ms;
     }
 
     // (1.12, 1.16) a person's own way of walking and standing from a seed (a number or string) and who they are (id: their
@@ -1643,9 +1840,23 @@ vec3 hfFbSheen(vec3 L, vec3 n, vec3 base) {
         set loose(v) { B.looseOn = !!v; if (!v && B.swU) { B.swU.hfSwO.value.set(0, 0, 0); B.swU.hfSwH.value.set(0, 0, 0); B.swU.hfSwF.value.x = 0; } },
         /* (1.14) how out of breath (0 rested .. 1 flat out), rising with effort over some seconds, falling over 30-60 s */
         get exertion() { return B.ex2; },
+        /* (1.17) h.phone('text' | 'call' | null): the phone variant of the clip playing (made if need be) or back to
+           the clip itself (null); returns h. While a phone clip plays (name~text, name~call, a close-up's too) a phone
+           is in the right hand by itself, unless the game has put something there (hold()); h.phoneObj is it. */
+        phone(mode, p) {
+          const base = h.clip ? (rawOfName(h.clip) && rawOfName(h.clip).base) || h.clip : 'idle';
+          const n = mode ? phoneOf(base, mode) : base;
+          if (n && actions[n] && n !== h.clip) h.play(n, Object.assign({ fade: 0.4, time: cur ? cur.time : undefined }, p));
+          return h;
+        },
+        get phoneObj() { return B.phObj || null; },
         update(dt) {
           B.before(h, dt, actions, info, t, refHip, cur);
           mixer.update(dt);
+          // (1.17) the phone in hand while a phone clip plays
+          const pc = h.clip && rawOfName(h.clip), ph = !!(pc && pc.phone);
+          if (ph && !B.held.r) { if (!B.phObj) B.phObj = phoneMesh(); h.hold(B.phObj, { hand: 'r', grip: 'phone' }); }
+          else if (!ph && B.phObj && B.held.r === B.phObj) h.hold(null, { hand: 'r' });
           B.after(h, dt, info, lod);
           return h;
         },
@@ -2143,7 +2354,7 @@ vec3 hfFbSheen(vec3 L, vec3 n, vec3 base) {
         if (lod && F.found && F.found.levels && F.found.levels.indexOf('body_' + lod) < 0) return;  // not rigged at this level
         const rx = B.rx;
         if (B.nb === null) B.nb = 1 + Math.random() * 3;   // drawn here, not at hero(): a hero without a face takes no random numbers
-        if (h.clip !== B.tClip) { B.tClip = h.clip; B.tAuto = /talk|chat/.test(h.clip || '') ? 0.8 : 0; }
+        if (h.clip !== B.tClip) { B.tClip = h.clip; B.tAuto = /talk|chat|~call/.test(h.clip || '') ? 0.8 : 0; }
         const talk = B.talkSet !== null ? B.talkSet : B.tAuto;
         // where the eyes go, in the head's own frame (x to its left, y up, z ahead): yaw +left, pitch +down
         if ((B.sacT -= dt) <= 0) { B.sacT = 0.5 + Math.random() * 2.5; B.sy = (Math.random() - 0.5) * 0.24; B.sp = (Math.random() - 0.4) * 0.12; }
@@ -2860,7 +3071,7 @@ vec3 hfFbSheen(vec3 L, vec3 n, vec3 base) {
       const clips = names.map((n) => t.clips.find((c) => c.name === n)).filter(Boolean);
       const at = {};
       let rows = 0;
-      clips.forEach((c) => { const n = Math.max(2, Math.round(c.duration * fps)); at[c.name] = { start: rows, frames: n, fps: n / c.duration, duration: c.duration }; rows += n; });
+      clips.forEach((c) => { const n = Math.max(2, Math.round(c.duration * fps * ((F.fpsK && F.fpsK[c.name]) || 1))); at[c.name] = { start: rows, frames: n, fps: n / c.duration, duration: c.duration }; rows += n; });
       const data = new Float32Array(cols * 4 * rows);
       const propM = new Float32Array(16 * rows);
       const ank = new Float32Array(5 * rows); // per row: the ankles' x, z (left, right) and standing, for propAt
@@ -3411,7 +3622,28 @@ vec3 hfFbSheen(vec3 L, vec3 n, vec3 base) {
       // (1.14) the hands and soles baked in unless { hands: false } / { feet: false }
       const F = { hands: o.hands !== false, feet: o.feet !== false };
       const bk = bakeN.join(',') + '@' + fps + (F.hands ? '+h' : '') + (F.feet ? '+f' : '');
-      const B = t.bakes[bk] || (t.bakes[bk] = bake(t, bakeN, fps, F));
+      // (1.17) phones: crowd(id, { phones }) (the share of people who use one now and then: 1 by default, 0 or false
+      // none; children under 10 never): the walks, idle and sit asked for (PHONE_FROM; a pool's other clips go by its
+      // first) get their phone variants baked too (the long standing and seated ones at a quarter of the frame rate), and the
+      // people take a phone out by themselves (phOn: per person, from p.seed, how often and for how long, texting or a
+      // call), the variant of what they play faded in in step and the phone fading into the hand
+      const pAge = ((lib.people || []).find((x) => x.id === id) || {}).age;
+      const phShare = o.phones === false || (pAge > 0 && pAge < 10) ? 0 : o.phones === undefined || o.phones === true ? 1 : Math.max(0, Math.min(1, +o.phones || 0));
+      const phVar = {};
+      if (phShare > 0) {
+        const head = {};
+        Object.keys(poolOf).forEach((k) => poolOf[k].forEach((x) => { if (!head[x]) head[x] = k; }));
+        F.fpsK = {};
+        bakeN.slice().forEach((n) => {
+          const b = n.replace(/~m$/, ''), src = PHONE_FROM.test(b) ? b : head[b] && PHONE_FROM.test(head[b]) ? head[b] : null;
+          if (!src || !rawOfName(src) || !isLoop(n)) return;
+          const v = {};
+          PHONE_MODES.forEach((m) => { const pn = phoneOf(src, m); if (pn) { addN(pn); v[m] = pn; if (rawOfName(pn).duration > 3) F.fpsK[pn] = 0.25; } });
+          if (v.text || v.call) phVar[n] = v;
+        });
+      }
+      const phAny = Object.keys(phVar).length > 0;
+      const B = t.bakes[bk + (phAny ? '+p' : '')] || (t.bakes[bk + (phAny ? '+p' : '')] = bake(t, bakeN, fps, F));
       const max = o.max || 256;
       const lod = o.lod || 'md';
       const geo = t.lods[lod].clone();
@@ -3446,6 +3678,40 @@ vec3 hfFbSheen(vec3 L, vec3 n, vec3 base) {
       mesh.receiveShadow = !!o.receiveShadow;
       if (mesh.castShadow) mesh.customDepthMaterial = patch(new THREE.MeshDepthMaterial({ depthPacking: THREE.RGBADepthPacking, map: t.tex, alphaTest: 0.5 }), U);
       mesh.count = 0;
+      // (1.17) the phones: one more instanced mesh (one more draw call), its people the crowd's (the same instance
+      // matrices and clip attributes), rigid on the right hand through the crowd's own skinning (so the look, the ground
+      // and each person's own carriage move it with the hand); hfPh per person: holding one now (x) and before the last
+      // change of clip (y), the phone growing in or out of the hand over the clip's fade
+      let phA = null, phM = null;
+      if (phAny) {
+        const r0 = rig(t), hb = r0.bones.findIndex((b) => b.name === 'hand_r'), mb = r0.bones.find((b) => b.name === 'middle_01_r');
+        if (hb >= 0) {
+          const H = HOLDAT.phone, hl = mb ? mb.position.length() : 0.1;
+          const xf = new THREE.Matrix4().fromArray(t.ibm, hb * 16).invert().multiply(new THREE.Matrix4().compose(
+            new THREE.Vector3(H.p[0], H.p[1], H.p[2]).multiplyScalar(hl), new THREE.Quaternion(H.q[0], H.q[1], H.q[2], H.q[3]).normalize(), new THREE.Vector3(1, 1, 1)));
+          const pg = phoneGeo(xf), nv = pg.attributes.position.count;
+          pg.setAttribute('skinIndex', new THREE.Float32BufferAttribute(new Float32Array(nv * 4).map((v, k) => (k % 4 === 0 ? hb : 0)), 4));
+          pg.setAttribute('skinWeight', new THREE.Float32BufferAttribute(new Float32Array(nv * 4).map((v, k) => (k % 4 === 0 ? 1 : 0)), 4));
+          ['hfAnim', 'hfAnimB', 'hfFade', 'hfPose'].forEach((k) => pg.setAttribute(k, geo.attributes[k]));
+          phA = new THREE.InstancedBufferAttribute(new Float32Array(max * 2), 2);
+          pg.setAttribute('hfPh', phA);
+          const U2 = Object.assign({}, U, { sway: false, hfPC: { value: new THREE.Vector3().setFromMatrixPosition(xf) } });
+          const pm = patch(phoneMat('c' + U.nb), U2), pb = pm.onBeforeCompile;
+          pm.onBeforeCompile = function (sh, r) {
+            pb.call(this, sh, r);
+            sh.uniforms.hfPC = U2.hfPC;
+            sh.vertexShader = 'attribute vec2 hfPh;\nuniform vec3 hfPC;\n' + sh.vertexShader.replace('vec3 hfP0 = transformed;',
+              '{ float hfK2 = hfFade.z > 0.0 ? clamp((hfTime - hfFade.y) / hfFade.z, 0.0, 1.0) : 1.0; transformed = hfPC + (transformed - hfPC) * mix(hfPh.y, hfPh.x, hfK2 * hfK2 * (3.0 - 2.0 * hfK2)); }\nvec3 hfP0 = transformed;');
+          };
+          phM = new THREE.InstancedMesh(pg, pm, max);
+          phM.instanceMatrix = mesh.instanceMatrix;
+          phM.name = 'forge_phones_' + id;
+          phM.frustumCulled = false;
+          phM.count = 0;
+          phM.onBeforeRender = function () { phM.count = mesh.count; };
+          mesh.add(phM);
+        }
+      }
       // (1.12) where the camera is, for the far people's savings: the one drawing the crowd (not a shadow's), or the one
       // forge.update(dt, camera) is given
       let eyeOK = false;
@@ -3547,6 +3813,38 @@ vec3 hfFbSheen(vec3 L, vec3 n, vec3 base) {
       };
       const saltOf = (n) => { let a = 7; for (let k = 0; k < n.length; k++) a = Math.imul(a ^ n.charCodeAt(k), 31) | 0; return a; };
       const mirrored = (i) => share > 0 && h32(i, 0x5bd1e995) < share;
+      // (1.17) whether person i has a phone out at time T (0 no, 1 texting, 2 a call): each their own habit (a cycle of
+      // 40 s for the keenest to 3 minutes), in each cycle one spell of 8 to 50 s at a time of its own, a call about one
+      // time in four; the same seed, the same spells
+      const phCur = phA ? new Uint8Array(max) : null;
+      const phOn = (i, T) => {
+        if (!phCur || h32(i, 0x50484f4e) >= phShare) return 0;
+        const per = 40 + 140 * h32(i, 0x48414254), T2 = T / per + 9 * h32(i, 0x50484f31), cy = Math.floor(T2), f = (T2 - cy) * per;
+        const u = (k) => h32(i, (0x50480000 + Math.imul(cy, 0x9e3779b1) + k) | 0);
+        const dur = Math.min(per * 0.8, 8 + 42 * u(1)), at = (per - dur) * u(2);
+        return f >= at && f < at + dur ? (u(3) < 0.74 ? 1 : 2) : 0;
+      };
+      // what person i plays for a clip asked: their pick of it, its phone variant while they have a phone out
+      const pickNow = (i, name) => {
+        const n = pick(i, name);
+        if (!phCur) return n;
+        const m = phOn(i, U.hfTime.value), v = m && phVar[n];
+        return (v && v[PHONE_MODES[m - 1]]) || n;
+      };
+      let phNext = 0;
+      function phTick() {
+        const now = U.hfTime.value;
+        if (now < phNext) return;
+        phNext = now + 0.25;
+        for (let i = 0, n = mesh.count; i < n; i++) {
+          if (!slots[i] || asked[i] === undefined || (fidEnd && fidEnd[i])) continue;
+          const want = phOn(i, now);
+          if (want === phCur[i]) continue;
+          const nm = pickNow(i, asked[i]);
+          if (nm === c.playing(i)) continue;
+          play(i, nm, { fade: 0.5, offset: anim.getW(i), speed: W ? W.grate[i] : rate.getX(i) });
+        }
+      }
       const pick = (i, name) => {
         const v = poolOf[name];
         let n = v ? v[Math.floor(h32(i, saltOf(name)) * v.length) % v.length] : name;
@@ -3915,7 +4213,7 @@ vec3 hfFbSheen(vec3 L, vec3 n, vec3 base) {
           if (!B.at[name]) throw new Error('Human Forge: crowd ' + id + ' has no clip ' + name + ' (baked: ' + names.join(', ') + ')');
           asked[i] = name;
           fidPlan(i);
-          play(i, pick(i, name), p);
+          play(i, pickNow(i, name), p);
         },
         /* (1.16) the clip person i is playing now: their own pick of what was asked (a pool's, mirrored: name~m) */
         playing(i) { const s0 = anim.getX(i); for (const n in B.at) if (B.at[n].start === s0) return n; return null; },
@@ -3932,8 +4230,8 @@ vec3 hfFbSheen(vec3 L, vec3 n, vec3 base) {
           if (fidEnd[i]) {
             if (now < fidEnd[i]) continue;
             fidEnd[i] = 0; fidAt[i] = now + 40 + 70 * Math.random();
-            play(i, pick(i, asked[i]), { fade: 0.45 });
-          } else if (fidAt[i] && now >= fidAt[i]) {
+            play(i, pickNow(i, asked[i]), { fade: 0.45 });
+          } else if (fidAt[i] && now >= fidAt[i] && !(phCur && phCur[i])) {
             let f = fidgets[Math.floor(Math.random() * fidgets.length)];
             if (mirrored(i) && B.at[f + '~m']) f += '~m';
             const A = B.at[f];
@@ -3963,6 +4261,12 @@ vec3 hfFbSheen(vec3 L, vec3 n, vec3 base) {
             if (r && r.k !== 1) { off += U.hfTime.value * sp * (1 - r.k); sp *= r.k; }
           }
           anim.setXYZW(i, A.start, A.frames, A.fps, off);
+          if (phA) {
+            // (1.17) the phone in hand or not, faded with the clip
+            const rw = rawOfName(name), m = rw && rw.phone ? (rw.phone === 'call' ? 2 : 1) : 0;
+            phA.setXY(i, m ? 1 : 0, fd > 0 ? phA.getX(i) : m ? 1 : 0); phA.needsUpdate = true;
+            phCur[i] = m;
+          }
           rate.setX(i, sp);
           anim.needsUpdate = fadeA.needsUpdate = true;
       }
@@ -4010,6 +4314,7 @@ vec3 hfFbSheen(vec3 L, vec3 n, vec3 base) {
           if (camera && camera.matrixWorld) { const e = camera.matrixWorld.elements; U.hfEye.value.set(e[12], e[13], e[14]); eyeOK = true; }
           if (W && (W.obs.length || W.used)) wayTick(dt, camera);
           if (fidAt) fidTick();
+          if (phCur) { phTick(); phM.count = mesh.count; }
           if (!looks.size) return;
           mesh.updateMatrixWorld();
           _li.copy(mesh.matrixWorld).invert();
@@ -4417,6 +4722,9 @@ vec3 hfFbSheen(vec3 L, vec3 n, vec3 base) {
       wind(v) { if (v === undefined) return WIND.clone(); if (!v) WIND.set(0, 0, 0); else WIND.set(+v.x || 0, +v.y || 0, +v.z || 0); return WIND.clone(); },
       /* clip packs (1.7): the names library.json offers, and pack(name) to load one (resolves to its clip names) */
       packs: Object.keys(lib.packs || {}), pack,
+      /* (1.17) a clip's phone variant ('text': looking at it in the right hand; 'call': at the right ear), made if need
+         be and joining forge.clips; heroes made after have it (h.phone(mode) makes and plays it). null: no such clip */
+      phoneOf, phone: () => phoneMesh(),
       /* where the drive clip's hands are: the steering wheel's middle, radius and tilt from a seated person's origin */
       wheel: lib.anims && lib.anims.wheel, bars: lib.anims && lib.anims.bars, seat: lib.anims && lib.anims.seat,
       driveSeat: (lib.anims && lib.anims.drive_seat) || 0.36
