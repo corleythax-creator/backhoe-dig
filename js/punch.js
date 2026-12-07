@@ -48,6 +48,8 @@ function punchPose(J){const fp=camMode==='cab',y=wk.yaw;
     gunIK(A,pnP,pnF,pnN,pnPole,0.02);gun.fist=1;A.curl=null;
     // the fingers shut tight on the palm, every joint (the gun's grip curl, gunCurl, leaves them half open)
     for(const f of J.fingers)if(f.b.name.endsWith(A.sf))f.b.quaternion.copy(f.q0).multiply(gunQF.setFromAxisAngle(WK_X,1.45))}}
-// a click on the view on foot with nothing in his hands: say which keys take the fists and the gun out (now and then)
-let handsTipT=0;
-function handsTip(){if(mode!=='walk'||wk.inside||wk.swim||bench.on||trim.on||blkOn||gun.eq||fist.on)return;const t=performance.now();if(t-handsTipT<15000)return;handsTipT=t;toast(say('handsTip'),'',3600)}
+// a click on the view on foot with nothing in his hands: say which keys take the fists and the gun out, the first
+// HANDS_TIP_MAX times on this device only (owner, Dec 6: it kept covering the view), at most once in 15 s
+const HANDS_TIP_MAX=3;let handsTipT=0,handsTipN=0;try{handsTipN=+localStorage.getItem('bhd_handsTipN')||0}catch(e){}
+function handsTip(){if(handsTipN>=HANDS_TIP_MAX||mode!=='walk'||wk.inside||wk.swim||bench.on||trim.on||blkOn||gun.eq||fist.on)return;const t=performance.now();if(t-handsTipT<15000)return;handsTipT=t;
+  handsTipN++;try{localStorage.setItem('bhd_handsTipN',handsTipN)}catch(e){}toast(say('handsTip'),'',3600)}
