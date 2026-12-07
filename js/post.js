@@ -54,9 +54,13 @@ const postAOBlur=postMat('#include <packing>\nuniform sampler2D tAO,tDepth;unifo
   ' gl_FragColor=s/max(w,1e-4);}',
   {tAO:{value:null},tDepth:{value:null},uTexel:{value:new THREE.Vector2()},uNear:{value:0.05},uFar:{value:2400}});
 // bloom: the light above the threshold (set as shown on screen, worked in linear) at half size, then halved four more times and added back up (dual Kawase blur)
+// (each of four taps a texel out, so a 4 x 4 patch, is cut at the threshold on its own and weighted 1 / (1 + its
+// brightest channel) before they are averaged (Karis's average, as Forge Studio's glow.js): a lone hot pixel, a glint on a
+// car roof or a bulb's middle, no longer blooms into a blot of its own, while a lit sign or the sun's disc still does)
 const postBright=postMat('uniform sampler2D tSrc;uniform vec2 uTexel;uniform float uThr;varying vec2 vUv;\n'+
-  'void main(){vec3 c=0.25*(texture2D(tSrc,vUv+uTexel*vec2(-0.5,-0.5)).rgb+texture2D(tSrc,vUv+uTexel*vec2(0.5,-0.5)).rgb+texture2D(tSrc,vUv+uTexel*vec2(-0.5,0.5)).rgb+texture2D(tSrc,vUv+uTexel*vec2(0.5,0.5)).rgb);\n'+
-  ' float l=max(c.r,max(c.g,c.b));gl_FragColor=vec4(c*max(l-uThr,0.0)/max(l*(1.0-uThr),1e-4),1.0);}',
+  'vec3 pBr(vec2 o,inout float w){vec3 c=texture2D(tSrc,vUv+uTexel*o).rgb;float l=max(c.r,max(c.g,c.b));c*=max(l-uThr,0.0)/max(l*(1.0-uThr),1e-4);float k=1.0/(1.0+max(c.r,max(c.g,c.b)));w+=k;return c*k;}\n'+
+  'void main(){float w=0.0;vec3 c=pBr(vec2(-1.0,-1.0),w)+pBr(vec2(1.0,-1.0),w)+pBr(vec2(-1.0,1.0),w)+pBr(vec2(1.0,1.0),w);\n'+
+  ' gl_FragColor=vec4(c/max(w,1e-4),1.0);}',
   {tSrc:{value:null},uTexel:{value:new THREE.Vector2()},uThr:{value:0.8}});
 const postDown=postMat('uniform sampler2D tSrc;uniform vec2 uTexel;varying vec2 vUv;\n'+
   'void main(){vec2 h=uTexel;gl_FragColor=vec4((4.0*texture2D(tSrc,vUv).rgb+texture2D(tSrc,vUv-h).rgb+texture2D(tSrc,vUv+h).rgb+texture2D(tSrc,vUv+vec2(h.x,-h.y)).rgb+texture2D(tSrc,vUv-vec2(h.x,-h.y)).rgb)/8.0,1.0);}',
@@ -119,7 +123,8 @@ let pudSsrRT=null;
 const pudSsrMat=postMat('#include <packing>\nuniform sampler2D tSrc,tDepth;uniform float uNear,uFar;varying vec2 vUv;\n'+
   'void main(){float d=texture2D(tDepth,vUv).x;gl_FragColor=vec4(texture2D(tSrc,vUv).rgb,d>=1.0?60000.0:-perspectiveDepthToViewZ(d,uNear,uFar));}',
   {tSrc:{value:null},tDepth:{value:null},uNear:{value:0.1},uFar:{value:1000}});
-function pudSsrTick(){const on=pudLvl>0.001&&gfxCur.wmFine;pudSsrU.uSsr.value.x=on&&pudSsrRT?1:0;
+// (and the lake's reflections of its shores, lake.js lkTrace, while Graphics lkRef is on and the camera is within 2 km of the lake)
+function pudSsrTick(){const pud=pudLvl>0.001&&gfxCur.wmFine,lk=lkRefOn&&lkMat.defines.LAKE_Q>1&&camera.position.y-WATER<600,on=pud||lk;pudSsrU.uSsr.value.x=pud&&pudSsrRT?1:0;pudSsrU.uSsr.value.y=lk&&pudSsrRT?1:0;
   if(!on){if(pudSsrRT){pudSsrRT.dispose();pudSsrRT=null}return}
   const w=postRT.width>>1,h=postRT.height>>1;if(!pudSsrRT||pudSsrRT.width!==w||pudSsrRT.height!==h){if(pudSsrRT)pudSsrRT.dispose();
     pudSsrRT=new THREE.WebGLRenderTarget(w,h,{depthBuffer:false,type:renderer.extensions.has('EXT_color_buffer_float')?THREE.HalfFloatType:THREE.FloatType})}
@@ -158,7 +163,7 @@ let shFrameN=0;
 function shNoMap(){if(!renderer.shadowMap.enabled)return false;for(const l of [sun,typeof sunFar!=='undefined'?sunFar:null,typeof dnHead!=='undefined'?dnHead:null])if(l&&l.castShadow&&!l.shadow.map)return true;return false}
 function shadowCadence(){if(shNoMap())renderer.shadowMap.needsUpdate=true;const n=renderer.xr.isPresenting?1:gfxCur.shEvery||1;renderer.shadowMap.autoUpdate=n<=1;
   if(n>1&&++shFrameN>=n){shFrameN=0;renderer.shadowMap.needsUpdate=true}}
-function postRender(){shadowCadence();ultraTick();hazeTick();bounceTick();clVolRender();if(!postOn()){pudSsrU.uSsr.value.x=0;renderer.render(scene,camera);aeTick();return}
+function postRender(){shadowCadence();ultraTick();hazeTick();bounceTick();clVolRender();if(!postOn()){pudSsrU.uSsr.value.x=pudSsrU.uSsr.value.y=0;renderer.render(scene,camera);aeTick();return}
   renderer.getDrawingBufferSize(postSz);postSize(postSz.x,postSz.y);
   // the puddles' reflections (rain.js) read the picture as it was last frame (they can't read the one being drawn)
   if(pudSsrRT)pudSsrU.tSsr.value=pudSsrRT.texture;
