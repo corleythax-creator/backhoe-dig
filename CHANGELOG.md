@@ -4,6 +4,7 @@ Every version of Corley's Island, newest first, grouped by the day it went live 
 
 ## Sunday, December 6, 2026
 
+- **v539** (8:55 PM) The 'Your hands are empty' tip shows only the first three times on a device
 - **v538** (5:32 PM) Townsfolk take out a phone now and then: texting as they walk, stand or sit, or a call at the ear (Human Forge runtime 1.17)
 - **v537** (4:44 PM) On the brewery's roof and porch the chase camera stays under the string lights (it rose among the bulbs, which filled the night sky with big pale blobs)
 - **v536** (2:54 PM) Townsfolk crowds' shader compiles its skinning twice instead of five times (46k to 21k words), so Windows builds it far faster on a load
