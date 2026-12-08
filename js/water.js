@@ -73,7 +73,9 @@ const wtS={j:-1,any:false,hole:false,moved:false,crk:false,seep:0,rain:false,dry
 function waterTick(dt){
   const step=0.25,S=wtS;waterT-=dt;
   if(S.j<0){if(waterT>0||cI1<cI0)return;waterT+=step;runoffStep(step);
-    S.j=cJ0;S.any=S.hole=S.moved=S.crk=false;S.seep=0;S.rain=weather.r>0.02;S.dry=(dryT-=step)<=0;if(S.dry)dryT=2.5}
+    S.j=cJ0;S.any=S.hole=S.moved=S.crk=false;S.seep=0;S.rain=weather.r>0.02;S.dry=(dryT-=step)<=0;if(S.dry)dryT=2.5
+    // the run-off has a frame to itself before a big step's rows
+    if(dt<0.05&&(cJ1-cJ0+1)*(cI1-cI0+1)>20000)return}
   const rows=cJ1-cJ0+1,cells=rows*(cI1-cI0+1),parts=dt<0.05?Math.min(10,Math.ceil(cells/20000)):1,jE=parts>1?Math.min(cJ1,S.j+Math.ceil(rows/parts)-1):cJ1;
   let any=S.any,hole=S.hole,moved=S.moved,crk=S.crk,seepN=S.seep;const rain=S.rain,dry=S.dry;
   for(let j=Math.max(cJ0,S.j);j<=jE;j++)for(let i=cI0;i<=cI1;i++){const k=j*V+i,h=H[k],w0=Wt[k];
@@ -118,14 +120,24 @@ function waterTick(dt){
   if(cI1-cI0>span||cJ1-cJ0>span){const li=gI(look.x),lj=gJ(look.z);
     if(wmI0>=0&&Math.abs(li-wmI0-span/2)<span/4&&Math.abs(lj-wmJ0-span/2)<span/4){i0=wmI0;j0=wmJ0}
     else{i0=Math.max(0,Math.min(N-span,Math.round((li-span/2)/GRID_K)*GRID_K));j0=Math.max(0,Math.min(N-span,Math.round((lj-span/2)/GRID_K)*GRID_K))}}
-  wmMesh.visible=any;wmAge+=step;if(!any||(!moved&&wmAge<1&&i0===wmI0&&j0===wmJ0))return;wmI0=i0;wmJ0=j0;wmAge=0;
+  wmMesh.visible=any;wmAge+=step;if(!any||(!moved&&wmAge<1&&i0===wmI0&&j0===wmJ0))return;
+  // from far off (over 250 m past its edge: in town, say) the surface is made again every 3 s, not each time the water
+  // moves: in the rain that was each quarter second, 15 to 25 ms a time, 50 slow frames on Main Street in the PC's v582 tours
+  {const sm=span*CELL,c=camera.position;if(wmAge<3&&Math.hypot(c.x-gX(i0+span/2),c.z-gZ(j0+span/2))>sm*0.71+250)return}
+  wmI0=i0;wmJ0=j0;wmAge=0;
   const p=wmMesh.geometry.attributes.position.array,cl=wmMesh.geometry.attributes.color.array,G=WM_K;
   for(let j=0;j<=WM_N;j++)for(let i=0;i<=WM_N;i++){const gi=i0+i*G,gj=j0+j*G,k=gj*V+gi,o=(j*(WM_N+1)+i)*3;
     // a dry point next to water takes the pool's level (it is inside the bank there, so the surface ends flat at the wall)
     let y=Rq[k]>0.004&&Math.abs(H[k]-H0[k])>0.04&&Wt[k]<H[k]+0.003?H[k]+Rq[k]+0.002:Wt[k];if(y<H[k]+0.003){const m=Math.max(gi>=G?Wt[k-G]:-1e9,gi+G<=N?Wt[k+G]:-1e9,gj>=G?Wt[k-G*V]:-1e9,gj+G<=N?Wt[k+G*V]:-1e9);y=m>-1e8?Math.min(m,H[k]-0.02):H[k]-0.12}
     p[o]=gX(gi);p[o+1]=y;p[o+2]=gZ(gj);
     const t=Wt[k]>H[k]+0.003?Tu[k]:Rq[k]>0.004?Math.min(1,0.45+Rs[k]/Rq[k]*40):0;for(let c=0;c<3;c++)cl[o+c]=WM_CLEAR[c]+(WM_MUDDY[c]-WM_CLEAR[c])*t}
-  wmMesh.geometry.attributes.position.needsUpdate=true;wmMesh.geometry.attributes.color.needsUpdate=true;wmMesh.geometry.computeVertexNormals();
+  wmMesh.geometry.attributes.position.needsUpdate=true;wmMesh.geometry.attributes.color.needsUpdate=true;
+  // the normals from the grid's own heights (the slope between the points either side): what computeVertexNormals gave,
+  // at a tenth of its time (it was most of the 15 to 25 ms)
+  {const nr=wmMesh.geometry.attributes.normal,q=nr.array,W=WM_N+1,d=2*G*CELL;
+    for(let j=0;j<=WM_N;j++)for(let i=0;i<=WM_N;i++){const o=(j*W+i)*3,l=i>0?o-3:o,r=i<WM_N?o+3:o,u=j>0?o-W*3:o,b=j<WM_N?o+W*3:o;
+      const nx=(p[l+1]-p[r+1])*(r-l===6?1:2),nz=(p[u+1]-p[b+1])*(b-u===W*6?1:2),k=1/Math.sqrt(nx*nx+d*d+nz*nz);q[o]=nx*k;q[o+1]=d*k;q[o+2]=nz*k}
+    nr.needsUpdate=true}
 }
 // the dried-out memory for the site save: each point that has one, as the gap since the last (varint) and a byte
 function smSave(){const out=[];let last=-1;for(let k=0;k<V*V;k++){const b=Math.round(soakMax[k]*255);if(b<1)continue;let g=k-last;last=k;
