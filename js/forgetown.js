@@ -419,6 +419,29 @@ function stProbeDraw(){if(!stProbeCan()||!LOADP.done&&!LOADP.rest)return;
   for(const m of stPr.pud){m.envMap=tex;stPr.mats.add(m)}
   if(performance.now()-now>80)pfMark('Street reflection drawn',now,'side 6 and the picture made')}
 stProbeGfx(gfxCur.stProbe);
+
+// the street baked into the town's glass (idea 28, gfx.js stBake, High and Ultra): with the live street (stProbe) off, the
+// shop windows and polished metal within 170 m of Main Street's middle take a 360° picture of the street taken ahead of
+// time (tools/bake_street.js: textures/street_env_day.jpg and _night.jpg, the scale each was stored at in
+// street_env.json), turned into a cube the sky's size once it has loaded (envCubeRT: the same shaders as the sky gives
+// them), the night one after dark. Nothing draws the scene for it. Away from there they take the sky again
+const stBk={on:false,info:null,tex:[null,null],rt:[null,null],busy:false,cur:-1,t:0,mats:new Set()};
+function stBakeGfx(on){stBk.on=!!on;if(!on)stBakeOff()}
+function stBakeOff(){for(const m of stBk.mats){if(!inRL.mats.has(m)&&!stPr.mats.has(m))m.envMap=skyEnv;m.envMapIntensity=TU.bfEnv}stBk.mats.clear();stBk.cur=-1}
+function stBakeLoad(){stBk.busy=true;fetch('textures/street_env.json').then(r=>r.json()).then(j=>{stBk.info=j;
+  ['day','night'].forEach((n,i)=>{const t=new THREE.Texture();t.colorSpace=THREE.SRGBColorSpace;t.mapping=THREE.EquirectangularReflectionMapping;
+    texInto(t,'textures/street_env_'+n+'.jpg',null,()=>{stBk.tex[i]=t})})}).catch(()=>{stBk.info=false})}
+function stBakeTick(dt){if(!stBk.on||stPr.live||!bf.lots||!bf.lots.length||renderer.xr.isPresenting||(stBk.t-=dt)>0)return;stBk.t=1;
+  if(!stBk.busy&&(LOADP.rest||LOADP.done||!loadHold()))stBakeLoad();const I=stBk.info;if(!I)return;
+  const c=camera.position;if(Math.hypot(c.x-I.x,c.z-I.z)>170){if(stBk.cur>=0)stBakeOff();return}
+  const i=dayKU.value<0.35?1:0,tex=stBk.tex[i];if(!tex||!tex.image)return;
+  let rt=stBk.rt[i];if(!rt||rt.width!==skyEnvRT.width){if(rt)rt.dispose();rt=stBk.rt[i]=envCubeRT(null);rt.texture.generateMipmaps=true;rt.texture.minFilter=THREE.LinearMipmapLinearFilter;
+    rt.fromEquirectangularTexture(renderer,tex);rt.texture.needsPMREMUpdate=true;stBk.cur=-1}
+  // day: the picture's own light times how much of the day's light there is now (it was taken at 2 PM)
+  const k=(i?I.k.night:I.k.day*(0.25+0.75*dayKU.value))*(TU.stBake??1);
+  for(const m of bfMats.values())if(bfShiny(m)&&!inRL.mats.has(m)){if(m.envMap!==rt.texture){m.envMap=rt.texture;stBk.mats.add(m)}m.envMapIntensity=TU.bfEnv*k}
+  stBk.cur=i}
+stBakeGfx(gfxCur.stBake);
 let bfEnvK=-1;function bfEnvTick(){if(TU.bfEnv===bfEnvK)return;bfEnvK=TU.bfEnv;for(const m of bfMats.values()){m.envMapIntensity=bfEnvK;m.userData.envI0=bfEnvK}}
 // Plain parts joined (v540, TU.bfJoin). Three in four of a building's materials carry no picture at all: a colour, a
 // roughness and a metalness (a chair's legs, a shelf, a door's paint, the trim). Each was a draw of its own: a pub's

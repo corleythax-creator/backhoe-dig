@@ -206,6 +206,9 @@ const TUNE=[
   ['fxAo','Screen effects','Shade where things meet and in hollows (Ultra)',1,'pct',0,200,5],['fxAoR','Screen effects','How far that shade reaches',1.6,'ft',0.5,10,0.25],
   ['fxBloom','Screen effects','Glow round bright light (Ultra)',0.2,'pct',0,200,5],['fxBloomThr','Screen effects','How bright light must be to glow',0.88,'pct',40,99,1],
   ['fxCon','Screen effects','Contrast of the colour grade (Ultra)',0.3,'pct',0,100,5],['fxSat','Screen effects','Colour strength of the grade',0.97,'pct',50,150,1],
+  ['stBake','Screen effects','Strength of the street baked into the shop windows (Street in shop windows, still)',1,'pct',0,300,5],
+  ['fxShaft','Screen effects','Sunbeams with a low sun (Ultra, Light in the air)',1,'pct',0,300,5],
+  ['lampBeam','Screen effects','Beams of light under lamps on damp nights (Ultra, Light in the air)',1,'pct',0,300,5],
   ['fxTod','Screen effects','Grade follows the time of day: cooler mornings, warm golden hour, cool and grey at night (with the colour grade; 0% = the same all day)',1,'pct',0,200,5],
   ['fxVig','Screen effects','Darker corners (vignette)',0.22,'pct',0,80,2],
   // the machines' wear and paint (High, models.js wearPatch)

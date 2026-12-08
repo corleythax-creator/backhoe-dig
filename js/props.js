@@ -672,6 +672,35 @@ function propLampTick(lamp,ll,dt){const dark=lamp>0.01,on=dark&&propHalos.geomet
   for(const l of propSpots){const L=l.userData.L;if(!L){l.intensity=0;continue}
     const f=L.K.fx===1?0.82+0.18*Math.sin(t*11+L.x*3.1)*Math.sin(t*6.7+L.z*5.3):1;l.intensity=L.K.i*2.4*lamp*ll*LI*f}}
 
+// ---------- light in the air under lamps (idea 32, Graphics shafts, Ultra) ----------
+// On a damp night (more in rain, Tuning lampBeam) each lamp near the camera shows the cone of its light in the air: one
+// instanced open cone a lamp (the nearest BEAM_N within 150 m, chosen twice a second), brightest by the head and where
+// the eye looks through the most of it, fading to nothing before the ground so no hard line shows where it meets it
+const BEAM_N=40,beamU={uK:{value:0},uCam:{value:new THREE.Vector3()}};
+const beamMesh=(function(){const g=new THREE.CylinderGeometry(0.04,1,1,20,6,true);g.translate(0,-0.5,0);
+  const m=new THREE.ShaderMaterial({uniforms:beamU,transparent:true,depthWrite:false,blending:THREE.AdditiveBlending,side:THREE.DoubleSide,fog:false,
+    vertexShader:'uniform vec3 uCam;varying vec3 vN,vW;varying float vH;void main(){vec4 w=modelMatrix*instanceMatrix*vec4(position,1.0);vW=w.xyz;vH=-position.y;\n'+
+      ' vN=normalize(mat3(modelMatrix*instanceMatrix)*normal);gl_Position=projectionMatrix*viewMatrix*w;}',
+    fragmentShader:'uniform float uK;uniform vec3 uCam;varying vec3 vN,vW;varying float vH;\n'+
+      'void main(){vec3 v=normalize(uCam-vW);float e=pow(abs(dot(normalize(vN),v)),1.6),f=pow(1.0-vH,1.8)*smoothstep(0.0,0.12,vH),d=length(uCam-vW);\n'+
+      ' gl_FragColor=vec4(vec3(1.0,0.86,0.66)*uK*e*f*smoothstep(150.0,60.0,d)*smoothstep(0.5,3.0,d),1.0);}'});
+  const im=new THREE.InstancedMesh(g,m,BEAM_N);im.count=0;im.frustumCulled=false;im.visible=false;im.renderOrder=2;scene.add(im);return im})();
+let beamOn=false,beamT=0;const beamQ=new THREE.Quaternion(),beamD=new THREE.Vector3(),beamDn=new THREE.Vector3(0,-1,0),beamM=new THREE.Matrix4(),beamS=new THREE.Vector3(),beamP=new THREE.Vector3();
+function beamGfx(on){beamOn=!!on;if(!on)beamMesh.visible=false}
+beamGfx(gfxCur.shafts);
+function beamTick(lamp,ll,dt){
+  const mist=0.3+0.7*ss(0.02,0.4,weather.r),k=lamp*mist*Math.min(1.5,ll)*(TU.lampBeam??1)*0.3;
+  beamMesh.visible=beamOn&&k>0.002&&!renderer.xr.isPresenting;if(!beamMesh.visible)return;
+  camera.getWorldPosition(beamU.uCam.value);beamU.uK.value=k;
+  if((beamT-=dt)>0)return;beamT=0.5;const c=beamU.uCam.value,near=[];
+  for(const L of propLamps){const d=(L.x-c.x)**2+(L.z-c.z)**2;if(d<22500&&L.dy<-0.3)near.push([d,L])}
+  for(const l of FAM_LAMPS){const K=FAM_SPOT_K[l[3]],d=(l[0]-c.x)**2+(l[2]-c.z)**2;if(K&&d<22500&&K.d[1]<-0.3)near.push([d,{x:l[0],y:l[1]-0.15,z:l[2],dx:K.d[0],dy:K.d[1],dz:K.d[2],K}])}
+  near.sort((a,b)=>a[0]-b[0]);let n=0;
+  for(const [,L] of near){if(n>=BEAM_N)break;const gy=surfAt(L.x,L.z),up=L.y-gy;if(up<1.2)continue;
+    beamD.set(L.dx,L.dy,L.dz).normalize();const h=Math.min(L.K.dist*0.8,up/Math.max(0.3,-beamD.y)*1.02),r=h*Math.tan(Math.min(1.2,L.K.ang)*0.42);
+    beamQ.setFromUnitVectors(beamDn,beamD);beamM.compose(beamP.set(L.x,L.y,L.z),beamQ,beamS.set(r,h,r));beamMesh.setMatrixAt(n++,beamM)}
+  beamMesh.count=n;beamMesh.instanceMatrix.needsUpdate=true}
+
 // ---------- placing on foot: the block bar's What list sets these in front of you, like a block (blocks.js) ----------
 // The thing faces you (Turn spins it an eighth of a turn), snaps to the block grid when the block snap does, and goes
 // into the map's asset list (saved and synced as the editor's are), so the map editor can move it later. Lift picks up

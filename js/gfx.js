@@ -81,14 +81,14 @@ GFX.high.lawnFar=120;
 // (off on every level since v490, a row in Graphics turns it on: on the owner's Windows PC each side's first draw froze
 // the game 19 to 45 s, v489's load report id 258, which the test machine does not show. Not to be switched back on by
 // default until a load report from his PC shows it drawing without a freeze)
-GFX.low.stProbe=GFX.med.stProbe=GFX.high.stProbe=false;
+GFX.low.stProbe=GFX.med.stProbe=GFX.high.stProbe=false;GFX.low.stBake=GFX.med.stBake=false;GFX.high.stBake=true;
 // lkRef the cliffs, islands and town mirrored in the lake from last frame's picture (lake.js lkTrace; no second draw)
 GFX.low.lkRef=GFX.med.lkRef=false;GFX.high.lkRef=true;
 // contact soft dark patches under machines and cars where contact shade is off (contact.js; Medium, and Work below)
 GFX.low.contact=GFX.high.contact=false;GFX.med.contact=true;
 // Ultra: the few townsfolk nearest the camera (at most fgUltra, within TU.tfUltraR) swap to their ultra mesh (townfolk.js tfUh)
 GFX.ultra=Object.assign({},GFX.high,{csm:240,csmSh:4096,name:'Ultra',forge:'hi',fgUltra:3,wild:1,turfR:75,brushR:220,tuftD:14,lawnFar:200,propLtN:8,propLtSh:2,tuftQ:3,ao:true,bloom:true,grade:true,treeR:220,skyLight:true,shSoft:true,wetDrops:true,wetGround:true,cloudQ:3,inSh:true});
-GFX.ultra.cull=2;GFX.ultra.headSh=1024;
+GFX.low.taa=GFX.med.taa=GFX.high.taa=false;GFX.ultra.taa=true;GFX.low.shafts=GFX.med.shafts=GFX.high.shafts=false;GFX.ultra.shafts=true;GFX.ultra.cull=2;GFX.ultra.headSh=1024;
 // VR through a PC: the eye buffer drawn larger than the headset's own and scaled down (supersampling), for sharper edges
 // and fine detail; only the levels for strong graphics do it
 GFX.low.vrSS=GFX.med.vrSS=1;GFX.high.vrSS=1.25;GFX.ultra.vrSS=1.4;
@@ -230,7 +230,7 @@ function gfxApply(){const g=gfxCur=Object.assign({},GFX[gfxKey],gfxOver);
   // the screen effects: shade where things meet, glow, colour grade (post.js)
   // the eye adjusting to the light outdoors (post.js; before postGfx, which keeps the off-screen picture for it)
   autoExpGfx(g.autoExp);
-  postGfx(g.ao,g.bloom,g.grade,g.aa);
+  taaGfx(g.taa);shaftGfx(g.shafts);if(typeof beamGfx==='function')beamGfx(g.shafts);postGfx(g.ao,g.bloom,g.grade,g.aa);
   // the warm light in Jessica's library (jessica.js) and the boom's work light (daynight.js)
   jesLightGfx(g.extraLt);dnBoomGfx(g.extraLt);dnHeadGfx(g.extraLt,g.headSh);if(typeof propLampGfx==='function')propLampGfx(g.propLt,g.propLtN,g.propLtSh);
   // sky lighting, soft sun shadows and rain on the machines (post.js)
@@ -239,7 +239,7 @@ function gfxApply(){const g=gfxCur=Object.assign({},GFX[gfxKey],gfxOver);
   bounceGfx(g.bounce);
   // a room's own bounced light, reflections and shadows (forgetown.js)
   if(typeof inLightGfx==='function')inLightGfx(g.inLight,g.inSh&&g.sh>0);
-  if(typeof stProbeGfx==='function')stProbeGfx(g.stProbe);
+  if(typeof stProbeGfx==='function')stProbeGfx(g.stProbe);if(typeof stBakeGfx==='function')stBakeGfx(g.stBake);
   // machine models: the detailed one from its file, or the simple shapes (models.js)
   mdlGfx(g.model);
   // the mountains and the pebbles (scenery.js, pebbles.js)
@@ -312,7 +312,10 @@ const GFX_ROWS=[
   ['Screen effects'],
   {id:'autoExp',label:'Eye adjusts to light',hint:'The picture brightens as you look into shade, under a bridge or into the woods, and darkens over bright water or open sky, as your eyes would. Draws the picture off-screen first, which costs a little.',opts:onOff},
   {id:'bounce',label:'Measured ground bounce',hint:'The light thrown up off the ground onto the undersides of things takes the colour and brightness of the ground round you (grass, dirt, the lake, shade), measured every second and a half.',opts:onOff},
+  {id:'stBake',label:'Street in shop windows (still)',hint:'Main Street\'s glass and polished metal reflect a picture of the street taken ahead of time, by day and by night. Costs nothing while you play.',opts:onOff},
   {id:'stProbe',label:'Street in shop windows',hint:'The town\'s glass and polished metal reflect the street round you (buildings, cars, lamps), taken again every few seconds, instead of only the sky. Off unless you turn it on: on some Windows PCs its first pictures freeze the game for many seconds near town.',opts:onOff},
+  {id:'shafts',label:'Light in the air',hint:'Sunbeams through trees and past roofs when the sun is low, and beams of light under street lamps on damp nights (Ultra).',opts:onOff},
+  {id:'taa',label:'Steady edges',hint:'Keeps edges, leaves, wires and far glints from crawling and flickering as you move, by blending each picture with the last few (Ultra). Moving things can look a touch soft.',opts:onOff},
   {id:'aa',label:'Edge smoothing',hint:'Smooths the stair-steps and shimmer left on leaves, fences, wires and bright glints (anti-aliasing on the finished picture, on top of the 4x every level has). Costs little; strength is on the screen editor\'s Tuning tab (Screen effects).',opts:onOff},
   {id:'ao',label:'Contact shade',hint:'Soft shade where things meet the ground and in hollows (ambient occlusion), fine sun shadows where small things touch, and light bounced off nearby things in their colour. Costs a strong graphics card.',opts:onOff},
   {id:'bloom',label:'Glow',hint:'A soft glow round the sun, lamps and bright glints.',opts:onOff},
