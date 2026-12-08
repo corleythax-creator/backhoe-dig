@@ -90,6 +90,12 @@ const SC0=Object.assign({},THREE.ShaderChunk);
   C.emissivemap_fragment+='\n'+lin('totalEmissiveRadiance');
   // a corner whose triangles cancel out (a fold or a sliver) has a zero normal, which normalize turns into NaN and
   // bloom smears into a black blot: face it at the camera instead
+  // no sparkle on far shiny surfaces (idea 36): three.js widens the sheen by how fast the mesh's own normal turns across
+  // a pixel, but not the normal map's, so far off wet paint, brushed steel and relief glittered pixel by pixel as you
+  // moved. The normal map's turn across the pixel (its variance) widens the sheen too (Tokuyoshi and Kaplanyan's
+  // specular anti-aliasing), which only shows where a pixel holds more bumps than it can draw: close up nothing changes
+  C.lights_physical_fragment=C.lights_physical_fragment.replace('material.roughness += geometryRoughness;',
+    'material.roughness += geometryRoughness;\n#ifdef USE_NORMALMAP\n{vec3 saX=dFdx(normal),saY=dFdy(normal);float saK=min(0.5*(dot(saX,saX)+dot(saY,saY)),0.18);material.roughness=sqrt(min(material.roughness*material.roughness+saK,1.0));}\n#endif');
   C.normal_fragment_begin=C.normal_fragment_begin.replace('vec3 normal = normalize( vNormal );',
     'vec3 normal = dot( vNormal, vNormal ) > 1e-12 ? normalize( vNormal ) : vec3( 0.0, 0.0, 1.0 );');
   // Phong reflections follow Fresnel: faint face-on, strong at grazing angles, as on paint, glass and water
