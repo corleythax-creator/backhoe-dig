@@ -2,6 +2,10 @@
 
 Every version of Corley's Island, newest first, grouped by the day it went live (Central time). Made from `data/effort.js` by `tools/changelog.py`; don't edit it by hand. [Play any old version](https://corleys-island.vercel.app/versions/) · [Build log with charts](https://corleys-island.vercel.app/build.html)
 
+## Tuesday, December 8, 2026
+
+- **v579** (12:07 AM) On foot the rain's roof map is drawn again only after you have moved 5 ft or 0.4 s have passed, not 20 times a second: the rain tour had 270 more draws a frame in town and the main thread at its limit.
+
 ## Monday, December 7, 2026
 
 - **v578** (11:48 PM) Auto resolution now measures the graphics card's own time in play: over 15.6 ms a frame it steps down a notch, and it climbs only when the card would stay under 13.5 ms. Before it sat at 2x with the card at its limit and dropped frames in town. The tour report times each screen effect on its own.
