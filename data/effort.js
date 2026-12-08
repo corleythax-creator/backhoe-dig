@@ -1,7 +1,7 @@
 // Corley's Island build-time tracking, read as data by build.html and the master dashboard. Add a version entry when one ships.
 window.EFFORT = {
  "project": "Corley's Island",
- "updated": "2026-12-08T18:46:00Z",
+ "updated": "2026-12-08T23:46:00Z",
  "rateUsd": 100,
  "method": {
   "dh": "Developer hours without AI: what one experienced three.js developer would need to build each version's features by hand, judged feature by feature.",
@@ -276,9 +276,9 @@ window.EFFORT = {
   },
   {
    "d": "2026-12-08",
-   "dh": 25.5,
-   "act": 5,
-   "versions": 12
+   "dh": 27,
+   "act": 5.5,
+   "versions": 13
   }
  ],
  "extra": [
@@ -5598,6 +5598,15 @@ window.EFFORT = {
    "tris": 5797444,
    "chars": 3305192,
    "what": "On High the full-detail townsfolk are fetched and sent to the graphics card only while you stand still by someone, not as you walk past (the PC's v588 tour stuttered 29 times down Main Street loading one after another)"
+  },
+  {
+   "v": 591,
+   "asked": "2026-12-08T17:30:00-06:00",
+   "live": "2026-12-08T17:46:12-06:00",
+   "dh": 1.5,
+   "tris": 5801683,
+   "chars": 3307386,
+   "what": "The island tour test's chase camera turns all the way round every 40 s so each leg is measured looking every way (&still keeps the old fixed view), and the report lists the view's draws by kind"
   }
  ]
 };
