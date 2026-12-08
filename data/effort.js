@@ -1,7 +1,7 @@
 // Corley's Island build-time tracking, read as data by build.html and the master dashboard. Add a version entry when one ships.
 window.EFFORT = {
  "project": "Corley's Island",
- "updated": "2026-12-08T00:00:00Z",
+ "updated": "2026-12-08T00:12:00Z",
  "rateUsd": 100,
  "method": {
   "dh": "Developer hours without AI: what one experienced three.js developer would need to build each version's features by hand, judged feature by feature.",
@@ -270,9 +270,9 @@ window.EFFORT = {
   },
   {
    "d": "2026-12-07",
-   "dh": 5,
+   "dh": 15,
    "act": 0.5,
-   "versions": 1
+   "versions": 2
   }
  ],
  "extra": [
@@ -5142,6 +5142,15 @@ window.EFFORT = {
    "tris": 5668990,
    "chars": 3052926,
    "what": "On High and Ultra the lake mirrors the cliffs, islands, bridges, town and boats round it, not only the sky (Graphics: Shores in the lake; taken from the picture already drawn, so nothing is drawn twice and no new shaders but the lake's); the glow no longer blooms lone hot pixels into blots"
+  },
+  {
+   "v": 541,
+   "asked": "2026-12-07T17:41:00-06:00",
+   "live": "2026-12-07T18:12:53-06:00",
+   "dh": 10,
+   "tris": 5657811,
+   "chars": 3072013,
+   "what": "Trees and grass follow the real season (bare hardwoods and straw grass now in December, autumn colour in October, fresh green in spring), homes light up room by room through the evening, and a daily wind that builds before storms moves the grass, trees, rain and the square's flag."
   }
  ]
 };

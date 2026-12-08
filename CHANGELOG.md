@@ -4,6 +4,7 @@ Every version of Corley's Island, newest first, grouped by the day it went live 
 
 ## Monday, December 7, 2026
 
+- **v541** (6:12 PM) Trees and grass follow the real season (bare hardwoods and straw grass now in December, autumn colour in October, fresh green in spring), homes light up room by room through the evening, and a daily wind that builds before storms moves the grass, trees, rain and the square's flag.
 - **v540** (6:00 PM) On High and Ultra the lake mirrors the cliffs, islands, bridges, town and boats round it, not only the sky (Graphics: Shores in the lake; taken from the picture already drawn, so nothing is drawn twice and no new shaders but the lake's); the glow no longer blooms lone hot pixels into blots
 
 ## Sunday, December 6, 2026
