@@ -99,6 +99,8 @@ GFX.low.taa=GFX.med.taa=GFX.high.taa=false;GFX.ultra.taa=true;for(const k in GFX
 // High (owner, Dec 8): the two nearest townsfolk in full detail (item 84), and drawn at 75% and built up to full size from
 // the last frames (item 69, "Sharp at lower resolution"; Steady edges comes on with it)
 GFX.high.fgUltra=2;GFX.high.up=0.75;
+// (their full-detail meshes and pictures are loaded only while you stand still by someone, not as you walk: townfolk.js tfUhPick)
+GFX.high.fgCalm=1;
 // VR through a PC: the eye buffer drawn larger than the headset's own and scaled down (supersampling), for sharper edges
 // and fine detail; only the levels for strong graphics do it
 GFX.low.vrSS=GFX.med.vrSS=1;GFX.high.vrSS=1.25;GFX.ultra.vrSS=1.4;
