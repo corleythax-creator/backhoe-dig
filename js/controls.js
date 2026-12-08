@@ -345,14 +345,14 @@ function startReveal(){if(help.hidden)return;if(startWarmed||typeof gpuWarm!=='f
   const hint=$('#startMapHint');hint.textContent='Getting your spot ready…';spotWarm(()=>{help.hidden=true;hint.textContent='Tap the map to zoom in'})}
 // (the look round itself, then end(): also the island tour test's, at its start on Dexter's before the timing starts)
 function spotWarm(end){const f0=renderer.info.render.frame,t0=performance.now();let done=false;
-  const v0=wk.view,fin=()=>{if(done)return;done=true;wk.view=v0;fpl.yaw=fpl.pitch=0;firstCam=true;end()};setTimeout(fin,8000);
+  const v0=wk.view,fin=()=>{if(done)return;done=true;wk.view=v0;fpl.yaw=0;fpl.pitch=spotWarm.pt||0;firstCam=true;end()};setTimeout(fin,8000);
   // a few frames there first, so the things made on arrival exist; then, still behind the card, a look all the way round
   // (eight ways level, four looking down), each drawn for real: the first time a way is faced its meshes and pictures go
   // to the graphics card, which on Windows was the stutter of the first look round and first steps; then everything warmed
   const LOOK=[...[1,2,3,4,5,6,7,0].map(i=>[i*Math.PI/4,0]),...[0,1,2,3].map(i=>[i*Math.PI/2,-0.5])];let li=0;
   const raf=n=>new Promise(r=>{const f=()=>--n<=0?r():requestAnimationFrame(f);requestAnimationFrame(f)});
   const look=async()=>{while(li<LOOK.length&&!done&&performance.now()-t0<6500){const [a,p]=LOOK[li++];wk.view=v0+a;fpl.pitch=p;firstCam=true;await raf(2)}
-    if(done)return;wk.view=v0;fpl.yaw=fpl.pitch=0;firstCam=true;await raf(1);gpuWarm(typeof warmRoot==='function'?warmRoot():scene).then(fin,fin)};
+    if(done)return;wk.view=v0;fpl.yaw=0;fpl.pitch=spotWarm.pt||0;firstCam=true;await raf(1);gpuWarm(typeof warmRoot==='function'?warmRoot():scene).then(fin,fin)};
   const wait=()=>{if(done)return;if(renderer.info.render.frame-f0<6&&performance.now()-t0<1500){setTimeout(wait,50);return}look()};wait()}
 // the map, its names and a tap on it are js/start.js's (SPICK); its loading cover (LOADP) keeps taps off the map until
 // the world is loaded and its shaders built, then a tap starts you there at once
@@ -360,7 +360,8 @@ const startReady=()=>LOADP.done&&typeof tpGo==='function'&&typeof warmIdle==='fu
 SPICK.go=()=>{const p=SPICK.pick;if(!p)return;if(!startReady()){$('#startMapHint').textContent='Starting there as soon as the island has loaded…';return}
   SPICK.pick=null;startLay();if(!landIn(p.x,p.z,0,0,true)&&!tpSpot('foot',p.x,p.z)){toast(say('tpLake'),'bad');return}
   tpPick={x:p.x,z:p.z};tpGo('foot',true);tpSet(null);startIn('walk');toast(say('startIsl',{island:mapPlace(p.x,p.z),how:'on foot'}),'good',2600)};
-// each time the game opens it starts you on foot down by the boat dock at the town marina, at the head of the pier's
+// the first time the game opens on a device (no saved worker: after that startBack, below, opens it where you left
+// off) it starts you on foot down by the boat dock at the town marina, at the head of the pier's
 // gangway looking out along it (owner, Nov 21; before that the brewery's front door, Nov 10: no spot to pick every
 // time); the map comes back with ☰ → the start card for going somewhere else. Not for the tests opened from the address
 // (?digtest, ?speedtest…) or the headless checks (play.test). START_AT: metres, on the boardwalk about 14 ft back from
@@ -373,8 +374,30 @@ function startAt(){if(bench.on||typeof tour==='object'&&tour.on)return;// (never
 // only near the camera (models, props, puddles, townsfolk; mdlTick, MDL_NEAR) is then made there while loading, and its
 // shaders built with the rest. Left at the dig site till the cover lifted, all of it arrived in the first frame there:
 // a 15 s freeze in the owner's Windows loading, v428. startAt below then only finishes the job)
+// Where you left off (owner, Dec 7: "when I log in stuff is where it was"): a device with a saved worker (site.back,
+// save.js: the spot and floor he stood on or the machine he sat in, which way he looked, the camera) opens there
+// instead of at the marina, which is now only the first visit's start. startBackPut moves him (behind the loading
+// cover, as startEarly does, so what is made only near the camera is made there while loading, and again once the
+// world is in: the floors of a building only exist then); startBack lifts the card. ?resume does it on a test address
+const startBackOk=()=>typeof site==='object'&&!!site.back&&(startAuto()||/[?&]resume\b/.test(location.search)&&!SPICK.pick);
+function startBackPut(){const b=site.back,R=b.in&&WK_RIDES[b.in];
+  if(R){wk.inside=b.in;if(R.pick)R.pick();walker.visible=false;const m=b.md&&rideOf(b.md)===b.in?b.md:R.m;if(m!==mode)setMode(m)}
+  else{wk.inside=null;Object.assign(wk,{x:b.x,z:b.z,yaw:b.yaw,vy:0,ground:true,airT:0,jumpQ:0,landT:0,spd:0});
+    let f=isFinite(b.y)?wkFloor(b.x,b.z,b.y,b.y+WK_STEP):-1e9;if(f<-1e8)f=wkFloor(b.x,b.z,0,1e9);wk.y=f;
+    if(mode!=='walk')setMode('walk')}
+  const cm=['chase','cab'].includes(b.cm)?b.cm:R?'chase':'cab';if(camMode!==cm||!!b.cf!==camFree)camSet(cm,!!b.cf);
+  wk.view=isFinite(b.vw)?b.vw:wk.yaw;spotWarm.pt=fpl.pitch=isFinite(b.pt)?clamp(b.pt,-1.4,1.4):0;firstCam=true}
+function startBack(){if(bench.on||typeof tour==='object'&&tour.on)return;const b=site.back;startBackPut();
+  // an upper floor that was not built yet when he was put there (a building still arriving): back up onto it while he
+  // has not walked off
+  if(!b.in&&isFinite(b.y)&&b.y-wk.y>0.5){let n=0;const up=setInterval(()=>{if(++n>40||mode!=='walk'||Math.hypot(wk.x-b.x,wk.z-b.z)>1){clearInterval(up);return}
+    const f=wkFloor(b.x,b.z,b.y,b.y+WK_STEP);if(f>-1e8&&Math.abs(f-b.y)<0.3){wk.y=f;wk.vy=0;clearInterval(up)}},500)}
+  if(!b.in&&!PHONE&&camMode==='cab')fpMouseLock(true);try{localStorage.setItem('bhd_seen','1')}catch(e){}startReveal();
+  toast(say('startBack',{place:b.in&&WK_RIDES[b.in]?'in the '+WK_RIDES[b.in].n:mapPlace(b.x,b.z)}),'good',2600)}
 let startEarly=false;
-function startWait(){if(!startEarly&&startAuto()&&typeof tpGo==='function'&&typeof tpSet==='function'&&typeof warmIdle==='function'){startEarly=true;
+function startWait(){if(!startEarly&&startBackOk()&&typeof tpGo==='function'&&typeof warmIdle==='function'){startEarly=true;try{startBackPut()}catch(e){}}
+  if(startBackOk()){if(!startReady()){setTimeout(startWait,200);return}$('#startMap').classList.add('ready');startBack();return}
+  if(!startEarly&&startAuto()&&typeof tpGo==='function'&&typeof tpSet==='function'&&typeof warmIdle==='function'){startEarly=true;
     try{tpPick={x:START_AT.x,z:START_AT.z};wk.yaw=START_AT.yaw;tpGo('foot',true);tpSet(null);wk.yaw=START_AT.yaw}catch(e){}}
   if(!startReady()){setTimeout(startWait,200);return}$('#startMap').classList.add('ready');
   if(startAuto()){startAt();return}
