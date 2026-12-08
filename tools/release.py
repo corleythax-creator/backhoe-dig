@@ -136,6 +136,7 @@ def main():
     # textures get their GPU-compressed .ktx2 twins (tools/ktx.mjs); both skip what they have done before
     print(sh('node', 'tools/squeeze.mjs').strip().splitlines()[-1])
     print(sh('node', 'tools/ktx.mjs').strip().splitlines()[-1])
+    print(sh('node', 'tools/ktx_models.mjs').strip().splitlines()[-1])
     if git('status', '--porcelain', '--', 'models', 'textures') and not o.dry_run:
         git('add', 'models', 'textures')
         git('commit', '-qm', 'Squeeze the new model files and encode the new textures' + TRAILER)
