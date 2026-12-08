@@ -1,7 +1,7 @@
 // Corley's Island build-time tracking, read as data by build.html and the master dashboard. Add a version entry when one ships.
 window.EFFORT = {
  "project": "Corley's Island",
- "updated": "2026-12-08T04:06:00Z",
+ "updated": "2026-12-08T04:30:00Z",
  "rateUsd": 100,
  "method": {
   "dh": "Developer hours without AI: what one experienced three.js developer would need to build each version's features by hand, judged feature by feature.",
@@ -270,9 +270,9 @@ window.EFFORT = {
   },
   {
    "d": "2026-12-07",
-   "dh": 136.5,
-   "act": 4.5,
-   "versions": 27
+   "dh": 147.5,
+   "act": 5,
+   "versions": 31
   }
  ],
  "extra": [
@@ -5376,6 +5376,42 @@ window.EFFORT = {
    "tris": 6324089,
    "chars": 3242772,
    "what": "A dawn chorus in spring, crickets on warm summer nights, frogs loudest in spring, wind brighter in bare branches, the hush of snow"
+  },
+  {
+   "v": 567,
+   "asked": "2026-12-07T20:40:00-06:00",
+   "live": "2026-12-07T22:18:07-06:00",
+   "dh": 2,
+   "tris": 6338462,
+   "chars": 3244774,
+   "what": "Shops, cafés and pubs are lit from when the staff come in until they leave, dark but for a night light when closed; café tables are taken in at night"
+  },
+  {
+   "v": 568,
+   "asked": "2026-12-07T20:40:00-06:00",
+   "live": "2026-12-07T22:26:53-06:00",
+   "dh": 3,
+   "tris": 6300016,
+   "chars": 3246521,
+   "what": "Glassy at a still dawn, choppy with bigger swells and whitecaps when the wind is up, boats rocking with it, ice along the shore on a hard frost"
+  },
+  {
+   "v": 569,
+   "asked": "2026-12-07T22:16:00-06:00",
+   "live": "2026-12-07T22:29:39-06:00",
+   "dh": 3,
+   "tris": 6162212,
+   "chars": 3246169,
+   "what": "Loading: the island machines' shaders are built in the background before they are first drawn (two freezes of 8 and 3 s behind the cover), no frame is drawn while far-away shaders build (a 10 s wait), and the first shader pass starts once the buildings round you are in instead of waiting 20 s for the whole town."
+  },
+  {
+   "v": 570,
+   "asked": "2026-12-07T20:31:00-06:00",
+   "live": "2026-12-07T22:30:08-06:00",
+   "dh": 3,
+   "tris": 6273780,
+   "chars": 3249377,
+   "what": "The 173 Christmas wreaths cost over a million triangles a frame on every Graphics level (view and shadows); now only those in view are drawn, far ones as a lighter shape. The tour report splits graphics card time into shadows, view and effects."
   }
  ]
 };

@@ -191,9 +191,14 @@ function tourStart(fp,opt){
     // the graphics card's own time for each frame (WebGL timer queries, where the browser offers them): read back a few
     // frames later and put down to the leg it was drawn in
     try{const gl=renderer.getContext(),ext=gl.getExtension('EXT_disjoint_timer_query_webgl2');
-      if(ext&&!tour.gq){tour.gq={gl,ext,free:[],busy:[]};const pr=postRender;
-        postRender=function(){const G=tour.gq;let q=null;if(tour.on&&G.busy.length<6){q=G.free.pop()||gl.createQuery();gl.beginQuery(ext.TIME_ELAPSED_EXT,q)}
-          try{return pr.apply(this,arguments)}finally{if(q){gl.endQuery(ext.TIME_ELAPSED_EXT);G.busy.push({q,leg:tour.leg})}}}}}catch(e){tour.gq=null}
+      // (v561) the frame's time on the card in its parts, one query after another (only one can run at a time): the
+      // sun's shadows, the view, the screen effects (from Steady edges on) and the rest (clouds, the passes before)
+      if(ext&&!tour.gq){tour.gq={gl,ext,free:[],busy:[],fr:null,q:null,part:''};const pr=postRender,sm=renderer.shadowMap,sr=sm.render,tr=taaResolve;
+        postRender=function(){const G=tour.gq;G.fr=null;if(tour.on&&G.busy.length<24){G.fr={leg:tour.leg,n:0,got:0,sum:0,p:{},closed:false,bad:false};tourGpuCut('other')}
+          try{return pr.apply(this,arguments)}finally{if(G.fr){tourGpuCut(null);G.fr.closed=true;G.fr=null}}};
+        sm.render=function(lights){const G=tour.gq,on=!!(G&&G.fr&&lights&&lights.length&&(sm.autoUpdate||sm.needsUpdate)),was=on?G.part:'';if(on)tourGpuCut('shadows');
+          try{return sr.apply(this,arguments)}finally{if(on)tourGpuCut(was==='effects'?'effects':'view')}};
+        taaResolve=function(){if(tour.gq&&tour.gq.fr)tourGpuCut('effects');return tr.apply(this,arguments)}}}catch(e){tour.gq=null}
     // the game's frame, timed: how long the main thread spends on it (frame() sets last to now when it runs)
     renderer.setAnimationLoop(now=>{const t=performance.now();frame(now);if(last===now){tour.cpu=performance.now()-t;tourSample(now)}})}}
 
@@ -306,9 +311,12 @@ function tourStep(dt){if(!tour.on)return;tour.t+=dt;tour.pt+=dt;tour.dt=dt;SL.x=
 function tourLap(){const m=renderer.info.memory;tour.laps.push({t:tour.t,heap:performance.memory?performance.memory.usedJSHeapSize:0,geo:m.geometries,tex:m.textures})}
 
 // the graphics card's times that are back: each to its leg (none while the card's clock jumped: disjoint)
+function tourGpuCut(part){const G=tour.gq;if(!G||!G.fr)return;const {gl,ext}=G;if(G.q){gl.endQuery(ext.TIME_ELAPSED_EXT);G.busy.push({q:G.q,fr:G.fr,part:G.part});G.fr.n++;G.q=null}
+  if(part){G.q=G.free.pop()||gl.createQuery();G.part=part;gl.beginQuery(ext.TIME_ELAPSED_EXT,G.q)}}
 function tourGpuPoll(){const G=tour.gq;if(!G)return;const {gl,ext}=G;let dis=false;try{dis=gl.getParameter(ext.GPU_DISJOINT_EXT)}catch(e){}
-  while(G.busy.length){const b=G.busy[0];if(!gl.getQueryParameter(b.q,gl.QUERY_RESULT_AVAILABLE))break;G.busy.shift();
-    if(!dis){const L=tour.legs[b.leg];if(L)L.gpu.push(gl.getQueryParameter(b.q,gl.QUERY_RESULT)/1e6)}G.free.push(b.q)}}
+  while(G.busy.length){const b=G.busy[0];if(!gl.getQueryParameter(b.q,gl.QUERY_RESULT_AVAILABLE))break;G.busy.shift();const F=b.fr;F.got++;
+    if(dis)F.bad=true;else{const ms=gl.getQueryParameter(b.q,gl.QUERY_RESULT)/1e6;F.sum+=ms;F.p[b.part]=(F.p[b.part]||0)+ms}G.free.push(b.q);
+    if(F.closed&&F.got===F.n&&!F.bad){const L=tour.legs[F.leg];if(L){L.gpu.push(F.sum);const P=L.gp||(L.gp={n:0,p:{}});P.n++;for(const k in F.p)P.p[k]=(P.p[k]||0)+F.p[k]}}}}
 // after each drawn frame (the timed loop in tourStart): the frame's time, the main thread's and the graphics card's
 // share of it, what the main thread spent it on, and where the player was
 // Where the triangles go (v556, item 64 of the second list): every 2 s of a leg one frame is drawn with each draw's
@@ -382,7 +390,7 @@ function tourResults(){
   const q=(a,f)=>a.length?a[Math.min(a.length-1,Math.floor(a.length*f))]:0,cls=f=>f>=55?'fps-good':f>=30?'fps-mid':'fps-bad',srt=a=>a.slice().sort((x,y)=>x-y);
   const rows=Object.values(tour.legs).filter(L=>L.k>0).map(L=>{const ft=srt(L.ft),tot=ft.reduce((a,b)=>a+b,0),med=q(ft,0.5),cpu=srt(L.cpu),gpu=srt(L.gpu||[]);
     const stut=L.ft.filter(f=>f>TOUR_STUT&&f>2*med).length,sys=Object.entries(L.sys||{}).map(([n,ms])=>[BHT_TIMED[n]||n,ms/L.k]).sort((a,b)=>b[1]-a[1]).slice(0,4);
-    return {name:L.name,n:ft.length,avg:ft.length/tot,low:1/q(ft,0.99),worst:ft[ft.length-1]*1000,med:med*1000,stut,cpu:q(cpu,0.5),cpu95:q(cpu,0.95),gpu:gpu.length?q(gpu,0.5):null,gpu95:gpu.length?q(gpu,0.95):null,
+    return {name:L.name,n:ft.length,avg:ft.length/tot,low:1/q(ft,0.99),worst:ft[ft.length-1]*1000,med:med*1000,stut,cpu:q(cpu,0.5),cpu95:q(cpu,0.95),gpu:gpu.length?q(gpu,0.5):null,gpu95:gpu.length?q(gpu,0.95):null,gp:L.gp&&L.gp.n?Object.fromEntries(['shadows','view','effects','other'].filter(k=>L.gp.p[k]).map(k=>[k,L.gp.p[k]/L.gp.n])):null,
       tris:L.tris/L.k,calls:L.calls/L.k,stuck:L.stuck,sys,tk:L.tk&&L.tk.n?L.tk:null,slowN:L.slowN||0}});
   rows.forEach(r=>{r.busy=Math.max(r.cpu,r.gpu||0);r.use=r.med?r.busy/r.med:0});
   const all=[].concat(...Object.values(tour.legs).map(L=>L.ft)),tot=all.reduce((a,b)=>a+b,0),avg=all.length?all.length/tot:0,allS=srt(all);
@@ -414,6 +422,7 @@ function tourResults(){
   // shared board's data.line) and shown with the earlier runs like this one on this device
   const low1=allS.length?1/q(allS,0.99):0,frzMax=hs.reduce((a,x)=>Math.max(a,x.ms||0),0),barR=rows.find(r=>r.name===TOUR_BARLEG),townR=rows.find(r=>r.name===TOUR_TOWNLEG),cover=typeof PF_BOOT==='object'&&PF_BOOT.done?PF_BOOT.done/1000:0;
   // (v556) the triangles by kind of thing, and the slow frames by what made them slow
+  const gpTxt=r=>r.gp?Object.entries(r.gp).map(([k,v])=>`${k} ${v.toFixed(1)}`).join(', '):'';
   const triTxt=(A,sh)=>{const M=sh?A.s:A.v,tot=Object.values(M).reduce((x,y)=>x+y,0)/A.n;return fmtTris(tot)+': '+Object.entries(M).sort((x,y)=>y[1]-x[1]).slice(0,sh?5:10).map(([k,v])=>`${k} ${fmtTris(v/A.n)}`).join(', ')};
   const triRows=rows.filter(r=>r.tk),triShow=triRows.filter(r=>r.name===TOUR_TOWNLEG||r.name===TOUR_NIGHTLEG||r.name===TOUR_BARLEG),
     slowL=Object.entries(tour.slowBy||{}).sort((x,y)=>y[1].ms-x[1].ms),slowTxt=([why,e])=>{const lg=Object.entries(e.legs).sort((x,y)=>y[1]-x[1])[0];
@@ -424,7 +433,7 @@ function tourResults(){
     // (v540) where the time goes, in the line itself: the main thread's and the graphics card's milliseconds a frame
     // over the run, and Main Street's own with its draw calls (the busiest leg: the figures the frame-rate work is set against)
     ` · a frame: main thread ${cpuMed.toFixed(1)} ms${gpuMed!==null?', graphics card '+gpuMed.toFixed(1)+' ms':''}`+
-    (townR?` · Main Street: ${townR.avg.toFixed(0)} FPS, main thread ${townR.cpu.toFixed(1)} ms${townR.gpu!==null?', graphics card '+townR.gpu.toFixed(1)+' ms':''}, ${Math.round(townR.calls)} draws`:'')+
+    (townR?` · Main Street: ${townR.avg.toFixed(0)} FPS, main thread ${townR.cpu.toFixed(1)} ms${townR.gpu!==null?', graphics card '+townR.gpu.toFixed(1)+' ms'+(gpTxt(townR)?' ('+gpTxt(townR)+')':''):''}, ${Math.round(townR.calls)} draws`:'')+
     ` · slow frames ${tour.slowN||0}${slowL.length?' (most time lost to: '+slowL[0][0]+', '+slowL[0][1].n+')':''}`;
   const past=tourHist().filter(r=>r.kind===kind&&r.gfx===gfxKey&&r.gpu===gpuN).slice(-6).reverse().map(r=>r.line||`v${r.v} · average ${(+r.avg||0).toFixed(1)} FPS (an older run: freezes not kept)`);
   let sum=`<div class="lbl">Summary line</div><p id="tourLine"><b>${line}</b></p>`+(past.length?`<p id="tourLinePast"><small>Earlier runs like this one, newest first:<br>${past.join('<br>')}</small></p>`:'')+
@@ -468,12 +477,12 @@ function tourResults(){
     ...(lapTxt?[lapTxt]:[]),
     `Checks: ${bad.length?bad.length+' of '+tour.checks.length+' FAILED':'all '+tour.checks.length+' passed'}`,...tour.checks.map(c=>`${c.ok?'pass':'FAIL'} | ${c.name} | ${c.note}`),
     ...sys.map(([k,v])=>`${k}: ${v}`),'Legs:',
-    ...rows.map(r=>`${r.name} | ${r.avg.toFixed(1)} avg FPS | ${r.low.toFixed(0)} 1% low | ${Math.round(r.worst)} ms worst | ${r.stut} stutters | main thread ${r.cpu.toFixed(1)} ms (95% ${r.cpu95.toFixed(1)})${r.gpu!==null?` | GPU ${r.gpu.toFixed(1)} ms (95% ${r.gpu95.toFixed(1)})`:''} | ${Math.round(r.use*100)}% of the frame busy | ${fmtTris(r.tris)} tris | ${Math.round(r.calls)} calls${r.stuck?' | stuck '+r.stuck+'x':''}${r.sys.length?' | '+r.sys.map(([k,ms])=>`${k} ${ms.toFixed(1)}`).join(', '):''}`),
+    ...rows.map(r=>`${r.name} | ${r.avg.toFixed(1)} avg FPS | ${r.low.toFixed(0)} 1% low | ${Math.round(r.worst)} ms worst | ${r.stut} stutters | main thread ${r.cpu.toFixed(1)} ms (95% ${r.cpu95.toFixed(1)})${r.gpu!==null?` | GPU ${r.gpu.toFixed(1)} ms (95% ${r.gpu95.toFixed(1)}${gpTxt(r)?'; '+gpTxt(r):''})`:''} | ${Math.round(r.use*100)}% of the frame busy | ${fmtTris(r.tris)} tris | ${Math.round(r.calls)} calls${r.stuck?' | stuck '+r.stuck+'x':''}${r.sys.length?' | '+r.sys.map(([k,ms])=>`${k} ${ms.toFixed(1)}`).join(', '):''}`),
     'Triangles by kind (a frame every 2 s, averaged):',...triRows.map(r=>`${r.name} | view ${triTxt(r.tk)} | shadows ${triTxt(r.tk,1)}`),
     slowHead,...slowL.slice(0,14).map(slowTxt),
     'Slowest spots:',...spots.map(s=>`${Math.round(s.ft*1000)} ms | ${mapPlace(s.x,s.z)} | ${Math.round(s.x)}, ${Math.round(s.z)} m | ${s.leg}`),
     `Freezes: ${hs.length?hs.length:'none'}`,...hs.slice(0,20).map(bhtHitchTxt),...tour.loaf.slice(0,20).map(f=>'Scripts in a '+loafTxt(f))].join('\n');
-  const rec={t:Date.now(),v:ver,kind,gfx:gfxKey,gpu:gpuN,avg,busy:busyMed,line,slow:Object.fromEntries(slowL.slice(0,10).map(([k,e])=>[k,[e.n,Math.round(e.ms)]])),tri:townR&&townR.tk?{v:Object.fromEntries(Object.entries(townR.tk.v).map(([k,v])=>[k,Math.round(v/townR.tk.n)])),s:Object.fromEntries(Object.entries(townR.tk.s).map(([k,v])=>[k,Math.round(v/townR.tk.n)]))}:null,cover:+cover.toFixed(1),frz:hs.length,frzMax,low:+low1.toFixed(0),bar:barR?{avg:+barR.avg.toFixed(1),low:+barR.low.toFixed(0),worst:Math.round(barR.worst)}:null,legs:Object.fromEntries(rows.map(r=>[r.name,{avg:+r.avg.toFixed(1),low:+r.low.toFixed(0),busy:+r.busy.toFixed(2),cpu:+r.cpu.toFixed(2),gpu:r.gpu===null?null:+r.gpu.toFixed(2),stut:r.stut,calls:Math.round(r.calls),tris:Math.round(r.tris)}]))};
+  const rec={t:Date.now(),v:ver,kind,gfx:gfxKey,gpu:gpuN,avg,busy:busyMed,line,slow:Object.fromEntries(slowL.slice(0,10).map(([k,e])=>[k,[e.n,Math.round(e.ms)]])),tri:townR&&townR.tk?{v:Object.fromEntries(Object.entries(townR.tk.v).map(([k,v])=>[k,Math.round(v/townR.tk.n)])),s:Object.fromEntries(Object.entries(townR.tk.s).map(([k,v])=>[k,Math.round(v/townR.tk.n)]))}:null,cover:+cover.toFixed(1),frz:hs.length,frzMax,low:+low1.toFixed(0),bar:barR?{avg:+barR.avg.toFixed(1),low:+barR.low.toFixed(0),worst:Math.round(barR.worst)}:null,legs:Object.fromEntries(rows.map(r=>[r.name,{avg:+r.avg.toFixed(1),low:+r.low.toFixed(0),busy:+r.busy.toFixed(2),cpu:+r.cpu.toFixed(2),gpu:r.gpu===null?null:+r.gpu.toFixed(2),gp:r.gp?Object.fromEntries(Object.entries(r.gp).map(([k,v])=>[k,+v.toFixed(2)])):null,stut:r.stut,calls:Math.round(r.calls),tris:Math.round(r.tris)}]))};
   return {title:`Island tour test${tour.fp?', first person,':''} results`,sum,diag,table,device,text,fpsOk,checksOk:!bad.length&&!tour.errs.length,checks:tour.checks,rows,rec,tour:1}}
 
 // done: the run joins this device's history and the shared board, the results are kept for the reload (digtest.js
