@@ -1,7 +1,7 @@
 // Corley's Island build-time tracking, read as data by build.html and the master dashboard. Add a version entry when one ships.
 window.EFFORT = {
  "project": "Corley's Island",
- "updated": "2026-12-08T04:38:00Z",
+ "updated": "2026-12-08T05:01:00Z",
  "rateUsd": 100,
  "method": {
   "dh": "Developer hours without AI: what one experienced three.js developer would need to build each version's features by hand, judged feature by feature.",
@@ -270,9 +270,9 @@ window.EFFORT = {
   },
   {
    "d": "2026-12-07",
-   "dh": 149.5,
-   "act": 5,
-   "versions": 32
+   "dh": 151.5,
+   "act": 5.5,
+   "versions": 33
   }
  ],
  "extra": [
@@ -5421,6 +5421,15 @@ window.EFFORT = {
    "tris": 6183057,
    "chars": 3253592,
    "what": "Loading: behind the cover the town's buildings come in with short gaps (and no longer one a second in a hidden window), and the townsfolk are built while the shaders are, not one by one after them."
+  },
+  {
+   "v": 572,
+   "asked": "2026-12-07T22:11:00-06:00",
+   "live": "2026-12-07T23:01:14-06:00",
+   "dh": 2,
+   "tris": 6128483,
+   "chars": 3256970,
+   "what": "The game opens where you left it: on foot at the same spot and floor looking the same way, or in the same machine's seat with the same camera; only a first visit starts at the marina. The clock is saved as you leave."
   }
  ]
 };
