@@ -755,12 +755,22 @@ async function bfSync1(){if(typeof FX==='undefined'||!FX.length)return;const gen
     const put=async ps=>{const K=await Promise.all(ps.map(p=>bfKind(p.id)));if(gen!==bf.gen)return false;
       ps.forEach((p,i)=>{if(p.built)return;p.built=1;const L=Object.assign({},p),item=bfItem(L);if(!item||item.bf)return;bfBuild(L,K[i],item);bf.lots.push(L)});bfLay();return true};
     bf.done=false;const first=todo.filter((p,i)=>!i||d2(p)<BF_FIRST*BF_FIRST);
+    bfAhead(todo.slice(first.length));
     if(first.length&&!await put(first))return;
     bfLay();bf.ready=true;if(!LOADP.done)pfMark('Town near buildings in',performance.now(),first.length+' of '+todo.length);
     for(const p of todo.slice(first.length)){await new Promise(r=>setTimeout(r,BF_GAP));if(gen!==bf.gen)return;
       try{if(!await put([p]))return}catch(e){console.warn('Building Forge: '+p.id+' not loaded',e)}}
     bf.done=true;if(!LOADP.done)pfMark('Town all in',performance.now(),`${bf.lots.length} buildings, ${bfTx.n} pictures packed, ${bfTx.plain} plain`)}
   catch(e){console.warn('Building Forge: the town not loaded',e);bfLay();return}}
+// A first visit (most of the game's files downloaded, not from the device: loadFiles) asks for the rest of the town's
+// files ahead, two at a time, while the nearest buildings are read and built: they were fetched one by one, each only
+// once the one before was built, so the network stood idle most of the load. Only the download: the browser keeps each
+// file and the building is still read and built in its turn, nearest first, with the same gaps (v549). A device that
+// has the game kept (the owner's PC) is left exactly as it was.
+function bfAhead(ps){if(bfAhead.on||typeof loadFiles!=='function')return;const F=loadFiles();if(!(F.net>F.dev))return;bfAhead.on=1;
+  const ids=[...new Set(ps.map(p=>p.id))];let i=0,n=0;const t0=performance.now();
+  const one=async()=>{while(i<ids.length){const id=ids[i++];if(bf.kinds[id])continue;try{await(await fetch(BF_SITE+id+'.glb')).arrayBuffer();n++}catch(e){}}};
+  Promise.all([one(),one()]).then(()=>{if(!LOADP.done)pfMark('Town files asked for ahead',t0,n+' of '+ids.length)})}
 // each building laid whose setting changed (and the game's own taken out or put back under it)
 function bfLay(){const as=new Map();for(const a of assets)if(FX_KN[a.t])as.set(a.c,a);
   for(const L of bf.lots){const item=FX.find(x=>x.bf===L),on=bfWant(L.area);if(!item||L.on===on)continue;L.on=on;fxApply(item,as.get(item.id)||null)}

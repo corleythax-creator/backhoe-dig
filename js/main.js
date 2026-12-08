@@ -248,7 +248,7 @@ function frame(now){
   // flying dirt
   particlesTick(dt);dustTick(dt);grimeTick();pebTick(dt);mtnTick();mdlTick(dt);wkMdlPose();
   // groundwater, the tailgate stream and the dirt sounds
-  digTilesTick(dt);if(!bench.on)waterTick(dt);mudTick(dt);rainTick(dt);if(typeof isleTick==="function")isleTick(dt);if(typeof seasonTick==="function")seasonTick(dt);if(typeof roomLightsTick==="function")roomLightsTick(dt);if(typeof windTick==="function")windTick(dt);lakeTick(dt);grassTick(dt);jesTick(dt);mainTick(dt);marinaTick(dt);tfTick(dt);stlTick(dt);talkTick(dt);townTick(dt);barTick(dt);petsTick(dt);brTick(dt);treesTick(dt);plantTick();
+  digTilesTick(dt);if(!bench.on)waterTick(dt);mudTick(dt);rainTick(dt);if(typeof isleTick==="function")isleTick(dt);if(typeof seasonTick==="function")seasonTick(dt);if(typeof roomLightsTick==="function")roomLightsTick(dt);if(typeof windTick==="function")windTick(dt);if(typeof litterTick==="function")litterTick(dt);if(typeof printsTick==="function")printsTick(dt);if(typeof washTick==="function")washTick(dt);if(typeof birdsTick==="function")birdsTick(dt);lakeTick(dt);grassTick(dt);jesTick(dt);mainTick(dt);marinaTick(dt);tfTick(dt);stlTick(dt);talkTick(dt);townTick(dt);barTick(dt);petsTick(dt);brTick(dt);treesTick(dt);plantTick();
   pourStream(streams[1],tr.pourP,hAt(tr.pourP.x,tr.pourP.z),tr.pourRate,tr.loadC,now/1000);
   dirtSndTick(dt);
   // bucket load visual
@@ -582,8 +582,10 @@ function warmShadows(root){if(!renderer.shadowMap.enabled)return null;const swap
   // (both lamp sets, gfx.js ltSl: a shader's key counts the scene's lights, so the shadows' depth shaders differ with the
 // lamps lit or dark; only the lit set was built, the rest at their first shadow in play: the 10 and 6 s freezes of
 // the owner's v443 report, each "(MeshDepthMaterial)")
-  try{renderer.setRenderTarget(warmShRT);scene.fog=null;const r={isObject3D:true,traverseVisible(){},traverse(cb){for(const o of L)cb(o)}},p1=renderer.compileAsync(r,camera,scene);
-    let p2=null;ltHide(true);try{p2=renderer.compileAsync(r,camera,scene)}finally{ltShow()}p=Promise.all([p1,p2])}
+  try{renderer.setRenderTarget(warmShRT);scene.fog=null;const r={isObject3D:true,traverseVisible(){},traverse(cb){for(const o of L)cb(o)}},p1=shBusyOf(renderer.compileAsync(r,camera,scene));
+    // (not where the lamps' set never changes, gfx.js ltOne, High and Ultra: every shadow shader was built twice there,
+    // the second for a lamps-dark set those levels never draw with, v548)
+    let p2=null;if(!(gfxCur.ltOne&&ltSl.night)){ltHide(true);try{p2=shBusyOf(renderer.compileAsync(r,camera,scene))}finally{ltShow()}}p=Promise.all([p1,p2])}
   finally{scene.fog=fog;renderer.setRenderTarget(t);for(const [o,m] of swap)o.material=m}
   // (kept a while: disposing them now would drop the very shaders built, before the shadow pass takes them up)
   // (kept: three.js shares a shader between materials alike, and these were thrown away 15 s on, which dropped the very
@@ -703,9 +705,9 @@ let loadRep=false;
 function loadReportTick(){if(!LOADP.done||loadRep===2)return;const at=performance.now()-PF_BOOT.done;if(at<(loadRep?300000:60000))return;loadRep=loadRep?2:1;if(loadRep===2)repHud.st='sending';
   if(typeof sync==='undefined'||!sync.on||typeof syncRpc!=='function'){repHud.st='off';return}
   try{const E=window.EFFORT,v=E&&E.versions?+E.versions[E.versions.length-1].v||0:0,gl=renderer.getContext();
-    const d={at:loadRep===2?300:60,cover:Math.round(PF_BOOT.done),steps:PF_BOOT.steps,programs:renderer.info.programs.length,
+    const d={at:loadRep===2?300:60,cover:Math.round(PF_BOOT.done),steps:PF_BOOT.steps,shWait:Math.round(shBusy.max),cold:!!LOADP.cold,sum:repHud.sum||'',programs:renderer.info.programs.length,
       parallel:!!gl.getExtension('KHR_parallel_shader_compile'),long:PF_BOOT.long.filter(l=>l[1]>=200).slice(0,200).map(l=>[Math.round(l[0]),Math.round(l[1])]),
-      tl:PF_BOOT.tl.filter(r=>r[2]>=200||/Far world|Near world|Shader pass|Slow frame|Street|Lamps|Resolution|Town/.test(r[0])).slice(0,400),
+      tl:PF_BOOT.tl.filter(r=>r[2]>=200||/Far world|Near world|Shader pass|Slow frame|Street|Lamps|Resolution|Town (kind|near|all)|Shaders being/.test(r[0])).slice(0,400),
       // (how much picture memory the game asks of the graphics card, v492: every texture in the scene, packed ones at a
       // byte a pixel, the rest at four, a third more with mipmaps, and the six biggest; and the off-screen pictures)
       mem:loadMem(),
@@ -716,12 +718,25 @@ function loadReportTick(){if(!LOADP.done||loadRep===2)return;const at=performanc
 // the report's readout (owner, Nov 19: he wants to see it go): across the top for 5 minutes after the cover lifts, the
 // time since, the freezes over 0.3 s so far and the longest, and the report counting down, then sent or failed
 const repHud={el:null,st:'wait',t:0};
+// how the load went, in a line, when the cover lifts (owner's plan, item 12): how long, against the last load on this
+// Graphics level (kept in this browser, bhd_loadLast), and the longest wait: the stretch between one step finishing
+// and the next that took longest, named by the step it was waiting for. Shown on the report's readout for its first
+// minute and sent with the report (sum)
+function loadSum(){const S=PF_BOOT.steps,T=PF_BOOT.tl,at=n=>{const e=T.find(r=>r[0]===n);return e?e[1]+e[2]:0},nm={code:'the game code',files:'pictures and models',tex:'pictures to the graphics card',folk:'the townsfolk',town:"the town's buildings",
+    bridges:"the bridges' pictures",shaders:'shaders',places:'places looked over',street:'the street in the shop windows',far:'the far world',near:'the near world',end:'the last checks'};
+  const P=Object.entries(S).map(([k,v])=>[k,v]);if(at('Far world all built'))P.push(['far',at('Far world all built')]);if(at('Near world all drawn'))P.push(['near',at('Near world all drawn')]);P.push(['end',PF_BOOT.done]);
+  P.sort((a,b)=>a[1]-b[1]);let w=['',0],last=0;for(const [k,v] of P){if(v-last>w[1])w=[k,v-last];last=Math.max(last,v)}
+  const s=Math.round(PF_BOOT.done/1000);let cmp='';try{const g=typeof gfxKey!=='undefined'?gfxKey:'',L=JSON.parse(localStorage.getItem('bhd_loadLast')||'null');
+    if(L&&L.g===g&&L.s>0&&!document.hidden){const d=s-L.s;cmp=Math.abs(d)<2?', about the same as last time':`, ${Math.abs(d)} s ${d<0?'faster':'slower'} than last time`}
+    localStorage.setItem('bhd_loadLast',JSON.stringify({s,g}))}catch(e){}
+  return `Loaded in ${s} s${cmp} · longest wait: ${nm[w[0]]||w[0]} ${Math.round(w[1]/1000)} s${LOADP.cold?' · Chrome rebuilt its shaders this time':''}`}
 function repHudTick(){const H=repHud;if(!LOADP.done||H.st==='gone')return;const now=performance.now();if(now<H.t)return;H.t=now+500;
-  let e=H.el;if(!e){e=H.el=document.createElement('div');e.id='repHud';e.style.cssText='position:fixed;left:50%;top:8px;transform:translateX(-50%);z-index:60;background:rgba(0,0,0,.75);color:#fff;font:600 20px system-ui,sans-serif;padding:6px 16px;border-radius:8px;pointer-events:none;white-space:nowrap';document.body.appendChild(e)}
+  let e=H.el;if(!e){e=H.el=document.createElement('div');e.id='repHud';e.style.cssText='position:fixed;left:50%;top:8px;transform:translateX(-50%);z-index:60;background:rgba(0,0,0,.75);color:#fff;font:600 20px system-ui,sans-serif;padding:6px 16px;border-radius:8px;pointer-events:none;white-space:pre;text-align:center';document.body.appendChild(e)}
   const s=Math.round((now-PF_BOOT.done)/1000),F=PF_BOOT.long.filter(l=>l[0]>PF_BOOT.done&&l[1]>=300),mx=F.reduce((a,l)=>Math.max(a,l[1]),0);
   const st=H.st==='sent'&&loadRep===1?'✓ report 1 sent · report 2 in '+Math.max(0,300-s)+' s':H.st==='sent'?'✓ both reports sent':H.st==='sending'?'sending report 2':H.st==='fail'?'✗ report failed':H.st==='off'?'no report on this site':'report in '+Math.max(0,60-s)+' s';
   e.style.color=H.st==='sent'?'#8f8':H.st==='fail'?'#f88':'#fff';
-  e.textContent=`${Math.floor(s/60)}:${String(s%60).padStart(2,'0')} since loading · freezes ${F.length}${F.length?' (longest '+(mx/1000).toFixed(1)+' s)':''} · ${st}`;
+  if(!H.sum)try{H.sum=loadSum()}catch(x){H.sum=' '}
+  e.textContent=(s<60&&H.sum.length>1?H.sum+'\n':'')+`${Math.floor(s/60)}:${String(s%60).padStart(2,'0')} since loading · freezes ${F.length}${F.length?' (longest '+(mx/1000).toFixed(1)+' s)':''} · ${st}`;
   if(s>320){e.remove();H.st='gone'}}
 // the shader timing test (open the site with ?shaderbench): while loading, a few sample shaders are built here one at a
 // time, each with a mark of its own so nothing is reused from before, and how long each took to build goes to the

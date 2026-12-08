@@ -84,7 +84,11 @@ function loadStep(bad){if(LOADP.done)return;if(bad){loadEnd();return}const jsN=d
   const pct=Math.floor(LOADP.shown),L=document.getElementById('startLoad');
   document.getElementById('startLoadPct').textContent=pct+'%';document.getElementById('startLoadFill').style.width=LOADP.shown+'%';L.setAttribute('aria-valuenow',pct);
   const sec=now>8000?` · ${Math.round(now/1000)} s`:'';
-  document.getElementById('startLoadWhat').textContent=LOADP.err?'Hit a problem: '+LOADP.err.slice(0,120):(!game?'Loading the game':al<at?`Loading pictures and models: ${al} of ${at}`:'Getting the island ready')+sec;
+  // (the graphics card's shader building going 20 s without a break: Chrome is making its kept shaders again, as it
+  // does after an update of the game or the browser, or a crash. That load takes 2 to 3 minutes and the next is quick
+  // again, so the cover says so rather than leave it looking like a new fault; LOADP.cold goes in the load report)
+  if(!LOADP.cold&&!document.hidden&&typeof shBusy==='object'&&shBusy.n>0&&now-shBusy.t0>20000){LOADP.cold=true;pfMark('Shaders being rebuilt (browser cache cold)',shBusy.t0)}
+  document.getElementById('startLoadWhat').textContent=LOADP.err?'Hit a problem: '+LOADP.err.slice(0,120):(!game?'Loading the game':al<at?`Loading pictures and models: ${al} of ${at}`:LOADP.cold&&typeof shBusy==='object'&&shBusy.n>0?'Chrome is rebuilding the shaders it keeps (slower this once, quick again next time)':'Getting the island ready')+sec;
   try{loadSteps(js,jsN,al,at,done)}catch(e){}
   if(done)loadEnd()}
 // the steps under the bar (#startLoadSteps), so you can see what the wait is: the game's code, its files (how many came
