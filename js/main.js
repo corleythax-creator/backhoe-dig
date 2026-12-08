@@ -658,7 +658,7 @@ function warmDraw(o,all){const fc=[],ls=[],hid=[];o.traverse(m=>{m.layers.enable
 // waits are done, each thing in the scene is drawn once, alone, hidden parts too and an empty instance set as one
 // instance, as many as fit in 40 ms a frame; the cover waits for it (warmNearDone, start.js). Things drawn are
 // remembered (by mesh), so whatever arrives later is drawn the same way behind the cover and nothing twice
-// (which thing a slow first draw was, v540: the owner's v536 load had two of 3.8 and 5.8 s named only "Group". Now
+// (which thing a slow first draw was, v542: the owner's v536 load had two of 3.8 and 5.8 s named only "Group". Now
 // the game file that added it, where it stands, how many meshes, the shaders made in that draw and its slowest
 // draws by name, from the per-draw timing above)
 function warmWho0(){drawFirst.L.length=0;const on=drawNew.on;drawNew.on=true;return [renderer.info.programs.length,on]}
@@ -705,7 +705,7 @@ function loadReportTick(){if(!LOADP.done||loadRep===2)return;const at=performanc
   try{const E=window.EFFORT,v=E&&E.versions?+E.versions[E.versions.length-1].v||0:0,gl=renderer.getContext();
     const d={at:loadRep===2?300:60,cover:Math.round(PF_BOOT.done),steps:PF_BOOT.steps,programs:renderer.info.programs.length,
       parallel:!!gl.getExtension('KHR_parallel_shader_compile'),long:PF_BOOT.long.filter(l=>l[1]>=200).slice(0,200).map(l=>[Math.round(l[0]),Math.round(l[1])]),
-      tl:PF_BOOT.tl.filter(r=>r[2]>=200||/Far world|Near world|Shader pass|Slow frame|Street|Lamps|Resolution/.test(r[0])).slice(0,400),
+      tl:PF_BOOT.tl.filter(r=>r[2]>=200||/Far world|Near world|Shader pass|Slow frame|Street|Lamps|Resolution|Town/.test(r[0])).slice(0,400),
       // (how much picture memory the game asks of the graphics card, v492: every texture in the scene, packed ones at a
       // byte a pixel, the rest at four, a third more with mipmaps, and the six biggest; and the off-screen pictures)
       mem:loadMem(),

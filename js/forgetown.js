@@ -32,7 +32,27 @@ const bfWant=area=>!!(gfxCur&&(area==='homes'?gfxCur.bfHomes:gfxCur.bfMain));
 RM_DOOR_KIND.bf=K=>{};RM_DK.bf=RM_DK.bf||[];
 function bfImport(){if(bf.mods)return bf.mods;
   return bf.mods=Promise.all([import('three/addons/loaders/GLTFLoader.js'),import('three/addons/libs/meshopt_decoder.module.js'),import('three/addons/utils/BufferGeometryUtils.js')])
-    .then(([G,M,U])=>({loader:new G.GLTFLoader().setMeshoptDecoder(M.MeshoptDecoder),merge:U.mergeGeometries}))}
+    .then(([G,M,U])=>({loader:new G.GLTFLoader().setMeshoptDecoder(M.MeshoptDecoder).register(bfTxPlug),merge:U.mergeGeometries}))}
+// the buildings' pictures, packed for the graphics card (v543). Each building's GLB carries its pictures as WebP, which
+// open to full size in video memory: about 390 MB for the library's 295 different ones, most of the plain pictures in
+// the owner's v536 load report (1,263 MB plain against 201 MB packed). Forge Studio keeps each different picture once
+// as KTX2 beside the library (its building/tools/building_tex.mjs: tex/<key>.ktx2 and tex/index.json, the key worked
+// out from the picture's bytes in the GLB: bfTxKey, the same sum there). A picture the index lists is taken from
+// there in place of the GLB's own, once for every building that has it, and stays packed on the card (about an eighth
+// of the memory, nothing to unpack); one it doesn't list, or any failure, is the GLB's own as before. So a building
+// rebuilt in Forge Studio is never wrong, only unpacked until its pictures are packed there again. The GLTF loader
+// asks this in place of its own WebP reader (the same name takes its place). Off with ?bftex=0 (or ?ktx=0, or localStorage bhd_bftex = 0), to compare
+const BF_TX_ON=KTX_ON&&!/[?&]bftex=0/.test(location.search)&&(()=>{try{return localStorage.getItem('bhd_bftex')!=='0'}catch(e){return true}})(),bfTx={idx:null,got:new Map(),n:0,plain:0};
+function bfTxKey(buf){const u=new Uint8Array(buf);let h=0x811c9dc5;for(let i=0;i<u.length;i++){h^=u[i];h=Math.imul(h,0x01000193)}return u.length.toString(36)+'_'+(h>>>0).toString(16).padStart(8,'0')}
+function bfTxIndex(){return bfTx.idx||(bfTx.idx=!BF_TX_ON?Promise.resolve({}):fetch(BF_SITE+'tex/index.json').then(r=>r.ok?r.json():null).then(j=>j&&j.format==='forge-building-tex/1'&&j.tex||{}).catch(()=>({})))}
+function bfTxGet(k){let p=bfTx.got.get(k);if(!p){p=ktxReady().then(L=>L.loadAsync(BF_SITE+'tex/'+k+'.ktx2'));bfTx.got.set(k,p)}return p}
+function bfTxPlug(parser){return {name:'EXT_texture_webp',loadTexture(i){const d=parser.json.textures[i],x=d.extensions&&d.extensions.EXT_texture_webp;if(!x)return null;
+  const src=parser.json.images[x.source],own=()=>{bfTx.plain++;return parser.loadTextureImage(i,x.source,parser.textureLoader)};if(!BF_TX_ON||src.bufferView===undefined)return own();
+  return Promise.all([bfTxIndex(),parser.getDependency('bufferView',src.bufferView)]).then(([T,buf])=>{const k=bfTxKey(buf);if(!T[k])return own();
+    // (the loader's own steps for a picture, its sampler and the copies it makes, with the packed picture handed in: a
+    // copy of the shared one, as each building sets its own tiling on its own; copies share the one picture on the card)
+    return parser.loadTextureImage(i,x.source,{load(url,ok,pr,no){bfTxGet(k).then(t=>{const c=t.clone();c.userData.bfKey=k;bfTx.n++;ok(c)},
+      ()=>{bfTx.plain++;parser.textureLoader.load(url,bm=>{const t=new THREE.Texture(bm);t.needsUpdate=true;ok(t)},undefined,no)})}})},own)}}}
 // where people stand or sit at a piece of furniture, by its kind (Daylight's Commercial pieces: a counter's staff
 // behind it, at its back, its customers before it): [x, z (the piece's own feet, its front +z), the way they face (0: to
 // its front), 's' sit / 'f' staff / ''], for a piece w by d feet
@@ -86,7 +106,10 @@ function bfKSpots(c,kind){const f=BF_KSPOT[kind];if(!f)return null;const inv=new
 // a building kind, loaded and packed once: meshes merged by material (furniture apart), each door leaf's parts merged
 // in its own frame, the furniture's pieces, all in the building's space
 function bfKind(id){if(bf.kinds[id])return bf.kinds[id];
-  return bf.kinds[id]=bfImport().then(({loader,merge})=>new Promise((ok,no)=>loader.load(BF_SITE+id+'.glb',g=>ok(bfPack(g.scene,merge,bf.lib[id])),undefined,no))).then(K=>(bf.kinds[id].K=K))}
+  // (how long each kind took to arrive and to be made ready goes in the loading timeline, v543: the town is the last
+  // thing in on the owner's PC, 33 to 40 s into every load, and nothing said where that time went)
+  const t0=performance.now();return bf.kinds[id]=bfImport().then(({loader,merge})=>new Promise((ok,no)=>loader.load(BF_SITE+id+'.glb',g=>{const t1=performance.now(),K=bfPack(g.scene,merge,bf.lib[id]);
+    if(!LOADP.done)pfMark('Town kind '+id,t0,`arrived and read ${Math.round(t1-t0)} ms, packed ${Math.round(performance.now()-t1)} ms`);ok(K)},undefined,no))).then(K=>(bf.kinds[id].K=K))}
 // a Daylight dining table's chairs (its 'dining' piece: n a side, one per 2.3 ft of table, 0.45 ft out from its edge,
 // one at each end of a table 6 ft or longer), found from the table top (the piece's thinnest mesh), in the item's own feet:
 // [x, z, the way the sitter faces] in the building's space
@@ -332,8 +355,8 @@ function inCapture(R,B){
 // room's light (inMats) is laid on the inside ones. Only how many there are changes, not how anything looks
 const bfCanonM=new Map(),bfCanonT=new Map(),BF_TX=['map','normalMap','roughnessMap','metalnessMap','aoMap','emissiveMap','alphaMap','bumpMap','lightMap'];
 let bfFpC=null;
-function bfTexFp(t){if(t.userData.fp)return t.userData.fp;const im=t.image;let px='';
-  try{if(im&&im.width){if(!bfFpC){bfFpC=document.createElement('canvas');bfFpC.width=bfFpC.height=8}const c=bfFpC.getContext('2d',{willReadFrequently:true});
+function bfTexFp(t){if(t.userData.fp)return t.userData.fp;const im=t.image;let px=t.userData.bfKey||'';// (a packed picture can't be sampled: its key says which it is)
+  try{if(!px&&im&&im.width){if(!bfFpC){bfFpC=document.createElement('canvas');bfFpC.width=bfFpC.height=8}const c=bfFpC.getContext('2d',{willReadFrequently:true});
     c.clearRect(0,0,8,8);c.drawImage(im,0,0,8,8);px=Array.from(c.getImageData(0,0,8,8).data).join('.')}}catch(e){}
   if(!px)return t.userData.fp=t.uuid;
   return t.userData.fp=[im.width,im.height,px,t.wrapS,t.wrapT,t.repeat.x,t.repeat.y,t.offset.x,t.offset.y,t.rotation,t.flipY,t.colorSpace,t.channel,t.minFilter,t.magFilter].join('|')}
@@ -710,10 +733,10 @@ async function bfSync1(){if(typeof FX==='undefined'||!FX.length)return;const gen
       ps.forEach((p,i)=>{if(p.built)return;p.built=1;const L=Object.assign({},p),item=bfItem(L);if(!item||item.bf)return;bfBuild(L,K[i],item);bf.lots.push(L)});bfLay();return true};
     bf.done=false;const first=todo.filter((p,i)=>!i||d2(p)<BF_FIRST*BF_FIRST);
     if(first.length&&!await put(first))return;
-    bfLay();bf.ready=true;
+    bfLay();bf.ready=true;if(!LOADP.done)pfMark('Town near buildings in',performance.now(),first.length+' of '+todo.length);
     for(const p of todo.slice(first.length)){await new Promise(r=>setTimeout(r,BF_GAP));if(gen!==bf.gen)return;
       try{if(!await put([p]))return}catch(e){console.warn('Building Forge: '+p.id+' not loaded',e)}}
-    bf.done=true}
+    bf.done=true;if(!LOADP.done)pfMark('Town all in',performance.now(),`${bf.lots.length} buildings, ${bfTx.n} pictures packed, ${bfTx.plain} plain`)}
   catch(e){console.warn('Building Forge: the town not loaded',e);bfLay();return}}
 // each building laid whose setting changed (and the game's own taken out or put back under it)
 function bfLay(){const as=new Map();for(const a of assets)if(FX_KN[a.t])as.set(a.c,a);

@@ -1,7 +1,7 @@
 // Corley's Island build-time tracking, read as data by build.html and the master dashboard. Add a version entry when one ships.
 window.EFFORT = {
  "project": "Corley's Island",
- "updated": "2026-12-08T00:37:00Z",
+ "updated": "2026-12-08T00:40:00Z",
  "rateUsd": 100,
  "method": {
   "dh": "Developer hours without AI: what one experienced three.js developer would need to build each version's features by hand, judged feature by feature.",
@@ -270,9 +270,9 @@ window.EFFORT = {
   },
   {
    "d": "2026-12-07",
-   "dh": 40,
+   "dh": 44,
    "act": 1,
-   "versions": 5
+   "versions": 6
   }
  ],
  "extra": [
@@ -5178,6 +5178,15 @@ window.EFFORT = {
    "tris": 5673788,
    "chars": 3081682,
    "what": "The town draws faster: each Daylight building's plain-coloured parts (furniture frames, trim, doors) are joined into one piece with the same colours and shine (Main Street about 750 to 620 draws a frame; a pub's furniture 98 to 38), and a building's furniture and insides are drawn from outside only while one of its windows or doors is in view. The tour test's summary line now gives the main thread's and graphics card's milliseconds and Main Street's draw calls, and its walk back up Main Street is at night to measure the lamps."
+  },
+  {
+   "v": 545,
+   "asked": "2026-12-07T17:41:00-06:00",
+   "live": "2026-12-07T18:40:07-06:00",
+   "dh": 4,
+   "tris": 5667434,
+   "chars": 3078032,
+   "what": "Loading: the Daylight buildings' pictures stay packed on the graphics card (each different one kept once as KTX2 in Forge Studio and taken from there in place of the building file's own): about 320 MB less picture memory on High, the same look; the load report now times the town's arrival (each building kind, the near buildings, all in)"
   }
  ]
 };
