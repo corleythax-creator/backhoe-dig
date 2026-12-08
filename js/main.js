@@ -30,6 +30,7 @@ function exOver(v,dt){const a=Math.random()*6.283,x=mid.x+Math.cos(a)*0.5,z=mid.
   if(inDig(x,z,0.5)){deposit(x,z,v,digC.slice(),digMix.slice(),0.9,mudAt(x,z),true);st.dirty=true;st.slumpT=2.5}
   st.spillT=0.5;for(let n=0;n<Math.min(3,Math.ceil(v*200));n++)spawn(mid,0.7)}
 let memTick=0,memOver=false,prTry=null,prNoHelp=0;
+const tabSeen={t:0};
 function frame(now){
   // frame cap (Graphics panel): skip this display refresh if the last frame was too recent
   if(gfxCur.fps&&!bench.on&&!vrOn()&&now-last<900/gfxCur.fps)return;
@@ -330,7 +331,10 @@ function frame(now){
     // auto resolution: step down when slow (under 48 fps above 1x; under 30 it goes on below 1x, to PR_MIN, a soft
     // picture being better than a slow one; twice as fast under 20); step back up only after a long steady run, and
     // never within 30 s of a step down. Only in play: the start card's warm-up frames don't count
-    const play=!bench.on&&!vrOn()&&help.hidden&&!loadHold();
+    // (v574) not while the page is hidden or covered, nor for 6 s after it shows again: the browser then runs the frame about
+    // once a second, which read as an unplayable 1 fps, and over a few hidden loads the Graphics guard below stepped the
+    // owner's saved High down to Low (the PC runs of Dec 7, when Chrome put another tab in front)
+    const play=!bench.on&&!vrOn()&&help.hidden&&!loadHold()&&!document.hidden&&now-tabSeen.t>6000;
     // (Dec 8) a step down that did not help is taken back. Fewer pixels only help when the graphics card is what the
     // frame waits on; in town the owner's PC waits on the game's own code (the tour's main thread time), and there the
     // steps down (1.69x to 1.19x within two minutes of loading, v536) cost sharpness for nothing. Three seconds after a
@@ -850,4 +854,5 @@ wetPatchAll();
 function frameNamed(now){const t=performance.now(),n=PF_BOOT.tl.length;try{frame(now)}finally{const ms=performance.now()-t;
   if(ms>=200&&PF_BOOT.tl.length===n&&LOADP.done)try{const A=typeof pfAlways==='object'?pfAlways.acc:{},top=Object.entries(A).filter(e=>e[1]>=5).sort((a,b)=>b[1]-a[1]).slice(0,5).map(e=>(typeof pfName==='function'?pfName(e[0]):e[0])+' '+Math.round(e[1])+' ms').join(', '),c=camera.position;
     pfMark('Slow frame, no part named',t,`${typeof edOn!=='undefined'&&edOn?'map editor open':help.hidden?mode:'start card up'} @${Math.round(c.x)},${Math.round(c.z)} · ${top||'no timed part over 5 ms'} · ${renderer.info.programs.length} shaders, ${renderer.info.memory.geometries} meshes, ${renderer.info.memory.textures} pictures`)}catch(e){}}}
+document.addEventListener('visibilitychange',()=>{tabSeen.t=performance.now()});
 renderer.setAnimationLoop(frameNamed);

@@ -4,6 +4,7 @@ Every version of Corley's Island, newest first, grouped by the day it went live 
 
 ## Monday, December 7, 2026
 
+- **v575** (11:30 PM) The resolution steps and the Graphics guard no longer count the time the page is hidden or covered (nor the 6 s after): a few hidden loads had stepped a saved High down to Low.
 - **v574** (11:24 PM) Graphics item 79: past 150 ft the town's windows show a room behind the glass (floor, walls, ceiling, a blind), worked out in the glass's own shader; at night a share of them lit warm, following the homes' room-by-room evenings. Graphics row Rooms behind far windows, Tuning frK/frNear.
 - **v573** (11:08 PM) The tour test times about 60 more parts of the game by name, each its own time, and tells the game's untimed code from time lost between frames. After any 3 s hiccup the rain's roof map had switched for good to a read that waits for the graphics card every second; it no longer does.
 - **v572** (11:01 PM) The game opens where you left it: on foot at the same spot and floor looking the same way, or in the same machine's seat with the same camera; only a first visit starts at the marina. The clock is saved as you leave.
