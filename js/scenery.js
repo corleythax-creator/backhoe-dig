@@ -196,7 +196,7 @@ const TC_X0=-48,TC_Z0=-19,TC_W=32,TC_NX=3,TC_NZ=3;
 let tuftMats0=0;
 const tuftMats=TUFT_GEO.map(()=>{const mat=M(0xffffff,{side:THREE.DoubleSide,vertexColors:true}),thin={value:new THREE.Vector4(1,25,80,0.35)};
   mat.userData.thin=thin;const sway={value:TUFT_SWAY[tuftMats0++]};
-  mat.onBeforeCompile=sh=>{sh.uniforms.uSway=sway;sh.uniforms.uTime=timeU;sh.uniforms.uDayK=dayKU;sh.uniforms.uThin=thin;sh.uniforms.uSun={value:SUN_DIR};sh.uniforms.uPush=lawnPush;
+  mat.onBeforeCompile=sh=>{seasonPatch(sh);windPatch(sh);sh.uniforms.uSway=sway;sh.uniforms.uTime=timeU;sh.uniforms.uDayK=dayKU;sh.uniforms.uThin=thin;sh.uniforms.uSun={value:SUN_DIR};sh.uniforms.uPush=lawnPush;
     sh.uniforms.tCrush={value:crTex};sh.uniforms.uCrO={value:new THREE.Vector4(CR_X0,CR_Z0,1/(CR_NX*CR_C),1/(CR_NZ*CR_C))};Object.assign(sh.uniforms,wetU);
     sh.vertexShader='uniform float uTime;\nuniform float uSway;\nuniform vec4 uThin;\nuniform vec4 uPush[5];\nuniform sampler2D tCrush;\nuniform vec4 uCrO;\nuniform sampler2D tWet;\nuniform vec4 uWetO;\nattribute vec4 aTuft;\nattribute float aHead;\nvarying vec3 vLW;\nvarying float vTip;\n'+sh.vertexShader
       .replace('#include <color_vertex>','vColor=vec4(1.0);\n#ifdef USE_COLOR\nvColor.rgb*=color;\n#endif\n#ifdef USE_INSTANCING_COLOR\nvColor.rgb*=mix(instanceColor,aTuft.yzw,step(0.5,aHead)*step(aHead,1.5));\n#endif')
@@ -206,14 +206,14 @@ const tuftMats=TUFT_GEO.map(()=>{const mat=M(0xffffff,{side:THREE.DoubleSide,ver
       'vec4 mvPosition=vec4(transformed*clamp((fs-aTuft.x)/0.08,0.0,1.0)*(1.0+0.6*(1.0-fs/uThin.x))*(1.0-step(0.5,aHead)*step(aTuft.y,-0.5)),1.0);\n'+
       '#ifdef USE_INSTANCING\nmvPosition=instanceMatrix*mvPosition;\n#endif\n'+
       // the same gusts as the tall grass (mower.js), so the whole mesa moves together
-      'float hg=max(0.0,mvPosition.y-root.y);vec2 wd=vec2(0.8,0.6);\n'+
+      'float hg=max(0.0,mvPosition.y-root.y);vec2 wd=uWD;\n'+
       // trampled (grassCrush): laid over the way the wheels went, paler where the undersides show; and in the wet
       // (rain.js) the blades hang heavier and darker. Read per vertex where the GPU can (nearly all), else left out
       (WET_VTX?'vec4 cr=texture2D(tCrush,(root.xz-uCrO.xy)*uCrO.zw);float fla=smoothstep(0.0,0.5,cr.r);vec2 cd=vec2(sin(cr.g*6.2832),cos(cr.g*6.2832));\n'+
         'float wet=texture2D(tWet,(root.xz-uWetO.xy)*uWetO.zw).r;\n':'float fla=0.0,wet=0.0;vec2 cd=vec2(0.0);\n')+
       'float gust=pow(0.5+0.5*sin(dot(root.xz,wd)*0.42-uTime*1.9+1.5*sin(dot(root.xz,vec2(-0.6,0.8))*0.11+uTime*0.23)),3.0);\n'+
       'float fl=sin(uTime*5.3+root.x*2.1+root.z*1.7)*0.5+sin(uTime*3.1+root.x*1.7-root.z*1.1)*0.5;\n'+
-      'mvPosition.xz+=wd*hg*hg*uSway*(0.25+1.1*gust+0.2*fl+0.4*wet)*(1.0-fla);mvPosition.y-=hg*hg*uSway*(0.4*gust+0.5*wet)*(1.0-fla);\n'+
+      'mvPosition.xz+=uWS*wd*hg*hg*uSway*(0.25+1.1*gust+0.2*fl+0.4*wet)*(1.0-fla);mvPosition.y-=uWS*hg*hg*uSway*(0.4*gust+0.5*wet)*(1.0-fla);\n'+
       'mvPosition.xz+=cd*hg*0.9*fla;mvPosition.y-=hg*0.8*fla;\n'+
       // and it leans away from the machines and the worker (uPush, set by updateMower)
       'for(int m=0;m<5;m++){vec2 d=root.xz-uPush[m].xy;float l=length(d),f=(1.0-smoothstep(uPush[m].z*0.55,uPush[m].z+0.35,l))*(1.0-fla);\n'+
