@@ -4,6 +4,7 @@ Every version of Corley's Island, newest first, grouped by the day it went live 
 
 ## Monday, December 7, 2026
 
+- **v557** (9:06 PM) Holiday decorations go up and come down on the real dates: Christmas tree, lights and wreaths; Halloween pumpkins, corn and a scarecrow; July 4 flags and bunting
 - **v556** (8:59 PM) Signs are painted at full size only when you are near (140 MB less picture memory), the worker's, the scanned props' and the cars' own pictures are packed (71 MB less), and every release now checks shader kinds, picture memory and start-up time against limits
 - **v555** (8:15 PM) Only the building shells in view are drawn (300,000 to 550,000 fewer triangles a frame in town); a crowd's phones are drawn only when one is out; hydraulic hoses are not drawn from far off; the meter shows graphics memory against a budget; a resolution step down that does not raise the frame rate is taken back
 - **v554** (8:08 PM) Graphics 28, 29, 32: steady edges on Ultra (TAA after beach-simulator), sunbeams with a low sun and lamp beams on damp nights (Ultra), and Main Street baked into the shop windows by day and night (High and Ultra, no live drawing)
