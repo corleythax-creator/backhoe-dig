@@ -187,7 +187,7 @@ const pudSsrMat=postMat('#include <packing>\nuniform sampler2D tSrc,tDepth;unifo
   'void main(){float d=texture2D(tDepth,vUv).x;gl_FragColor=vec4(texture2D(tSrc,vUv).rgb,d>=1.0?60000.0:-perspectiveDepthToViewZ(d,uNear,uFar));}',
   {tSrc:{value:null},tDepth:{value:null},uNear:{value:0.1},uFar:{value:1000}});
 // (and the lake's reflections of its shores, lake.js lkTrace, while Graphics lkRef is on and the camera is within 2 km of the lake)
-function pudSsrTick(){const pud=pudLvl>0.001&&gfxCur.wmFine,lk=lkRefOn&&lkMat.defines.LAKE_Q>1&&camera.position.y-WATER<600,on=pud||lk;pudSsrU.uSsr.value.x=pud&&pudSsrRT?1:0;pudSsrU.uSsr.value.y=lk&&pudSsrRT?1:0;
+function pudSsrTick(){const pud=(pudLvl>0.001||wetAll>0.05&&(TU.wetRef??1)>0)&&gfxCur.wmFine,lk=lkRefOn&&lkMat.defines.LAKE_Q>1&&camera.position.y-WATER<600,on=pud||lk;pudSsrU.uSsr.value.x=pud&&pudSsrRT?1:0;pudSsrU.uSsr.value.y=lk&&pudSsrRT?1:0;pudSsrU.uSsr.value.z=TU.wetRef??1;
   if(!on){if(pudSsrRT){pudSsrRT.dispose();pudSsrRT=null}return}
   const w=postRT.width>>1,h=postRT.height>>1;if(!pudSsrRT||pudSsrRT.width!==w||pudSsrRT.height!==h){if(pudSsrRT)pudSsrRT.dispose();
     pudSsrRT=new THREE.WebGLRenderTarget(w,h,{depthBuffer:false,type:renderer.extensions.has('EXT_color_buffer_float')?THREE.HalfFloatType:THREE.FloatType})}

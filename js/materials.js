@@ -241,3 +241,30 @@ float sgVN(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.0-2.0*f);return mix(mix(s
 `;
 function seasonPatch(sh){Object.assign(sh.uniforms,SEASON_U);
   sh.fragmentShader='uniform vec4 uSeason;\n'+SEASON_VN+sh.fragmentShader.replace('#include <emissivemap_fragment>',SEASON_GLSL+'#include <emissivemap_fragment>')}
+// ---------- close-up detail (idea 87, Graphics: Close-up detail) ----------
+// A wall's or the paving's picture is about a hand's width a texel or more, so with your nose to a wall it went soft
+// and flat. Within about 5 ft of the eye the town's walls (the Daylight buildings' textured materials, forgetown.js
+// bfPhong) and its paving (the library's, rain.js wetPatch) take a fine grain over their own: two octaves of noise in
+// world space (about 1 in and 3/8 in across) shading the colour up to 15 per cent and bumping the surface a few
+// millimetres, fading in from 6 ft to 2 ft 8 in, so it never shows from where you normally stand. Only the materials it
+// is put on change, so only their shaders are built again. Off (the define left out) on Low (Graphics closeDet)
+const CD_GLSL=`float cdH(vec2 c){return fract(sin(dot(c,vec2(127.1,311.7)))*43758.5453);}
+float cdN(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.0-2.0*f);return mix(mix(cdH(i),cdH(i+vec2(1,0)),f.x),mix(cdH(i+vec2(0,1)),cdH(i+1.0),f.x),f.y);}
+`;
+const CD_FS=`
+{float cdD=length(vViewPosition);if(cdD<1.9){float cdK=1.0-smoothstep(0.8,1.85,cdD);
+  vec3 cdW=transpose(mat3(viewMatrix))*(-vViewPosition)+cameraPosition,cdA=abs(inverseTransformDirection(normal,viewMatrix));
+  vec2 cdP=cdA.y>max(cdA.x,cdA.z)?cdW.xz:cdA.x>cdA.z?cdW.zy:cdW.xy;
+  float cdV=0.62*cdN(cdP*38.0)+0.38*cdN(cdP*105.0+7.3);
+  diffuseColor.rgb*=1.0+(cdV-0.5)*0.3*cdK;
+  vec3 cdX=dFdx(-vViewPosition),cdY=dFdy(-vViewPosition),cdR1=cross(cdY,normal),cdR2=cross(normal,cdX);float cdDet=dot(cdX,cdR1),cdS=0.0025*cdK;
+  vec3 cdG=sign(cdDet)*(dFdx(cdV)*cdS*cdR1+dFdy(cdV)*cdS*cdR2);normal=normalize(abs(cdDet)*normal-cdG);}}
+`;
+const cdMats=new Set();let cdOn=true;
+function cdPatch(m){if(!m||m.userData.cdP||!m.map||m.transparent||!(m.isMeshStandardMaterial||m.isMeshPhongMaterial))return;m.userData.cdP=true;cdMats.add(m);
+  const old=m.onBeforeCompile;m.defines=Object.assign({},m.defines);if(cdOn)m.defines.CLOSE_DETAIL='';
+  m.onBeforeCompile=function(sh,r){if(old)old.call(this,sh,r);
+    sh.fragmentShader=sh.fragmentShader.replace('void main() {','#ifdef CLOSE_DETAIL\n'+CD_GLSL+'#endif\nvoid main() {').replace('#include <normal_fragment_maps>','#include <normal_fragment_maps>\n#ifdef CLOSE_DETAIL'+CD_FS+'#endif\n')};
+  m.needsUpdate=true}
+// the Graphics row: the patched materials take or drop the define (their shaders built again once)
+function cdGfx(on){on=on!==false;if(on===cdOn)return;cdOn=on;for(const m of cdMats){if(on)m.defines.CLOSE_DETAIL='';else delete m.defines.CLOSE_DETAIL;m.needsUpdate=true}}
