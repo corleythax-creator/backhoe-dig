@@ -1,7 +1,7 @@
 // Corley's Island build-time tracking, read as data by build.html and the master dashboard. Add a version entry when one ships.
 window.EFFORT = {
  "project": "Corley's Island",
- "updated": "2026-12-08T01:30:00Z",
+ "updated": "2026-12-08T01:50:00Z",
  "rateUsd": 100,
  "method": {
   "dh": "Developer hours without AI: what one experienced three.js developer would need to build each version's features by hand, judged feature by feature.",
@@ -270,9 +270,9 @@ window.EFFORT = {
   },
   {
    "d": "2026-12-07",
-   "dh": 65.5,
+   "dh": 70.5,
    "act": 2,
-   "versions": 12
+   "versions": 14
   }
  ],
  "extra": [
@@ -5241,6 +5241,24 @@ window.EFFORT = {
    "tris": 5681152,
    "chars": 3132390,
    "what": "Frost on winter mornings and now and then a light snow, rolled per real day, melting by afternoon"
+  },
+  {
+   "v": 552,
+   "asked": "2026-12-07T17:41:00-06:00",
+   "live": "2026-12-07T19:43:24-06:00",
+   "dh": 4,
+   "tris": 5669138,
+   "chars": 3137593,
+   "what": "The island tour test ends with ten pictures of fixed views, shown beside real photographs on docs/realism.html"
+  },
+  {
+   "v": 553,
+   "asked": "2026-12-07T17:43:00-06:00",
+   "live": "2026-12-07T19:50:59-06:00",
+   "dh": 1,
+   "tris": 5685990,
+   "chars": 3132390,
+   "what": "The townsfolk are rebuilt with cloth folds that catch the light, softer hair with shading under it, and people files about a third smaller to download; crowds out of view cost nothing to draw (Human Forge runtime 1.18)."
   }
  ]
 };

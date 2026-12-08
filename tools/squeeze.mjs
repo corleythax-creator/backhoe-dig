@@ -11,8 +11,8 @@
 //  2. Meshopt (EXT_meshopt_compression): the files the game opens with three.js's GLTFLoader (everything but
 //     models/people) are also reordered and meshopt-packed, about a third of the size on disk and in the device's
 //     cache. models.js mdlLoaderReady gives every GLTFLoader the decoder; forgetown.js and tools/model-shot.js have
-//     their own. models/people is read by Human Forge's own parser (human-forge.js), which has no meshopt decoder, so
-//     those files are only snapped.
+//     their own. models/people is read by Human Forge's own parser (human-forge.js): its people arrive meshopt-packed
+//     from Human Forge since runtime 1.18 and are left alone; its clip files are only snapped.
 // Needs @gltf-transform and meshoptimizer: installed on first run into ~/.cache/island-squeeze (npm).
 import fs from 'fs';import path from 'path';import os from 'os';import {execSync} from 'child_process';import {createRequire} from 'module';
 const root=path.resolve(path.dirname(new URL(import.meta.url).pathname),'..');
@@ -43,6 +43,8 @@ const files=process.argv.slice(2).length?process.argv.slice(2).map(f=>path.resol
 let before=0,after=0,n=0;
 for(const f of files){const j=glbJson(f);if(String(j.asset&&j.asset.generator||'').endsWith(TAG))continue;
   const people=path.relative(root,f).split(path.sep).includes('people'),was=fs.statSync(f).size;
+  // people packed by Human Forge itself (runtime 1.18 reads them): left as they come, repacking only makes them bigger
+  if(people&&(j.extensionsUsed||[]).includes('EXT_meshopt_compression'))continue;
   const doc=await io.read(f);snap(doc);
   if(!people){await doc.transform(reorder({encoder:MeshoptEncoder,target:'size'}));
     doc.createExtension(EXTMeshoptCompression).setRequired(true).setEncoderOptions({method:EXTMeshoptCompression.EncoderMethod.QUANTIZE})}

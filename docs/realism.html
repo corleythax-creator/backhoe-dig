@@ -1,0 +1,45 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Corley's Island: realism check</title>
+<style>
+body{margin:0;background:#15171a;color:#e8e4da;font:15px/1.45 system-ui,-apple-system,Segoe UI,sans-serif}
+header{padding:14px 18px;border-bottom:1px solid #33373d}h1{margin:0;font-size:20px;font-weight:600}h1 b{color:#c9a24a}
+header p{margin:4px 0 0;color:#a9a59b;font-size:13px}
+table{border-collapse:collapse;width:100%}th,td{border-bottom:1px solid #2a2d32;padding:8px 10px;vertical-align:top;text-align:left}
+th{font-size:12px;font-weight:600;color:#c9a24a;text-transform:uppercase;letter-spacing:.04em;position:sticky;top:0;background:#15171a}
+td.n{width:150px;font-weight:600}td.n small{display:block;color:#a9a59b;font-weight:400;font-size:12px;margin-top:3px}
+img{width:100%;max-width:520px;aspect-ratio:16/9;object-fit:cover;display:block;border:1px solid #33373d;background:#0d0e10}
+.cap{font-size:12px;color:#a9a59b;margin-top:3px}.cap a{color:#c9a24a}.none{color:#7d7a72;font-size:13px;padding:40px 0}
+</style></head><body>
+<header><h1>Corley's Island · <b>realism check</b></h1>
+<p>The game shoots the same ten views at the end of every island tour test (js/realism.js). Each row puts a real photograph of that kind of place beside the newest set and the one before it. <span id="st">Loading…</span></p></header>
+<table><thead><tr><th>View</th><th>Real photograph</th><th id="h1">Newest</th><th id="h2">Before</th></tr></thead><tbody id="rows"></tbody></table>
+<script>
+// [view id, name, Wikimedia Commons file (shown through Special:FilePath, credited and linked)]
+const VIEWS=[
+  ['dig','The dig','Volvo excavator on construction site, Tomaszów Mazowiecki, Długa Street.jpg'],
+  ['truck','The dump truck','Peterbilt 330 dump with dirt tub dump body.JPG'],
+  ['main','Main Street','Downtown Snohomish, WA - 1st Street storefronts.jpg'],
+  ['marina','The marina','Boats Parked at Wallowa Lake Marina (37576988630).jpg'],
+  ['beach','The beach',"Sandy Beach at Harvey's Lake, Pennsylvania (65415).jpg"],
+  ['woods','The north trail through the woods','Road in the forest.jpg'],
+  ['bridge','The bridge','Bridge over Lake Fayetteville.jpg'],
+  ['hay','The hayfield','Field of hay bales, Fleetwood - DSC06538.JPG'],
+  ['gas','Oasis Fuel',"Dhillon's Gas Station and General Store; Milford, VA.jpg"],
+  ['night','A house at night','Aron Wright House at night.jpg']];
+const URL0='https://wcrsomethkjlfhhuurmh.supabase.co',KEY='sb_publishable_CmmhyRA-D2HdL37h445BIQ_0O3GEpMP';
+const GFX={low:'Low',med:'Medium',high:'High',ultra:'Ultra',quest:'Headset',work:'Work'};
+const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const fileUrl=f=>'https://commons.wikimedia.org/wiki/Special:FilePath/'+encodeURIComponent(f.replace(/ /g,'_'))+'?width=640';
+const pageUrl=f=>'https://commons.wikimedia.org/wiki/File:'+encodeURIComponent(f.replace(/ /g,'_'));
+const when=r=>`v${r.v} · ${GFX[r.gfx]||esc(r.gfx)} · ${new Date(r.t).toLocaleString([], {month:'short',day:'numeric',hour:'numeric',minute:'2-digit'})}`;
+function draw(sets){const [a,b]=sets;document.getElementById('h1').textContent=a?'Newest · '+when(a):'Newest';document.getElementById('h2').textContent=b?'Before · '+when(b):'Before';
+  document.getElementById('st').textContent=a?`Newest from ${a.device||'a device'}.`:'No sets yet: run the island tour test on the live site (☰ → Island tour test).';
+  const shot=(r,id)=>r&&r.shots&&typeof r.shots[id]==='string'&&r.shots[id].startsWith('data:image/jpeg;base64,')?`<img alt="" src="${r.shots[id]}">`:'<div class="none">–</div>';
+  document.getElementById('rows').innerHTML=VIEWS.map(([id,n,f])=>`<tr><td class="n">${esc(n)}</td>
+    <td><img loading="lazy" alt="" src="${fileUrl(f)}"><div class="cap"><a href="${pageUrl(f)}" target="_blank" rel="noopener">${esc(f)}</a>, Wikimedia Commons (its licence and author there)</div></td>
+    <td>${shot(a,id)}</td><td>${shot(b,id)}</td></tr>`).join('')}
+draw([]);
+fetch(URL0+'/rest/v1/rpc/island_realism_list',{method:'POST',headers:{'Content-Type':'application/json',apikey:KEY,Authorization:'Bearer '+KEY},body:JSON.stringify({p_n:2})})
+  .then(r=>r.ok?r.json():Promise.reject(r.status)).then(draw).catch(e=>{document.getElementById('st').textContent='The board could not be read ('+e+').'});
+</script></body></html>

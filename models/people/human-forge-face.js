@@ -37,6 +37,8 @@
  *     they look at, the gaze held still in the world while the head turns (as eyes do), now and then a glance away
  *     (larger when idle), a blink with some big jumps.
  *
+ * 1.3 (2026-12-08): the eyeball takes the upper lid's shade (its top darker, from the head's up and the eye's size,
+ *   `hfEU`), in the wet-eye block; nothing to set. r128 to r186.
  * 1.2 (2026-12-05), from the realism review:
  *   - the mouth's shadow on the skin stops 5-7 cm behind the lips' line: it had no far side and drew a dark square on
  *     the nape of every face with teeth, level with the mouth.
@@ -72,7 +74,7 @@
  */
 (function (root) {
   'use strict';
-  const VERSION = '1.2.1';
+  const VERSION = '1.3.0';
   const sm = (a, b, x) => { const t = Math.max(0, Math.min(1, (x - a) / (b - a))); return t * t * (3 - 2 * t); };
   const clamp = (x, a, b) => (x < a ? a : x > b ? b : x);
   const wrap = (a) => { while (a > Math.PI) a -= 2 * Math.PI; while (a < -Math.PI) a += 2 * Math.PI; return a; };
@@ -528,6 +530,7 @@ uniform vec4 hfFO;   // the lips apart (0..1), the pupil's share of the iris, we
 uniform vec4 hfFI;   // the iris's radius (uv), the picture's own pupil share
 uniform vec3 hfEL;   // the eyes' middles (the world's space): the catchlight is the eyeball's, round, not the mesh's
 uniform vec3 hfER;
+uniform vec4 hfEU;   // (1.3) the head's up (the world's space) and the eyeball's radius there: the upper lid's shade on the eyeball
 varying vec4 vHfFA;
 varying vec4 vHfFB;
 varying vec3 vHfFP;
@@ -584,7 +587,7 @@ vec2 hfEyeUv(vec2 uv) {
       if (prev) prev.call(this, sh, r);
       const legacy = 'useLegacyLights' in sh ? sh.useLegacyLights : 'physicallyCorrectLights' in sh ? !sh.physicallyCorrectLights : parseInt(THREE.REVISION, 10) < 155;
       U.hfLegacyK = legacy ? 0.6 : 1 / Math.PI;
-      Object.assign(sh.uniforms, { hfFE: U.hfFE, hfFS: U.hfFS, hfFW: U.hfFW, hfFO: U.hfFO, hfFI: U.hfFI, hfEL: U.hfEL, hfER: U.hfER });
+      Object.assign(sh.uniforms, { hfFE: U.hfFE, hfFS: U.hfFS, hfFW: U.hfFW, hfFO: U.hfFO, hfFI: U.hfFI, hfEL: U.hfEL, hfER: U.hfER, hfEU: U.hfEU });
       const def = (fl.wrinkles ? '#define HF_WRINKLES\n' : '') + (fl.wet ? '#define HF_WET\n' : '') + (fl.teeth ? '#define HF_MOUTH\n' : '');
       sh.vertexShader = FACE_VERT + sh.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\n\tvHfFA = hfFaceA; vHfFB = hfFaceB; vHfFP = position;');
       let fs = sh.fragmentShader;
@@ -608,6 +611,9 @@ vec2 hfEyeUv(vec2 uv) {
         ' diffuseColor.rgb *= 1.0 + 520.0 / hfFS.z * min( hfH, 0.0 ); }\n#endif\n');
       fs = fs.replace('#include <lights_fragment_end>', '#include <lights_fragment_end>\n#ifdef HF_WET\n\t{ vec3 hfV = normalize( vViewPosition ), hfP = - vViewPosition, hfL = ( viewMatrix * vec4( hfEL, 1.0 ) ).xyz, hfQ = ( viewMatrix * vec4( hfER, 1.0 ) ).xyz;' +
         ' vec3 hfN = normalize( mix( normal, normalize( hfP - ( distance( hfP, hfL ) < distance( hfP, hfQ ) ? hfL : hfQ ) ), vHfFB.x ) ), hfR = reflect( - hfV, hfN );' +
+        // (1.3) the upper lid's shade on the eyeball: deepest under the lid's edge, gone by the eye's middle; the eye's corners a little too
+        ' if ( hfEU.w > 0.0 && vHfFB.x > 0.01 ) { vec3 hfD = hfP - ( distance( hfP, hfL ) < distance( hfP, hfQ ) ? hfL : hfQ ); float hfY = dot( hfD, ( viewMatrix * vec4( hfEU.xyz, 0.0 ) ).xyz ) / hfEU.w;' +
+        ' float hfS = smoothstep( -0.12, 0.34, hfY ), hfO = 1.0 - vHfFB.x * ( 0.5 * hfS * hfS + 0.12 * ( 1.0 - smoothstep( -0.5, -0.25, hfY ) ) ); reflectedLight.directDiffuse *= hfO; reflectedLight.indirectDiffuse *= hfO; }' +
         ' float hfC = pow( max( dot( hfR, normalize( vec3( -0.3, 0.12, 1.0 ) ) ), 0.0 ), 120.0 * vHfFB.x + 90.0 ); reflectedLight.directSpecular += vec3( hfC * hfFO.w * ( 2.5 * vHfFB.x + 0.12 * vHfFA.w ) ); }\n#endif\n');
       sh.fragmentShader = def + FACE_PARS + fs;
     };
@@ -830,7 +836,7 @@ vec2 hfEyeUv(vec2 uv) {
       hfFW: { value: new THREE.Vector4() },
       hfFO: { value: new THREE.Vector4(0, eyeI.p0, 0, 0) },
       hfFI: { value: new THREE.Vector4(eyeI.r, eyeI.p0, 0, 0) },
-      hfEL: { value: new THREE.Vector3() }, hfER: { value: new THREE.Vector3() },
+      hfEL: { value: new THREE.Vector3() }, hfER: { value: new THREE.Vector3() }, hfEU: { value: new THREE.Vector4(0, 1, 0, 0) },
       hfLegacyK: 1
     };
     const shaded = fl.teeth || fl.wrinkles || fl.wet;
@@ -849,7 +855,10 @@ vec2 hfEyeUv(vec2 uv) {
       // the eyes' middles for the catchlight, from the bones as they are drawn (the world's matrices are fresh then)
       const ob = m.onBeforeRender;
       m.onBeforeRender = function (r, sc, cam, geo, mt, gr) {
-        if (fl.wet) { U.hfEL.value.setFromMatrixPosition(bones[2].matrixWorld); U.hfER.value.setFromMatrixPosition(bones[5].matrixWorld); }
+        if (fl.wet) { U.hfEL.value.setFromMatrixPosition(bones[2].matrixWorld); U.hfER.value.setFromMatrixPosition(bones[5].matrixWorld);
+          // (1.3) the head's up and the eyeball's size as drawn, for the lid's shade
+          const hp = bones[2].parent, e = hp && hp.matrixWorld.elements;
+          if (e) { const l = Math.hypot(e[4], e[5], e[6]) || 1; U.hfEU.value.set(e[4] / l, e[5] / l, e[6] / l, U.hfFE.value.w * l); } }
         if (ob) ob.call(this, r, sc, cam, geo, mt, gr);
       };
     }
