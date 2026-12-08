@@ -1,7 +1,7 @@
 // Corley's Island build-time tracking, read as data by build.html and the master dashboard. Add a version entry when one ships.
 window.EFFORT = {
  "project": "Corley's Island",
- "updated": "2026-12-08T05:30:00Z",
+ "updated": "2026-12-08T05:44:00Z",
  "rateUsd": 100,
  "method": {
   "dh": "Developer hours without AI: what one experienced three.js developer would need to build each version's features by hand, judged feature by feature.",
@@ -270,9 +270,9 @@ window.EFFORT = {
   },
   {
    "d": "2026-12-07",
-   "dh": 158,
+   "dh": 160,
    "act": 6,
-   "versions": 36
+   "versions": 38
   }
  ],
  "extra": [
@@ -5457,6 +5457,24 @@ window.EFFORT = {
    "tris": 6094419,
    "chars": 3260341,
    "what": "The resolution steps and the Graphics guard no longer count the time the page is hidden or covered (nor the 6 s after): a few hidden loads had stepped a saved High down to Low."
+  },
+  {
+   "v": 576,
+   "asked": "2026-12-07T23:30:00-06:00",
+   "live": "2026-12-07T23:40:23-06:00",
+   "dh": 1,
+   "tris": 6107201,
+   "chars": 3267591,
+   "what": "Graphics item 88: a Street lamp shadows row (Off, Nearest, Two nearest) so High can have the nearest street lamps cast real shadows; it starts Off on High until a PC load report shows the extra light kind costs no stall (Ultra keeps two)."
+  },
+  {
+   "v": 577,
+   "asked": "2026-12-07T23:37:00-06:00",
+   "live": "2026-12-07T23:44:22-06:00",
+   "dh": 1,
+   "tris": 6311658,
+   "chars": 3267886,
+   "what": "Loading: the island machines' shaders are built while the town's buildings come in instead of after them, and the buildings follow each other a little closer behind the cover."
   }
  ]
 };
