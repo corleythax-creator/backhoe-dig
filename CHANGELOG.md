@@ -4,6 +4,8 @@ Every version of Corley's Island, newest first, grouped by the day it went live 
 
 ## Monday, December 7, 2026
 
+- **v563** (9:50 PM) Fireflies on summer nights, moths round the lamps, dragonflies over the shallows and fish rising at dawn and dusk, by the real season
+- **v562** (9:42 PM) The 32 townsfolk's colour pictures are packed for the graphics card (170 MB less picture memory), checked face by face against the originals
 - **v561** (9:36 PM) The air has a temperature: chimneys smoke and houses breathe vapour on cold days, kitchens steam, and you see breath below freezing
 - **v560** (9:25 PM) The tour report counts triangles by kind of thing (view and shadows) and names every slow frame in play by its cause; a new Graphics option, Sharp at lower resolution (off until turned on), draws the world with about half the pixels and rebuilds the full picture from the last frames
 - **v559** (9:21 PM) Town lamps, lit shop fronts, neon and headlights lay light on the ground (no real lights); wet paving mirrors the street; fine grain on walls and paving up close; furniture and rooms fade in instead of popping

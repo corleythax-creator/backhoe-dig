@@ -138,6 +138,7 @@ def main():
     print(sh('node', 'tools/squeeze.mjs').strip().splitlines()[-1])
     print(sh('node', 'tools/ktx.mjs').strip().splitlines()[-1])
     print(sh('node', 'tools/ktx_models.mjs').strip().splitlines()[-1])
+    print(sh('node', 'tools/ktx_people.mjs').strip().splitlines()[-1])
     if git('status', '--porcelain', '--', 'models', 'textures') and not o.dry_run:
         git('add', 'models', 'textures')
         git('commit', '-qm', 'Squeeze the new model files and encode the new textures' + TRAILER)
