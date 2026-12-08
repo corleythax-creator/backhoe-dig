@@ -7,7 +7,7 @@
 // Strengths are the Screen effects tunings in TUNE (TU). Only how things look, never what they do (CLAUDE.md).
 // Game scripts share one global scope and load in index.html order; see CLAUDE.md.
 const POST={ao:false,bloom:false,grade:false,aa:false};
-let postRT=null,postAO=null,postAOB=null,postBl=[],postDf=[];
+let postCol=null,postRT=null,postAO=null,postAOB=null,postBl=[],postDf=[];
 const postCam=new THREE.OrthographicCamera(-1,1,1,-1,0,1),postScene=new THREE.Scene(),postSz=new THREE.Vector2();
 // one triangle over the whole screen
 const postTri=(function(){const g=new THREE.BufferGeometry();
@@ -118,6 +118,69 @@ function postSize(w,h){if(postRT&&postRT.width===w&&postRT.height===h)return;
   const o={depthBuffer:false,type:ty};postAO=new THREE.WebGLRenderTarget(w>>1,h>>1,o);postAOB=new THREE.WebGLRenderTarget(w>>1,h>>1,o);
   postBl=[];for(let i=1;i<=5;i++)postBl.push(new THREE.WebGLRenderTarget(Math.max(1,w>>i),Math.max(1,h>>i),o));
   postDf=[new THREE.WebGLRenderTarget(Math.max(1,w>>1),Math.max(1,h>>1),o),new THREE.WebGLRenderTarget(Math.max(1,w>>2),Math.max(1,h>>2),o)]}
+// steady edges (idea 29, Graphics taa, Ultra): the camera is nudged a fraction of a pixel each frame (8 Halton points)
+// and each new picture blended into the last ones, reprojected through the depth so it stays put as the camera moves
+// (beach-simulator's taa.js): leaves, wires, fences and far glints stop crawling. Anything that moved or came into view is
+// held to the colours round it in the new picture (variance clipping). The history is kept as plain colour, so it is the
+// picture every later pass reads (postCol); blending is done tone-compressed so one bright pixel can't trail
+const TAA={on:false,f:0,valid:false,h:[],prev:new THREE.Matrix4(),p0:new THREE.Matrix4(),pi0:new THREE.Matrix4(),jit:false};
+const TAA_JIT=[];for(let i=1;i<=8;i++){const h=b=>{let f=1,r=0,n=i;while(n>0){f/=b;r+=f*(n%b);n=Math.floor(n/b)}return r};TAA_JIT.push([h(2)-0.5,h(3)-0.5])}
+const taaMat=postMat('uniform sampler2D tCur,tDepth,tHist;uniform mat4 uInvCur,uPrev;uniform vec2 uTexel;uniform float uValid;varying vec2 vUv;\n'+
+  'vec3 fx(vec3 c){return (any(isnan(c))||any(isinf(c)))?vec3(0.0):clamp(c,vec3(0.0),vec3(60000.0));}\n'+
+  'vec3 tm(vec3 c){return c/(1.0+max(max(c.r,c.g),c.b));}\n'+
+  'vec3 itm(vec3 c){return c/max(1.0-max(max(c.r,c.g),c.b),1.0/60000.0);}\n'+
+  'vec3 ycc(vec3 c){return vec3(0.25*c.r+0.5*c.g+0.25*c.b,0.5*c.r-0.5*c.b,-0.25*c.r+0.5*c.g-0.25*c.b);}\n'+
+  'vec3 rgb(vec3 c){return vec3(c.x+c.y-c.z,c.x+c.z,c.x-c.y-c.z);}\n'+
+  'vec3 histAt(vec2 uv){vec2 sz=1.0/uTexel,sp=uv*sz,t1=floor(sp-0.5)+0.5,f=sp-t1;\n'+
+  ' vec2 w0=f*(-0.5+f*(1.0-0.5*f)),w1=1.0+f*f*(-2.5+1.5*f),w2=f*(0.5+f*(2.0-1.5*f)),w3=f*f*(-0.5+0.5*f);\n'+
+  ' vec2 w12=w1+w2,t0=(t1-1.0)*uTexel,t3=(t1+2.0)*uTexel,t12=(t1+w2/w12)*uTexel;\n'+
+  ' vec3 r=texture2D(tHist,vec2(t12.x,t0.y)).rgb*(w12.x*w0.y)+texture2D(tHist,vec2(t0.x,t12.y)).rgb*(w0.x*w12.y)+texture2D(tHist,t12).rgb*(w12.x*w12.y)\n'+
+  '  +texture2D(tHist,vec2(t3.x,t12.y)).rgb*(w3.x*w12.y)+texture2D(tHist,vec2(t12.x,t3.y)).rgb*(w12.x*w3.y);\n'+
+  ' return tm(max(r/(w12.x*w0.y+w0.x*w12.y+w12.x*w12.y+w3.x*w12.y+w12.x*w3.y),vec3(0.0)));}\n'+
+  'void main(){ivec2 p=ivec2(gl_FragCoord.xy),s=ivec2(1.0/uTexel+0.5)-1;vec3 c0=fx(texelFetch(tCur,p,0).rgb),c=tm(c0);\n'+
+  ' vec3 m1=vec3(0.0),m2=vec3(0.0);float dn=1.0;\n'+
+  ' for(int j=-1;j<=1;j++)for(int i=-1;i<=1;i++){ivec2 q=clamp(p+ivec2(i,j),ivec2(0),s);vec3 y=ycc(tm(fx(texelFetch(tCur,q,0).rgb)));m1+=y;m2+=y*y;\n'+
+  '  if(abs(i)+abs(j)<=1)dn=min(dn,texelFetch(tDepth,q,0).r);}\n'+
+  ' m1/=9.0;m2/=9.0;vec3 sg=sqrt(max(m2-m1*m1,vec3(0.0)));\n'+
+  ' vec4 w=uInvCur*vec4(vUv*2.0-1.0,dn*2.0-1.0,1.0);w/=w.w;vec4 pp=uPrev*w;vec2 pu=pp.xy/pp.w*0.5+0.5;\n'+
+  ' if(uValid<0.5||pp.w<=0.0||any(lessThan(pu,vec2(0.0)))||any(greaterThan(pu,vec2(1.0)))){gl_FragColor=vec4(c0,1.0);return;}\n'+
+  ' vec3 h=ycc(histAt(pu)),lo=m1-1.25*sg,hi=m1+1.25*sg,ct=0.5*(lo+hi),ex=max(0.5*(hi-lo),vec3(1e-5)),d=h-ct,a=abs(d/ex);\n'+
+  ' float mx=max(a.x,max(a.y,a.z));if(mx>1.0)h=ct+d/mx;\n'+
+  ' float keep=mix(0.9,0.75,clamp(length((pu-vUv)/uTexel)/12.0,0.0,1.0));\n'+
+  ' gl_FragColor=vec4(itm(clamp(mix(c,rgb(h),keep),vec3(0.0),vec3(0.996))),1.0);}',
+  {tCur:{value:null},tDepth:{value:null},tHist:{value:null},uInvCur:{value:new THREE.Matrix4()},uPrev:{value:new THREE.Matrix4()},uTexel:{value:new THREE.Vector2(1,1)},uValid:{value:0}});
+// gfx.js: on or off (the history let go when off)
+function taaGfx(on){TAA.on=!!on;TAA.valid=false;if(!on){for(const t of TAA.h)t.dispose();TAA.h=[]}}
+// before the scene is drawn: shift the projection by this frame's sub-pixel offset
+function taaJitter(W,H){if(!TAA.on)return;const [jx,jy]=TAA_JIT[TAA.f%8],P=camera.projectionMatrix;TAA.p0.copy(P);TAA.pi0.copy(camera.projectionMatrixInverse);
+  P.elements[8]+=2*jx/W;P.elements[9]+=2*jy/H;camera.projectionMatrixInverse.copy(P).invert();TAA.jit=true}
+// after: the new picture blended into the history; gives the texture the later passes read
+function taaResolve(){if(!TAA.on)return postRT.texture;const W=postRT.width,H=postRT.height;
+  if(!TAA.h.length||TAA.h[0].width!==W||TAA.h[0].height!==H){for(const t of TAA.h)t.dispose();
+    TAA.h=[0,1].map(()=>{const t=new THREE.WebGLRenderTarget(W,H,{depthBuffer:false,type:postRT.texture.type});t.texture.colorSpace=THREE.LinearSRGBColorSpace;return t});TAA.valid=false}
+  const src=TAA.h[TAA.f&1],dst=TAA.h[(TAA.f+1)&1],u=taaMat.uniforms;
+  u.tCur.value=postRT.texture;u.tDepth.value=postRT.depthTexture;u.tHist.value=src.texture;u.uValid.value=TAA.valid?1:0;u.uTexel.value.set(1/W,1/H);
+  u.uInvCur.value.multiplyMatrices(camera.matrixWorld,camera.projectionMatrixInverse);u.uPrev.value.copy(TAA.prev);postPass(taaMat,dst);
+  if(TAA.jit){camera.projectionMatrix.copy(TAA.p0);camera.projectionMatrixInverse.copy(TAA.pi0);TAA.jit=false}
+  TAA.prev.multiplyMatrices(camera.projectionMatrix,camera.matrixWorldInverse);TAA.valid=true;TAA.f++;return dst.texture}
+// light in the air (idea 32, Graphics shafts, Ultra): with the sun low and in view, light streaming past trees, roofs
+// and cloud edges toward the eye. Each pixel looks back along the line to the sun on screen (32 steps over the picture
+// at half size) and gathers the bright sky it passes (sky: nothing nearer than the far clip in the depth); what
+// stands in the way leaves a dark gap, so beams fan out from the gaps. Added into the glow's first picture, so the last
+// pass needs no new shader (Tuning fxShaft)
+const POST_SH={on:false},postShV=new THREE.Vector3();
+const postShaft=postMat('uniform sampler2D tScene,tDepth;uniform vec2 uSun;uniform vec3 uCol;uniform float uK,uAsp;varying vec2 vUv;\n'+POST_HASH+
+  'void main(){vec2 d=(uSun-vUv);float j=pHash(gl_FragCoord.xy),a=0.0,w=1.0;\n'+
+  ' for(int i=0;i<32;i++){vec2 uv=vUv+d*((float(i)+j)/32.0)*0.92;if(uv.x<0.0||uv.y<0.0||uv.x>1.0||uv.y>1.0){w*=0.94;continue;}\n'+
+  '  float sk=step(0.99999,texture2D(tDepth,uv).r);vec3 c=texture2D(tScene,uv).rgb;a+=sk*smoothstep(0.55,1.0,max(c.r,max(c.g,c.b)))*w;w*=0.94;}\n'+
+  ' float r=length(d*vec2(uAsp,1.0));gl_FragColor=vec4(uCol*uK*a/32.0*smoothstep(1.3,0.0,r),1.0);}',
+  {tScene:{value:null},tDepth:{value:null},uSun:{value:new THREE.Vector2()},uCol:{value:new THREE.Color()},uK:{value:0},uAsp:{value:1}},true);
+function shaftGfx(on){POST_SH.on=!!on}
+// how strong now: a low sun (rising or setting) in front of the camera, by its light; 0 skips the pass
+function shaftK(){if(!POST_SH.on||!POST.bloom)return 0;const el=Math.asin(Math.max(-1,Math.min(1,SUN_DIR.y)))*180/Math.PI,
+    k=ss(-1.5,2.5,el)*(1-ss(14,32,el))*(TU.fxShaft??1)*(typeof skySunVis!=='undefined'?skySunVis.value:1);if(k<0.01)return 0;
+  postShV.copy(SUN_DIR).multiplyScalar(camera.far*0.5).add(camera.position).project(camera);if(postShV.z>1||Math.abs(postShV.x)>2.2||Math.abs(postShV.y)>2.2)return 0;
+  return k*(1-ss(1.2,2.2,Math.max(Math.abs(postShV.x),Math.abs(postShV.y))))}
 // the puddles' reflection picture (half size: colour and distance), drawn after the scene while there are puddles
 let pudSsrRT=null;
 const pudSsrMat=postMat('#include <packing>\nuniform sampler2D tSrc,tDepth;uniform float uNear,uFar;varying vec2 vUv;\n'+
@@ -128,10 +191,10 @@ function pudSsrTick(){const pud=pudLvl>0.001&&gfxCur.wmFine,lk=lkRefOn&&lkMat.de
   if(!on){if(pudSsrRT){pudSsrRT.dispose();pudSsrRT=null}return}
   const w=postRT.width>>1,h=postRT.height>>1;if(!pudSsrRT||pudSsrRT.width!==w||pudSsrRT.height!==h){if(pudSsrRT)pudSsrRT.dispose();
     pudSsrRT=new THREE.WebGLRenderTarget(w,h,{depthBuffer:false,type:renderer.extensions.has('EXT_color_buffer_float')?THREE.HalfFloatType:THREE.FloatType})}
-  const u=pudSsrMat.uniforms;u.tSrc.value=postRT.texture;u.tDepth.value=postRT.depthTexture;u.uNear.value=camera.near;u.uFar.value=camera.far;postPass(pudSsrMat,pudSsrRT);
+  const u=pudSsrMat.uniforms;u.tSrc.value=postCol||postRT.texture;u.tDepth.value=postRT.depthTexture;u.uNear.value=camera.near;u.uFar.value=camera.far;postPass(pudSsrMat,pudSsrRT);
   pudSsrU.uPrevVP.value.multiplyMatrices(camera.projectionMatrix,camera.matrixWorldInverse)}
 // the eye adjusting (aeOn) reads the picture off-screen too
-function postOn(){return (POST.ao||POST.bloom||POST.grade||POST.aa||aeOn)&&!renderer.xr.isPresenting}
+function postOn(){return (POST.ao||POST.bloom||POST.grade||POST.aa||TAA.on||aeOn)&&!renderer.xr.isPresenting}
 // shaders built ahead of time (main.js's warm-up) for the picture the frame is really drawn into: through the effects
 // that is postRT, whose colour space differs from the screen's, and three.js builds a separate shader for each. Built
 // for the screen instead, they were never used (a hundred or so on High) and the real ones still compiled the first
@@ -172,31 +235,33 @@ function postRender(){shadowCadence();ultraTick();hazeTick();bounceTick();clVolR
   renderer.getDrawingBufferSize(postSz);postSize(postSz.x,postSz.y);
   // the puddles' reflections (rain.js) read the picture as it was last frame (they can't read the one being drawn)
   if(pudSsrRT)pudSsrU.tSsr.value=pudSsrRT.texture;
-  renderer.setRenderTarget(postRT);renderer.render(scene,camera);
+  taaJitter(postRT.width,postRT.height);renderer.setRenderTarget(postRT);renderer.render(scene,camera);
   // the effects' own few draws don't count toward the frame's triangles and draws (fps counter, speed test)
   const ar=renderer.info.autoReset;renderer.info.autoReset=false;
-  pudSsrTick();
+  postCol=taaResolve();pudSsrTick();
   const W=postRT.width,H=postRT.height,ty=Math.tan(camera.fov*Math.PI/360)/camera.zoom;
   if(POST.ao){const u=postAOMat.uniforms;u.tDepth.value=postRT.depthTexture;u.uTexel.value.set(1/W,1/H);u.uTan.value.set(ty*camera.aspect,ty);
-    u.uNear.value=camera.near;u.uFar.value=camera.far;u.uR.value=TU.fxAoR;u.tScene.value=postRT.texture;u.uAo.value=TU.fxAo;
+    u.uNear.value=camera.near;u.uFar.value=camera.far;u.uR.value=TU.fxAoR;u.tScene.value=postCol;u.uAo.value=TU.fxAo;
     // the contact shadows by the sun's share of the light (as ultraTick weighs it), toward it as the camera sees it
     const sk=Math.min(1,sun.intensity/(1.6*LI))*Math.min(1,Math.max(0,LIGHT_DIR.y*2.5));
     u.uCon.value=TU.fxContact*sk;u.uCL.value=TU.fxContactL;u.uL.value.copy(LIGHT_DIR).transformDirection(camera.matrixWorldInverse);
     postPass(postAOMat,postAO);
     const b=postAOBlur.uniforms;b.tAO.value=postAO.texture;b.tDepth.value=postRT.depthTexture;b.uTexel.value.set(1/postAO.width,1/postAO.height);
     b.uNear.value=camera.near;b.uFar.value=camera.far;postPass(postAOBlur,postAOB)}
-  if(POST.bloom){const br=postBright.uniforms;br.tSrc.value=postRT.texture;br.uTexel.value.set(1/W,1/H);br.uThr.value=Math.pow(Math.min(TU.fxBloomThr,0.99),2.2);postPass(postBright,postBl[0]);
+  if(POST.bloom){const br=postBright.uniforms;br.tSrc.value=postCol;br.uTexel.value.set(1/W,1/H);br.uThr.value=Math.pow(Math.min(TU.fxBloomThr,0.99),2.2);postPass(postBright,postBl[0]);
     for(let i=1;i<postBl.length;i++){const s=postBl[i-1];postDown.uniforms.tSrc.value=s.texture;postDown.uniforms.uTexel.value.set(1/s.width,1/s.height);postPass(postDown,postBl[i])}
     const ac=renderer.autoClear;renderer.autoClear=false;
     for(let i=postBl.length-1;i>0;i--){const s=postBl[i];postUp.uniforms.tSrc.value=s.texture;postUp.uniforms.uTexel.value.set(0.5/s.width,0.5/s.height);postPass(postUp,postBl[i-1])}
+    const shk=shaftK();if(shk>0){const q=postShaft.uniforms;q.tScene.value=postCol;q.tDepth.value=postRT.depthTexture;q.uSun.value.set(postShV.x*0.5+0.5,postShV.y*0.5+0.5);
+      q.uCol.value.copy(sun.color).multiplyScalar(0.55*shk);q.uK.value=1;q.uAsp.value=W/H;postPass(postShaft,postBl[0])}
     renderer.autoClear=ac}
   // the far blur's half and quarter size copies (with the grade)
   const dof=POST.grade?TU.fxDof:0;
-  if(dof>0){let s=postRT;for(const t of postDf){postDown.uniforms.tSrc.value=s.texture;postDown.uniforms.uTexel.value.set(1/s.width,1/s.height);postPass(postDown,t);s=t}}
-  const u=postOut.uniforms;u.tScene.value=postRT.texture;u.tAO.value=POST.ao?postAOB.texture:postWhite;u.tBloom.value=POST.bloom?postBl[0].texture:postBlack;
+  if(dof>0){let s=postRT,sx=postCol;for(const t of postDf){postDown.uniforms.tSrc.value=sx;postDown.uniforms.uTexel.value.set(1/s.width,1/s.height);postPass(postDown,t);s=t;sx=t.texture}}
+  const u=postOut.uniforms;u.tScene.value=postCol;u.tAO.value=POST.ao?postAOB.texture:postWhite;u.tBloom.value=POST.bloom?postBl[0].texture:postBlack;
   u.tDepth.value=postRT.depthTexture;u.tDf0.value=postDf[0].texture;u.tDf1.value=postDf[1].texture;u.uTexel.value.set(1/W,1/H);u.uNear.value=camera.near;u.uFar.value=camera.far;
   u.uGI.value=POST.ao?TU.fxBounce:0;u.uBloom.value=POST.bloom?TU.fxBloom:0;u.uGrade.value=POST.grade?1:0;postTod();u.uCon.value=TU.fxCon*postTodK.con;u.uSat.value=1+(TU.fxSat-1)*postTodK.sat+postTodK.satAdd;u.uVig.value=TU.fxVig;
-  u.uSharp.value=POST.grade?TU.fxSharp:0;u.uAA.value=POST.aa?TU.fxAA:0;u.uDof.value=dof;u.uWarm.value=TU.fxWarm*postTodK.warm;
+  u.uSharp.value=POST.grade?TU.fxSharp:0;u.uAA.value=POST.aa&&!TAA.on?TU.fxAA:0;u.uDof.value=dof;u.uWarm.value=TU.fxWarm*postTodK.warm;
   aeMeasure();postPass(postOut,null);renderer.info.autoReset=ar;aeTick()}
 // the grade by the time of day (idea 38; Tuning fxTod, 0 one grade all day): as photographs of a lake town look. Morning
 // light cooler and softer in contrast, noon neutral and a touch less saturated (the flat high sun), the golden hour
@@ -318,7 +383,7 @@ function aeTick(){const now=performance.now(),dt=Math.min(0.25,(now-(aeLast||now
 // with the picture drawn off-screen: take a reading now and then
 function aeMeasure(){const now=performance.now();if(!aeOn||aeBusy||now<aeNext)return;aeNext=now+200;
   if(!aeRT)aeRT=new THREE.WebGLRenderTarget(16,9,{depthBuffer:false});
-  aeLumMat.uniforms.tSrc.value=postRT.texture;postPass(aeLumMat,aeRT);aeBusy=true;
+  aeLumMat.uniforms.tSrc.value=postCol||postRT.texture;postPass(aeLumMat,aeRT);aeBusy=true;
   renderer.readRenderTargetPixelsAsync(aeRT,0,0,16,9,aeBuf).then(()=>{let sum=0,wt=0;
     for(let y=0;y<9;y++)for(let x=0;x<16;x++){const v=aeBuf[(y*16+x)*4]/255,w=x>=4&&x<12&&y>=2&&y<7?2:1;sum+=w*Math.log(0.002+v*v);wt+=w}
     const G=aeG=Math.exp(sum/wt),up=1+(TU.aeMax-1)*Math.min(1,DAY.lum*1.2);
