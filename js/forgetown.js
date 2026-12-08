@@ -353,7 +353,7 @@ function bfPhong(m){if(!m||!m.isMeshStandardMaterial)return m;if(bfMats.has(m))r
 // metal (bfShiny) and the town's paving with its puddles in place of the sky, so shop windows and steel show the buildings, cars and lamps across the street,
 // lit as they are now (night too). Away from the town (130 m from any building) they take the sky again. Looks only
 const stPr={on:false,rt:null,cam:null,pm:null,pms:[null,null],i:0,face:-1,t:0,x:1e9,z:1e9,live:false,mats:new Set()};
-const bfShiny=m=>m&&m.isMeshStandardMaterial&&(m.transmission>0||(m.transparent&&m.opacity<0.9)||m.metalness>0.5||m.roughness<0.3||/glass|window|mirror|chrome/i.test(m.name||''));
+const bfShiny=m=>m&&m.isMeshStandardMaterial&&(m.userData.bfSh!==undefined?!!m.userData.bfSh:m.transmission>0||(m.transparent&&m.opacity<0.9)||m.metalness>0.5||m.roughness<0.3||/glass|window|mirror|chrome/i.test(m.name||''));
 function stProbeGfx(on){stPr.on=!!on;if(!on)stProbeOff()}
 function stProbeOff(){for(const m of stPr.mats)if(!inRL.mats.has(m))m.envMap=skyEnv;stPr.mats.clear();stPr.pud=null;stPr.live=false;stPr.face=-1}
 // a reflection's cube (the street's here, a room's above) is the size of the sky's own (core.js skyEnvRT): three.js
@@ -397,6 +397,34 @@ function stProbeDraw(){if(!stProbeCan()||!LOADP.done&&!LOADP.rest)return;
   if(performance.now()-now>80)pfMark('Street reflection drawn',now,'side 6 and the picture made')}
 stProbeGfx(gfxCur.stProbe);
 let bfEnvK=-1;function bfEnvTick(){if(TU.bfEnv===bfEnvK)return;bfEnvK=TU.bfEnv;for(const m of bfMats.values()){m.envMapIntensity=bfEnvK;m.userData.envI0=bfEnvK}}
+// Plain parts joined (v540, TU.bfJoin). Three in four of a building's materials carry no picture at all: a colour, a
+// roughness and a metalness (a chair's legs, a shelf, a door's paint, the trim). Each was a draw of its own: a pub's
+// furniture alone was 98. Those of one kind (the same place in the building, side, shine class and every other setting)
+// become one mesh with one material shared by the whole town, each part's colour, roughness and metalness carried per
+// vertex (the colour as three.js's vertex colours; the other two in the attribute bfRM, multiplied in where the
+// material's own are read), so every pixel is shaded with the same numbers as before. Left as they were: anything with
+// a picture, glass and other see-through parts, glowing ones, and special materials (clearcoat, transmission).
+const bfMgM=new Map();
+function bfMgKey(m,tag){if(!m||Array.isArray(m)||m.type!=='MeshStandardMaterial'||m.transparent||m.opacity<1||m.alphaTest>0||m.wireframe||!m.depthWrite||!m.depthTest||m.blending!==THREE.NormalBlending||
+    (m.emissive&&m.emissive.getHex()&&m.emissiveIntensity>0)||m.envMap!==skyEnv)return null;for(const k of BF_TX)if(m[k])return null;
+  const u=Object.assign({},m.userData);delete u.lm;delete u.envI0;delete u.env0;delete u.vk;
+  return JSON.stringify([tag,m.side,m.shadowSide,m.flatShading,+(m.envMapIntensity||0).toFixed(4),bfShiny(m)?1:0,m.fog,m.dithering,m.polygonOffset,JSON.stringify(u)])}
+function bfMgMat(m0,key){let m=bfMgM.get(key);if(m)return m;const sh=bfShiny(m0)?1:0;m=m0.clone();m.name='bfJoined';m.color.set(0xffffff);m.roughness=1;m.metalness=1;m.vertexColors=true;
+  delete m.userData.lm;delete m.userData.env0;delete m.userData.envI0;delete m.userData.vk;m.userData.bfSh=sh;m.defines=Object.assign({},m.defines,{BF_MG:''});
+  m.onBeforeCompile=function(s){s.vertexShader=s.vertexShader.replace('#include <common>','#include <common>\nattribute vec2 bfRM;varying vec2 vBfRM;').replace('#include <begin_vertex>','#include <begin_vertex>\nvBfRM=bfRM;');
+    s.fragmentShader=s.fragmentShader.replace('#include <common>','#include <common>\nvarying vec2 vBfRM;').replace('#include <roughnessmap_fragment>','#include <roughnessmap_fragment>\nroughnessFactor*=vBfRM.x;').replace('#include <metalnessmap_fragment>','#include <metalnessmap_fragment>\nmetalnessFactor*=vBfRM.y;')};
+  bfMgM.set(key,m);return bfPhong(m)}
+function bfJoin(L,tag,merge){if(TU.bfJoin===0)return L;const by=new Map(),out=[];
+  for(const x of L){const k=bfMgKey(x.mat,tag+(x.inside?'i':'o'));if(!k||!x.geo.attributes.position){out.push(x);continue}if(!by.has(k))by.set(k,[]);by.get(k).push(x)}
+  for(const [k,A] of by){if(A.length<2){out.push(A[0]);continue}const G=[];
+    for(const x of A){const g=x.geo,P=g.attributes.position,n=P.count,h=new THREE.BufferGeometry();if(!g.attributes.normal)g.computeVertexNormals();
+      h.setAttribute('position',P);h.setAttribute('normal',g.attributes.normal);const C=new Float32Array(n*3),R=new Float32Array(n*2),c=x.mat.color,V=x.mat.vertexColors?g.attributes.color:null;
+      // (a part that already had colours per vertex keeps them, times its material's colour as three.js does)
+      for(let i=0;i<n;i++){C[i*3]=c.r*(V?V.getX(i):1);C[i*3+1]=c.g*(V?V.getY(i):1);C[i*3+2]=c.b*(V?V.getZ(i):1);R[i*2]=x.mat.roughness;R[i*2+1]=x.mat.metalness}
+      h.setAttribute('color',new THREE.BufferAttribute(C,3));h.setAttribute('bfRM',new THREE.BufferAttribute(R,2));
+      if(g.index)h.setIndex(g.index);else{const I=new Uint32Array(n);for(let i=0;i<n;i++)I[i]=i;h.setIndex(new THREE.BufferAttribute(I,1))}G.push(h)}
+    const geo=merge(G);if(!geo){out.push(...A);continue}out.push({mat:bfMgMat(A[0].mat,k),geo,inside:A[0].inside})}
+  return out}
 function bfPack(root,merge,it){const col=root.getObjectByName('Collision');if(col)col.removeFromParent();root.updateMatrixWorld(true);
   // its lights (the library entry's, or the same list in the model's own extras.forge.game): with a list, each fixture
   // that is not switched off glows in its light's colour (bfLtGlow); with none, every ceiling light glows as before
@@ -431,14 +459,27 @@ function bfPack(root,merge,it){const col=root.getObjectByName('Collision');if(co
   // building draws these while all its doors are shut, its leaves one by one only while one swings; in town the leaves
   // one by one were some 400 of the 1,100 draws and 570 shadow draws a frame, owner's v508 tour)
   const shut=x=>{const P=[];for(const L of leaves)if(ext.has(L.userData.door)===x)L.traverse(o=>{if(o.isMesh)P.push(o)});return group(P,I)};
-  const canon=(L,t)=>{for(const x of L)x.mat=Array.isArray(x.mat)?x.mat:bfCanon(x.mat,t+(x.inside?'i':'o'));return L};
-  return {stat:canon(group(stat,I),'s'),furn:canon(group(furn,I),'f'),items,ports,lights:bfLtPack(LS,LG),shutE:shut(true),shutI:shut(false),
+  const canon=(L,t)=>{for(const x of L)x.mat=Array.isArray(x.mat)?x.mat:bfCanon(x.mat,t+(x.inside?'i':'o'));return bfJoin(L,t,merge)};
+  return {stat:canon(group(stat,I),'s'),furn:canon(group(furn,I),'f'),items,ports,lights:bfLtPack(LS,LG),shutE:bfJoin(shut(true),'e',merge),shutI:bfJoin(shut(false),'d',merge),
     leaves:leaves.map(L=>{const m=L.matrixWorld.clone(),p=new THREE.Vector3(),q=new THREE.Quaternion(),s=new THREE.Vector3();m.decompose(p,q,s);
       const li=m.clone().invert(),parts=[];L.traverse(o=>{if(o.isMesh)parts.push(o)});return {p,q,s,door:L.userData.door,ext:ext.has(L.userData.door),swing:L.userData.swing||1,parts:group(parts,li)}})}}
 // every frame (mainTick): each door's leaves follow its door (opened by rmDoorsTick), and furniture shows only near
 // (and its insides within TU.bfIn, its door leaves within TU.bfDoor)
-function bfTick(dt){const ri=TU.bfIn||0,rd=TU.bfDoor||0;for(const L of bf.lots){const B=L.b;if(!B||!B.g.visible)continue;const dx=camera.position.x-B.g.position.x,dz=camera.position.z-B.g.position.z,d2=dx*dx+dz*dz;
-    const ins=B.cut||!ri||d2<(ri+B.rad)*(ri+B.rad),lv=!rd||d2<(rd+B.rad)*(rd+B.rad);B.furn.visible=B.cut||d2<BF_NEAR*BF_NEAR;B.ins.visible=ins;let open=false;
+// Seen from outside (v540, TU.bfSee): a building's furniture and insides are drawn only while one of its windows or
+// outside doors is in view (the openings bfPack lists: K.ports), since nothing else shows them; walking a street, the
+// buildings beside and behind you drew their rooms all the same. Always drawn: from within the building's own reach
+// (you may be in it), a building with a roof deck (its furniture stands under the sky) or with no openings listed, and
+// whatever furniture is not wholly inside the walls (a porch's). The view is this frame's camera, a yard wider all round.
+const bfVw={fr:new THREE.Frustum(),m:new THREE.Matrix4(),s:new THREE.Sphere(),f:-1};
+function bfSeen(B,L,d2){const P=B.K.ports;if(TU.bfSee===0||!P||!P.length||renderer.xr.isPresenting||(typeof edOn!=='undefined'&&edOn)||d2<(B.rad+2)*(B.rad+2))return true;
+  if(B.deck===undefined){const it=bf.lib[L.id];B.deck=!!(it&&(it.rooms||[]).some(r=>r.open))}if(B.deck)return true;
+  const e=B.g.matrixWorld.elements,k=e[12]+e[13]*7+e[14]*13+e[0]*17+e[2]*19;
+  if(B.pwK!==k){B.pwK=k;const v=new THREE.Vector3();B.pw=P.map(p=>{v.set((p[0]+p[3])/2,(p[1]+p[4])/2,(p[2]+p[5])/2).applyMatrix4(B.g.matrixWorld);return [v.x,v.y,v.z,Math.hypot(p[3]-p[0],p[4]-p[1],p[5]-p[2])/2+1]})}
+  const S=bfVw.s;for(const q of B.pw){S.center.set(q[0],q[1],q[2]);S.radius=q[3];if(bfVw.fr.intersectsSphere(S))return true}return false}
+function bfTick(dt){const ri=TU.bfIn||0,rd=TU.bfDoor||0;camera.updateMatrixWorld();bfVw.fr.setFromProjectionMatrix(bfVw.m.copy(camera.matrixWorld).invert().premultiply(camera.projectionMatrix),camera.coordinateSystem,camera.reversedDepth);
+  for(const L of bf.lots){const B=L.b;if(!B||!B.g.visible)continue;const dx=camera.position.x-B.g.position.x,dz=camera.position.z-B.g.position.z,d2=dx*dx+dz*dz;
+    const fu=B.cut||d2<BF_NEAR*BF_NEAR,in0=B.cut||!ri||d2<(ri+B.rad)*(ri+B.rad),seen=B.cut||!(fu||in0)||bfSeen(B,L,d2),ins=in0&&seen,lv=!rd||d2<(rd+B.rad)*(rd+B.rad);B.furn.visible=fu;B.ins.visible=ins;let open=false;
+    if(B.fSeen!==seen){B.fSeen=seen;for(const o of B.furn.children)if(o.userData.inside)o.visible=seen}
     for(const D of B.doors){const a=D.d.a;if(a)open=true;if(a===D.a)continue;D.a=a;for(const l of D.leaves)l.o.quaternion.copy(l.q).multiply(bf.qa.setFromAxisAngle(bf.ay,l.swing*BF_OPEN*a))}
     // the leaves: shut, the building's merged (bfPack shutE, shutI); while a door swings, each leaf by itself. An inside
     // door's leaf shows with the insides (TU.bfIn), an outside door's within TU.bfDoor

@@ -206,6 +206,7 @@ const TUNE=[
   ['fxAo','Screen effects','Shade where things meet and in hollows (Ultra)',1,'pct',0,200,5],['fxAoR','Screen effects','How far that shade reaches',1.6,'ft',0.5,10,0.25],
   ['fxBloom','Screen effects','Glow round bright light (Ultra)',0.2,'pct',0,200,5],['fxBloomThr','Screen effects','How bright light must be to glow',0.88,'pct',40,99,1],
   ['fxCon','Screen effects','Contrast of the colour grade (Ultra)',0.3,'pct',0,100,5],['fxSat','Screen effects','Colour strength of the grade',0.97,'pct',50,150,1],
+  ['fxTod','Screen effects','Grade follows the time of day: cooler mornings, warm golden hour, cool and grey at night (with the colour grade; 0% = the same all day)',1,'pct',0,200,5],
   ['fxVig','Screen effects','Darker corners (vignette)',0.22,'pct',0,80,2],
   // the machines' wear and paint (High, models.js wearPatch)
   ['exhaust','Machines','How much the engines smoke from their stacks (0 = none)',1,'pct',0,300,5],
@@ -257,12 +258,14 @@ const TUNE=[
   ['nightLight','Day and night','Moonlight and starlight at night',1,'pct',0,400,5],
   // the clouds in 3D (storm.js, Medium graphics and up)
   ['clBase','Weather','Cloud base height',460,'ft',500,6000,50],['clDense','Weather','How thick the clouds are',1,'pct',20,400,5],
-  ['clShadow','Weather','How dark the cloud shadows on the ground are',0.8,'pct',0,100,5],
+  ['clGlow','Clouds','Afterglow: cloud bases lit red and orange from below for a while after sunset and before sunrise',1,'pct',0,200,5],['clShadow','Weather','How dark the cloud shadows on the ground are',0.8,'pct',0,100,5],
   ['clCirrus','Weather','High thin cloud',1,'pct',0,200,5],['clBeams','Weather','Sunbeams between the clouds',1,'pct',0,300,5],
   ['clRainbow','Weather','Rainbows after rain',1,'pct',0,200,5],
   ['lampLight','Day and night','Headlights, lamps and lit windows',1,'pct',0,300,5],
   // the lights of the town's buildings from Building Forge (forgetown.js bfLightTick): how bright the real ones are, how
   // near the camera a light must be to hold one, and how many real lights at once on each Graphics level (Low has none)
+  ['bfJoin','Screen effects','Building Forge buildings draw their plain-coloured parts (no picture: furniture frames, trim, doors) joined into one piece per building, with the same colours and shine (far fewer draws in town; 0 off, takes effect on the next load)',1,'n',0,1,1],
+  ['bfSee','Screen effects','Building Forge buildings draw their furniture and insides from outside only while one of their windows or outside doors is in view (0 always draws them)',1,'n',0,1,1],
   ['bfShare','Screen effects','Building Forge buildings share one copy of each material that is the same in several of them (fewer for the game to switch between each frame; 0 off, takes effect on the next load)',1,'n',0,1,1],
   ['bfEnv','Day and night','Building Forge buildings: how much sky light their materials take (more reads lighter and shinier, as in Daylight House Studio)',0.8,'pct',0,300,5],
   ['bfIn','Town','Town buildings from Building Forge: their insides (floors, inside walls) drawn within (0 always)',60,'ft',0,800,10],['bfDoor','Town','…and their doors drawn within (0 always)',150,'ft',0,1500,25],
