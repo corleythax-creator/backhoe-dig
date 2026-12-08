@@ -384,8 +384,14 @@ function tfUhPick(cx,cz){const F=tf.F,U=F.uh||(F.uh={free:[],res:[],busy:0}),R=T
   const now=performance.now()/1000,key=([d2,p])=>Math.sqrt(d2)-(p.uh?(now-(p.uhT||0)<TF_UH_HOLD?1e3:TF_UH_STICK):0);
   c.sort((a,b)=>key(a)-key(b));const want=new Set(c.slice(0,n).map(a=>a[1]));
   for(const p of tf.people)if(p.uh&&!want.has(p))tfUhFree(p);for(const p of U.gone||[])if(p.uh&&tf.people.indexOf(p)<0)tfUhFree(p);U.gone=[...want];
-  for(const p of want)if(!p.uh){const i=U.free.findIndex(h=>h.id==='island_'+p.body);if(i>=0){p.uh=U.free.splice(i,1)[0];p.uhT=now;tfUhUse(p.uh.id)}else if(!U.busy)tfUhLoad(p.body)}
-  tfUhPre(cx,cz);return want}
+  // High (gfxCur.fgCalm): a hero is only fetched and sent to the graphics card while the view has stood nearly still
+  // for a second (you have stopped by someone); walking on, people keep their crowd copies unless their hero is already
+  // in the pool. On the PC's v588 tour the walk down Main Street loaded hero after hero as people passed: 29 stutters,
+  // 37 long tasks up to 220 ms and 40 slow frames of pictures going to the card, where v587 had next to none
+  const mv=Math.hypot(cx-(U.cx??cx),cz-(U.cz??cz)),dtm=Math.max(1e-3,now-(U.ct||now));U.cx=cx;U.cz=cz;U.ct=now;
+  if(U.stillT===undefined||mv/dtm>0.6||dtm>1)U.stillT=now;const calm=!gfxCur.fgCalm||now-U.stillT>1;
+  for(const p of want)if(!p.uh){const i=U.free.findIndex(h=>h.id==='island_'+p.body);if(i>=0){p.uh=U.free.splice(i,1)[0];p.uhT=now;tfUhUse(p.uh.id)}else if(!U.busy&&calm)tfUhLoad(p.body)}
+  if(calm)tfUhPre(cx,cz);return want}
 // load ahead: the characters of the nearest people within TU.tfUltraPre whose crowd is ready, up to TU.tfUltraKeep of
 // them (U.want, which the pool keeps over others), one hero at a time, checked every half second
 function tfUhPre(cx,cz){const U=tf.F.uh,now=performance.now();if(U.busy||now<(U.preT||0))return;U.preT=now+500;
