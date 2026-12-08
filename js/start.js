@@ -99,8 +99,8 @@ function loadFiles(){let dev=0,net=0,b=0;try{for(const e of performance.getEntri
   if(e.transferSize===0||e.deliveryType==='cache'){dev++}else{net++;b+=e.transferSize}}}catch(x){}return {dev,net,b}}
 // the pictures and models asked for at the start are in, and the bridges' and docks' pictures made (main.js warmAllTick
 // builds the shaders only then)
-function loadPicsIn(){let al=0,at=0;for(const [l,t] of LOADP.mgr){al+=l;at+=t}if(LOADP.goal!==undefined)at=Math.min(at,LOADP.goal);
-  return LOADP.goal!==undefined&&al>=at&&(typeof brBusy!=='function'||!brBusy())&&loadTownIn()}
+function loadPicsIn(near){let al=0,at=0;for(const [l,t] of LOADP.mgr){al+=l;at+=t}if(LOADP.goal!==undefined)at=Math.min(at,LOADP.goal);
+  return LOADP.goal!==undefined&&al>=at&&(typeof brBusy!=='function'||!brBusy())&&(near&&typeof bf!=='undefined'?!!bf.ready:loadTownIn())}
 const loadFolkIn=()=>{if(typeof tfReady!=='function')return true;const [n,t]=tfReady();return n>=t};
 // (the whole town, bf.done, not just what is round your start: the rest came in a building at a time as you walked,
 // each drawn for the first time there and then; owner, Nov 19: a longer load, no stutter)
