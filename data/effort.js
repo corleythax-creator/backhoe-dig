@@ -1,7 +1,7 @@
 // Corley's Island build-time tracking, read as data by build.html and the master dashboard. Add a version entry when one ships.
 window.EFFORT = {
  "project": "Corley's Island",
- "updated": "2026-12-08T06:38:00Z",
+ "updated": "2026-12-08T07:22:00Z",
  "rateUsd": 100,
  "method": {
   "dh": "Developer hours without AI: what one experienced three.js developer would need to build each version's features by hand, judged feature by feature.",
@@ -276,9 +276,9 @@ window.EFFORT = {
   },
   {
    "d": "2026-12-08",
-   "dh": 9.5,
-   "act": 1,
-   "versions": 3
+   "dh": 10,
+   "act": 1.5,
+   "versions": 4
   }
  ],
  "extra": [
@@ -5517,6 +5517,15 @@ window.EFFORT = {
    "tris": 6176067,
    "chars": 3281140,
    "what": "Town cars light up at dusk and in rain, brake lights at stops, tyre spray on wet streets; umbrellas in the rain and fewer people out in a downpour; the realism check adds Main Street at night and in rain, a snowy morning and inside the café"
+  },
+  {
+   "v": 582,
+   "asked": "2026-12-07T22:16:00-06:00",
+   "live": "2026-12-08T01:22:25-06:00",
+   "dh": 0.5,
+   "tris": 5869736,
+   "chars": 3284190,
+   "what": "The umbrellas and the road spray, which first show when it rains, are drawn once behind the loading cover (the first rain on Main Street stalled the PC for 1.6 and 3 s in two tours of three)"
   }
  ]
 };
