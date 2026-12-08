@@ -4,6 +4,7 @@ Every version of Corley's Island, newest first, grouped by the day it went live 
 
 ## Monday, December 7, 2026
 
+- **v548** (7:04 PM) Loading: on High and Ultra every shadow shader was built twice behind the cover, the second for a lamps-dark set those levels never draw with (they keep the lamps-lit set all day). Only the one is built now: 227 shaders in place of 238, the townsfolk's heavy one among them, which matters most when Chrome is rebuilding its shaders
 - **v547** (6:59 PM) Loading: when the cover lifts a line says how long the load took, against the last one, and what the longest wait was; the cover says when Chrome is rebuilding the shaders it keeps (the 2 to 3 minute load after an update or a crash) and the load report carries it; the train cars' pictures stay packed on the graphics card (tools/ktx_models.mjs, models/tex: 106 MB to about 13 MB)
 - **v546** (6:44 PM) The sand at the lake's edge stays dark and wet where the waves run up; fallen leaves gather under the trees and in Main Street's gutters through the fall and are swept away, storms leave grit in the gutters for a few days, and after rain the worker's footprints and tyre tracks show dark on paving and roads until they dry.
 - **v545** (6:40 PM) Loading: the Daylight buildings' pictures stay packed on the graphics card (each different one kept once as KTX2 in Forge Studio and taken from there in place of the building file's own): about 320 MB less picture memory on High, the same look; the load report now times the town's arrival (each building kind, the near buildings, all in)

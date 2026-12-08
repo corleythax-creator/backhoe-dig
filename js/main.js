@@ -583,7 +583,9 @@ function warmShadows(root){if(!renderer.shadowMap.enabled)return null;const swap
 // lamps lit or dark; only the lit set was built, the rest at their first shadow in play: the 10 and 6 s freezes of
 // the owner's v443 report, each "(MeshDepthMaterial)")
   try{renderer.setRenderTarget(warmShRT);scene.fog=null;const r={isObject3D:true,traverseVisible(){},traverse(cb){for(const o of L)cb(o)}},p1=shBusyOf(renderer.compileAsync(r,camera,scene));
-    let p2=null;ltHide(true);try{p2=shBusyOf(renderer.compileAsync(r,camera,scene))}finally{ltShow()}p=Promise.all([p1,p2])}
+    // (not where the lamps' set never changes, gfx.js ltOne, High and Ultra: every shadow shader was built twice there,
+    // the second for a lamps-dark set those levels never draw with, v548)
+    let p2=null;if(!(gfxCur.ltOne&&ltSl.night)){ltHide(true);try{p2=shBusyOf(renderer.compileAsync(r,camera,scene))}finally{ltShow()}}p=Promise.all([p1,p2])}
   finally{scene.fog=fog;renderer.setRenderTarget(t);for(const [o,m] of swap)o.material=m}
   // (kept a while: disposing them now would drop the very shaders built, before the shadow pass takes them up)
   // (kept: three.js shares a shader between materials alike, and these were thrown away 15 s on, which dropped the very
