@@ -150,3 +150,22 @@ function swGo(){try{const sw=navigator.serviceWorker,q=new URLSearchParams(locat
   if(/\/versions\//.test(location.pathname)||q!=='1'&&/^(localhost|127\.|play\.test)/.test(location.hostname))return;
   sw.register('sw.js').catch(()=>{})}catch(e){}}
 addEventListener('load',swGo);
+// What the game's scripts will ask for the moment they run is asked for now, while they are still arriving and being
+// read (about 8 s on the owner's PC): three.js's model, picture and mesh readers (modules, with what they import), the
+// picture unpacker and its wasm, and the first lists (the packed pictures', the town's). The browser hands each over
+// from this fetch when the script asks (same address, same kind of request). Low graphics uses none of the picture
+// ones, so there only the model readers (v557).
+(function(){const t=setInterval(()=>{const im=document.querySelector('script[type=importmap]');if(!im)return;clearInterval(t);
+  try{const A=JSON.parse(im.textContent).imports['three/addons/'],q=new URLSearchParams(location.search);let low=false;try{low=localStorage.getItem('bhd_gfx')==='low'}catch(e){}
+    const link=(rel,href,as)=>{const l=document.createElement('link');l.rel=rel;l.href=href;if(as){l.as=as;l.crossOrigin='anonymous'}document.head.appendChild(l)};
+    for(const m of ['loaders/GLTFLoader.js','libs/meshopt_decoder.module.js','utils/BufferGeometryUtils.js'])link('modulepreload',A+m);
+    if(low||q.get('ktx')==='0')return;
+    link('modulepreload',A+'loaders/KTX2Loader.js');link('preload',A+'libs/basis/basis_transcoder.js','fetch');link('preload',A+'libs/basis/basis_transcoder.wasm','fetch');
+    link('preload','models/tex/index.json','fetch');
+    const F='https://corley-forge-studio.vercel.app/building/library/';for(const f of ['library.json','corleys_island.json','tex/index.json'])link('preload',F+f,'fetch')}catch(e){}},15)})();
+// The loading screen shows where you were: the last view (main.js viewShotTick keeps a small picture of it) over the
+// progress bar, the map still showing round it for a tap on where to start (v557). Nothing kept yet (a first visit),
+// or a screen too short for it: as before.
+(function startLast(){try{if(!self.caches||innerHeight<640)return;caches.open('bhd-view').then(k=>k.match('last-view')).then(r=>r&&r.blob()).then(b=>{const el=document.getElementById('startLoad');
+  if(!b||!el||el.classList.contains('gone'))return;const im=new Image();im.id='startLast';im.alt='Where you were';
+  im.style.cssText='width:min(300px,56%);border-radius:6px;border:1px solid rgba(255,255,255,.28);box-shadow:0 6px 24px rgba(0,0,0,.5)';im.src=URL.createObjectURL(b);el.insertBefore(im,el.firstChild)}).catch(()=>{})}catch(e){}})();

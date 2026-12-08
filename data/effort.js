@@ -1,7 +1,7 @@
 // Corley's Island build-time tracking, read as data by build.html and the master dashboard. Add a version entry when one ships.
 window.EFFORT = {
  "project": "Corley's Island",
- "updated": "2026-12-08T03:06:00Z",
+ "updated": "2026-12-08T03:25:00Z",
  "rateUsd": 100,
  "method": {
   "dh": "Developer hours without AI: what one experienced three.js developer would need to build each version's features by hand, judged feature by feature.",
@@ -270,9 +270,9 @@ window.EFFORT = {
   },
   {
    "d": "2026-12-07",
-   "dh": 94.5,
+   "dh": 116,
    "act": 3.5,
-   "versions": 18
+   "versions": 21
   }
  ],
  "extra": [
@@ -5295,6 +5295,33 @@ window.EFFORT = {
    "tris": 6273240,
    "chars": 3171537,
    "what": "Holiday decorations go up and come down on the real dates: Christmas tree, lights and wreaths; Halloween pumpkins, corn and a scarecrow; July 4 flags and bunting"
+  },
+  {
+   "v": 558,
+   "asked": "2026-12-07T20:31:00-06:00",
+   "live": "2026-12-07T21:09:54-06:00",
+   "dh": 2.5,
+   "tris": 5685543,
+   "chars": 3163741,
+   "what": "The loading screen shows a picture of your last view, a new version's files download behind the game so the update opens from the device, and the readers and first lists are fetched with the page instead of when the scripts ask"
+  },
+  {
+   "v": 559,
+   "asked": "2026-12-07T19:30:00-06:00",
+   "live": "2026-12-07T21:21:22-06:00",
+   "dh": 14,
+   "tris": 6272101,
+   "chars": 3193039,
+   "what": "Town lamps, lit shop fronts, neon and headlights lay light on the ground (no real lights); wet paving mirrors the street; fine grain on walls and paving up close; furniture and rooms fade in instead of popping"
+  },
+  {
+   "v": 560,
+   "asked": "2026-12-07T20:31:00-06:00",
+   "live": "2026-12-07T21:25:43-06:00",
+   "dh": 5,
+   "tris": 6329306,
+   "chars": 3187148,
+   "what": "The tour report counts triangles by kind of thing (view and shadows) and names every slow frame in play by its cause; a new Graphics option, Sharp at lower resolution (off until turned on), draws the world with about half the pixels and rebuilds the full picture from the last frames"
   }
  ]
 };

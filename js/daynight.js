@@ -205,7 +205,7 @@ function dnTick(dt){
   // the lights placed from the editor or on foot (props.js)
   propLampTick(lamp,ll,dt);if(typeof beamTick==='function')beamTick(lamp,ll,dt);if(typeof stBakeTick==='function')stBakeTick(dt);
   // the lights of the town's buildings from Building Forge (forgetown.js)
-  if(typeof bfLightTick==='function')bfLightTick(lamp,ll,dt);
+  if(typeof bfLightTick==='function')bfLightTick(lamp,ll,dt);if(typeof lndTick==='function')lndTick(lamp,ll,dt);
   const head=1-ss(-4,4,h);if(head>0.01)dnHeadPlace();
   {const hi=2.2*head*ll*LI;dnHead.intensity=dnHeadW?hi*0.62:hi;dnHead2.intensity=dnHeadW?hi*0.62:0;dnHead.shadow.autoUpdate=dnHead.castShadow&&head>0.01}
   dnMini(lamp);

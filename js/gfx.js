@@ -86,9 +86,13 @@ GFX.low.stProbe=GFX.med.stProbe=GFX.high.stProbe=false;GFX.low.stBake=GFX.med.st
 GFX.low.lkRef=GFX.med.lkRef=false;GFX.high.lkRef=true;
 // contact soft dark patches under machines and cars where contact shade is off (contact.js; Medium, and Work below)
 GFX.low.contact=GFX.high.contact=false;GFX.med.contact=true;
+// pools light laid on the ground and walls by the town's lamps, lit shop fronts, signs and headlights (pools.js)
+GFX.low.pools=false;GFX.med.pools=GFX.high.pools=true;
+// closeDet a fine grain on the town's walls and paving within 5 ft of the eye (materials.js cdPatch)
+GFX.low.closeDet=false;GFX.med.closeDet=GFX.high.closeDet=true;
 // Ultra: the few townsfolk nearest the camera (at most fgUltra, within TU.tfUltraR) swap to their ultra mesh (townfolk.js tfUh)
 GFX.ultra=Object.assign({},GFX.high,{csm:240,csmSh:4096,name:'Ultra',forge:'hi',fgUltra:3,wild:1,turfR:75,brushR:220,tuftD:14,lawnFar:200,propLtN:8,propLtSh:2,tuftQ:3,ao:true,bloom:true,grade:true,treeR:220,skyLight:true,shSoft:true,wetDrops:true,wetGround:true,cloudQ:3,inSh:true});
-GFX.low.taa=GFX.med.taa=GFX.high.taa=false;GFX.ultra.taa=true;GFX.low.shafts=GFX.med.shafts=GFX.high.shafts=false;GFX.ultra.shafts=true;GFX.ultra.cull=2;GFX.ultra.headSh=1024;
+GFX.low.taa=GFX.med.taa=GFX.high.taa=false;GFX.ultra.taa=true;for(const k in GFX)GFX[k].up=1;GFX.low.shafts=GFX.med.shafts=GFX.high.shafts=false;GFX.ultra.shafts=true;GFX.ultra.cull=2;GFX.ultra.headSh=1024;
 // VR through a PC: the eye buffer drawn larger than the headset's own and scaled down (supersampling), for sharper edges
 // and fine detail; only the levels for strong graphics do it
 GFX.low.vrSS=GFX.med.vrSS=1;GFX.high.vrSS=1.25;GFX.ultra.vrSS=1.4;
@@ -230,7 +234,7 @@ function gfxApply(){const g=gfxCur=Object.assign({},GFX[gfxKey],gfxOver);
   // the screen effects: shade where things meet, glow, colour grade (post.js)
   // the eye adjusting to the light outdoors (post.js; before postGfx, which keeps the off-screen picture for it)
   autoExpGfx(g.autoExp);
-  taaGfx(g.taa);shaftGfx(g.shafts);if(typeof beamGfx==='function')beamGfx(g.shafts);postGfx(g.ao,g.bloom,g.grade,g.aa);
+  taaGfx(g.taa,g.up);shaftGfx(g.shafts);if(typeof beamGfx==='function')beamGfx(g.shafts);postGfx(g.ao,g.bloom,g.grade,g.aa);
   // the warm light in Jessica's library (jessica.js) and the boom's work light (daynight.js)
   jesLightGfx(g.extraLt);dnBoomGfx(g.extraLt);dnHeadGfx(g.extraLt,g.headSh);if(typeof propLampGfx==='function')propLampGfx(g.propLt,g.propLtN,g.propLtSh);
   // sky lighting, soft sun shadows and rain on the machines (post.js)
@@ -239,7 +243,7 @@ function gfxApply(){const g=gfxCur=Object.assign({},GFX[gfxKey],gfxOver);
   bounceGfx(g.bounce);
   // a room's own bounced light, reflections and shadows (forgetown.js)
   if(typeof inLightGfx==='function')inLightGfx(g.inLight,g.inSh&&g.sh>0);
-  if(typeof stProbeGfx==='function')stProbeGfx(g.stProbe);if(typeof stBakeGfx==='function')stBakeGfx(g.stBake);
+  if(typeof stProbeGfx==='function')stProbeGfx(g.stProbe);if(typeof stBakeGfx==='function')stBakeGfx(g.stBake);if(typeof lndGfx==='function')lndGfx(g.pools);if(typeof cdGfx==='function')cdGfx(g.closeDet);
   // machine models: the detailed one from its file, or the simple shapes (models.js)
   mdlGfx(g.model);
   // the mountains and the pebbles (scenery.js, pebbles.js)
@@ -316,6 +320,7 @@ const GFX_ROWS=[
   {id:'stProbe',label:'Street in shop windows',hint:'The town\'s glass and polished metal reflect the street round you (buildings, cars, lamps), taken again every few seconds, instead of only the sky. Off unless you turn it on: on some Windows PCs its first pictures freeze the game for many seconds near town.',opts:onOff},
   {id:'shafts',label:'Light in the air',hint:'Sunbeams through trees and past roofs when the sun is low, and beams of light under street lamps on damp nights (Ultra).',opts:onOff},
   {id:'taa',label:'Steady edges',hint:'Keeps edges, leaves, wires and far glints from crawling and flickering as you move, by blending each picture with the last few (Ultra). Moving things can look a touch soft.',opts:onOff},
+  {id:'up',label:'Sharp at lower resolution',hint:'Draws the world with fewer pixels and builds the full-size picture from the last few frames (Steady edges comes on with it). The biggest saving on the graphics card: 75% draws about half the pixels. Fine detail can shimmer or smear a little as things move.',opts:[[1,'Off'],[0.75,'75%'],[0.67,'67%']]},
   {id:'aa',label:'Edge smoothing',hint:'Smooths the stair-steps and shimmer left on leaves, fences, wires and bright glints (anti-aliasing on the finished picture, on top of the 4x every level has). Costs little; strength is on the screen editor\'s Tuning tab (Screen effects).',opts:onOff},
   {id:'ao',label:'Contact shade',hint:'Soft shade where things meet the ground and in hollows (ambient occlusion), fine sun shadows where small things touch, and light bounced off nearby things in their colour. Costs a strong graphics card.',opts:onOff},
   {id:'bloom',label:'Glow',hint:'A soft glow round the sun, lamps and bright glints.',opts:onOff},
@@ -349,6 +354,8 @@ const GFX_ROWS=[
   ['Effects'],
   {id:'dirt',label:'Dirt detail',hint:'Clods, flying dirt and lumpy loads. 16x is for screenshots.',opts:[[1,'1x'],[2,'2x'],[4,'4x'],[16,'16x']]},
   {id:'lakeQ',label:'Lake water',hint:'Fine ripples close up and rain rings on the lake, or plainer water.',opts:[[0,'Simple'],[1,'Good'],[2,'Fine']]},
+  {id:'closeDet',label:'Close-up detail',hint:'A fine grain on walls and paving when you stand right up to them, so they don\'t go soft and flat.',opts:onOff},
+  {id:'pools',label:'Light on the ground',hint:'Every lit lamp, shop front, neon sign and car headlight in town lays its light on the sidewalk, road and walls at night, without adding real lights.',opts:onOff},
   {id:'contact',label:'Ground patches',hint:'A soft dark patch on the ground under each machine and car, for when Contact shade is off.',opts:onOff},
   {id:'lkRef',label:'Shores in the lake',hint:'The lake mirrors the cliffs, islands, town and boats round it, as well as the sky (from the picture already drawn: nothing is drawn twice). Needs Contact shade or another screen effect on.',opts:onOff},
   {id:'wmFine',label:'Puddle water',hint:'Fine water with sky reflections, or simple.',opts:[[true,'Fine'],[false,'Simple']]},

@@ -348,7 +348,7 @@ function wetGlassPatch(m){m.userData.wetP=m.userData.glassP=true;const old=m.onB
 function wetPatch(m){if(m&&!m.userData.wetP&&WET_GLASS.includes(m)){wetGlassPatch(m);return}
   if(!m||m.userData.wetP||m.userData.noWet||m===groundMat||tuftMats.includes(m))return;
   const t=m.type==='MeshPhysicalMaterial'?'MeshStandardMaterial':m.type;if(t!=='MeshPhongMaterial'&&t!=='MeshStandardMaterial'&&t!=='MeshLambertMaterial')return;if(m.transparent&&m.opacity<0.7)return;
-  if(m.userData.lib&&t==='MeshStandardMaterial')pudPatch(m);
+  if(m.userData.lib&&t==='MeshStandardMaterial'){pudPatch(m);if(typeof cdPatch==='function')cdPatch(m)}
   m.userData.wetP=true;const old=m.onBeforeCompile,keyF=m.userData.wearP?m.customProgramCacheKey:null,key=keyF?'':m.customProgramCacheKey(),drops=()=>wetDropsOn&&t==='MeshStandardMaterial';
   m.onBeforeCompile=function(sh,r){if(old)old.call(this,sh,r);sh.uniforms.uWetAll=wetAllU;let f='uniform float uWetAll;\n'+sh.fragmentShader;const dr=drops();
     if(dr){sh.uniforms.uDrops=wetDropU;sh.uniforms.uDropT=wetDropT;f=WET_DROP_GLSL+f;
@@ -376,11 +376,12 @@ const PUD_GLSL='uniform vec4 uPud;varying vec3 vPudP,vPudN;\n'+RC_GLSL+
   'uniform sampler2D tSsr;uniform mat4 uPrevVP;uniform vec4 uSsr;\n'+
   // the reflected ray from world point p along d, stepped out through last frame's picture (longer steps further out,
   // then halved back to the surface it passes behind): what it meets (rgb) and how sure (a; nothing near the screen's edge)
-  'vec4 pudTrace(vec3 p,vec3 d){float t=0.0,st=0.18,prev=0.0;for(int i=0;i<22;i++){prev=t;t+=st;st*=1.2;vec4 c=uPrevVP*vec4(p+d*t,1.0);if(c.w<=0.05)break;\n'+
+  'vec4 pudTrace(vec3 p,vec3 d,float sk){float t=0.0,st=0.18,prev=0.0;for(int i=0;i<22;i++){prev=t;t+=st;st*=1.2;vec4 c=uPrevVP*vec4(p+d*t,1.0);if(c.w<=0.05)break;\n'+
   '  vec2 uv=c.xy/c.w*0.5+0.5;if(uv.x<0.0||uv.y<0.0||uv.x>1.0||uv.y>1.0)break;float sd=texture2D(tSsr,uv).a,dz=c.w-sd;\n'+
   '  if(dz>0.0&&dz<0.4+t*0.12){float a=prev,b=t;for(int j=0;j<4;j++){float m=0.5*(a+b);vec4 cm=uPrevVP*vec4(p+d*m,1.0);vec2 um=cm.xy/cm.w*0.5+0.5;if(cm.w>texture2D(tSsr,um).a)b=m;else a=m;}\n'+
   '   vec4 cb=uPrevVP*vec4(p+d*b,1.0);uv=cb.xy/cb.w*0.5+0.5;vec2 e=smoothstep(0.0,0.08,uv)*smoothstep(0.0,0.08,1.0-uv);\n'+
-  '   return vec4(texture2D(tSsr,uv).rgb,e.x*e.y*(1.0-smoothstep(10.0,30.0,t)));}}return vec4(0.0);}\n'+
+  '   vec3 col=texture2D(tSsr,uv).rgb;if(sk>0.0){col=col*0.4+0.3*texture2D(tSsr,uv+vec2(0.0,sk)).rgb+0.2*texture2D(tSsr,uv+vec2(0.0,2.0*sk)).rgb+0.1*texture2D(tSsr,uv+vec2(0.0,3.0*sk)).rgb;}\n'+
+  '   return vec4(col,e.x*e.y*(1.0-smoothstep(10.0,30.0,t)));}}return vec4(0.0);}\n'+
   'float pudH(vec2 c){return fract(sin(dot(c,vec2(127.1,311.7)))*43758.5453);}\n'+
   'float pudN(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.0-2.0*f);return mix(mix(pudH(i),pudH(i+vec2(1,0)),f.x),mix(pudH(i+vec2(0,1)),pudH(i+1.0),f.x),f.y);}\n'+
   // a drop's ring in each cell: its slope (x, z) where the ring passes
@@ -393,14 +394,18 @@ const PUD_FS='float pudM=0.0;vec4 pudR=vec4(0.0);{float pl=uPud.x,up=smoothstep(
   '  vec3 pn=vec3(0.0,1.0,0.0);if(uPud.z>0.0&&pudM>0.0){float fd=uPud.z*(1.0-smoothstep(12.0,30.0,length(vViewPosition)));\n'+
   '   if(fd>0.0){vec2 g=pudRing(vPudP.xz*1.8,uPud.y)+pudRing(vPudP.xz*1.8+vec2(0.5,0.31),uPud.y+0.37);pn=normalize(vec3(-g.x*0.35*fd,1.0,-g.y*0.35*fd));}}\n'+
   '  normal=normalize(mix(normal,(viewMatrix*vec4(pn,0.0)).xyz,pudM));\n'+
-  '  if(uSsr.x>0.0&&pudM>0.01){vec3 vd=normalize(vPudP-cameraPosition);pudR=pudTrace(vPudP+vec3(0.0,0.02,0.0),reflect(vd,pn));pudR.a*=pudM;}\n'+
+  '  if(uSsr.x>0.0&&pudM>0.01){vec3 vd=normalize(vPudP-cameraPosition);pudR=pudTrace(vPudP+vec3(0.0,0.02,0.0),reflect(vd,pn),0.0);pudR.a*=pudM;}\n'+
   '  material.diffuseColor*=1.0-0.25*rim-0.6*pudM;material.diffuseContribution*=1.0-0.25*rim-0.6*pudM;\n'+
   '  material.roughness=mix(material.roughness,min(material.roughness,0.2),rim);material.roughness=mix(material.roughness,0.05,pudM);}}\n'+
   // the film of water on wet paving (idea 33): in patches by the same noise, the level parts of the town's asphalt,
   // concrete and brick go near mirror-smooth and a shade darker while wet (wW, wetPatch), so lamps and lit windows
   // stretch into long streaks on the road at night and the sky shows in it by day, on every level the puddles are on
   '{float wf=wW*smoothstep(0.985,0.998,vPudN.y)*smoothstep(0.25,0.6,0.7*pudN(vPudP.xz*0.31+11.3)+0.3*pudN(vPudP.xz*1.3+4.1)+0.2*wW);\n'+
-  ' material.roughness=mix(material.roughness,min(material.roughness,0.09),wf*0.9);material.diffuseColor*=1.0-0.18*wf;material.diffuseContribution*=1.0-0.18*wf;}\n';
+  ' material.roughness=mix(material.roughness,min(material.roughness,0.09),wf*0.9);material.diffuseColor*=1.0-0.18*wf;material.diffuseContribution*=1.0-0.18*wf;\n'+
+  // the street mirrored in the film (idea 78): the same trace through last frame's picture, its result drawn out up the
+  // picture (a wet road's streaks), as strongly as the film and the angle it is seen at (Fresnel) say
+  ' if(uSsr.x>0.0&&wf>0.15&&pudR.a<0.01){vec3 vd=normalize(vPudP-cameraPosition);float fr=0.25+0.75*pow(1.0-clamp(-vd.y,0.0,1.0),4.0);\n'+
+  '  pudR=pudTrace(vPudP+vec3(0.0,0.02,0.0),reflect(vd,vec3(0.0,1.0,0.0)),0.012);pudR.rgb*=0.75;pudR.a*=smoothstep(0.15,0.6,wf)*fr*uSsr.z;}}\n';
 function pudPatch(m){if(m.userData.pudP)return;m.userData.pudP=true;const old=m.onBeforeCompile,key=m.customProgramCacheKey();
   m.onBeforeCompile=function(sh,r){if(old)old.call(this,sh,r);sh.uniforms.uPud=pudU;Object.assign(sh.uniforms,rcU,pudSsrU);
     sh.vertexShader='varying vec3 vPudP,vPudN;\n'+sh.vertexShader.replace('#include <project_vertex>','#include <project_vertex>\nvPudP=(modelMatrix*vec4(transformed,1.0)).xyz;vPudN=normalize(mat3(modelMatrix)*objectNormal);');
