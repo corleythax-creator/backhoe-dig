@@ -28,10 +28,11 @@ function seasonColdDay(d,no){const f=Math.round(TU.seasonCold||0);if(f===1)retur
 function seasonCold(){const d=seasonDay(),c=typeof isleCal==='function'?isleCal():null,day=seasonColdDay(d,TU.seasonDay?d:c&&c.no),h=typeof townHour==='function'?townHour():9;
   const wet=typeof weather==='object'?weather.r||0:0;
   const frost=day.frost*(h<6?1:1-seasonSS(h,8,11))*(h>20?seasonSS(h,20,23):h<6?1:1);
-  const snow=day.snow*(1-seasonSS(h,11,15.5))*(1-0.6*seasonSS(wet,0.2,0.7));return[frost,snow]}
+  // a fresh snow day's dusting melts through the afternoon; what has built up over the days before lies on (snow.js)
+  const snow=Math.max(day.snow*(1-seasonSS(h,11,15.5))*(1-0.6*seasonSS(wet,0.2,0.7)),typeof snowPack==='function'?snowPack():0);return[frost,snow]}
 // twice a second: the day, and the trees laid out again when it changes
 function seasonTick(dt){SEASON.t-=dt;if(SEASON.t>0)return;SEASON.t=0.5;const d=seasonDay();
-  {const [f,s]=seasonCold(),U=SEASON_U.uSeason.value;U.z=f;U.w=s}
+  {const [f,s]=seasonCold(),U=SEASON_U.uSeason.value;U.z=f;U.w=s;if(typeof snowPiles==='function')snowPiles(s)}
   if(d===SEASON.d)return;SEASON.d=d;
   const [b,f]=seasonGrass(d);SEASON_U.uSeason.value.x=b;SEASON_U.uSeason.value.y=f;
   SEASON_TREE.on=true;SEASON_TREE.d=d;treeLayout()}
