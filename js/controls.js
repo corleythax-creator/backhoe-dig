@@ -38,7 +38,7 @@ const keys={};
 // keyboard: every key runs the action it is bound to in keys.js (standard: WASD/arrows the left stick, IJKL the right stick);
 // the sticks' captions show the keys once one is pressed
 let kbUsed=false;
-const KEY_RUN={exSwap:()=>exSwap(),bhOut:()=>bhOut(),walk:()=>getOut(),punch:()=>punch(),
+const KEY_RUN={photo:()=>photoSet(!photoOn),exSwap:()=>exSwap(),bhOut:()=>bhOut(),walk:()=>getOut(),punch:()=>punch(),
   recFrames:()=>frecToggle(),recSave:()=>frecSave(),stats:()=>showStats(statBox.hidden),jobs:()=>showJobs(jobBox.hidden),heat:()=>{if(!heat.on)setHeat(true);else if(heat.mode!==HEAT_MODES[HEAT_MODES.length-1][0])heatNext();else setHeat(false)},
   enter:()=>useAct(),jump:()=>walkJump(),plant:()=>plantHere(),trim:()=>trimSet(!trim.on),trimBump:()=>trimBump(),gun:()=>{fist.on=false;gunEquip(!gun.eq)},gunShoot:()=>gunFire(),gunReload:()=>gunReload(),talk:()=>talkOpen(),gunNext:()=>gunNext(),plantKind:()=>plantNext(),carry:e=>{if(blkOn&&e&&keyBind.blkWhat.includes(e.code))return;pbAct()},blocks:()=>setBlocks(!blkOn),place:()=>placeBlock(),lift:()=>removeBlock(),size:()=>blkCube(1),blkTurn:()=>blkTurn(),blkLock:()=>toast(say('blkSnap',{snap:blkLockNext()}),'',1400),blkFar:()=>blkReachBy(2),blkNear:()=>blkReachBy(-2),sizeDown:()=>blkCube(-1),
   blkWhat:e=>{if(!blkOn){if(!(e&&keyBind.carry.includes(e.code)))toast(say('blkIsOff'),'tip',1800);return}const ks=['',...Object.keys(PROPS)];setBlkThing(ks[(ks.indexOf(blkThing)+1)%ks.length]);toast(say('blkWhat',{what:blkThing?PROPS[blkThing].n:'Block'}),'',1200)},
@@ -63,6 +63,8 @@ addEventListener('keydown',e=>{const c=e.code;
   const acts=keyActs(c);keys[c]=true;
   if(acts.length||c.startsWith('Arrow')||c==='Space'||c==='Tab')e.preventDefault();
   if(edOn)return;
+  // photo mode (photo.js) takes the stick keys for its camera: only its own key, and Esc, do anything else
+  if(typeof photoOn!=='undefined'&&photoOn){if(!e.repeat&&(acts.includes('photo')||c==='Escape'))photoSet(false);return}
   if(!kbUsed){kbUsed=true;padUsed=false;document.body.classList.add('kb');setCaps()}
   // a key shared by an on-foot action and a machine one (s:'walk', s:'ride', keys.js) runs only the one for where you are
   if(!e.repeat)for(const id of acts){const sc=KEY_BY[id].s;if(sc&&(sc==='walk')!==(mode==='walk'))continue;act(id,e)}
@@ -75,7 +77,7 @@ const held=id=>keyBind[id].some(c=>c&&keys[c]),kv=(a,b)=>(held(a)?1:0)-(held(b)?
 // keys ease in over ~0.2 s and out over ~0.1 s so a tap nudges and a hold runs smooth; Fine control (Shift) is a slow gear
 const KA={lx:0,ly:0,rx:0,ry:0};
 function keyAxes(dt){const f=mode!=='walk'&&held('fine')?0.3:1;
-  const t={lx:kv('lRight','lLeft'),ly:kv('lUp','lDown'),rx:kv('rRight','rLeft'),ry:kv('rUp','rDown')};
+  const t=typeof photoOn!=='undefined'&&photoOn?{lx:0,ly:0,rx:0,ry:0}:{lx:kv('lRight','lLeft'),ly:kv('lUp','lDown'),rx:kv('rRight','rLeft'),ry:kv('rUp','rDown')};
   // mower: ly / ry are the left / right lap bars. Up and down drive both (A / D still spin, as the left stick does), and the
   // numpad has both bars together (8 2), a spin in place (4 6) and each bar on its own (7 1 left, 9 3 right)
   if(mode==='mow'){const go=t.ly+kv('mwFwd','mwBack'),sp=kv('mwSpinR','mwSpinL')*turnSens;
@@ -174,7 +176,7 @@ function fpTurn(dx,dy){const k=1/fpl.zoom;fpl.home=false;
   fpl.pitch=clamp(fpl.pitch-dy*k,-FP_DOWN,FP_UP)}
 function fpReset(){fpl.yaw=fpl.pitch=0;fpl.zt=1;fpl.home=false}
 function fpMouseLock(on){
-  if(on){if(document.pointerLockElement===canvas||!canvas.requestPointerLock)return;
+  if(on){if(document.pointerLockElement===canvas||!canvas.requestPointerLock||typeof photoOn!=='undefined'&&photoOn)return;
     try{const r=canvas.requestPointerLock();if(r&&r.catch)r.catch(()=>{})}catch(e){}}
   else if(document.pointerLockElement===canvas)document.exitPointerLock()}
 // staying in first person: once the mouse has been taken for mouse look (fpl.want), losing it (Esc, a panel, the window

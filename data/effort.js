@@ -1,7 +1,7 @@
 // Corley's Island build-time tracking, read as data by build.html and the master dashboard. Add a version entry when one ships.
 window.EFFORT = {
  "project": "Corley's Island",
- "updated": "2026-12-08T03:25:00Z",
+ "updated": "2026-12-08T04:06:00Z",
  "rateUsd": 100,
  "method": {
   "dh": "Developer hours without AI: what one experienced three.js developer would need to build each version's features by hand, judged feature by feature.",
@@ -270,9 +270,9 @@ window.EFFORT = {
   },
   {
    "d": "2026-12-07",
-   "dh": 116,
-   "act": 3.5,
-   "versions": 21
+   "dh": 136.5,
+   "act": 4.5,
+   "versions": 27
   }
  ],
  "extra": [
@@ -5322,6 +5322,60 @@ window.EFFORT = {
    "tris": 6329306,
    "chars": 3187148,
    "what": "The tour report counts triangles by kind of thing (view and shadows) and names every slow frame in play by its cause; a new Graphics option, Sharp at lower resolution (off until turned on), draws the world with about half the pixels and rebuilds the full picture from the last frames"
+  },
+  {
+   "v": 561,
+   "asked": "2026-12-07T20:40:00-06:00",
+   "live": "2026-12-07T21:36:11-06:00",
+   "dh": 3,
+   "tris": 6255631,
+   "chars": 3212365,
+   "what": "The air has a temperature: chimneys smoke and houses breathe vapour on cold days, kitchens steam, and you see breath below freezing"
+  },
+  {
+   "v": 562,
+   "asked": "2026-12-07T21:16:00-06:00",
+   "live": "2026-12-07T21:42:21-06:00",
+   "dh": 2,
+   "tris": 6248494,
+   "chars": 3213751,
+   "what": "The 32 townsfolk's colour pictures are packed for the graphics card (170 MB less picture memory), checked face by face against the originals"
+  },
+  {
+   "v": 563,
+   "asked": "2026-12-07T20:40:00-06:00",
+   "live": "2026-12-07T21:50:00-06:00",
+   "dh": 3,
+   "tris": 6299150,
+   "chars": 3222345,
+   "what": "Fireflies on summer nights, moths round the lamps, dragonflies over the shallows and fish rising at dawn and dusk, by the real season"
+  },
+  {
+   "v": 564,
+   "asked": "2026-12-07T21:20:00-06:00",
+   "live": "2026-12-07T21:53:10-06:00",
+   "dh": 9,
+   "tris": 6048128,
+   "chars": 3227400,
+   "what": "Graphics round two: worn road decals on every street, a sky kind rolled each day (fair, cirrus, towers, overcast lid), morning valley mist in the post pass, and photo mode (F2) with an hour slider, focus blur and Save picture."
+  },
+  {
+   "v": 565,
+   "asked": "2026-12-07T20:40:00-06:00",
+   "live": "2026-12-07T21:59:43-06:00",
+   "dh": 2,
+   "tris": 6305264,
+   "chars": 3226658,
+   "what": "In October and November leaves flutter down from the leaf trees, drifting with the wind, more in gusts"
+  },
+  {
+   "v": 566,
+   "asked": "2026-12-07T20:40:00-06:00",
+   "live": "2026-12-07T22:06:46-06:00",
+   "dh": 1.5,
+   "tris": 6324089,
+   "chars": 3242772,
+   "what": "A dawn chorus in spring, crickets on warm summer nights, frogs loudest in spring, wind brighter in bare branches, the hush of snow"
   }
  ]
 };

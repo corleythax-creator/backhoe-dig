@@ -203,6 +203,7 @@ const WORDS=[
   ['startIsl','Other','Starting on {island}, {how}.','{island}: the lakeside town, the Family Island, Dexter\'s or Jessica\'s Island; {how}: on foot, in the excavator…'],
   ['gfx','Other','Graphics: {name}','{name}: Low, Medium, High'],
   ['petCat','Other','She shuts her eyes, leans into your hand and purrs.'],['petCatBtn','Other','Pet the cat','The Get in button by the cat in Jessica\'s library'],
+  ['photoOn','Other','Photo mode: drag to look, [lUp] [lLeft] [lDown] [lRight] to fly, [rUp] [rDown] up and down, the wheel forward and back. [photo] or Esc to leave.'],['photoSaved','Other','Picture saved ({w} x {h}).'],['photoBarBack','Other','Tap anywhere to bring the bar back.'],
   ['orbitTip','Other','Orbit camera: drag to circle round, scroll or pinch to zoom from close in to high overhead. It holds still as the machine turns.'],
   ['fuelLow','Work','The {machine} is down to {pct}% fuel. Fill up at {where}: stop beside the pump.','{machine}, {pct}: fuel left, {where}: the nearest pump'],
   ['fuelOut','Work','The {machine} has run out of fuel. Fill it at {where}: bring fuel in the truck, or drive another machine there.','{machine}, {where}: the nearest pump'],

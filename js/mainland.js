@@ -933,7 +933,8 @@ function mainAlleys(){const K=shopKit(),T=famKit(),asph=shopLib('asphalt'),G=bas
   const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(WP,3));scene.add(new THREE.LineSegments(g,new THREE.LineBasicMaterial({color:0x161616})))}
 // the grime picture (cells of 256 px: MAIN_GRIME's kinds), drawn at load, and every decal a quad of it, as one mesh
 let mainGrimeM=null,mainGrimeOn=true;
-function mainGrimeAdd(){const cv=document.createElement('canvas');cv.width=cv.height=1024;const g=cv.getContext('2d');let sd=29;const rnd=()=>{sd=(sd*16807)%2147483647;return sd/2147483647};
+function mainGrimeAdd(){if(mainGrimeM){scene.remove(mainGrimeM);mainGrimeM.geometry.dispose();mainGrimeM.material.map.dispose();mainGrimeM.material.dispose();mainGrimeM=null}
+  const cv=document.createElement('canvas');cv.width=cv.height=1024;const g=cv.getContext('2d');let sd=29;const rnd=()=>{sd=(sd*16807)%2147483647;return sd/2147483647};
   const cell=(k,f)=>{g.save();g.beginPath();g.rect((k%4)*256,(k/4|0)*256,256,256);g.clip();g.translate((k%4)*256,(k/4|0)*256);f();g.restore()};
   const streaks=(n,l0,l1,col,top)=>{const tg=g.createLinearGradient(0,0,0,top);tg.addColorStop(0,`rgba(${col},0.3)`);tg.addColorStop(1,`rgba(${col},0)`);g.fillStyle=tg;g.fillRect(0,0,256,top);
     for(let i=0;i<n;i++){const x=rnd()*256,w=1+rnd()*5,l=l0+rnd()*(l1-l0),a=0.06+rnd()*0.22,gr=g.createLinearGradient(0,0,0,l);gr.addColorStop(0,`rgba(${col},${a})`);gr.addColorStop(1,`rgba(${col},0)`);g.fillStyle=gr;g.fillRect(x,0,w,l)}};
@@ -950,6 +951,14 @@ function mainGrimeAdd(){const cv=document.createElement('canvas');cv.width=cv.he
     for(let i=0;i<900;i++){g.fillStyle=rnd()<0.5?'rgba(255,255,255,0.06)':'rgba(0,0,0,0.12)';g.fillRect(16+rnd()*224,16+rnd()*224,2,2)}});
   cell(5,()=>streaks(110,30,200,'36,33,30',90));
   cell(6,()=>{for(let i=0;i<10;i++)blob(128+(rnd()-0.5)*120,128+(rnd()-0.5)*120,40+rnd()*70,'30,28,24',0.14)});
+  // worn roads (idea 82): 7 cracks sealed with tar (wandering black bands, a shade glossier dark), 8 the oil and grime
+  // dripped down the middle of a lane (along the cell's height), 9 tyre scuffs where cars stop and turn
+  cell(7,()=>{for(let j=0;j<4;j++){let x=rnd()*256,y=0,dx=(rnd()-0.5)*1.5;const P=[[x,y]];while(y<256){y+=5+rnd()*9;dx+=(rnd()-0.5)*0.9;dx*=0.85;x+=dx*8;P.push([x,y])}
+      for(const [w,c] of [[10+rnd()*4,'rgba(6,6,7,0.7)'],[6,'rgba(2,2,3,0.95)']]){g.lineWidth=w;g.lineCap='round';g.lineJoin='round';g.strokeStyle=c;g.beginPath();P.forEach(([a,b],i)=>i?g.lineTo(a,b):g.moveTo(a,b));g.stroke()}}});
+  cell(8,()=>{const gr=g.createLinearGradient(0,0,256,0);gr.addColorStop(0,'rgba(20,19,18,0)');gr.addColorStop(0.5,'rgba(8,8,8,0.55)');gr.addColorStop(1,'rgba(20,19,18,0)');g.fillStyle=gr;g.fillRect(0,0,256,256);
+    for(let i=0;i<26;i++)blob(128+(rnd()-0.5)*90,12+rnd()*232,8+rnd()*22,'4,4,4',0.35+rnd()*0.35);
+    g.globalCompositeOperation='destination-in';const fe=g.createLinearGradient(0,0,0,256);fe.addColorStop(0,'rgba(0,0,0,0)');fe.addColorStop(0.15,'rgba(0,0,0,1)');fe.addColorStop(0.85,'rgba(0,0,0,1)');fe.addColorStop(1,'rgba(0,0,0,0)');g.fillStyle=fe;g.fillRect(0,0,256,256)});
+  cell(9,()=>{for(const x0 of [70,186])for(let k=0;k<5;k++){g.lineWidth=3+rnd()*5;g.strokeStyle=`rgba(12,12,12,${0.1+rnd()*0.14})`;g.beginPath();const o=(rnd()-0.5)*14;g.moveTo(x0+o,250);g.quadraticCurveTo(x0+o+18+rnd()*14,128,x0+o+4,6);g.stroke()}});
   const tex=new THREE.CanvasTexture(cv);tex.colorSpace=THREE.SRGBColorSpace;tex.anisotropy=4;const P=[],U=[],e=2/1024;
   for(const [a,b,c,d,k] of MAIN_GRIME){const u0=(k%4)/4+e,u1=u0+0.25-2*e,v1=1-(k/4|0)/4-e,v0=v1-0.25+2*e;P.push(...a,...b,...c,...a,...c,...d);U.push(u0,v0,u1,v0,u1,v1,u0,v0,u1,v1,u0,v1)}
   const geo=new THREE.BufferGeometry();geo.setAttribute('position',new THREE.Float32BufferAttribute(P,3));geo.setAttribute('uv',new THREE.Float32BufferAttribute(U,2));geo.computeVertexNormals();

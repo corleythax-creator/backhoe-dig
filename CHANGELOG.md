@@ -4,6 +4,12 @@ Every version of Corley's Island, newest first, grouped by the day it went live 
 
 ## Monday, December 7, 2026
 
+- **v566** (10:06 PM) A dawn chorus in spring, crickets on warm summer nights, frogs loudest in spring, wind brighter in bare branches, the hush of snow
+- **v565** (9:59 PM) In October and November leaves flutter down from the leaf trees, drifting with the wind, more in gusts
+- **v564** (9:53 PM) Graphics round two: worn road decals on every street, a sky kind rolled each day (fair, cirrus, towers, overcast lid), morning valley mist in the post pass, and photo mode (F2) with an hour slider, focus blur and Save picture.
+- **v563** (9:50 PM) Fireflies on summer nights, moths round the lamps, dragonflies over the shallows and fish rising at dawn and dusk, by the real season
+- **v562** (9:42 PM) The 32 townsfolk's colour pictures are packed for the graphics card (170 MB less picture memory), checked face by face against the originals
+- **v561** (9:36 PM) The air has a temperature: chimneys smoke and houses breathe vapour on cold days, kitchens steam, and you see breath below freezing
 - **v560** (9:25 PM) The tour report counts triangles by kind of thing (view and shadows) and names every slow frame in play by its cause; a new Graphics option, Sharp at lower resolution (off until turned on), draws the world with about half the pixels and rebuilds the full picture from the last frames
 - **v559** (9:21 PM) Town lamps, lit shop fronts, neon and headlights lay light on the ground (no real lights); wet paving mirrors the street; fine grain on walls and paving up close; furniture and rooms fade in instead of popping
 - **v558** (9:09 PM) The loading screen shows a picture of your last view, a new version's files download behind the game so the update opens from the device, and the readers and first lists are fetched with the page instead of when the scripts ask

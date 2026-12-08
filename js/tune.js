@@ -261,6 +261,9 @@ const TUNE=[
   ['printDry','Island time','How long wet prints and tracks take to dry',120,'s',10,600,5],
   ['seasonCold','Island time','Cold mornings: 0 by the real day (frost most winter mornings, now and then a light snow), 1 show a frost, 2 show a snow day',0,'n',0,2,1],
   ['holiday','Island time','Holiday decorations in town: 0 by the real date (Halloween in October, Christmas from Thanksgiving to Jan 6, the Fourth around July 4), 1 show Halloween, 2 Christmas, 3 the Fourth, 4 none',0,'n',0,4,1],
+  ['airTemp','Island time','Warmer or colder than the day would be (degrees F): below about 55 F chimneys smoke, below 45 F houses breathe vapour from their roofs, below 40 F you see breath',0,'n',-40,40,1],
+  ['critters','Island time','Small life by the season (fireflies, moths at the lamps, dragonflies, fish rising): how many of each, 1 as many as the season brings, 0 none',1,'n',0,3,0.1],
+  ['leafFall','Island time','Leaves falling from the leaf trees in October and November: 1 as many as the day brings, 0 none',1,'n',0,3,0.1],
   ['realShots','Island time','Realism check: ten pictures of the same views at the end of each island tour test, shown beside real photos on docs/realism.html (1 yes, 0 none)',1,'n',0,1,1],
   ['birds','Island time','Birds: gulls over the marina, crows on the wires, songbirds under the trees (1 yes, 0 none)',1,'n',0,1,1],
   ['washRain','Island time','How fast rain washes the machines clean',1,'pct',0,500,5],
@@ -270,7 +273,7 @@ const TUNE=[
   // the clouds in 3D (storm.js, Medium graphics and up)
   ['clBase','Weather','Cloud base height',460,'ft',500,6000,50],['clDense','Weather','How thick the clouds are',1,'pct',20,400,5],
   ['clGlow','Clouds','Afterglow: cloud bases lit red and orange from below for a while after sunset and before sunrise',1,'pct',0,200,5],['clShadow','Weather','How dark the cloud shadows on the ground are',0.8,'pct',0,100,5],
-  ['clCirrus','Weather','High thin cloud',1,'pct',0,200,5],['clBeams','Weather','Sunbeams between the clouds',1,'pct',0,300,5],
+  ['mist','Weather','Morning mist over the lake and low ground on cool still mornings (0 never)',1,'pct',0,300,5],['clCirrus','Weather','High thin cloud',1,'pct',0,200,5],['clDay','Weather','A different sky each day: high thin cloud, summer afternoon towers or a grey lid (0: always the fair sky)',1,'pct',0,100,100],['clBeams','Weather','Sunbeams between the clouds',1,'pct',0,300,5],
   ['clRainbow','Weather','Rainbows after rain',1,'pct',0,200,5],
   ['lampLight','Day and night','Headlights, lamps and lit windows',1,'pct',0,300,5],
   // the lights of the town's buildings from Building Forge (forgetown.js bfLightTick): how bright the real ones are, how
