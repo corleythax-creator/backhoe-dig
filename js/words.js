@@ -146,6 +146,7 @@ const WORDS=[
   ['isleStormOut','Island time','The storm has passed. It left {n} things down round the island and the town: [enter] by one clears it for {pay}.','{n}: how many; {pay}: the pay each'],
   ['isleClear','Island time','Cleared. {pay} earned, {n} left.','{pay}: the pay; {n}: how many are left'],
   ['isleClearAll','Island time','All cleared. {pay} earned.','{pay}: the pay'],
+  ['washUse','Machines','Hose down the {what}','{what}: the machine'],['washDone','Machines','The {what} is clean','{what}: the machine'],
   ['isleUseClear','Island time','Clear the {what} · {pay}','{what}: branch or debris; {pay}: the pay'],
   ['isleUseBoard','Island time','Read the site board'],
   ['isleUseCoffee','Island time','Buy a coffee · {pay}','{pay}: the price'],

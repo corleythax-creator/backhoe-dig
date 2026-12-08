@@ -34,6 +34,8 @@ function useCtx(){
   if(wkNear())return {lbl:say('useIn'),run:seatToggle};
   // a storm's leavings to clear, Lakeside Fuel's site board or its kiosk (isle.js)
   {const i=typeof isleUse==='function'&&isleUse();if(i)return i}
+  // a dirty machine to hose down (wash.js)
+  {const w=typeof washUse==='function'&&washUse();if(w)return w}
   const g=famGameNear();if(g)return {lbl:g.b,run:seatToggle};
   // a free seat at a bar within reach comes before talking to whoever is at the next one (not before the counter, till he has a drink in his hand)
   if(!(c&&c.a==='order'&&!bar.drink)){const b=barCtx(false,true);if(b)return b}
