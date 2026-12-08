@@ -1514,6 +1514,9 @@ const TUNE=[
   ['seasonDay','Island time','The day of the year the trees and grass show (0 today; 1 Jan 1, 105 mid-April, 200 mid-July, 290 mid-October, 340 early December)',0,'n',0,365,1],
   ['seasonGrass','Island time','How brown the grass goes in winter',0.62,'pct',0,100,5],
   ['windDay','Island time','The day\'s wind (grass, trees, rain and the square\'s flag follow it; 0 calm)',1,'pct',0,300,5],
+  ['litter','Island time','Fallen leaves under the trees and in the gutters, and grit after storms (0 none)',1,'pct',0,100,5],
+  ['prints','Island time','Wet footprints and tyre tracks on hard ground after rain (1 yes, 0 none)',1,'n',0,1,1],
+  ['printDry','Island time','How long wet prints and tracks take to dry',120,'s',10,600,5],
   ['roomLights','Island time','Homes light up room by room through the evening (1 yes, 0 every room at dusk)',1,'n',0,1,1],
   ['nightLight','Day and night','Moonlight and starlight at night',1,'pct',0,400,5],
   // the clouds in 3D (storm.js, Medium graphics and up)
@@ -1524,6 +1527,8 @@ const TUNE=[
   ['lampLight','Day and night','Headlights, lamps and lit windows',1,'pct',0,300,5],
   // the lights of the town's buildings from Building Forge (forgetown.js bfLightTick): how bright the real ones are, how
   // near the camera a light must be to hold one, and how many real lights at once on each Graphics level (Low has none)
+  ['bfJoin','Screen effects','Building Forge buildings draw their plain-coloured parts (no picture: furniture frames, trim, doors) joined into one piece per building, with the same colours and shine (far fewer draws in town; 0 off, takes effect on the next load)',1,'n',0,1,1],
+  ['bfSee','Screen effects','Building Forge buildings draw their furniture and insides from outside only while one of their windows or outside doors is in view (0 always draws them)',1,'n',0,1,1],
   ['bfShare','Screen effects','Building Forge buildings share one copy of each material that is the same in several of them (fewer for the game to switch between each frame; 0 off, takes effect on the next load)',1,'n',0,1,1],
   ['bfEnv','Day and night','Building Forge buildings: how much sky light their materials take (more reads lighter and shinier, as in Daylight House Studio)',0.8,'pct',0,300,5],
   ['bfIn','Town','Town buildings from Building Forge: their insides (floors, inside walls) drawn within (0 always)',60,'ft',0,800,10],['bfDoor','Town','…and their doors drawn within (0 always)',150,'ft',0,1500,25],

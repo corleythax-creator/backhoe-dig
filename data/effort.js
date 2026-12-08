@@ -1,7 +1,7 @@
 // Corley's Island build-time tracking, read as data by build.html and the master dashboard. Add a version entry when one ships.
 window.EFFORT = {
  "project": "Corley's Island",
- "updated": "2026-12-08T00:40:00Z",
+ "updated": "2026-12-08T00:44:00Z",
  "rateUsd": 100,
  "method": {
   "dh": "Developer hours without AI: what one experienced three.js developer would need to build each version's features by hand, judged feature by feature.",
@@ -270,9 +270,9 @@ window.EFFORT = {
   },
   {
    "d": "2026-12-07",
-   "dh": 44,
+   "dh": 51,
    "act": 1,
-   "versions": 6
+   "versions": 7
   }
  ],
  "extra": [
@@ -5187,6 +5187,15 @@ window.EFFORT = {
    "tris": 5667434,
    "chars": 3078032,
    "what": "Loading: the Daylight buildings' pictures stay packed on the graphics card (each different one kept once as KTX2 in Forge Studio and taken from there in place of the building file's own): about 320 MB less picture memory on High, the same look; the load report now times the town's arrival (each building kind, the near buildings, all in)"
+  },
+  {
+   "v": 546,
+   "asked": "2026-12-07T17:41:00-06:00",
+   "live": "2026-12-07T18:44:26-06:00",
+   "dh": 7,
+   "tris": 5681766,
+   "chars": 3105246,
+   "what": "The sand at the lake's edge stays dark and wet where the waves run up; fallen leaves gather under the trees and in Main Street's gutters through the fall and are swept away, storms leave grit in the gutters for a few days, and after rain the worker's footprints and tyre tracks show dark on paving and roads until they dry."
   }
  ]
 };
