@@ -1,7 +1,7 @@
 // Corley's Island build-time tracking, read as data by build.html and the master dashboard. Add a version entry when one ships.
 window.EFFORT = {
  "project": "Corley's Island",
- "updated": "2026-12-08T01:04:00Z",
+ "updated": "2026-12-08T01:17:00Z",
  "rateUsd": 100,
  "method": {
   "dh": "Developer hours without AI: what one experienced three.js developer would need to build each version's features by hand, judged feature by feature.",
@@ -270,9 +270,9 @@ window.EFFORT = {
   },
   {
    "d": "2026-12-07",
-   "dh": 56,
+   "dh": 62,
    "act": 1.5,
-   "versions": 9
+   "versions": 10
   }
  ],
  "extra": [
@@ -5214,6 +5214,15 @@ window.EFFORT = {
    "tris": 5680595,
    "chars": 3114273,
    "what": "Loading: on High and Ultra every shadow shader was built twice behind the cover, the second for a lamps-dark set those levels never draw with (they keep the lamps-lit set all day). Only the one is built now: 227 shaders in place of 238, the townsfolk's heavy one among them, which matters most when Chrome is rebuilding its shaders"
+  },
+  {
+   "v": 549,
+   "asked": "2026-12-07T17:41:00-06:00",
+   "live": "2026-12-07T19:17:12-06:00",
+   "dh": 6,
+   "tris": 5678060,
+   "chars": 3128628,
+   "what": "Machines wash clean in rain, in the lake and with a Hose down action; gulls over the marina, crows on the wires, songbirds under the trees"
   }
  ]
 };
