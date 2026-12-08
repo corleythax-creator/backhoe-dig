@@ -604,11 +604,13 @@ const propInst=new WeakMap();
 // things the game lays itself, drawn and solid like placed ones but not the map's to save or edit: Oasis Fuel's
 // pieces and a storm's debris (isle.js fills it and calls propsBuild)
 const PROP_EXTRA=[];
+// placed things put away for now, not drawn or solid (roomlights.js: café tables taken in while the place is closed)
+const PROP_AWAY=new WeakSet();
 // the instances and the solid boxes from the asset list; assetsBuild (scenery.js) calls it after every change
 function propsBuild(){const o=new THREE.Object3D(),col=new THREE.Color(),n={};
   for(let i=SOLIDS.length-1;i>=0;i--)if(SOLIDS[i].prop)SOLIDS.splice(i,1);walkPadsDrop('prop');if(typeof crReset==='function')crReset();
   for(const k in PROPS)n[k]=0;for(const k in PROP_WIM)for(const im of PROP_WIM[k])im.userData.n=0;
-  for(const a of PROP_EXTRA.length?assets.concat(PROP_EXTRA):assets){const P=PROPS[a.t];if(a.hd||!P||n[a.t]>=P.cap)continue;const wd=P.wood?boardIx(a.c):-1,im=wd<0?propIMs[a.t]:PROP_WIM[a.t][wd],i=wd<0?n[a.t]++:(n[a.t]++,im.userData.n++);if(wd>=0)boardNeed(wd);
+  for(const a of PROP_EXTRA.length?assets.concat(PROP_EXTRA):assets){const P=PROPS[a.t];if(a.hd||!P||n[a.t]>=P.cap||PROP_AWAY.has(a))continue;const wd=P.wood?boardIx(a.c):-1,im=wd<0?propIMs[a.t]:PROP_WIM[a.t][wd],i=wd<0?n[a.t]++:(n[a.t]++,im.userData.n++);if(wd>=0)boardNeed(wd);
     const py=propY(a);o.position.set(a.x,py,a.z);o.rotation.set(0,a.yaw,0);
     // what you can stand on (a pallet, the gazebo's floor, the sandbox): its top (pad: [height, half width, half depth])
     if(P.pad)walkPad(a.x,a.z,P.pad[1]*a.s,P.pad[2]*a.s,a.yaw,py+P.pad[0]*a.s,{tag:'prop',rise:(P.pad[3]||0)*a.s});o.scale.setScalar(a.s);o.updateMatrix();im.setMatrixAt(i,o.matrix);
