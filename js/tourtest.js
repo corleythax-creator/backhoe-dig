@@ -151,7 +151,11 @@ function tourLook(dt){const L=tour.look,E=tourEye(),lim=E.walk?Math.PI:1.25;L.t-
 const tourOpt={rain:false,night:false,laps:1};try{Object.assign(tourOpt,JSON.parse(localStorage.getItem('bhd_tourOpt')||'{}'))}catch(e){}
 // more of the game's work timed for the tour's freeze and cost reports (bhtest.js times the rest; missing ones are skipped)
 const TOUR_TIMED={mapsTick:'Minimap',mdlTick:'Detailed models',jesTick:"Jessica's Island",particlesTick:'Particles',dustTick:'Dust',lakeBoatsTick:'Boats on the lake',
-  crnTick:'The crane',famTick:'Family Island',wkMdlPose:'The worker\'s pose',grimeTick:'Grime',plantTick:'Planted trees',daynightTick:'Time of day',stormTick:'Storms',ambienceTick:'Ambience',tfTick:'Townsfolk'};
+  crnTick:'The crane',famTick:'Family Island',wkMdlPose:'The worker\'s pose',grimeTick:'Grime',plantTick:'Planted trees',daynightTick:'Time of day',stormTick:'Storms',ambienceTick:'Ambience',tfTick:'Townsfolk',dnTick:'Time of day',skyLutTick:'Sky colours',skyEnvUpdate:"The sky's reflection, caught again",clVolTick:'Clouds',lightning:'Lightning',rsTick:'Rain splashes',wsTick:'Rain on the windscreens',wetTick:'Wet surfaces and puddles',dripTick:'Drips off the roofs',rainSim:'Soil water',rainTexUpdate:'The wet ground map',rcRender:"The rain's shelter map, drawn",rcRead:"The rain's shelter map, read back",rcReadDone:'Roof edges found for the drips',seasonTick:'Seasons',isleTick:'The calendar and the fuel stop',roomLightsTick:'Room lights',windTick:'Wind',birdsTick:'Birds',leafTick:'Leaves',litterTick:'Litter',printsTick:'Footprints',smkTick:'Smoke',petsTick:'Pets',townTick:'The town',trainTick:'The train',marinaTick:'The marina',lakeTick:'The lake',lawnsTick:'Lawns',turfLod:'Lawn grass detail',brushLod:'Undergrowth detail',contactTick:'Contact shadows',critTick:'Wildlife',crTick:'Crashes',pbTick:'Things picked up',twinTick:'The twins',siteTick:'Saving',talkTick:'Townsfolk talk',barTick:'The bar',ltOtherTick:'Lamps',shGateTick:'The shader gate',gfxFrame:'Graphics housekeeping',mtnTick:'Mountains',pebTick:'Pebbles',trimTick:'The trimmer',washTick:'Washing',stlTick:'Street lights',slpTick:'Slopes',packTick:'Packs',ctxTick:'Hints',bogTick:'Bogging down',matPbrSync:'Material relief',punchTick:'Punches',gunTick:'The rifle',holTick:'Holidays',snowTick:'Snow',frostTick:'Frost'};
+// (v572) parts timed inside another timed part (child: parent): a frame's times are made each part's own (tourSample), so a
+// freeze or a slow frame is named by the innermost part and the sum is not counted twice
+const TOUR_IN={skyLutTick:'dnTick',skyEnvUpdate:'dnTick',dnTick:'rainTick',clVolTick:'stormTick',lightning:'stormTick',stormTick:'rainTick',rsTick:'rainTick',wsTick:'rainTick',wetTick:'rainTick',dripTick:'rainTick',
+  rainSim:'rainTick',rainTexUpdate:'rainTick',rcRender:'rainCover',rcRead:'rainCover'};
 // where the player is: on foot, in the boat or on the machine
 const tourPos=()=>mode==='walk'?wk:mode==='boat'?btCur():mode==='heavy'?hvCur():wk;
 
@@ -354,18 +358,23 @@ function tourSlowOne(ft,hi,L,skip){const hp=performance.memory?performance.memor
   else if(nw.geo){why='New meshes sent to the graphics card';note=nw.geo+' in one frame'}
   else if(h0&&h0-hp>4e6){why='Memory clean-up';note=Math.round((h0-hp)/1048576)+' MB freed'}
   else{let bn='',bx=0;for(const n in sec){const x=sec[n]-((L.sys&&L.sys[n])||0)/L.k;if(x>bx){bx=x;bn=n}}
-    if(bn&&bx>=over*0.4){why=BHT_TIMED[bn]||bn;note=Math.round(bx)+' ms over its usual'}else why="Outside the game's code (the browser or graphics card)"}
+    // (v572) the frame's own code (tour.cpu, all of it) against its usual: long, it is a part of the game not timed by name; as usual, the time went between frames
+    const cu=(L.cs||0)/Math.max(1,L.k),cx=(tour.cpuP||0)-cu;
+    if(bn&&bx>=over*0.4){why=BHT_TIMED[bn]||bn;note=Math.round(bx)+' ms over its usual'}
+    else if(cx>=over*0.4){why="The game's own code, a part not timed by name";note=Math.round(cx)+' ms over its usual'}
+    else why="Between frames (the browser, the graphics card, or something else on the PC)"}
   const e=tour.slowBy[why]||(tour.slowBy[why]={n:0,ms:0,max:0,legs:{},ex:''});e.n++;e.ms+=over;e.max=Math.max(e.max,ft*1000);e.legs[L.name]=(e.legs[L.name]||0)+1;if(!e.ex&&note)e.ex=String(note).slice(0,90);tour.slowN++;L.slowN=(L.slowN||0)+1}
 function tourSample(now){const ft=tour.prevNow?(now-tour.prevNow)/1000:0;tour.prevNow=now;tourGpuPoll();const triF=tourTriEnd(tour.legs[tour.leg]);
   if(tour.ph==='ready'||document.hidden||tour.hidSkip){tour.hidSkip=false;bht.sec={};tour.secPrev=null;bhtNew();if(tour.ph==='ready'){tour.barT-=ft;if(tour.barT<=0){tour.barT=0.25;$('#benchBar').innerHTML=`ISLAND TOUR TEST${tourSweepLbl()}<small>${LOADP.done?'Getting the game ready (shaders, textures, detailed machines)':'Waiting for the game to finish loading'}… ${Math.round(tour.pt)} s</small>`}}return}
+  {const S=bht.sec,own=Object.assign({},S);for(const n in TOUR_IN)if(S[n]&&own[TOUR_IN[n]]!==undefined)own[TOUR_IN[n]]=Math.max(0,own[TOUR_IN[n]]-S[n]);Object.assign(S,own)}
   const L=tour.legs[tour.leg];if(L){if(!L.sys)L.sys={};for(const n in bht.sec)L.sys[n]=(L.sys[n]||0)+bht.sec[n]}
   // (ft is the time from the frame before this one to this one, so a freeze in it was in that frame's parts, timed and
   // handed over a sample ago: named with this frame's, the v495 run's 6.0 s in the rain's tick read as "6019 ms outside
   // the game's code" beside 10 ms of drawing, while the leg's own parts showed Rain at 5 ms a frame)
   {const cur=bht.sec;bht.sec=tour.secPrev||{};tour.secPrev=cur}
   const hi=bhtHitch(ft,tour.leg);if(!ft||!L||tour.ph==='start'&&tour.pt<1)return;
-  L.ft.push(ft);L.cpu.push(tour.cpu);L.tris+=renderer.info.render.triangles;L.calls+=renderer.info.render.calls;L.k++;
-  tourSlowOne(ft,hi,L,triF);tour.triT-=ft;if(tour.triT<=0&&tour.on&&tour.ph!=='done'){tour.triT=2;tourTriBegin()}
+  L.ft.push(ft);L.cpu.push(tour.cpu);L.cs=(L.cs||0)+tour.cpu;L.tris+=renderer.info.render.triangles;L.calls+=renderer.info.render.calls;L.k++;
+  tourSlowOne(ft,hi,L,triF);tour.cpuP=tour.cpu;tour.triT-=ft;if(tour.triT<=0&&tour.on&&tour.ph!=='done'){tour.triT=2;tourTriBegin()}
   const P=tourPos();tour.pathT-=ft;if(tour.pathT<=0){tour.pathT=0.5;tour.path.push([Math.round(P.x),Math.round(P.z)])}
   // the 40 slowest frames of the run and where they were
   const S=tour.slow;if(S.length<40||ft>S[S.length-1].ft){S.push({ft,x:P.x,z:P.z,leg:tour.leg});S.sort((a,b)=>b.ft-a.ft);if(S.length>40)S.pop()}

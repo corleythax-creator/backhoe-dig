@@ -429,11 +429,14 @@ function rcOver(x,z){const px=RC_S/RC_N,i=Math.floor((x-rcCX)/px+RC_N/2),j=Math.
   return i<0||j<0||i>=RC_N||j>=RC_N?-1e5:rcH(j*RC_N+i)}
 // read back without waiting for the GPU where it can (WebGL 2): the map's place is kept with it until the pixels arrive.
 // A read still out after 3 s means this device never answers, and it goes back to reading straight away (rcSync)
-let rcBusy=0,rcSync=false,rcTok=0;
+// (v572: one late answer used to switch it for good, and any freeze of 3 s made one, on the owner's PC too: from then on
+// every read waited for the graphics card, once a second while it rained. Now only a device that has never answered,
+// three times running, reads straight away; a late read is dropped and asked for again)
+let rcBusy=0,rcSync=false,rcTok=0,rcLate=0,rcOk=false;
 function rcRead(){const v=rcU.uRC.value,cx=v.x,cz=v.y,top=v.z,now=performance.now();
-  if(rcBusy&&now-rcBusy>3000){rcSync=true;rcBusy=0;rcTok++}
+  if(rcBusy&&now-rcBusy>3000){rcBusy=0;rcTok++;if(!rcOk&&++rcLate>=3)rcSync=true}
   if(!rcSync&&renderer.readRenderTargetPixelsAsync){if(rcBusy)return;rcBusy=now;const tok=++rcTok;
-    renderer.readRenderTargetPixelsAsync(rcRT,0,0,RC_N,RC_N,rcPix).then(()=>{if(tok===rcTok)rcReadDone(cx,cz,top)},()=>{}).finally(()=>{if(tok===rcTok)rcBusy=0})}
+    renderer.readRenderTargetPixelsAsync(rcRT,0,0,RC_N,RC_N,rcPix).then(()=>{if(tok===rcTok){rcOk=true;rcLate=0;rcReadDone(cx,cz,top)}},()=>{}).finally(()=>{if(tok===rcTok)rcBusy=0})}
   else{renderer.readRenderTargetPixels(rcRT,0,0,RC_N,RC_N,rcPix);rcReadDone(cx,cz,top)}}
 function rcReadDone(cx,cz,top){rcCX=cx;rcCZ=cz;rcTop=top;rcEdges.length=0;
   {const h=mode==='walk'&&!wk.inside?rcOver(wk.x,wk.z)-wk.y:0;rcRoof=h>1.7&&h<9?h:0}
