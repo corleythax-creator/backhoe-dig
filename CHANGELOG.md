@@ -4,6 +4,7 @@ Every version of Corley's Island, newest first, grouped by the day it went live 
 
 ## Monday, December 7, 2026
 
+- **v551** (7:30 PM) Frost on winter mornings and now and then a light snow, rolled per real day, melting by afternoon
 - **v550** (7:25 PM) A first visit downloads the rest of the town's building files two at a time while the nearest are built, instead of one by one (devices that already keep the game load as before)
 - **v549** (7:17 PM) Machines wash clean in rain, in the lake and with a Hose down action; gulls over the marina, crows on the wires, songbirds under the trees
 - **v548** (7:04 PM) Loading: on High and Ultra every shadow shader was built twice behind the cover, the second for a lamps-dark set those levels never draw with (they keep the lamps-lit set all day). Only the one is built now: 227 shaders in place of 238, the townsfolk's heavy one among them, which matters most when Chrome is rebuilding its shaders
