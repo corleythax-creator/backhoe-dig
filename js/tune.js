@@ -254,6 +254,7 @@ const TUNE=[
   ['litter','Island time','Fallen leaves under the trees and in the gutters, and grit after storms (0 none)',1,'pct',0,100,5],
   ['prints','Island time','Wet footprints and tyre tracks on hard ground after rain (1 yes, 0 none)',1,'n',0,1,1],
   ['printDry','Island time','How long wet prints and tracks take to dry',120,'s',10,600,5],
+  ['seasonCold','Island time','Cold mornings: 0 by the real day (frost most winter mornings, now and then a light snow), 1 show a frost, 2 show a snow day',0,'n',0,2,1],
   ['birds','Island time','Birds: gulls over the marina, crows on the wires, songbirds under the trees (1 yes, 0 none)',1,'n',0,1,1],
   ['washRain','Island time','How fast rain washes the machines clean',1,'pct',0,500,5],
   ['washHose','Island time','How long hosing a machine down takes',6,'s',1,30,0.5],
