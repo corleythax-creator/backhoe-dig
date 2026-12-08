@@ -41,7 +41,7 @@ smkGeo.setAttribute('aA',new THREE.BufferAttribute(smo.al,1).setUsage(THREE.Dyna
 smkGeo.setAttribute('aC',new THREE.BufferAttribute(smo.sh,1).setUsage(THREE.DynamicDrawUsage));
 const smkPts=new THREE.Points(smkGeo,smkMat);smkPts.frustumCulled=false;smkPts.renderOrder=3;smkPts.visible=false;scene.add(smkPts);
 // the kinds of puff: [size at birth, size at the end, life s, rise m/s, opacity, shade]
-const SMK_K={smoke:[0.5,4.8,14,0.9,0.8,0.62],flue:[0.35,2.4,5,1.1,0.75,0.95],steam:[0.45,2.8,5,1.2,0.65,0.97],breath:[0.06,0.42,1.3,0.12,0.5,0.97]};
+const SMK_K={smoke:[0.5,4.8,14,0.9,0.8,0.62],flue:[0.35,2.4,5,1.1,0.75,0.95],steam:[0.45,2.8,5,1.2,0.65,0.97],breath:[0.06,0.42,1.3,0.12,0.5,0.97],spray:[0.3,1.8,0.9,0.5,0.45,0.85]};
 function smkPuff(kind,x,y,z,vx,vz,k){if(smo.n>=SMK_N*(gfxKey==='low'?0.5:1))return;const K=SMK_K[kind],i=smo.n++,j=Math.random();
   smo.p[i*3]=x;smo.p[i*3+1]=y;smo.p[i*3+2]=z;smo.v[i*3]=vx||0;smo.v[i*3+1]=K[3]*(0.8+0.4*j);smo.v[i*3+2]=vz||0;smo.age[i]=0;smo.life[i]=K[2]*(0.75+0.5*j);
   smo.s0[i]=K[0];smo.s1[i]=K[1]*(0.8+0.4*Math.random());smo.a0[i]=K[4]*(k==null?1:k);smo.k[i]=K[5]+(Math.random()-0.5)*0.06}
