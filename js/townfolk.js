@@ -527,7 +527,7 @@ function tfCarStatic(root){const out=new THREE.Group(),inv=new THREE.Matrix4(),M
 function tfCarPaint(u){const W=TF_PAINT.reduce((n,p)=>n+p[2],0);let r=(u??Math.random())*W,p=TF_PAINT[0];for(const q of TF_PAINT){r-=q[2];if(r<0){p=q;break}}
   const coat=!!gfxCur.pbr&&gfxCur.coat!==false,k=p[0]+'_'+!!gfxCur.pbr+'_'+coat;tf.paint=tf.paint||{};if(tf.paint[k])return tf.paint[k];
   const o={color:p[0],metalness:p[1]?0.55:0.05,roughness:p[1]?0.32:0.28,envMap:skyEnv,envMapIntensity:1.1};
-  const pm=coat?new THREE.MeshPhysicalMaterial(Object.assign(o,{clearcoat:1,clearcoatRoughness:0.08})):new THREE.MeshStandardMaterial(o);return tf.paint[k]=typeof snPatch==='function'?snPatch(pm):pm}
+  const pm=coat?new THREE.MeshPhysicalMaterial(Object.assign(o,{clearcoat:1,clearcoatRoughness:0.08})):new THREE.MeshStandardMaterial(o);return tf.paint[k]=typeof snPatch==='function'?snPatch(pm,1):pm}
 // ---------- people ----------
 // a person's look: the character least seen in town just now (children a third as often), a little taller or shorter;
 // never one the owner left out (TU.tfOut, a bit per character), unless every one is; a driver is never a child; leaning
@@ -1080,7 +1080,7 @@ function tfDraw(dt){const M=tf.M,o3=tf.o,cx=camera.position.x,cz=camera.position
     if(K.pm&&gfxSees(c.x,y,c.z,K.pm.r)){const mt=c.paint.metalness>0.3;let P=K.paint.get(mt);if(!P){P=tfParkIM(K,K.pm,tfCarPaintBase(c.paint));K.paint.set(mt,P)}P.setColorAt(P.count,c.paint.color);P.setMatrixAt(P.count++,c.g.matrix)}}
   for(const k in PI)for(const im of PI[k].all){im.visible=im.count>0;if(im.count){im.instanceMatrix.needsUpdate=true;if(im.instanceColor)im.instanceColor.needsUpdate=true}}}
 // the parked cars' paint for their light models: white, so each copy's own colour shows (setColorAt)
-function tfCarPaintBase(m){const b=m.clone();b.color.set(0xffffff);b.userData.snP=0;return typeof snPatch==='function'?snPatch(b):b}
+function tfCarPaintBase(m){const b=m.clone();b.color.set(0xffffff);b.userData.snP=0;return typeof snPatch==='function'?snPatch(b,1):b}
 // the parked cars' light models as instanced meshes, one set per kind (built once the parked cars are)
 function tfParkInst(){if(tf.pkI)return tf.pkI;if(!tf.parked.length)return {};const n={};for(const c of tf.parked)n[c.k]=(n[c.k]||0)+1;tf.pkI={};
   for(const k in n){const lo=tf.cars[k].gs.children[1],K=tf.pkI[k]={cap:n[k],base:[],all:[],paint:new Map(),pm:null};

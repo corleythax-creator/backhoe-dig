@@ -21,20 +21,25 @@ function snowPack(){if(typeof seasonColdDay!=='function')return 0;const d=season
   const wet=typeof weather==='object'?weather.r||0:0;
   return Math.max(0,SNOW.day-SNOW.melt*(0.5+0.5*seasonSS(wet,0.2,0.7))*seasonSS(h,10,16))}
 // snow on what faces up, for a material that has no season patch of its own (Standard and Physical: buildings, cars)
-const SNOW_GLSL=`{if(uSeason.w>0.001){vec3 snU=normalize((viewMatrix*vec4(0.0,1.0,0.0,0.0)).xyz);float snUp=clamp(dot(normalize(normal),snU),0.0,1.0);
+const SNOW_GLSL=`{if(uSeason.w*uSnK>0.001){vec3 snU=normalize((viewMatrix*vec4(0.0,1.0,0.0,0.0)).xyz);float snUp=clamp(dot(normalize(normal),snU),0.0,1.0);
   vec3 snW=cameraPosition+(-vViewPosition)*mat3(viewMatrix);float snN=0.55*snVN(snW.xz*2.3)+0.45*snVN(snW.xz*0.6+4.1);
-  float snS=smoothstep(0.7-0.5*uSeason.w,0.85-0.3*uSeason.w,snN)*uSeason.w*smoothstep(0.55,0.9,snUp);
+  float snS=smoothstep(0.7-0.5*uSeason.w,0.85-0.3*uSeason.w,snN)*uSeason.w*smoothstep(0.55,0.9,snUp)*uSnK;
   diffuseColor.rgb=mix(diffuseColor.rgb,vec3(0.9,0.92,0.96),snS*0.92);}}
 `;
 const SNOW_VN=`float snH(vec2 c){return fract(sin(dot(c,vec2(12.9898,78.233)))*43758.5453);}
 float snVN(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.0-2.0*f);return mix(mix(snH(i),snH(i+vec2(1,0)),f.x),mix(snH(i+vec2(0,1)),snH(i+vec2(1,1)),f.x),f.y);}
 `;
-// (a building's floors, furniture and library pieces stay dry: Daylight names floors 'floor ...', pieces by their model)
+// k: how much it takes (a uniform of its own, so materials that take none, a building's floors and furniture, share the
+// same shader as those that do: the town's buildings all get the patch, forgetown.js bfPhong, and their shells k 1)
+// (Daylight names floors 'floor ...', library pieces by their model: those stay dry even on a shell)
 const SN_DRY=/floor|furniture|collision|sofa|_/i;
-function snPatch(m){if(!m||m.userData.snP||m.transparent||SN_DRY.test(m.name||'')||!(m.isMeshStandardMaterial||m.isMeshPhongMaterial||m.isMeshLambertMaterial))return m;m.userData.snP=1;
+function snPatch(m,k){if(!m||!(m.isMeshStandardMaterial||m.isMeshPhongMaterial||m.isMeshLambertMaterial))return m;
+  if(m.userData.snP){if(k&&m.userData.snK&&!SN_DRY.test(m.name||'')&&!m.transparent)m.userData.snK.value=Math.max(m.userData.snK.value,k);return m}
+  m.userData.snP=1;const K={value:k==null||SN_DRY.test(m.name||'')||m.transparent?0:k};Object.defineProperty(m.userData,'snK',{value:K,enumerable:false});
   // the program's key: what it was (its own patches' code) and this one's, so it never shares a program it should not
-  const key=m.customProgramCacheKey()+'|sn',old=m.onBeforeCompile;m.onBeforeCompile=function(sh,r){if(old)old.call(this,sh,r);if(sh.fragmentShader.includes('uniform vec4 uSeason;'))return;
-    Object.assign(sh.uniforms,SEASON_U);sh.fragmentShader='uniform vec4 uSeason;\n'+SNOW_VN+sh.fragmentShader.replace('#include <emissivemap_fragment>',SNOW_GLSL+'#include <emissivemap_fragment>')};
+  const key=m.customProgramCacheKey()+'|sn',old=m.onBeforeCompile;m.onBeforeCompile=function(sh,r){if(old)old.call(this,sh,r);if(sh.fragmentShader.includes('uniform float uSnK;'))return;
+    Object.assign(sh.uniforms,SEASON_U);sh.uniforms.uSnK=K;const head=sh.fragmentShader.includes('uniform vec4 uSeason;')?'':'uniform vec4 uSeason;\n';
+    sh.fragmentShader=head+'uniform float uSnK;\n'+SNOW_VN+sh.fragmentShader.replace('#include <emissivemap_fragment>',SNOW_GLSL+'#include <emissivemap_fragment>')};
   m.customProgramCacheKey=()=>key;m.needsUpdate=true;return m}
 // the plough's piles along the curbs: lumpy mounds every few metres, as tall as the pack allows
 const SNOW_PILE_N=96;
