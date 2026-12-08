@@ -1,7 +1,7 @@
 // Corley's Island build-time tracking, read as data by build.html and the master dashboard. Add a version entry when one ships.
 window.EFFORT = {
  "project": "Corley's Island",
- "updated": "2026-12-08T01:50:00Z",
+ "updated": "2026-12-08T02:08:00Z",
  "rateUsd": 100,
  "method": {
   "dh": "Developer hours without AI: what one experienced three.js developer would need to build each version's features by hand, judged feature by feature.",
@@ -270,9 +270,9 @@ window.EFFORT = {
   },
   {
    "d": "2026-12-07",
-   "dh": 70.5,
-   "act": 2,
-   "versions": 14
+   "dh": 80.5,
+   "act": 2.5,
+   "versions": 15
   }
  ],
  "extra": [
@@ -5259,6 +5259,15 @@ window.EFFORT = {
    "tris": 5685990,
    "chars": 3132390,
    "what": "The townsfolk are rebuilt with cloth folds that catch the light, softer hair with shading under it, and people files about a third smaller to download; crowds out of view cost nothing to draw (Human Forge runtime 1.18)."
+  },
+  {
+   "v": 554,
+   "asked": "2026-12-07T20:00:00-06:00",
+   "live": "2026-12-07T20:08:40-06:00",
+   "dh": 10,
+   "tris": 5695852,
+   "chars": 3151522,
+   "what": "Graphics 28, 29, 32: steady edges on Ultra (TAA after beach-simulator), sunbeams with a low sun and lamp beams on damp nights (Ultra), and Main Street baked into the shop windows by day and night (High and Ultra, no live drawing)"
   }
  ]
 };
