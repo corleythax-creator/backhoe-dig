@@ -250,6 +250,9 @@ const TUNE=[
   ['seasonDay','Island time','The day of the year the trees and grass show (0 today; 1 Jan 1, 105 mid-April, 200 mid-July, 290 mid-October, 340 early December)',0,'n',0,365,1],
   ['seasonGrass','Island time','How brown the grass goes in winter',0.62,'pct',0,100,5],
   ['windDay','Island time','The day\'s wind (grass, trees, rain and the square\'s flag follow it; 0 calm)',1,'pct',0,300,5],
+  ['litter','Island time','Fallen leaves under the trees and in the gutters, and grit after storms (0 none)',1,'pct',0,100,5],
+  ['prints','Island time','Wet footprints and tyre tracks on hard ground after rain (1 yes, 0 none)',1,'n',0,1,1],
+  ['printDry','Island time','How long wet prints and tracks take to dry',120,'s',10,600,5],
   ['roomLights','Island time','Homes light up room by room through the evening (1 yes, 0 every room at dusk)',1,'n',0,1,1],
   ['nightLight','Day and night','Moonlight and starlight at night',1,'pct',0,400,5],
   // the clouds in 3D (storm.js, Medium graphics and up)
