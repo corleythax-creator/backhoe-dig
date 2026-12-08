@@ -144,7 +144,12 @@ if(mA>0.001){
         matNp=matP*uPbr.x*(1.0-smoothstep(0.45*uPbr.w,uPbr.w,pd))*(1.0-0.3*rainF);
         matS=(ls.y+0.35*uPbr.z*rainF)*matP*(1.0-mudF)*matG*uPbr.y;}
       if(mi==${MUD_ID}){if(uMudL.x>=0.0){tx=mix(tx,texture(tMatArr,vec3(uv,uMudL.x)).rgb,d1);tx=mix(tx,texture(tMatArr,vec3(uv,uMudL.y)).rgb,d2);}else tx*=mk;}
-      matC=mix(matC,clamp(tx,vec3(0.0),3.0*inf.rgb*mk),texBase);matT=mix(1.0,clamp(dot(tx,vec3(1.0))/dot(inf.rgb,vec3(1.0)),0.0,2.0),texBase);}}
+      matC=mix(matC,clamp(tx,vec3(0.0),3.0*inf.rgb*mk),texBase);matT=mix(1.0,clamp(dot(tx,vec3(1.0))/dot(inf.rgb,vec3(1.0)),0.0,2.0),texBase);
+      // soft-edged paint blends by height (idea 34): where it thins out, the material's high parts (stones, setts, gravel)
+      // stand on through the ground the longest and its low parts (joints, gaps) give way first, so its edge breaks up
+      // along its own pattern instead of a smooth cross-fade (the height: the relief's, else how bright the texture is)
+      if(soft&&p>0.0&&p<1.0){float hb=nl>=0.0?texture(tMatArr,vec3(uv,nl)).a:clamp(matT*0.5,0.0,1.0);hb=mix(0.5,hb,texBase);
+        float pb=clamp((p-0.5+(hb-0.5)*0.85)/0.14+0.5,0.0,1.0),r=pb/max(p,1e-4);matP*=r;matS*=r;matNp*=r;}}}
 }
 `:'';
 // after the vertex colour, which has turned the colour linear (core.js): the material over the ground, turned linear

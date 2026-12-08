@@ -190,9 +190,18 @@ function postRender(){shadowCadence();ultraTick();hazeTick();bounceTick();clVolR
   if(dof>0){let s=postRT;for(const t of postDf){postDown.uniforms.tSrc.value=s.texture;postDown.uniforms.uTexel.value.set(1/s.width,1/s.height);postPass(postDown,t);s=t}}
   const u=postOut.uniforms;u.tScene.value=postRT.texture;u.tAO.value=POST.ao?postAOB.texture:postWhite;u.tBloom.value=POST.bloom?postBl[0].texture:postBlack;
   u.tDepth.value=postRT.depthTexture;u.tDf0.value=postDf[0].texture;u.tDf1.value=postDf[1].texture;u.uTexel.value.set(1/W,1/H);u.uNear.value=camera.near;u.uFar.value=camera.far;
-  u.uGI.value=POST.ao?TU.fxBounce:0;u.uBloom.value=POST.bloom?TU.fxBloom:0;u.uGrade.value=POST.grade?1:0;u.uCon.value=TU.fxCon;u.uSat.value=TU.fxSat;u.uVig.value=TU.fxVig;
-  u.uSharp.value=POST.grade?TU.fxSharp:0;u.uAA.value=POST.aa?TU.fxAA:0;u.uDof.value=dof;u.uWarm.value=TU.fxWarm;
+  u.uGI.value=POST.ao?TU.fxBounce:0;u.uBloom.value=POST.bloom?TU.fxBloom:0;u.uGrade.value=POST.grade?1:0;postTod();u.uCon.value=TU.fxCon*postTodK.con;u.uSat.value=1+(TU.fxSat-1)*postTodK.sat+postTodK.satAdd;u.uVig.value=TU.fxVig;
+  u.uSharp.value=POST.grade?TU.fxSharp:0;u.uAA.value=POST.aa?TU.fxAA:0;u.uDof.value=dof;u.uWarm.value=TU.fxWarm*postTodK.warm;
   aeMeasure();postPass(postOut,null);renderer.info.autoReset=ar;aeTick()}
+// the grade by the time of day (idea 38; Tuning fxTod, 0 one grade all day): as photographs of a lake town look. Morning
+// light cooler and softer in contrast, noon neutral and a touch less saturated (the flat high sun), the golden hour
+// warmest and richest, dusk and night cool, low in contrast and greyer (the eye losing colour in the dark). By the sun's
+// height (degrees) and which side of noon it is (morning when the sun is east, SUN_DIR.x > 0)
+const postTodK={warm:1,con:1,sat:1,satAdd:0};
+function postTod(){const k=TU.fxTod??1,el=Math.asin(Math.max(-1,Math.min(1,SUN_DIR.y)))*180/Math.PI,am=SUN_DIR.x>0?1:0,
+    gold=ss(-4,2,el)*(1-ss(8,18,el)),noon=ss(25,45,el),night=1-ss(-9,-2,el);
+  let warm=1+0.6*gold-0.25*noon-0.85*night-0.3*am*(1-night)*(1-noon),con=1-0.15*am*(1-noon)*(1-night)+0.08*noon-0.2*night,sat=1,satAdd=0.06*gold-0.03*noon-0.12*night;
+  postTodK.warm=1+(warm-1)*k;postTodK.con=1+(con-1)*k;postTodK.sat=sat;postTodK.satAdd=satAdd*k}
 // gfx.js: which effects the Graphics setting has on; with none, the off-screen pictures are let go
 function postGfx(ao,bloom,grade,aa){POST.ao=!!ao;POST.bloom=!!bloom;POST.grade=!!grade;POST.aa=!!aa;
   if(!(ao||bloom||grade||aa||aeOn)&&postRT){for(const t of [postRT,postAO,postAOB,...postBl,...postDf])t.dispose();postRT.depthTexture.dispose();postRT=postAO=postAOB=null;postBl=[];postDf=[]}}
