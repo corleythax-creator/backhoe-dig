@@ -116,7 +116,7 @@ const PROPS={
   treelts:{n:'Lights round a tree trunk',cat:5,w:0.7,d:0.7,cap:160,lamp:['bulb',null]},
   cornshock:{n:'Corn shock',cat:7,w:0.9,d:0.9,cap:120},
   bunting:{n:'Bunting (20 ft)',cat:4,w:6.1,d:0.1,cap:120},
-  wreath:{n:'Wreath',cat:7,w:0.75,d:0.2,cap:320,noEd:1},
+  wreath:{n:'Wreath',cat:7,w:0.75,d:0.2,cap:320,noEd:1,pk:45},
   flagfan:{n:'Flag fan bunting',cat:4,w:1.3,d:0.1,cap:240,noEd:1},
   postflag:{n:'Flag on a bracket',cat:4,w:0.3,d:1.2,cap:240,noEd:1}};
 // the Things library's groups (the editor's drawer and the block bar's What list)
@@ -578,6 +578,32 @@ function propGeo(k){const g=propModel(PROP_MODELS[k]),F=PROP_FF[k];if(!F)return 
     im.castShadow=im.receiveShadow=true;im.frustumCulled=false;im.count=0;im.visible=false;im.layers.enable(RAIN_LAYER);scene.add(im);return im};
   // (a boardwalk piece: one mesh a wood, the first standing for the kind where one is asked for)
   for(const k in PROPS)if(PROPS[k].wood){const g=bwModel(BW_MODELS[k]);PROP_WIM[k]=BOARD_WOODS.map((_,i)=>one(k,g,boardMat(i)));propIMs[k]=PROP_WIM[k][0]}else propIMs[k]=one(k,propGeo(k),mt)}
+// (v561) a kind with many small copies (PROPS[k].pk, metres: the Christmas wreaths, 173 of them at 3,264 triangles each,
+// were 565,000 triangles in the view and as many in the sun's shadows on every Graphics level, wherever you stood): at
+// each render only the copies in view and big enough on screen are packed in and drawn (as models.js does the detailed
+// models, mdlPropCull), and those past pk metres as a lighter shape of the same colours (PROP_FAR). The kind's own list
+// (propIMs) stays what everything else reads; it is only left out of the frame while its packed copies stand in
+const PROP_FAR={wreath:B=>{B.tor(0.3,0.105,0x213f26,0,0.4,0,0);
+  for(const sx of [-1,1]){B.box(0.16,0.09,0.04,0xb3141c,sx*0.08,0.12,0.1,0,0,sx*0.35);B.box(0.045,0.2,0.02,0xb3141c,sx*0.05,0.0,0.09,0,0,sx*0.25)}}};
+const propPk={},PK_FR=new THREE.Frustum(),PK_PV=new THREE.Matrix4(),PK_SP=new THREE.Sphere();
+for(const k in PROP_FAR){const src=propIMs[k],cap=PROPS[k].cap,mk=g=>{const im=new THREE.InstancedMesh(g,src.material,cap);
+    im.instanceMatrix.setUsage(THREE.DynamicDrawUsage);im.instanceColor=new THREE.InstancedBufferAttribute(new Float32Array(cap*3),3);im.instanceColor.setUsage(THREE.DynamicDrawUsage);
+    im.castShadow=im.receiveShadow=true;im.frustumCulled=false;im.count=0;im.visible=false;scene.add(im);return im};
+  const g=src.geometry;g.computeBoundingSphere();propPk[k]={src,near:mk(g),far:mk(propModel(PROP_FAR[k])),cy:g.boundingSphere.center.y,r:g.boundingSphere.radius,d:PROPS[k].pk||45}}
+function propPkCull(cam){if(!cam)return;const persp=!!cam.isPerspectiveCamera,all=renderer.xr.isPresenting||!persp;
+  let fr=false;const cx=cam.position.x,cy=cam.position.y,cz=cam.position.z;
+  for(const k in propPk){const K=propPk[k],src=K.src,N=K.near,F=K.far;N.visible=F.visible=false;if(!src.visible||!src.count)continue;
+    if(!all&&!fr){fr=true;cam.updateMatrixWorld();PK_FR.setFromProjectionMatrix(PK_PV.multiplyMatrices(cam.projectionMatrix,cam.matrixWorldInverse))}
+    const A=src.instanceMatrix.array,C=src.instanceColor.array,d2=K.d*K.d;let n=0,f=0;
+    for(let i=0;i<src.count;i++){const b=i*16,s=Math.hypot(A[b],A[b+1],A[b+2]);if(!s)continue;const x=A[b+12],y=A[b+13]+K.cy*s,z=A[b+14],r=K.r*s;
+      if(!all){PK_SP.center.set(x,y,z);PK_SP.radius=r+4;if(!PK_FR.intersectsSphere(PK_SP))continue}
+      if(gfxCull.on&&!gfxSees(x,y,z,r))continue;
+      const nr=persp&&(x-cx)*(x-cx)+(y-cy)*(y-cy)+(z-cz)*(z-cz)<d2,T=nr?N:F,j=nr?n++:f++;
+      T.instanceMatrix.array.set(A.subarray(b,b+16),j*16);T.instanceColor.array.set(C.subarray(i*3,i*3+3),j*3)}
+    for(const [T,c] of [[N,n],[F,f]]){T.count=c;T.layers.mask=src.layers.mask;T.visible=c>0&&src.layers.mask!==0;if(!c)continue;
+      T.instanceMatrix.clearUpdateRanges();T.instanceMatrix.addUpdateRange(0,c*16);T.instanceMatrix.needsUpdate=true;
+      T.instanceColor.clearUpdateRanges();T.instanceColor.addUpdateRange(0,c*3);T.instanceColor.needsUpdate=true}
+    src.visible=false;gfxHid.push(src)}}
 // how tall each model is (the outline when placing on foot)
 const PROP_H={};for(const k in PROPS){const g=propIMs[k].geometry;g.computeBoundingBox();PROP_H[k]=g.boundingBox.max.y}
 // (a kind's id is 2 to 16 lower-case letters, or the map leaves it out on loading: mapDecode, terrain.js)
