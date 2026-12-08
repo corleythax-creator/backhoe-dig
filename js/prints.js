@@ -3,10 +3,12 @@
 // grass or soil, which mud.js marks in its own way) and whatever he drives leaves two dark tyre tracks behind it. Each
 // mark dries out over TU.printDry seconds, faster as the ground dries. While snow lies (snow.js, uSeason.w), the
 // worker's boots and the machines' tyres press prints and tracks into it instead, on the open ground that shows the
-// snow (not paving, pads or decks): blue-grey hollows that last TU.printSnow seconds and go with the snow. One instanced mesh of PR_N marks, reused oldest
+// snow (not paving, pads or decks): blue-grey hollows that last TU.printSnow seconds and go with the snow. The
+// townsfolk walking outdoors within PR_FOLK_R of the camera leave theirs in it too (prFolk; not on the sidewalks,
+// which show no snow). One instanced mesh of PR_N marks, reused oldest
 // first, drawn in one call only while any is showing. Only how it looks: nothing is saved.
 // Game scripts share one global scope and load in index.html order; see CLAUDE.md.
-const PR_N=700,PR={i:0,on:0,lx:1e9,lz:1e9,side:1,vx:1e9,vz:1e9,t:0,age:new Float32Array(PR_N).fill(1e9),k:new Float32Array(PR_N),mesh:null};
+const PR_N=1400,PR={i:0,on:0,lx:1e9,lz:1e9,side:1,vx:1e9,vz:1e9,t:0,age:new Float32Array(PR_N).fill(1e9),k:new Float32Array(PR_N),mesh:null};
 // a sole (kind 0: a rounded shoe print, heel and ball) or a tyre's tread (kind 1: a band with cross grooves), dark and
 // see-through, fading by the alpha in instanceColor.r; kinds 2 and 3 the same pressed into snow (a lit blue-grey
 // hollow, so Lambert: lit by the sun and lamps as the snow round it is)
@@ -33,13 +35,22 @@ function prHard(x,z,y){const g=hAt(x,z);if(y>g+0.3||Math.abs(y-deckAt(x,z))<0.15
   return!(Math.abs(g-h0At(x,z))<0.04&&roadAmt(x,z)<0.5)}
 // whether x, z (the worker at height y) is open ground that shows the snow: the ground itself, not a pad, deck or the lake
 function prSnowy(x,z,y){const g=hAt(x,z);if(y>g+0.3||lakeY(x,z)>g-0.05)return false;return padAt(x,z)<g-0.05&&deckAt(x,z)<g-0.05}
+const PR_FOLK_R=70;
+// the townsfolk's steps in snow (townfolk.js tf.people: outdoors, on their feet and walking), one print a stride
+function prFolk(){if(typeof tf!=='object'||!tf.on||!tf.people)return;const cx=camera.position.x,cz=camera.position.z,R2=PR_FOLK_R*PR_FOLK_R;
+  for(const p of tf.people){if(p.room||p.go||p.inside||p.drv||p.dead||p.sit||!isFinite(p.x))continue;
+    if((p.x-cx)**2+(p.z-cz)**2>R2){p.prx=undefined;continue}
+    if(p.prx===undefined){p.prx=p.x;p.prz=p.z;p.prs=1;continue}
+    const d=Math.hypot(p.x-p.prx,p.z-p.prz),st=0.68*(p.sc||1);if(d>4){p.prx=p.x;p.prz=p.z;continue}if(d<st)continue;
+    p.prx=p.x;p.prz=p.z;p.prs=-p.prs;const yaw=p.yaw,ox=Math.cos(yaw)*0.1*p.prs,oz=-Math.sin(yaw)*0.1*p.prs;
+    if(prSnowy(p.x+ox,p.z+oz,p.y))prAdd(p.x+ox,p.z+oz,yaw,0.11*(p.sc||1),0.29*(p.sc||1),2)}}
 const prO=new THREE.Object3D();
 function prAdd(x,z,yaw,w,l,kind,rep){if(!PR.mesh)PR.mesh=prMesh();const i=PR.i;PR.i=(PR.i+1)%PR_N;
   prO.position.set(x,hAt(x,z)+0.012,z);prO.rotation.set(0,yaw,0);prO.scale.set(w,1,l);prO.updateMatrix();PR.mesh.setMatrixAt(i,prO.matrix);
   PR.age[i]=0;PR.k[i]=kind;PR.mesh.instanceColor.setXYZ(i,1,kind,rep||1);PR.mesh.count=Math.max(PR.mesh.count,i+1)}
 // every frame: lay new marks while the ground is wet, and dry the old ones
 function printsTick(dt){const wet=typeof wetAll==='number'?wetAll:0,on=(TU.prints??1)>0.5,snow=typeof SEASON_U==='object'?SEASON_U.uSeason.value.w:0,sn=snow>0.3;
-  if(on&&sn&&mode){
+  if(on&&sn&&mode){prFolk();
     if(!wk.inside&&mode==='walk'){const d=Math.hypot(wk.x-PR.lx,wk.z-PR.lz);if(d>5){PR.lx=wk.x;PR.lz=wk.z}
       else if(d>0.68){PR.lx=wk.x;PR.lz=wk.z;PR.side=-PR.side;const yaw=wk.yaw,ox=Math.cos(yaw)*0.11*PR.side,oz=-Math.sin(yaw)*0.11*PR.side;
         if(prSnowy(wk.x+ox,wk.z+oz,wk.y))prAdd(wk.x+ox,wk.z+oz,yaw,0.12,0.31,2)}}
