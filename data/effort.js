@@ -1,7 +1,7 @@
 // Corley's Island build-time tracking, read as data by build.html and the master dashboard. Add a version entry when one ships.
 window.EFFORT = {
  "project": "Corley's Island",
- "updated": "2026-12-08T05:08:00Z",
+ "updated": "2026-12-08T05:24:00Z",
  "rateUsd": 100,
  "method": {
   "dh": "Developer hours without AI: what one experienced three.js developer would need to build each version's features by hand, judged feature by feature.",
@@ -270,9 +270,9 @@ window.EFFORT = {
   },
   {
    "d": "2026-12-07",
-   "dh": 153.5,
+   "dh": 157.5,
    "act": 5.5,
-   "versions": 34
+   "versions": 35
   }
  ],
  "extra": [
@@ -5439,6 +5439,15 @@ window.EFFORT = {
    "tris": 6069546,
    "chars": 3256475,
    "what": "The tour test times about 60 more parts of the game by name, each its own time, and tells the game's untimed code from time lost between frames. After any 3 s hiccup the rain's roof map had switched for good to a read that waits for the graphics card every second; it no longer does."
+  },
+  {
+   "v": 574,
+   "asked": "2026-12-07T21:40:00-06:00",
+   "live": "2026-12-07T23:24:17-06:00",
+   "dh": 4,
+   "tris": 6083626,
+   "chars": 3266640,
+   "what": "Graphics item 79: past 150 ft the town's windows show a room behind the glass (floor, walls, ceiling, a blind), worked out in the glass's own shader; at night a share of them lit warm, following the homes' room-by-room evenings. Graphics row Rooms behind far windows, Tuning frK/frNear."
   }
  ]
 };
