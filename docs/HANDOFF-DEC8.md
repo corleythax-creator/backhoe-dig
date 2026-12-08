@@ -111,10 +111,14 @@ is the history behind them.
 
 ## Still open
 
-- **84** (the nearest people in full detail on High, ~60 MB each): waiting on the owner's yes.
+- **84** done (Dec 8, owner's yes): High has `fgUltra:2` (gfx.js), the two nearest townsfolk on their ultra mesh.
 - **88**: High stays Off until a clean second warm PC load with lamp shadows on.
-- **69**: "Sharp at lower resolution" is Off by default; the owner was asked to try 75% and report.
-- **Snow**: branches, footprints in snow and drifts are not done (v583 covers roofs, cars, lawns and kerb piles).
+- **69** done (Dec 8, owner's yes before trying it): High defaults to `up:0.75` (TAA upscale). Watch the next PC
+  tour's GPU ms and the owner's word on sharpness.
+- **Snow** finished Dec 8: snow along branches and on needles (snow.js `snPatch` on `treeMats`, k 2 = thin-surface
+  threshold), footprints and tyre tracks pressed into it (prints.js kinds 2/3, `prSnowy`, Tuning `printSnow`), drifts on
+  buildings' lee walls (`snowDrifts`, from SOLIDS `foot:1`, DWIND, gaps at RM_DOORS, none on plough roads). Prints mesh,
+  piles and drifts are in `warmList`. Townsfolk don't leave prints.
 - **Frame rate**: Main Street's main thread is still ~15 ms of 16.7 (drawing ~10 ms, ~765 draws). The next real gain
   needs 200+ fewer draws or less work per draw; merging FX_MESH still things by material (~87 draws) is tangled with
   fixed.js's editor bookkeeping. ~35 fewer draws did not move the main thread (v585).

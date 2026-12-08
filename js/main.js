@@ -385,6 +385,8 @@ function warmList(){const l=[...streams.map(s=>s.m),loadMesh,heap,pInst,packMesh
   // the umbrellas (dress.js) and the smoke and road spray (smoke.js) first show when it rains or turns cold: drawn here
   // once behind the cover. On the PC's v581 tours the first rain on Main Street stalled the card 1.6 and 3.0 s in two runs of three
   if(typeof dressCanIM!=='undefined')l.push(dressCanIM);if(typeof smkPts!=='undefined')l.push(smkPts);
+  // the prints (wet or in snow, prints.js) and the snow's piles and drifts (snow.js) first show in rain or snow too
+  if(typeof prMesh==='function')l.push(PR.mesh||(PR.mesh=prMesh()));if(typeof snowPileIM!=='undefined')l.push(snowPileIM,snowDriftIM);
   l.push(shMesh);for(const k of CLODS)l.push(k.mesh);for(const h of hvs){l.push(h.heap,h.hheap)}return l.filter(Boolean)}
 function warmPre(){if(warmN<=0||bench.on)return null;warmN--;const keep=[];
   for(const o of warmList()){keep.push([o,o.visible,o.count,o.isPoints?o.geometry.drawRange.count:0]);o.visible=true;if(o.isInstancedMesh)o.count=Math.max(1,o.count);if(o.isPoints)o.geometry.setDrawRange(0,Math.max(1,o.geometry.drawRange.count))}

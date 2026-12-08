@@ -32,7 +32,7 @@ function seasonCold(){const d=seasonDay(),c=typeof isleCal==='function'?isleCal(
   const snow=Math.max(day.snow*(1-seasonSS(h,11,15.5))*(1-0.6*seasonSS(wet,0.2,0.7)),typeof snowPack==='function'?snowPack():0);return[frost,snow]}
 // twice a second: the day, and the trees laid out again when it changes
 function seasonTick(dt){SEASON.t-=dt;if(SEASON.t>0)return;SEASON.t=0.5;const d=seasonDay();
-  {const [f,s]=seasonCold(),U=SEASON_U.uSeason.value;U.z=f;U.w=s;if(typeof snowPiles==='function')snowPiles(s)}
+  {const [f,s]=seasonCold(),U=SEASON_U.uSeason.value;U.z=f;U.w=s;if(typeof snowPiles==='function'){snowPiles(s);snowDrifts(s,0.5)}}
   if(d===SEASON.d)return;SEASON.d=d;
   const [b,f]=seasonGrass(d);SEASON_U.uSeason.value.x=b;SEASON_U.uSeason.value.y=f;
   SEASON_TREE.on=true;SEASON_TREE.d=d;treeLayout()}
