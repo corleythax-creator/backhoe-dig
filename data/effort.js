@@ -1,7 +1,7 @@
 // Corley's Island build-time tracking, read as data by build.html and the master dashboard. Add a version entry when one ships.
 window.EFFORT = {
  "project": "Corley's Island",
- "updated": "2026-12-08T12:04:00Z",
+ "updated": "2026-12-08T13:15:00Z",
  "rateUsd": 100,
  "method": {
   "dh": "Developer hours without AI: what one experienced three.js developer would need to build each version's features by hand, judged feature by feature.",
@@ -276,9 +276,9 @@ window.EFFORT = {
   },
   {
    "d": "2026-12-08",
-   "dh": 18.5,
-   "act": 3.5,
-   "versions": 8
+   "dh": 19,
+   "act": 4,
+   "versions": 9
   }
  ],
  "extra": [
@@ -5562,6 +5562,15 @@ window.EFFORT = {
    "tris": 5822277,
    "chars": 3297516,
    "what": "Every far parked car's parts of one material are one mesh for the whole town (they were about 80 instanced draws on Main Street, now 14); same shapes and colours"
+  },
+  {
+   "v": 587,
+   "asked": "2026-12-08T06:58:00-06:00",
+   "live": "2026-12-08T07:15:28-06:00",
+   "dh": 0.5,
+   "tris": 5748463,
+   "chars": 3297946,
+   "what": "The joined far parked cars are first sent to the graphics card one mesh every third frame instead of all in one frame (a 2.5 s and a 0.6 s stall on the PC's v586 tours)"
   }
  ]
 };
