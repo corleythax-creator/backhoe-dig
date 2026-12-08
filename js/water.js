@@ -64,15 +64,24 @@ function runoffStep(dt){const r=weather.r,rain=r>0.02;if(!rain&&!runAny)return f
   // for the Stats panel (stats.js): rain that ran off, water it brought into pools, dirt washed off and settled as silt
   if(runIn+runPool+washed+silt>0){stats.runoff+=runIn*CA;stats.runPool+=runPool*CA;stats.washed+=washed*CA;stats.silt+=silt*CA;statDirty=true}
   return any}
+// A big dug or edited area (the owner's: most of the grid, 160,000 points) took 6 to 8 ms in one frame, four times a
+// second: on the PC's v578 tour that alone made 93 frames miss their turn on Main Street in the rain. The step is the
+// same and in the same order, but a big one is now worked through in rows over up to ten frames (wtS: where it has got
+// to and what it has found so far), about 20,000 points a frame. A slow frame rate, or a caller stepping it by hand
+// with a long dt, does the whole step at once as before
+const wtS={j:-1,any:false,hole:false,moved:false,crk:false,seep:0,rain:false,dry:false};
 function waterTick(dt){
-  waterT-=dt;if(waterT>0||cI1<cI0)return;const step=0.25;waterT+=step;runoffStep(step);
-  let any=false,hole=false,moved=false,crk=false;seeping=0;const rain=weather.r>0.02,dry=(dryT-=step)<=0;if(dry)dryT=2.5;
-  for(let j=cJ0;j<=cJ1;j++)for(let i=cI0;i<=cI1;i++){const k=j*V+i,h=H[k],w0=Wt[k];
+  const step=0.25,S=wtS;waterT-=dt;
+  if(S.j<0){if(waterT>0||cI1<cI0)return;waterT+=step;runoffStep(step);
+    S.j=cJ0;S.any=S.hole=S.moved=S.crk=false;S.seep=0;S.rain=weather.r>0.02;S.dry=(dryT-=step)<=0;if(S.dry)dryT=2.5}
+  const rows=cJ1-cJ0+1,cells=rows*(cI1-cI0+1),parts=dt<0.05?Math.min(10,Math.ceil(cells/20000)):1,jE=parts>1?Math.min(cJ1,S.j+Math.ceil(rows/parts)-1):cJ1;
+  let any=S.any,hole=S.hole,moved=S.moved,crk=S.crk,seepN=S.seep;const rain=S.rain,dry=S.dry;
+  for(let j=Math.max(cJ0,S.j);j<=jE;j++)for(let i=cI0;i<=cI1;i++){const k=j*V+i,h=H[k],w0=Wt[k];
     // soaked ground holds water near the surface: painted Mud everywhere while it is soaked, other rain-soaked ground only
     // in ruts and shallow dips (a deep cut just catches the rain that falls in it)
     const g=H0[k]-((mudBase[k]>SAT_MUD||h>H0[k]-0.5)&&rainSoakK(k)>SAT_MUD?SAT_DEPTH:TU.wtDepth);
     // seep up from the water table into anything dug below it
-    if(h<g){if(Wt[k]<h)Wt[k]=h;if(Wt[k]<g){const w1=Math.min(g,Wt[k]+SEEP*TU.seep*step);if(Wt[k]>=h)stats.seeped+=(w1-Wt[k])*CA;Wt[k]=w1;seeping++}}
+    if(h<g){if(Wt[k]<h)Wt[k]=h;if(Wt[k]<g){const w1=Math.min(g,Wt[k]+SEEP*TU.seep*step);if(Wt[k]>=h)stats.seeped+=(w1-Wt[k])*CA;Wt[k]=w1;seepN++}}
     // rain falls into anything dug below grade; once it stops, rainwater above the table drains away
     if(rain&&h<H0[k]-0.02){const top=H0[k]-SAT_DEPTH;if(Wt[k]<h)Wt[k]=h;if(Wt[k]<top)Wt[k]=Math.min(top,Wt[k]+weather.r*RAIN_IN*step)}
     else if(!rain&&Wt[k]>g)Wt[k]=Math.max(g,Wt[k]-RAIN_DRAIN*step);
@@ -96,6 +105,8 @@ function waterTick(dt){
     // a film thinner than 3 mm is not shown; rain builds one up in a dug spot instead of losing it
     if(Wt[k]<=h+0.001&&!(rain&&Wt[k]>-1e8&&h<H0[k]-0.02))Wt[k]=-1e9;else if(Wt[k]>h+0.003){any=true;if(Wt[k]<H0[k]-1)hole=true;mudA[k]=1;wetT[k]=timeU.value}
     if(Math.abs(Wt[k]-w0)>1e-4)moved=true}
+  if(jE<cJ1){S.j=jE+1;S.any=any;S.hole=hole;S.moved=moved;S.crk=crk;S.seep=seepN;return}
+  S.j=-1;seeping=seepN;if(cI1<cI0)return;
   if(crk){const a=geo.attributes.crk;a.addUpdateRange(cJ0*V*2,(cJ1-cJ0+1)*V*2);a.needsUpdate=true}
   // waterAny: a flooded hole (the Pump button); puddleAny: any water at all
   if(runAny){any=true;moved=true}

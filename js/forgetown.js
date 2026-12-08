@@ -455,12 +455,21 @@ function stBakeTick(dt){if(!stBk.on||stPr.live||!bf.lots||!bf.lots.length||rende
   if(!stBk.busy&&(LOADP.rest||LOADP.done||!loadHold()))stBakeLoad();const I=stBk.info;if(!I)return;
   const c=camera.position;if(Math.hypot(c.x-I.x,c.z-I.z)>170){if(stBk.cur>=0)stBakeOff();return}
   const i=dayKU.value<0.35?1:0,tex=stBk.tex[i];if(!tex||!tex.image)return;
-  let rt=stBk.rt[i];if(!rt||rt.width!==skyEnvRT.width){if(rt)rt.dispose();rt=stBk.rt[i]=envCubeRT(null);rt.texture.generateMipmaps=true;rt.texture.minFilter=THREE.LinearMipmapLinearFilter;
-    rt.fromEquirectangularTexture(renderer,tex);rt.texture.needsPMREMUpdate=true;stBk.cur=-1}
+  const rt=stBk.rt[i];if(!rt||rt.width!==skyEnvRT.width)return;
   // day: the picture's own light times how much of the day's light there is now (it was taken at 2 PM)
   const k=(i?I.k.night:I.k.day*(0.25+0.75*dayKU.value))*(TU.stBake??1);
   for(const m of bfMats.values())if(bfShiny(m)&&!inRL.mats.has(m)){if(m.envMap!==rt.texture){m.envMap=rt.texture;stBk.mats.add(m)}m.envMapIntensity=TU.bfEnv*k}
   stBk.cur=i}
+// The two cubes are made from the frame (main.js, beside stProbeDraw), one a frame, as soon as their pictures are in, and
+// behind the loading cover (stBakeWait, start.js): never from the tick and never when you first walk up to the street.
+// Made there (v579 and before, on coming within 170 m, and the night one at dusk) the PC's tour froze 4.1 s inside the
+// time-of-day tick. Each cube's blurred copy is made at once too (core.js skyEnvBake's speck, lent the cube)
+function stBakeDraw(){if(!stBk.on||!stBk.info||renderer.xr.isPresenting)return;
+  for(let i=0;i<2;i++){const tex=stBk.tex[i];if(!tex||!tex.image)continue;let rt=stBk.rt[i];if(rt&&rt.width===skyEnvRT.width)continue;
+    if(rt)rt.dispose();rt=stBk.rt[i]=envCubeRT(null);rt.texture.generateMipmaps=true;rt.texture.minFilter=THREE.LinearMipmapLinearFilter;
+    rt.fromEquirectangularTexture(renderer,tex);rt.texture.needsPMREMUpdate=true;if(stBk.cur===i)stBk.cur=-1;
+    const m=skyEnvBakeS.children[0].material;m.envMap=rt.texture;skyEnvBake();m.envMap=skyEnv;return}}
+function stBakeWait(){if(stBk.on&&!stBk.busy&&bf.lots&&bf.lots.length)stBakeLoad();return stBk.on&&stBk.info!==false&&!document.hidden&&!renderer.xr.isPresenting&&!!bf.lots&&bf.lots.length>0&&!(stBk.rt[0]&&stBk.rt[1]&&stBk.rt[0].width===skyEnvRT.width&&stBk.rt[1].width===skyEnvRT.width)}
 stBakeGfx(gfxCur.stBake);
 let bfEnvK=-1;function bfEnvTick(){if(TU.bfEnv===bfEnvK)return;bfEnvK=TU.bfEnv;for(const m of bfMats.values()){m.envMapIntensity=bfEnvK;m.userData.envI0=bfEnvK}}
 // Plain parts joined (v540, TU.bfJoin). Three in four of a building's materials carry no picture at all: a colour, a
