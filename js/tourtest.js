@@ -436,7 +436,9 @@ function tourEnd(){tour.on=false;SL.x=SL.y=0;const r=tourResults();
   const S=tourSweepGet();
   if(S){S.res.push({g:gfxKey,name:GFX[gfxKey].name,avg:r.rec.avg,busy:r.rec.busy,legs:r.rec.legs,fails:r.checks.filter(c=>!c.ok).length});try{sessionStorage.setItem('bhd_tsweep',JSON.stringify(S))}catch(e){}}
   else{try{sessionStorage.setItem(DIGT_RES,JSON.stringify(r));sessionStorage.setItem('bhd_tourShow','1')}catch(e){}}
-  if(tour.obs)tour.obs.disconnect();if(tour.lo)tour.lo.disconnect();$('#benchBar').innerHTML='ISLAND TOUR TEST DONE<small>Putting your site back…</small>';setTimeout(()=>location.reload(),400)}
+  if(tour.obs)tour.obs.disconnect();if(tour.lo)tour.lo.disconnect();$('#benchBar').innerHTML='ISLAND TOUR TEST DONE<small>Putting your site back…</small>';
+  // the realism check's ten pictures (realism.js) after a whole run, then the reload
+  const go=()=>setTimeout(()=>location.reload(),400);if(!S&&typeof realTour==='function')realTour(go);else go()}
 // stopped by the player (a tap on the banner): no results are kept, a sweep ends, the graphics level and the clock go back,
 // and the page reloads to put the site back, as at the end
 function tourQuit(){const S=tourSweepGet();if(!tour.on&&!S)return;tour.on=false;SL.x=SL.y=0;
