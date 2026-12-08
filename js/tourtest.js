@@ -310,7 +310,12 @@ function tourStep(dt){if(!tour.on)return;tour.t+=dt;tour.pt+=dt;tour.dt=dt;SL.x=
     if(mode==='heavy'){const h=hvCur();if(h.y<surfAt(h.x,h.z)-1)C.fell++}
     if(mode==='boat'&&btCur().y<WATER-0.8)C.sank++;
     if(sndCfg.on&&actx&&!document.hidden){C.snd++;if(actx.state!=='running')C.mute++}}
-  if(tour.fp&&tour.on&&ph!=='start'&&ph!=='done'&&camMode==='cab')tourLook(dt)}
+  if(tour.fp&&tour.on&&ph!=='start'&&ph!=='done'&&camMode==='cab')tourLook(dt);
+  // (v591, owner) the chase camera turns steadily all the way round the worker, machine or boat, a turn every
+  // TOUR_SPIN s, so each leg is measured looking every way and runs compare fairly (one pointed down Main Street to the
+  // lake at night drew 1,203 calls where others drew 700); &still keeps it fixed behind, as runs before v591 were
+  if(!tour.fp&&!tour.opt.still&&tour.on&&ph!=='start'&&ph!=='done'&&ph!=='ready'&&camMode==='chase')orbitYaw=tourAng(tour.t*2*Math.PI/TOUR_SPIN)}
+const TOUR_SPIN=40;
 // the end of a lap: memory then, for the lap-to-lap check
 function tourLap(){const m=renderer.info.memory;tour.laps.push({t:tour.t,heap:performance.memory?performance.memory.usedJSHeapSize:0,geo:m.geometries,tex:m.textures})}
 
@@ -342,11 +347,11 @@ function tourTriBegin(){const T=tourTri,R=renderer;if(T.on)return;const lots=typ
   if(!T.lot||T.lotN!==n){T.lot=new Map();T.lotN=n;T.kind=new WeakMap();for(const L of lots)if(L.b){const B=L.b;T.lot.set(B.g,'Buildings: other');if(B.furn)T.lot.set(B.furn,'Buildings: furniture');if(B.ins)T.lot.set(B.ins,'Buildings: insides');
       for(const k of ['lvs','shE','shI'])if(B[k])T.lot.set(B[k],'Buildings: doors')}}
   if(typeof FX_MESH==='object'&&T.fxN!==FX_MESH.length){T.fxN=FX_MESH.length;T.fx=new Set(FX_MESH.map(F=>F.m));T.kind=new WeakMap()}
-  T.on=true;T.v={};T.s={};const orig=T.orig=R.renderBufferDirect,I=R.info.render;
+  T.on=true;T.v={};T.s={};T.vc={};const orig=T.orig=R.renderBufferDirect,I=R.info.render;
   R.renderBufferDirect=function(cam,sc,geo,mat,obj){const t0=I.triangles,r=orig.apply(this,arguments),d=I.triangles-t0;
-    if(d>0&&obj){const k=tourTriKind(obj),M=mat&&(mat.isMeshDepthMaterial||mat.isMeshDistanceMaterial||mat.userData&&mat.userData.depth)?T.s:T.v;M[k]=(M[k]||0)+d}return r}}
+    if(d>0&&obj){const k=tourTriKind(obj),M=mat&&(mat.isMeshDepthMaterial||mat.isMeshDistanceMaterial||mat.userData&&mat.userData.depth)?T.s:T.v;M[k]=(M[k]||0)+d;if(M===T.v)T.vc[k]=(T.vc[k]||0)+1}return r}}
 function tourTriEnd(L){const T=tourTri;if(!T.on)return false;T.on=false;renderer.renderBufferDirect=T.orig;T.orig=null;
-  if(L){const A=L.tk||(L.tk={n:0,v:{},s:{}});A.n++;for(const k in T.v)A.v[k]=(A.v[k]||0)+T.v[k];for(const k in T.s)A.s[k]=(A.s[k]||0)+T.s[k]}return true}
+  if(L){const A=L.tk||(L.tk={n:0,v:{},s:{},c:{}});A.c=A.c||{};A.n++;for(const k in T.vc)A.c[k]=(A.c[k]||0)+T.vc[k];for(const k in T.v)A.v[k]=(A.v[k]||0)+T.v[k];for(const k in T.s)A.s[k]=(A.s[k]||0)+T.s[k]}return true}
 // Every slow frame in play named (v556, item 67): a frame over 33 ms and over 1.5 times its leg's usual one, short of
 // a freeze (those are named already), is put down to the first of these that holds: a new shader, pictures or meshes
 // sent to the graphics card, memory clean-up (the page's memory fell by 4 MB or more), the timed part of the game's
@@ -435,6 +440,8 @@ function tourResults(){
   // (v556) the triangles by kind of thing, and the slow frames by what made them slow
   const gpTxt=r=>r.gp?Object.entries(r.gp).map(([k,v])=>`${k} ${v.toFixed(1)}`).join(', '):'';
   const triTxt=(A,sh)=>{const M=sh?A.s:A.v,tot=Object.values(M).reduce((x,y)=>x+y,0)/A.n;return fmtTris(tot)+': '+Object.entries(M).sort((x,y)=>y[1]-x[1]).slice(0,sh?5:10).map(([k,v])=>`${k} ${fmtTris(v/A.n)}`).join(', ')};
+  // (v591) the view's draws by kind too: what to cut when a leg has too many
+  const drawTxt=A=>{const M=A.c||{},tot=Object.values(M).reduce((x,y)=>x+y,0)/A.n;return Math.round(tot)+': '+Object.entries(M).sort((x,y)=>y[1]-x[1]).slice(0,10).map(([k,v])=>`${k} ${Math.round(v/A.n)}`).join(', ')};
   const triRows=rows.filter(r=>r.tk),triShow=triRows.filter(r=>r.name===TOUR_TOWNLEG||r.name===TOUR_NIGHTLEG||r.name===TOUR_BARLEG),
     slowL=Object.entries(tour.slowBy||{}).sort((x,y)=>y[1].ms-x[1].ms),slowTxt=([why,e])=>{const lg=Object.entries(e.legs).sort((x,y)=>y[1]-x[1])[0];
       return `${why} | ${e.n} frame${e.n===1?'':'s'} | ${Math.round(e.ms)} ms lost in all | worst ${Math.round(e.max)} ms | mostly ${lg[0]} (${lg[1]})${e.ex?' | e.g. '+e.ex:''}`},
@@ -458,7 +465,7 @@ function tourResults(){
   const img=tourMap();if(img)sum+=`<div class="lbl" style="margin-top:8px">Where the slow frames were</div><img src="${img}" alt="The route on the map with the slowest frames marked" style="width:100%;border-radius:8px;margin-top:4px">`;
   let diag='<tr><th>Check</th><th>Result</th></tr>';
   for(const c of tour.checks)diag+=`<tr><td>${c.name}<br><small style="color:var(--muted)">${c.note}</small></td><td class="${c.ok?'fps-good':'fps-bad'}">${c.ok?'Pass':'Fail'}</td></tr>`;
-  const cond=[TOUR_PARTS[tour.opt.part]||'',tour.fp?'first person, the head looking round':'chase camera',tour.opt.rain?'rain':'',tour.opt.night?'night':'',tour.opt.laps>1?tour.opt.laps+' laps':''].filter(Boolean).join(', ');
+  const cond=[TOUR_PARTS[tour.opt.part]||'',tour.fp?'first person, the head looking round':tour.opt.still?'chase camera, fixed behind':'chase camera turning all the way round every '+TOUR_SPIN+' s',tour.opt.rain?'rain':'',tour.opt.night?'night':'',tour.opt.laps>1?tour.opt.laps+' laps':''].filter(Boolean).join(', ');
   const sys=[['Conditions',cond],['Time',`${Math.floor(tour.t/60)} min ${Math.round(tour.t%60)} s, ${all.length} frames`],['Resolution',tour.pr?`${tour.pr[0]}× to ${tour.pr[1]}× (auto resolution ${tour.pr[0]<tour.pr[1]?'stepped':'held'})`:'–'],
     ['Graphics card time',hasGpu?`${gpuMed.toFixed(1)} ms a frame (median)`:'not reported by this browser'],
     ['Long tasks',tour.obs?`${tour.lt.n}, ${Math.round(tour.lt.ms)} ms in all, the longest ${Math.round(tour.lt.max)} ms`:'not reported by this browser'],
@@ -476,7 +483,7 @@ function tourResults(){
   if(spots.length){table+='<tr><th colspan="8">Slowest spots (the dots on the map)</th></tr>';
     for(const s of spots)table+=`<tr><td colspan="8">${Math.round(s.ft*1000)} ms · ${mapPlace(s.x,s.z)} (${Math.round(s.x/FT)}, ${Math.round(s.z/FT)} ft) · ${s.leg}</td></tr>`}
   if((triShow.length?triShow:triRows).length){table+='<tr><th colspan="8">Where the triangles go (a frame every 2 s, averaged)</th></tr>';
-    for(const r of (triShow.length?triShow:triRows.slice(0,4)))table+=`<tr><td>${r.name}</td><td colspan="7"><small>The view ${triTxt(r.tk)}<br>The sun's shadows ${triTxt(r.tk,1)}</small></td></tr>`}
+    for(const r of (triShow.length?triShow:triRows.slice(0,4)))table+=`<tr><td>${r.name}</td><td colspan="7"><small>The view ${triTxt(r.tk)}<br>The sun's shadows ${triTxt(r.tk,1)}<br>Draws in the view ${drawTxt(r.tk)}</small></td></tr>`}
   if(slowL.length){table+=`<tr><th colspan="8">${slowHead}</th></tr>`;for(const x of slowL.slice(0,10))table+=`<tr><td colspan="8">${slowTxt(x).replace(/ \| /g,' · ')}</td></tr>`}
   const loafTxt=f=>`${(f.ms/1000).toFixed(1)} s, ${f.leg}: `+(f.scripts.length?f.scripts.map(sc=>`${sc.n}${sc.f?' ('+sc.f+')':''} ${sc.ms} ms`).join(', '):'no script ran: the browser or graphics card');
   if(hs.length||tour.loaf.length){table+='<tr><th colspan="8">Freezes (slow frames, with what was slow in them)</th></tr>';for(const x of hs.slice(0,12))table+=`<tr><td colspan="8">${bhtHitchTxt(x)}</td></tr>`;
@@ -490,6 +497,7 @@ function tourResults(){
     ...sys.map(([k,v])=>`${k}: ${v}`),'Legs:',
     ...rows.map(r=>`${r.name} | ${r.avg.toFixed(1)} avg FPS | ${r.low.toFixed(0)} 1% low | ${Math.round(r.worst)} ms worst | ${r.stut} stutters | main thread ${r.cpu.toFixed(1)} ms (95% ${r.cpu95.toFixed(1)})${r.gpu!==null?` | GPU ${r.gpu.toFixed(1)} ms (95% ${r.gpu95.toFixed(1)}${gpTxt(r)?'; '+gpTxt(r):''})`:''} | ${Math.round(r.use*100)}% of the frame busy | ${fmtTris(r.tris)} tris | ${Math.round(r.calls)} calls${r.stuck?' | stuck '+r.stuck+'x':''}${r.sys.length?' | '+r.sys.map(([k,ms])=>`${k} ${ms.toFixed(1)}`).join(', '):''}`),
     'Triangles by kind (a frame every 2 s, averaged):',...triRows.map(r=>`${r.name} | view ${triTxt(r.tk)} | shadows ${triTxt(r.tk,1)}`),
+    'Draws in the view by kind (the same frames):',...triRows.map(r=>`${r.name} | ${drawTxt(r.tk)}`),
     slowHead,...slowL.slice(0,14).map(slowTxt),
     'Slowest spots:',...spots.map(s=>`${Math.round(s.ft*1000)} ms | ${mapPlace(s.x,s.z)} | ${Math.round(s.x)}, ${Math.round(s.z)} m | ${s.leg}`),
     `Freezes: ${hs.length?hs.length:'none'}`,...hs.slice(0,20).map(bhtHitchTxt),...tour.loaf.slice(0,20).map(f=>'Scripts in a '+loafTxt(f))].join('\n');
@@ -563,10 +571,10 @@ if((()=>{try{const v=sessionStorage.getItem('bhd_tourShow');sessionStorage.remov
     $('#benchTable').insertAdjacentHTML('beforeend',h)}).catch(()=>{});
 {const q=new URLSearchParams(location.search);
   // ?tourtest runs it in chase view, ?tourfp in first person (=low, medium, high or ultra for that Graphics setting);
-  // &rain, &night and &laps=2 add conditions, &sweep runs it at every level
+  // &rain, &night and &laps=2 add conditions, &still keeps the chase camera fixed behind, &sweep runs it at every level
   const k=q.has('tourfp')?'tourfp':q.has('tourtest')?'tourtest':null;
-  if(k){const g=(q.get(k)||'').toLowerCase(),G=g==='medium'?'med':g,opt={rain:q.has('rain'),night:q.has('night'),laps:+q.get('laps')||1},sw=q.has('sweep');
-    for(const d of [k,'rain','night','laps','sweep'])q.delete(d);const qs=q.toString();
+  if(k){const g=(q.get(k)||'').toLowerCase(),G=g==='medium'?'med':g,opt={rain:q.has('rain'),night:q.has('night'),still:q.has('still'),laps:+q.get('laps')||1},sw=q.has('sweep');
+    for(const d of [k,'rain','night','still','laps','sweep'])q.delete(d);const qs=q.toString();
     history.replaceState(null,'',location.pathname+(qs?'?'+qs:'')+location.hash);
     setTimeout(()=>{if(sw){Object.assign(tourOpt,opt);tourSweep(k==='tourfp');return}if(GFX[G])setGfx(G);tourStart(k==='tourfp',opt)},5000)}
   // a sweep under way carries on after each reload
