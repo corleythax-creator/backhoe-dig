@@ -243,7 +243,7 @@ function bfGlPick(cam){const G=[],far=TU.bfGlowFar??55;bfLt.gl=G;if(!(gfxCur&&gf
 // each frame: their boxes and light, fading out toward the edge of the range
 function bfGlTick(lamp){const U=LM_U,far=TU.bfGlowFar??55,gk=(TU.bfGlow??1)*BF_FILL_I*LI;let n=0;
   for(const e of bfLt.gl){const q=e.q,B=e.B,p=B.g.position;
-    const s=Math.min(2,q.a*lamp*(q.room?bfRoomK(B,q.room):1)+q.o)*gk*(B===bfLt.inB?1-bfLt.fillK:1)*Math.max(0,Math.min(1,(far-e.d)/10));if(!(s>1e-3))continue;
+    const s=Math.min(2,q.a*lamp*(q.room||B.bizK!=null?bfRoomK(B,q.room):1)+q.o)*gk*(B===bfLt.inB?1-bfLt.fillK:1)*Math.max(0,Math.min(1,(far-e.d)/10));if(!(s>1e-3))continue;
     const f=B.g.rotation.y,c=Math.cos(f),sn=Math.sin(f);U.uGlA.value[n].set(p.x+q.mx*c+q.mz*sn,p.z-q.mx*sn+q.mz*c,c,sn);
     U.uGlB.value[n].set(q.hx,q.hz,p.y+q.y0,p.y+q.y1);U.uGlC.value[n].set(q.col.r*s,q.col.g*s,q.col.b*s,0);n++}
   U.uGlN.value=n}
