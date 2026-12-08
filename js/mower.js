@@ -47,13 +47,13 @@ lawnGeo.setAttribute('aLawn',new THREE.InstancedBufferAttribute(new Float32Array
 // where the grass around stands taller, and looking toward the sun the blades glow where light comes through them
 const lawnPush={value:[new THREE.Vector4(),new THREE.Vector4(),new THREE.Vector4(),new THREE.Vector4(),new THREE.Vector4(1e5,0,0,0)]};
 const lawnMat=M(0xffffff,{side:THREE.DoubleSide,vertexColors:true});
-lawnMat.onBeforeCompile=sh=>{sh.uniforms.uTime=timeU;sh.uniforms.uDayK=dayKU;sh.uniforms.uPush=lawnPush;sh.uniforms.uSun={value:SUN_DIR};
+lawnMat.onBeforeCompile=sh=>{seasonPatch(sh);windPatch(sh);sh.uniforms.uTime=timeU;sh.uniforms.uDayK=dayKU;sh.uniforms.uPush=lawnPush;sh.uniforms.uSun={value:SUN_DIR};
   sh.vertexShader='uniform float uTime;\nuniform vec4 uPush[5];\nattribute vec4 aLawn;\nvarying vec3 vLW;\nvarying float vTip;\n'+sh.vertexShader.replace('#include <project_vertex>',
     'vec4 mvPosition=vec4(transformed,1.0);\n#ifdef USE_INSTANCING\nmvPosition=instanceMatrix*mvPosition;\nvec3 root=instanceMatrix[3].xyz;\n#else\nvec3 root=vec3(0.0);\n#endif\n'+
-    'float hg=max(0.0,mvPosition.y-root.y);vec2 wd=vec2(0.8,0.6);\n'+
+    'float hg=max(0.0,mvPosition.y-root.y);vec2 wd=uWD;\n'+
     'float gust=pow(0.5+0.5*sin(dot(root.xz,wd)*0.42-uTime*1.9+1.5*sin(dot(root.xz,vec2(-0.6,0.8))*0.11+uTime*0.23)),3.0);\n'+
     'float fl=sin(uTime*5.3+root.x*2.1+root.z*1.7)*0.5+sin(uTime*3.1+root.x*1.7-root.z*1.1)*0.5;\n'+
-    'mvPosition.xz+=wd*hg*hg*(0.08+0.42*gust+0.07*fl);mvPosition.y-=hg*hg*0.18*gust;\n'+
+    'mvPosition.xz+=uWS*wd*hg*hg*(0.08+0.42*gust+0.07*fl);mvPosition.y-=uWS*hg*hg*0.18*gust;\n'+
     'for(int m=0;m<5;m++){vec2 d=root.xz-uPush[m].xy;float l=length(d),f=1.0-smoothstep(uPush[m].z*0.55,uPush[m].z+0.35,l);\n'+
     'if(f>0.0){mvPosition.xz+=d/max(l,0.05)*hg*0.9*f;mvPosition.y-=hg*0.7*f;}}\n'+
     'vec3 cv=root-cameraPosition;float cd=length(cv);vec2 vh=cv.xz/max(0.001,length(cv.xz));\n'+

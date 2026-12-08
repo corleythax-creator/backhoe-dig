@@ -82,6 +82,8 @@ GFX.high.lawnFar=120;
 // the game 19 to 45 s, v489's load report id 258, which the test machine does not show. Not to be switched back on by
 // default until a load report from his PC shows it drawing without a freeze)
 GFX.low.stProbe=GFX.med.stProbe=GFX.high.stProbe=false;
+// lkRef the cliffs, islands and town mirrored in the lake from last frame's picture (lake.js lkTrace; no second draw)
+GFX.low.lkRef=GFX.med.lkRef=false;GFX.high.lkRef=true;
 // Ultra: the few townsfolk nearest the camera (at most fgUltra, within TU.tfUltraR) swap to their ultra mesh (townfolk.js tfUh)
 GFX.ultra=Object.assign({},GFX.high,{csm:240,csmSh:4096,name:'Ultra',forge:'hi',fgUltra:3,wild:1,turfR:75,brushR:220,tuftD:14,lawnFar:200,propLtN:8,propLtSh:2,tuftQ:3,ao:true,bloom:true,grade:true,treeR:220,skyLight:true,shSoft:true,wetDrops:true,wetGround:true,cloudQ:3,inSh:true});
 GFX.ultra.cull=2;GFX.ultra.headSh=1024;
@@ -222,7 +224,7 @@ function gfxApply(){const g=gfxCur=Object.assign({},GFX[gfxKey],gfxOver);
   if(WM_K!==(g.wmFine?1:GRID_K))wmSet(g.wmFine);
   mudGfx(g.wmFine);
   // the lake: close-up ripples and rain rings (lake.js)
-  lakeGfx(g.lakeQ);
+  lakeGfx(g.lakeQ);lakeRefGfx(g.lkRef);
   // the screen effects: shade where things meet, glow, colour grade (post.js)
   // the eye adjusting to the light outdoors (post.js; before postGfx, which keeps the off-screen picture for it)
   autoExpGfx(g.autoExp);
@@ -342,6 +344,7 @@ const GFX_ROWS=[
   ['Effects'],
   {id:'dirt',label:'Dirt detail',hint:'Clods, flying dirt and lumpy loads. 16x is for screenshots.',opts:[[1,'1x'],[2,'2x'],[4,'4x'],[16,'16x']]},
   {id:'lakeQ',label:'Lake water',hint:'Fine ripples close up and rain rings on the lake, or plainer water.',opts:[[0,'Simple'],[1,'Good'],[2,'Fine']]},
+  {id:'lkRef',label:'Shores in the lake',hint:'The lake mirrors the cliffs, islands, town and boats round it, as well as the sky (from the picture already drawn: nothing is drawn twice). Needs Contact shade or another screen effect on.',opts:onOff},
   {id:'wmFine',label:'Puddle water',hint:'Fine water with sky reflections, or simple.',opts:[[true,'Fine'],[false,'Simple']]},
   {id:'rainN',label:'Raindrops',opts:[[0,'Off'],[600,'600'],[1500,'1500'],[3000,'3000'],[6000,'6000']]},
   {id:'rainSp',label:'Rain splashes',hint:'Spray and spreading rings where the drops land near you.',opts:[[0,'Off'],[160,'160'],[400,'400'],[900,'900'],[1800,'1800']]},

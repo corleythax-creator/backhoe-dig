@@ -34,12 +34,16 @@ const treeTex=(()=>{const L=new THREE.TextureLoader(),T=(n,wrap)=>{const t=L.loa
 // wood leans with them). treeGustU (1 calm, up to 3 in a storm) and treeWDU, the wind's way (x, z), follow the
 // weather's wind (rain.js) in treesTick; lean scales the lean and fl the flutter
 const treeGlowU={value:1},treeGustU={value:1},treeWDU={value:new THREE.Vector2(0.8,0.6)},treeSunV={value:new THREE.Vector3(0,1,0)};
+// the grass and the field clumps follow the same wind (scenery.js, turf.js, mower.js): uWD its way, uWS how hard (1 a
+// light breeze; wind.js sets it from the day's wind)
+const WIND_U={uWD:treeWDU,uWS:{value:1}};
+function windPatch(sh){Object.assign(sh.uniforms,WIND_U);sh.vertexShader='uniform vec2 uWD;\nuniform float uWS;\n'+sh.vertexShader}
 const TREE_A2C=true; // WebGL 2 only (since r163)
 function treeSwayShader(mat,flutter,base,lean,fl){base=base===undefined?1:base;lean=lean||1;fl=fl||0.03;
   mat.customProgramCacheKey=()=>`sway${flutter?1:0}|${base}|${lean}|${fl}`;
   mat.onBeforeCompile=sh=>{Object.assign(sh.uniforms,{uWind:treeWindU,uDayK:dayKU,uSway:treeSwayU,uGust:treeGustU,uWD:treeWDU,uSunV:treeSunV,uSunVis:skySunVis,uGlow:treeGlowU});
   const f=n=>n.toFixed(4);
-  sh.vertexShader='uniform float uWind;\nuniform float uSway;\nuniform float uGust;\nuniform vec2 uWD;\nvarying vec3 vLfV;\n'+sh.vertexShader.replace('#include <begin_vertex>',`#include <begin_vertex>
+  sh.vertexShader='uniform float uWind;\nuniform float uSway;\nuniform float uGust;\nuniform vec2 uWD;\nvarying vec3 vLfV;\n'+(flutter?'attribute float iBare;\nvarying float vBare;\n':'')+sh.vertexShader.replace('#include <begin_vertex>',`#include <begin_vertex>${flutter?'\nvBare=iBare;':''}
 #ifdef USE_INSTANCING
   // the wind's way in the plant's own (turned) frame, so every plant leans the same way on the ground
   vec3 twW=vec3(uWD.x,0.0,uWD.y),twL=normalize(vec3(dot(instanceMatrix[0].xyz,twW),dot(instanceMatrix[1].xyz,twW),dot(instanceMatrix[2].xyz,twW))+1e-5);
@@ -55,6 +59,16 @@ function treeSwayShader(mat,flutter,base,lean,fl){base=base===undefined?1:base;l
   totalEmissiveRadiance+=diffuseColor.rgb*uDayK*(0.18+0.75*uGlow*uSunVis*pow(max(dot(normalize(-vLfV),uSunV),0.0),4.0));`);
   // soft leaf edges: with antialiasing the edge's alpha becomes coverage, sharpened to about a pixel so it neither
   // shimmers nor smears (WebGL 2; elsewhere the plain cut-out)
+  // the season (season.js, iBare per tree, 0 in full leaf): the leaves fall away in patches and what is left goes
+  // grey-brown, till a bare tree is only its wood (the light and far models keep a thin twiggy haze instead, as bare
+  // crowns read from a distance)
+  sh.fragmentShader='varying float vBare;\nfloat tbH(vec2 p){return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453);}\n'+sh.fragmentShader.replace('#include <alphamap_fragment>',`#include <alphamap_fragment>
+#ifdef USE_MAP
+  if(vBare>0.001){vec2 bq=vMapUv*vec2(46.0,23.0),bi=floor(bq),bf=fract(bq);bf=bf*bf*(3.0-2.0*bf);
+    float bn=mix(mix(tbH(bi),tbH(bi+vec2(1.0,0.0)),bf.x),mix(tbH(bi+vec2(0.0,1.0)),tbH(bi+1.0),bf.x),bf.y);
+    diffuseColor.a*=clamp((bn-vBare)*6.0+0.5,0.0,1.0);
+    float bg=dot(diffuseColor.rgb,vec3(0.3,0.59,0.11));diffuseColor.rgb=mix(diffuseColor.rgb,vec3(bg*0.98,bg*0.86,bg*0.74),smoothstep(0.35,0.9,vBare));}
+#endif`);
   if(TREE_A2C)sh.fragmentShader=sh.fragmentShader.replace('#include <alphatest_fragment>','diffuseColor.a=clamp((diffuseColor.a-0.45)/max(fwidth(diffuseColor.a)*1.4,1e-4)+0.5,0.0,1.0);\n#include <alphatest_fragment>')}}
 // the leaf material: the photo cards, cut out on the sharpened edge (real alpha to coverage, which three.js has applied
 // since r163, leaves the crowns see-through); base, lean and flutter as
@@ -271,11 +285,37 @@ const treeFarR=()=>Math.max(120,treeNearR*1.5);
 const treeFallen=new Map(),treeKey=(x,z)=>Math.round(x*100)+','+Math.round(z*100);
 (function(){const hullMat=new THREE.MeshBasicMaterial();
   for(const sp of TREE_SP){const H=sp.build(true),L=sp.build(false),mk=(g,m,col)=>{const im=new THREE.InstancedMesh(g,m,TREE_CAP);im.count=0;im.frustumCulled=false;
-      im.receiveShadow=true;im.castShadow=false;if(col)im.instanceColor=new THREE.InstancedBufferAttribute(new Float32Array(TREE_CAP*3),3);scene.add(im);treeDraw.push(im);return im};
+      im.receiveShadow=true;im.castShadow=false;if(col){im.instanceColor=new THREE.InstancedBufferAttribute(new Float32Array(TREE_CAP*3),3);g.setAttribute('iBare',new THREE.InstancedBufferAttribute(new Float32Array(TREE_CAP),1))}scene.add(im);treeDraw.push(im);return im};
     sp.hi=[mk(H.wood,treeMats[sp.wood],false),mk(H.fol,treeMats.fol,true)];sp.mid=[mk(H.wood,treeMats[sp.wood],false),mk(treeThin(H.fol,0.5,1.32),treeMats.fol,true)];sp.lo=[mk(L.wood,treeMats[sp.wood],false),mk(L.fol,treeMats.fol,true)];
     sp.far=[mk(treeFarGeo(L.fol),treeMats.fol,true)];
-    sp.all=new THREE.InstancedMesh(treeHull(sp.hull),hullMat,TREE_CAP);sp.all.count=0;sp.all.castShadow=true;sp.col=new Float32Array(TREE_CAP*3);treeIMs.push(sp.all);
+    sp.all=new THREE.InstancedMesh(treeHull(sp.hull),hullMat,TREE_CAP);sp.all.count=0;sp.all.castShadow=true;sp.col=new Float32Array(TREE_CAP*3);sp.bare=new Float32Array(TREE_CAP);sp.hull0=sp.all.geometry;treeIMs.push(sp.all);
     sp.tris=[H.wood,H.fol,L.wood,L.fol].map(g=>g.index.count/3)}})();
+// the season (season.js): SEASON_TREE.on once it knows the date; d the day of the year (1 to 365). How bare each model
+// may go (full, light, far, middle: TREE_BARE_CAP): the full and middle ones show their bare wood, the others keep a
+// thin haze of twigs
+const SEASON_TREE={on:false,d:180},TREE_BARE_CAP=[1,0.78,0.6,1];
+// a leaf tree's colour and how bare it is today: [r, g, b, bare]. Each tree keeps its own dates (w, w2: its hashes):
+// leaves out in April (the oak a little later), turning from late September to its colour (its tint c, the editor's
+// autumn palette), browning and falling through November, bare all winter but the oak, which holds a share of dry
+// brown leaves till spring, as real oaks do
+const TREE_GREEN={oak:[0.36,0.5,0.2],maple:[0.33,0.52,0.19],birch:[0.44,0.6,0.22]},TREE_SEASON={oak:[6,6,0.62],maple:[0,0,1],birch:[-4,-6,1]};
+function seasonLeaf(k,a,w,w2){const id=TREE_SP[k].id,S=TREE_SEASON[id],G=TREE_GREEN[id],v=0.88+0.24*w2,o=(w-0.5)*18,d=SEASON_TREE.d;
+  const ss=(x,a0,a1)=>{const t=Math.min(1,Math.max(0,(x-a0)/(a1-a0)));return t*t*(3-2*t)};
+  // autumn: turning (t), browning (br) and falling (dr); spring: leafing out (up) and the fresh green (fr)
+  const t=ss(d,268+o+S[1],296+o+S[1]),br=ss(d,300+o+S[1],328+o+S[1]),dr=ss(d,298+o+S[1],330+o+S[1])*S[2],
+    up=ss(d,96+o+S[0],126+o+S[0]),fr=1-ss(d,128+o,165+o);
+  const c=a.c,B=[0.6,0.42,0.23],F=[0.6,0.74,0.27];let r,g,b,bare;
+  if(d<200){bare=S[2]*(1-up);
+    const f=fr*0.7;r=(G[0]*(1-f)+F[0]*f)*v;g=(G[1]*(1-f)+F[1]*f)*v;b=(G[2]*(1-f)+F[2]*f)*v;
+    // the oak's winter leaves, still on as it buds
+    if(S[2]<1){const m=1-up;r=r*(1-m)+B[0]*m*v;g=g*(1-m)+B[1]*m*v;b=b*(1-m)+B[2]*m*v}}
+  else{bare=dr;r=(G[0]*v)*(1-t)+c[0]*t;g=(G[1]*v)*(1-t)+c[1]*t;b=(G[2]*v)*(1-t)+c[2]*t;
+    r=r*(1-br)+B[0]*v*br;g=g*(1-br)+B[1]*v*br;b=b*(1-br)+B[2]*v*br}
+  return[r,g,b,bare]}
+// a crown that is mostly bare (the species' average) casts the shadow of its wood: the hull's crown shrunk, the trunk kept
+function treeBareHulls(){for(const sp of TREE_SP){if(sp.t!=='leafy')continue;let s=0;for(let i=0;i<sp.all.count;i++)s+=sp.bare[i];
+  const bare=sp.all.count?s/sp.all.count:0,want=bare>0.6?(sp.hullB||(sp.hullB=treeHull([sp.hull[0],sp.hull[1]*0.5,sp.hull[2]*0.55,sp.hull[3]]))):sp.hull0;
+  if(sp.all.geometry===want)continue;sp.all.geometry=want;if(typeof shpTrees!=='undefined')for(const T of shpTrees)if(T.im===sp.all){T.near.geometry=want;T.far.geometry=want}}}
 // one island's trees: [{t:'pine'|'leafy', x, z, y (ground), yaw, s, sy (height scale), c:[r,g,b] foliage tint}]
 function treeGroup(name,list){treeGroups[name]=list;treeLayout()}
 // all the groups' trees into the species' hull meshes (which treesTick shares out to the drawn ones), grown to the date
@@ -285,8 +325,9 @@ function treeLayout(){const o=new THREE.Object3D(),n=TREE_SP.map(()=>0);
     const w=hash(a.x*1.3+0.7,a.z*2.1+0.3),w2=hash(a.z*1.7,a.x*0.9);
     const g=treeAheadNow>0?treeGrowK(k,sp.h*a.s*(a.sy||1),treeAheadNow):1;
     o.position.set(a.x,a.y-0.05,a.z);o.rotation.set((w-0.5)*0.06,a.yaw,(w2-0.5)*0.06);o.scale.set(a.s*g,a.s*(a.sy||1)*g,a.s*g);o.updateMatrix();
-    sp.all.setMatrixAt(n[k],o.matrix);sp.col.set(a.c,n[k]*3);n[k]++}
-  TREE_SP.forEach((sp,k)=>{sp.all.count=n[k];sp.all.instanceMatrix.needsUpdate=true});treeLodDirty=true;
+    sp.all.setMatrixAt(n[k],o.matrix);
+    if(SEASON_TREE.on&&sp.t==='leafy'){const q=seasonLeaf(k,a,w,w2);sp.col.set(q,n[k]*3);sp.bare[n[k]]=q[3]}else{sp.col.set(a.c,n[k]*3);sp.bare[n[k]]=0}n[k]++}
+  TREE_SP.forEach((sp,k)=>{sp.all.count=n[k];sp.all.instanceMatrix.needsUpdate=true});treeLodDirty=true;treeBareHulls();
   // the undergrowth round them (brush.js, loaded next)
   if(typeof brushLayout==='function')brushLayout();dwLayout()}
 // lay the trees out again when the date has moved a month or more from what they were grown to (or back to today);
@@ -320,10 +361,11 @@ function treesTick(dt){const sw=TU.treeSway===undefined?1:TU.treeSway;
     for(let i=0;i<sp.all.count;i++){const dx=A[i*16+12]-cx,dz=A[i*16+14]-cz,d2=dx*dx+dz*dz;if(d2>H2)continue;
       if(cull){const s=Math.hypot(A[i*16+4],A[i*16+5],A[i*16+6]);treeSph.center.set(A[i*16+12],A[i*16+13]+sp.h*0.5*s,A[i*16+14]);
         treeSph.radius=sp.h*0.6*s+Math.sqrt(d2)*TREE_CULL;if(!treeFr.intersectsSphere(treeSph))continue}
-      const P=parts[d2<M2?0:d2<R2?3:d2<F2?1:2],j=P[1]++;
-      for(const im of P[0])im.instanceMatrix.array.set(A.subarray(i*16,i*16+16),j*16);P[0][P[0].length-1].instanceColor.array.set(C.subarray(i*3,i*3+3),j*3)}
+      const pi=d2<M2?0:d2<R2?3:d2<F2?1:2,P=parts[pi],j=P[1]++,fo=P[0][P[0].length-1];
+      for(const im of P[0])im.instanceMatrix.array.set(A.subarray(i*16,i*16+16),j*16);fo.instanceColor.array.set(C.subarray(i*3,i*3+3),j*3);fo.geometry.attributes.iBare.array[j]=Math.min(sp.bare[i],TREE_BARE_CAP[pi])}
     for(const [ims,n] of parts)for(const im of ims){im.count=n;im.instanceMatrix.clearUpdateRanges();im.instanceMatrix.addUpdateRange(0,n*16);im.instanceMatrix.needsUpdate=true;
-      if(im.instanceColor){im.instanceColor.clearUpdateRanges();im.instanceColor.addUpdateRange(0,n*3);im.instanceColor.needsUpdate=true}}}}
+      if(im.instanceColor){im.instanceColor.clearUpdateRanges();im.instanceColor.addUpdateRange(0,n*3);im.instanceColor.needsUpdate=true;
+        const b=im.geometry.attributes.iBare;b.clearUpdateRanges();b.addUpdateRange(0,n);b.needsUpdate=true}}}}
 
 // ---------- deadwood: fallen logs and stumps in the woods ----------
 // Where trees stand thick (five or more within 10 m) in the wild groups (DW_GROUPS: not the town, its square or the

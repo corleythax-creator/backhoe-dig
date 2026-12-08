@@ -278,7 +278,8 @@ function rainFxTick(dt){dnTick(dt);const r=weather.r,v=Math.max(ss(0,0.6,r),0.75
   rainSunI.value=sun.intensity/SUN_I;stormTick(dt);
   // the breeze under the rain, in gusts that roll over the island like the grass's (mower.js)
   const t=timeU.value,c=camera.position,gu=Math.pow(0.5+0.5*Math.sin((c.x*RAIN_WD[0]+c.z*RAIN_WD[1])*0.42-t*1.9+1.5*Math.sin((-0.6*c.x+0.8*c.z)*0.11+t*0.23)),3);
-  rainWind.set(RAIN_WD[0],RAIN_WD[1]).multiplyScalar(TU.rainWind*(0.7+0.9*gu));
+  // the day's wind (wind.js) when it is there: its way and strength, the Tuning's rainWind (2.2) as the scale
+  if(typeof DWIND==='object')rainWind.set(DWIND.x,DWIND.z).multiplyScalar(DWIND.s*(TU.rainWind/2.2)*(0.7+0.9*gu));else rainWind.set(RAIN_WD[0],RAIN_WD[1]).multiplyScalar(TU.rainWind*(0.7+0.9*gu));
   const on=r>0.03;rsTick(dt,on?r:0);wsTick(dt,r);wetTick(dt,r);dripTick(dt,r);
   wetU.uRunoff.value=ss(0.15,0.7,r);
   if(!rainLines)return;const off=rainLines.userData.off;rainLines.visible=rainFar.visible=on&&!off;rainVeil.visible=on&&!off&&!rainVeil.userData.off;if(!rainLines.visible)return;

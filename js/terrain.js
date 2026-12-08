@@ -689,7 +689,7 @@ const groundMat=M(0xffffff,{vertexColors:true});
 // GPU can (most), else per pixel
 const wetU={tWet:{value:null},uWetO:{value:new THREE.Vector4(0,0,0,0)},uWetView:{value:0},uWetMin:{value:0},uRunoff:{value:0}},WET_VTX=renderer.capabilities.vertexTextures;
 groundMat.onBeforeCompile=sh=>{
-  Object.assign(sh.uniforms,wetU);
+  Object.assign(sh.uniforms,wetU);seasonPatch(sh);
   sh.uniforms.tGrass={value:texGrass};sh.uniforms.tDirt={value:texDirt};sh.uniforms.tMacro={value:texMacro};sh.uniforms.uMacro=macroU;sh.uniforms.texMix=texMixU;sh.uniforms.texBase=texBaseU;sh.uniforms.uTime=timeU;sh.uniforms.uPipeZ={value:PIPE_Z};
   // wetT: when this ground was last cut or dumped; fresh dirt shows dark and damp and dries over a few minutes
   sh.vertexShader='attribute float dirt;\nattribute float wetT;\nattribute float soilD;\nattribute float matA;\nattribute float mudW;\nattribute vec2 crk;\nvarying vec2 vCrk;\nuniform float uTime;\nuniform sampler2D tWet;\nuniform vec4 uWetO;\nvarying float vMud;\nvarying float vRain;\nvarying float vSoil;\nvarying float vDirt;\nvarying float vWet;\nvarying float vSD;\nvarying float vMatA;\nvarying vec2 vWXZ;\nvarying vec3 vWP;\n'+sh.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\nvCrk=crk;\nvDirt=dirt;\nvMud=mudW;\nvSD=soilD;\nvMatA=matA;\nvWet=exp(-max(0.0,uTime-wetT)/100.0);\nvWP=(modelMatrix*vec4(transformed,1.0)).xyz;\nvWXZ=vWP.xz;'+(WET_VTX?'\nvec4 wt=texture2D(tWet,(vWXZ-uWetO.xy)*uWetO.zw);vMud=max(vMud,wt.g);vRain=wt.r;vSoil=wt.b;':'\nvRain=0.0;vSoil=0.0;'));

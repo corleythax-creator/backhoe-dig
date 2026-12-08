@@ -2,6 +2,12 @@
 
 Every version of Corley's Island, newest first, grouped by the day it went live (Central time). Made from `data/effort.js` by `tools/changelog.py`; don't edit it by hand. [Play any old version](https://corleys-island.vercel.app/versions/) · [Build log with charts](https://corleys-island.vercel.app/build.html)
 
+## Monday, December 7, 2026
+
+- **v542** (6:13 PM) Loading: the townsfolk's shadow shader is built behind the cover the way the shadow pass draws it (it was built for the wrong side and built again in the first frame, a 5 s freeze on Windows); a slow first draw of a near or far thing is named in the load report (file, place, meshes, new shaders, slowest draws); a load in a background tab now runs the far world, the near world and the townsfolk too, so it no longer sits until the 200 s cap
+- **v541** (6:12 PM) Trees and grass follow the real season (bare hardwoods and straw grass now in December, autumn colour in October, fresh green in spring), homes light up room by room through the evening, and a daily wind that builds before storms moves the grass, trees, rain and the square's flag.
+- **v540** (6:00 PM) On High and Ultra the lake mirrors the cliffs, islands, bridges, town and boats round it, not only the sky (Graphics: Shores in the lake; taken from the picture already drawn, so nothing is drawn twice and no new shaders but the lake's); the glow no longer blooms lone hot pixels into blots
+
 ## Sunday, December 6, 2026
 
 - **v539** (8:55 PM) The 'Your hands are empty' tip shows only the first three times on a device

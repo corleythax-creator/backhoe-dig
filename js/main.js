@@ -248,7 +248,7 @@ function frame(now){
   // flying dirt
   particlesTick(dt);dustTick(dt);grimeTick();pebTick(dt);mtnTick();mdlTick(dt);wkMdlPose();
   // groundwater, the tailgate stream and the dirt sounds
-  digTilesTick(dt);if(!bench.on)waterTick(dt);mudTick(dt);rainTick(dt);if(typeof isleTick==="function")isleTick(dt);lakeTick(dt);grassTick(dt);jesTick(dt);mainTick(dt);marinaTick(dt);tfTick(dt);stlTick(dt);talkTick(dt);townTick(dt);barTick(dt);petsTick(dt);brTick(dt);treesTick(dt);plantTick();
+  digTilesTick(dt);if(!bench.on)waterTick(dt);mudTick(dt);rainTick(dt);if(typeof isleTick==="function")isleTick(dt);if(typeof seasonTick==="function")seasonTick(dt);if(typeof roomLightsTick==="function")roomLightsTick(dt);if(typeof windTick==="function")windTick(dt);lakeTick(dt);grassTick(dt);jesTick(dt);mainTick(dt);marinaTick(dt);tfTick(dt);stlTick(dt);talkTick(dt);townTick(dt);barTick(dt);petsTick(dt);brTick(dt);treesTick(dt);plantTick();
   pourStream(streams[1],tr.pourP,hAt(tr.pourP.x,tr.pourP.z),tr.pourRate,tr.loadC,now/1000);
   dirtSndTick(dt);
   // bucket load visual
@@ -564,7 +564,14 @@ function warmShadows(root){if(!renderer.shadowMap.enabled)return null;const swap
     Object.keys(o.geometry.attributes).sort().join()+'|'+Object.keys(o.geometry.morphAttributes||{}).join();
   const L=[],kinds=new Map(),sides=new Set(),pics=new Set();let pic=null;
   root.traverse(o=>{if(!(o.isMesh||o.isLine||o.isPoints)||!o.castShadow||!o.material||!o.geometry)return;
-    if(o.customDepthMaterial){swap.push([o,o.material]);o.material=o.customDepthMaterial;L.push(o);return}
+    // (a depth material of the object's own, the townsfolk crowds': the shadow pass sets its side, cut-out and picture
+    // from the object's material before drawing, as it does its own. Built here as it came (front side, where the
+    // crowd's is double), the pass's first draw wanted another shader: the 5.3 s freeze in the first frame of the
+    // owner's v536 load. So it is set here the same way first)
+    if(o.customDepthMaterial){const D=o.customDepthMaterial,m=[].concat(o.material)[0];
+      if(m){D.visible=m.visible;D.wireframe=m.wireframe;D.side=m.shadowSide!==null&&m.shadowSide!==undefined?m.shadowSide:warmShSide[m.side];D.alphaMap=m.alphaMap||null;D.alphaTest=m.alphaToCoverage===true?0.5:m.alphaTest||0;D.map=m.map||null;
+        D.displacementMap=m.displacementMap||null;D.displacementScale=m.displacementScale??1;D.displacementBias=m.displacementBias??0}
+      swap.push([o,o.material]);o.material=D;L.push(o);return}
     const ex=[];let sh=false;for(const m of [].concat(o.material)){if(!m)continue;if(own(m))ex.push(dm(m));else{sh=true;sides.add(m.shadowSide!==null&&m.shadowSide!==undefined?m.shadowSide:warmShSide[m.side]);pics.add(!!m.map);if(m.map)pic=m.map}}
     let rep=false;if(sh){const k=kindOf(o);if(!kinds.has(k)){kinds.set(k,o);rep=true}}
     if(ex.length||rep){swap.push([o,o.material]);o.material=ex;L.push(o)}});
@@ -651,6 +658,14 @@ function warmDraw(o,all){const fc=[],ls=[],hid=[];o.traverse(m=>{m.layers.enable
 // waits are done, each thing in the scene is drawn once, alone, hidden parts too and an empty instance set as one
 // instance, as many as fit in 40 ms a frame; the cover waits for it (warmNearDone, start.js). Things drawn are
 // remembered (by mesh), so whatever arrives later is drawn the same way behind the cover and nothing twice
+// (which thing a slow first draw was, v540: the owner's v536 load had two of 3.8 and 5.8 s named only "Group". Now
+// the game file that added it, where it stands, how many meshes, the shaders made in that draw and its slowest
+// draws by name, from the per-draw timing above)
+function warmWho0(){drawFirst.L.length=0;const on=drawNew.on;drawNew.on=true;return [renderer.info.programs.length,on]}
+function warmWho(o,ms,w0){let s=(o.userData&&o.userData.pfSrc?o.userData.pfSrc+'.js:':'')+(o.name||o.type)+' '+Math.round(ms)+' ms';
+  try{drawNew.on=w0[1];let n=0;o.traverse(m=>{if(m.isMesh||m.isPoints||m.isLine)n++});const b=new THREE.Box3().setFromObject(o),c=b.getCenter(new THREE.Vector3()),np=renderer.info.programs.length-w0[0];
+    s+=` @${Math.round(c.x)},${Math.round(c.z)} · ${n} meshes${np?' · '+np+' new shaders':''}`;
+    const S=drawFirst.L.filter(e=>e[0]>=30).sort((x,y)=>y[0]-x[0]).slice(0,4);if(S.length)s+=' · slow: '+S.map(e=>e[1]).join(', ')}catch(e){}return s.slice(0,700)}
 const warmNear={done:false,seen:new WeakSet(),L:null,t0:0};
 // (v491 ended it by drawing everything twice more in one go, with the sun's shadow pass and with the lamps' other set:
 // the owner's v491 report showed two 5.8 s freezes straight after the cover lifted, the graphics card still at those two
@@ -661,7 +676,7 @@ function warmNearTick(){const N=warmNear;if(LOADP.done||N.done||vrOn()||edOn)ret
   if(!N.L){const W=warmAll;if(!W||!warmCover()||typeof warmFar==='object'&&!warmFar.done)return;N.L=[];N.t0=performance.now();
     for(const o of scene.children){if(o.isLight||o.isCamera)continue;let fresh=false;o.traverse(m=>{if((m.isMesh||m.isPoints||m.isLine)&&!N.seen.has(m))fresh=true});if(fresh)N.L.push(o)}
     pfMark('Near world to draw',N.t0,N.L.length+' things')}
-  const T=performance.now();while(N.L.length&&performance.now()-T<40){const o=N.L.pop();if(o.parent)try{const t0=performance.now();warmNearOne(o);const ms=performance.now()-t0;if(ms>150)pfMark('Near thing first drawn',t0,(o.name||o.type)+' '+Math.round(ms)+' ms')}catch(e){}}
+  const T=performance.now();while(N.L.length&&performance.now()-T<40){const o=N.L.pop();if(o.parent)try{const t0=performance.now(),w0=warmWho0();warmNearOne(o);const ms=performance.now()-t0;if(ms>150)pfMark('Near thing first drawn',t0,warmWho(o,ms,w0))}catch(e){}}
   // (then a look again for things added meanwhile; done when a look finds none)
   if(!N.L.length){N.L=null;let more=false;for(const o of scene.children){if(o.isLight||o.isCamera)continue;o.traverse(m=>{if(!more&&(m.isMesh||m.isPoints||m.isLine)&&!N.seen.has(m))more=true});if(more)break}
     // (at most 4 looks or 30 s: things that keep turning up are drawn ahead in play, as before)
@@ -670,7 +685,7 @@ const warmNearDone=()=>warmNear.done;
 // (one a frame in play; behind the loading cover as many as fit in 30 ms. The next batch 200 ms later in play, at the
 // next frame behind the cover: those pauses between 59 batches were about 12 s of the owner's 60 s load, v517)
 function warmDrawTick(){const F=warmFar;if(!F.pre)return;const T=performance.now();
-  do{const e=F.pre.pop();if(e&&e[0].parent&&!vrOn()&&!edOn)try{const t0=performance.now();warmDraw(e[0]);const ms=performance.now()-t0;if(ms>100)pfMark('Far thing first drawn',t0,e[0].name||e[0].type)}catch(x){}}
+  do{const e=F.pre.pop();if(e&&e[0].parent&&!vrOn()&&!edOn)try{const t0=performance.now(),w0=warmWho0();warmDraw(e[0]);const ms=performance.now()-t0;if(ms>100)pfMark('Far thing first drawn',t0,warmWho(e[0],ms,w0))}catch(x){}}
   while(F.pre.length&&!LOADP.done&&performance.now()-T<30);
   if(F.pre.length)return;const done=new Set(F.preB);F.pre=F.preB=null;F.busy=false;F.t=performance.now()+(LOADP.done?200:0);if(F.L)F.L=F.L.filter(x=>!done.has(x))}
 
