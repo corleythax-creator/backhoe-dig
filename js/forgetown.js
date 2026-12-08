@@ -169,7 +169,7 @@ function bfLtPack(LS,LG){const out=[],gd=LG&&LG.dim!=null?Math.max(0,Math.min(2,
   for(const l of LS||[]){const st=bfLtState(l,LG),p=l.position,k=Math.sqrt((+l.lumens>0?+l.lumens:800)/800)*(l.dim!=null?Math.max(0,Math.min(1,+l.dim)):1)*gd;
     if(st==='off'||!Array.isArray(p)||p.length<3||!(k>0))continue;const dir=l.type==='spot'&&Array.isArray(l.direction)?new THREE.Vector3().fromArray(l.direction):null;
     out.push({id:l.id,p:new THREE.Vector3(+p[0],+p[1],+p[2]),d:dir&&dir.lengthSq()>1e-6?dir.normalize():null,col:new THREE.Color(l.color||'#ffe2a8'),k,
-      lvl:+l.level||0,room:l.room||null,r:+l.range>0?+l.range:6,ang:Math.min(1.45,Math.max(0.1,(+l.beam||90)*Math.PI/360)),auto:st==='auto',out:!!l.outdoor})}
+      lvl:+l.level||0,kind:l.kind||'',room:l.room||null,r:+l.range>0?+l.range:6,ang:Math.min(1.45,Math.max(0.1,(+l.beam||90)*Math.PI/360)),auto:st==='auto',out:!!l.outdoor})}
   return out}
 // the pool: n real lights in the scene (dark until held), a third of them spotlights. Its size goes by the Graphics
 // setting only, made on the first frame whether the town has come in yet or not: three.js rebuilds every shader when
@@ -254,8 +254,22 @@ function bfGlTick(lamp){const U=LM_U,far=TU.bfGlowFar??55,gk=(TU.bfGlow??1)*BF_F
 // ceiling; one outside (on no room's floor) only at the walls
 const BF_LM_PX=256,bfLm={cv:null,g:null,key:[]};
 // a building material takes the masks (core.js lmShade, under BF_LM), its own onBeforeCompile kept
-function lmOn(m){if(!m||m.userData.lm)return m;m.userData.lm=1;m.defines=Object.assign({},m.defines,{BF_LM:''});const old=m.onBeforeCompile;
-  m.onBeforeCompile=function(sh,r){if(old)old.call(this,sh,r);Object.assign(sh.uniforms,LM_U)};m.needsUpdate=true;return m}
+function lmOn(m){if(!m||m.userData.lm)return m;m.userData.lm=1;m.defines=Object.assign({},m.defines,{BF_LM:''});const old=m.onBeforeCompile,fu={value:1};
+  Object.defineProperty(m.userData,'fadeU',{value:fu,enumerable:false,configurable:true,writable:true});
+  m.onBeforeCompile=function(sh,r){if(old)old.call(this,sh,r);Object.assign(sh.uniforms,LM_U);sh.uniforms.uBfFade=fu;
+    sh.fragmentShader=sh.fragmentShader.replace('void main() {',BF_FADE_FS)};m.needsUpdate=true;return m}
+// ---------- fading in (idea 81) ----------
+// A building's furniture (within BF_NEAR) and its insides (TU.bfIn) came on all at once as you walked up: they fade in
+// over BF_FADE s, each pixel shown or not by a fixed dither pattern against how far in it is (no see-through sorting,
+// so it costs nothing once in). A mesh fading carries onBeforeRender/onAfterRender hooks that set its material's
+// uBfFade for its own draw (uniformsNeedUpdate) and put it back to 1 for whatever draws with it next; they go when done
+const BF_FADE=0.5,BF_FADE_FS='uniform float uBfFade;\nvoid main() {\nif(uBfFade<0.999&&fract(52.9829189*fract(dot(gl_FragCoord.xy,vec2(0.06711056,0.00583715))))>uBfFade)discard;\n';
+const bfNoHook=THREE.Object3D.prototype.onBeforeRender;
+function bfFadeBR(r,s,c,g,m){const u=m&&m.userData.fadeU;if(!u)return;const k=(performance.now()-this.userData.fd)/(BF_FADE*1000);
+  if(k>=1){this.onBeforeRender=this.onAfterRender=bfNoHook;delete this.userData.fd;return}u.value=Math.max(0.02,k);m.uniformsNeedUpdate=true}
+function bfFadeAR(r,s,c,g,m){const u=m&&m.userData.fadeU;if(u&&u.value!==1){u.value=1;m.uniformsNeedUpdate=true}}
+function bfFadeIn(o){if(TU.bfFade===0||renderer.xr.isPresenting)return;const t=performance.now();
+  o.traverse(x=>{if(x.isMesh&&!x.isInstancedMesh&&!Array.isArray(x.material)&&x.material&&x.material.userData.fadeU){x.userData.fd=t;x.onBeforeRender=bfFadeBR;x.onAfterRender=bfFadeAR}})}
 function bfLmTick(A){const U=LM_U;let n=0;
   if(!bfLm.cv){const cv=document.createElement('canvas');cv.width=4*BF_LM_PX;cv.height=2*BF_LM_PX;bfLm.cv=cv;bfLm.g=cv.getContext('2d');
     const t=new THREE.CanvasTexture(cv);t.flipY=false;t.generateMipmaps=false;t.minFilter=t.magFilter=THREE.LinearFilter;U.uLmMap.value=t}
@@ -368,7 +382,7 @@ function bfCanon(m,tag){if(!m||!m.isMeshStandardMaterial||TU.bfShare===0)return 
     m.normalScale?[n(m.normalScale.x),n(m.normalScale.y)]:0,n(m.aoMapIntensity),n(m.envMapIntensity),m.envMap&&m.envMap.uuid,JSON.stringify(m.defines||{}),
     JSON.stringify(m.userData),BF_TX.map(q=>m[q]?m[q].uuid:'')]);
   const c=bfCanonM.get(k);if(c)return c;bfCanonM.set(k,m);return m}
-function bfPhong(m){if(!m||!m.isMeshStandardMaterial)return m;if(bfMats.has(m))return bfMats.get(m);lmOn(m);
+function bfPhong(m){if(!m||!m.isMeshStandardMaterial)return m;if(bfMats.has(m))return bfMats.get(m);lmOn(m);if(typeof cdPatch==='function'&&!(m.metalness>0.5)&&m.roughness>0.35)cdPatch(m);
   m.envMap=skyEnv;m.envMapIntensity=TU.bfEnv;m.needsUpdate=true;bfMats.set(m,m);return m}
 // the street in the town's glass (gfx.js stProbe, High and Ultra): near the town a 360° picture of the street is taken
 // where you are (at most 6 m up), one of its six sides a frame at 128 px with the grass and undergrowth left out, every
@@ -524,8 +538,8 @@ function bfSeen(B,L,d2){const P=B.K.ports;if(TU.bfSee===0||!P||!P.length||render
   const S=bfVw.s;for(const q of B.pw){S.center.set(q[0],q[1],q[2]);S.radius=q[3];if(bfVw.fr.intersectsSphere(S))return true}return false}
 function bfTick(dt){const ri=TU.bfIn||0,rd=TU.bfDoor||0;camera.updateMatrixWorld();bfVw.fr.setFromProjectionMatrix(bfVw.m.copy(camera.matrixWorld).invert().premultiply(camera.projectionMatrix),camera.coordinateSystem,camera.reversedDepth);
   for(const L of bf.lots){const B=L.b;if(!B||!B.g.visible)continue;const dx=camera.position.x-B.g.position.x,dz=camera.position.z-B.g.position.z,d2=dx*dx+dz*dz;
-    const fu=B.cut||d2<BF_NEAR*BF_NEAR,in0=B.cut||!ri||d2<(ri+B.rad)*(ri+B.rad),seen=B.cut||!(fu||in0)||bfSeen(B,L,d2),ins=in0&&seen,lv=!rd||d2<(rd+B.rad)*(rd+B.rad);B.furn.visible=fu;B.ins.visible=ins;let open=false;
-    if(B.fSeen!==seen){B.fSeen=seen;for(const o of B.furn.children)if(o.userData.inside)o.visible=seen}
+    const fu=B.cut||d2<BF_NEAR*BF_NEAR,in0=B.cut||!ri||d2<(ri+B.rad)*(ri+B.rad),seen=B.cut||!(fu||in0)||bfSeen(B,L,d2),ins=in0&&seen,lv=!rd||d2<(rd+B.rad)*(rd+B.rad);if(fu&&!B.furn.visible)bfFadeIn(B.furn);if(ins&&!B.ins.visible)bfFadeIn(B.ins);B.furn.visible=fu;B.ins.visible=ins;let open=false;
+    if(B.fSeen!==seen){B.fSeen=seen;for(const o of B.furn.children)if(o.userData.inside){if(seen&&!o.visible&&fu)bfFadeIn(o);o.visible=seen}}
     for(const D of B.doors){const a=D.d.a;if(a)open=true;if(a===D.a)continue;D.a=a;for(const l of D.leaves)l.o.quaternion.copy(l.q).multiply(bf.qa.setFromAxisAngle(bf.ay,l.swing*BF_OPEN*a))}
     // the leaves: shut, the building's merged (bfPack shutE, shutI); while a door swings, each leaf by itself. An inside
     // door's leaf shows with the insides (TU.bfIn), an outside door's within TU.bfDoor
