@@ -1,7 +1,7 @@
 // Corley's Island build-time tracking, read as data by build.html and the master dashboard. Add a version entry when one ships.
 window.EFFORT = {
  "project": "Corley's Island",
- "updated": "2026-12-08T18:07:00Z",
+ "updated": "2026-12-08T18:45:00Z",
  "rateUsd": 100,
  "method": {
   "dh": "Developer hours without AI: what one experienced three.js developer would need to build each version's features by hand, judged feature by feature.",
@@ -276,9 +276,9 @@ window.EFFORT = {
   },
   {
    "d": "2026-12-08",
-   "dh": 24,
-   "act": 4.5,
-   "versions": 10
+   "dh": 25,
+   "act": 5,
+   "versions": 11
   }
  ],
  "extra": [
@@ -5580,6 +5580,15 @@ window.EFFORT = {
    "tris": 6025874,
    "chars": 3304346,
    "what": "Snow lies along branches and on evergreens, takes footprints and tyre tracks, and drifts against buildings' lee walls; High graphics shows the two nearest townsfolk in full detail and draws at 75% sharpened back to full size"
+  },
+  {
+   "v": 589,
+   "asked": "2026-12-08T12:30:00-06:00",
+   "live": "2026-12-08T12:45:56-06:00",
+   "dh": 1,
+   "tris": 5958455,
+   "chars": 3305320,
+   "what": "Townsfolk walking in snow within 70 m leave footprints in it, as the worker does"
   }
  ]
 };
