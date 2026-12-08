@@ -31,17 +31,17 @@ const turfQ=()=>Math.max(0,tuftQ-1),turfGeo=k=>k<4?(TUFT_GQ[turfQ()]||(TUFT_GQ[t
 // leaning from the worker and the machines (lawnPush, mower.js), seed and flower heads from aTuft, and the light
 // through the blades looking toward the sun
 const turfMats=TURF_SWAY.map(sw=>{const mat=M(0xffffff,{side:THREE.DoubleSide,vertexColors:true}),thin={value:new THREE.Vector4(1,25,60,0)};mat.userData.thin=thin;
-  mat.onBeforeCompile=sh=>{sh.uniforms.uSway={value:sw};sh.uniforms.uTime=timeU;sh.uniforms.uDayK=dayKU;sh.uniforms.uThin=thin;sh.uniforms.uSun={value:SUN_DIR};sh.uniforms.uPush=lawnPush;
+  mat.onBeforeCompile=sh=>{seasonPatch(sh);windPatch(sh);sh.uniforms.uSway={value:sw};sh.uniforms.uTime=timeU;sh.uniforms.uDayK=dayKU;sh.uniforms.uThin=thin;sh.uniforms.uSun={value:SUN_DIR};sh.uniforms.uPush=lawnPush;
     sh.vertexShader='uniform float uTime;\nuniform float uSway;\nuniform vec4 uThin;\nuniform vec4 uPush[5];\nattribute vec4 aTuft;\nattribute float aHead;\nvarying vec3 vLW;\nvarying float vTip;\n'+sh.vertexShader
       .replace('#include <color_vertex>','vColor=vec4(1.0);\n#ifdef USE_COLOR\nvColor.rgb*=color;\n#endif\n#ifdef USE_INSTANCING_COLOR\nvColor.rgb*=mix(instanceColor,aTuft.yzw,step(0.5,aHead)*step(aHead,1.5));\n#endif')
       .replace('#include <project_vertex>',
       'vec3 root=instanceMatrix[3].xyz;\n'+
       'float fs=uThin.x*(1.0-smoothstep(uThin.y,uThin.z,distance(root,cameraPosition)));\n'+
       'vec4 mvPosition=instanceMatrix*vec4(transformed*clamp((fs-aTuft.x)/0.08,0.0,1.0)*(1.0+0.5*(1.0-fs/max(uThin.x,0.001)))*(1.0-step(0.5,aHead)*step(aTuft.y,-0.5)),1.0);\n'+
-      'float hg=max(0.0,mvPosition.y-root.y);vec2 wd=vec2(0.8,0.6);\n'+
+      'float hg=max(0.0,mvPosition.y-root.y);vec2 wd=uWD;\n'+
       'float gust=pow(0.5+0.5*sin(dot(root.xz,wd)*0.42-uTime*1.9+1.5*sin(dot(root.xz,vec2(-0.6,0.8))*0.11+uTime*0.23)),3.0);\n'+
       'float fl=sin(uTime*5.3+root.x*2.1+root.z*1.7)*0.5+sin(uTime*3.1+root.x*1.7-root.z*1.1)*0.5;\n'+
-      'mvPosition.xz+=wd*hg*hg*uSway*(0.25+1.1*gust+0.25*fl);mvPosition.y-=hg*hg*uSway*0.3*gust;\n'+
+      'mvPosition.xz+=uWS*wd*hg*hg*uSway*(0.25+1.1*gust+0.25*fl);mvPosition.y-=uWS*hg*hg*uSway*0.3*gust;\n'+
       'for(int m=0;m<5;m++){vec2 d=root.xz-uPush[m].xy;float l=length(d),f=1.0-smoothstep(uPush[m].z*0.55,uPush[m].z+0.35,l);\n'+
       'if(f>0.0){mvPosition.xz+=d/max(l,0.05)*hg*0.9*f;mvPosition.y-=hg*0.6*f;}}\n'+
       'vColor.rgb*=1.0+0.15*gust*smoothstep(0.03,0.15,hg);\n'+
