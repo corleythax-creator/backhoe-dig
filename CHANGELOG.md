@@ -4,6 +4,7 @@ Every version of Corley's Island, newest first, grouped by the day it went live 
 
 ## Monday, December 7, 2026
 
+- **v573** (11:08 PM) The tour test times about 60 more parts of the game by name, each its own time, and tells the game's untimed code from time lost between frames. After any 3 s hiccup the rain's roof map had switched for good to a read that waits for the graphics card every second; it no longer does.
 - **v572** (11:01 PM) The game opens where you left it: on foot at the same spot and floor looking the same way, or in the same machine's seat with the same camera; only a first visit starts at the marina. The clock is saved as you leave.
 - **v571** (10:38 PM) Loading: behind the cover the town's buildings come in with short gaps (and no longer one a second in a hidden window), and the townsfolk are built while the shaders are, not one by one after them.
 - **v570** (10:30 PM) The 173 Christmas wreaths cost over a million triangles a frame on every Graphics level (view and shadows); now only those in view are drawn, far ones as a lighter shape. The tour report splits graphics card time into shadows, view and effects.

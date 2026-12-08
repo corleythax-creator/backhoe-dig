@@ -1,7 +1,7 @@
 // Corley's Island build-time tracking, read as data by build.html and the master dashboard. Add a version entry when one ships.
 window.EFFORT = {
  "project": "Corley's Island",
- "updated": "2026-12-08T05:01:00Z",
+ "updated": "2026-12-08T05:08:00Z",
  "rateUsd": 100,
  "method": {
   "dh": "Developer hours without AI: what one experienced three.js developer would need to build each version's features by hand, judged feature by feature.",
@@ -270,9 +270,9 @@ window.EFFORT = {
   },
   {
    "d": "2026-12-07",
-   "dh": 151.5,
+   "dh": 153.5,
    "act": 5.5,
-   "versions": 33
+   "versions": 34
   }
  ],
  "extra": [
@@ -5430,6 +5430,15 @@ window.EFFORT = {
    "tris": 6128483,
    "chars": 3256970,
    "what": "The game opens where you left it: on foot at the same spot and floor looking the same way, or in the same machine's seat with the same camera; only a first visit starts at the marina. The clock is saved as you leave."
+  },
+  {
+   "v": 573,
+   "asked": "2026-12-07T22:16:00-06:00",
+   "live": "2026-12-07T23:08:24-06:00",
+   "dh": 2,
+   "tris": 6069546,
+   "chars": 3256475,
+   "what": "The tour test times about 60 more parts of the game by name, each its own time, and tells the game's untimed code from time lost between frames. After any 3 s hiccup the rain's roof map had switched for good to a read that waits for the graphics card every second; it no longer does."
   }
  ]
 };
