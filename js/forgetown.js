@@ -27,7 +27,7 @@ const BF_ONLY=null,BF_FIRST=70,BF_GAP=250;
 // behind the loading cover no frame is drawn between buildings, so the gap there is BF_GAP_LOAD (the 72 gaps were 18 of
 // the 24 s the rest of the town took in the owner's v564 load); and it is not left to a timer in a hidden or covered
 // window, where the browser fires timers once a second (his v566 load: a building a second, the town in at 75 s)
-const BF_GAP_LOAD=60;
+const BF_GAP_LOAD=20;
 function bfGap(){const ms=LOADP.done?BF_GAP:BF_GAP_LOAD;return new Promise(r=>{if(!document.hidden||LOADP.done){setTimeout(r,ms);return}
   const c=new MessageChannel(),t=performance.now();c.port1.onmessage=()=>{if(performance.now()-t>=ms)r();else c.port2.postMessage(0)};c.port2.postMessage(0)})}
 const BF_NEAR=30,BF_OPEN=1.35,BF_STAFF=new Set(['counter','desk','island']),BF_SHOP=new Set(['counter','washer','dryer','desk','island','fridge','range','vanity']);
