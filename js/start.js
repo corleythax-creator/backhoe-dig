@@ -128,7 +128,7 @@ LOADP.iv=setInterval(loadTick,150);
 const loadBg={ch:new MessageChannel(),on:false,t:0};
 loadBg.ch.port1.onmessage=()=>{if(LOADP.done||!document.hidden){loadBg.on=false;return}const t0=performance.now();
   try{if(typeof warmAllTick==='function')warmAllTick();if(typeof gpuWarmTick==='function')gpuWarmTick();
-    // (and the far world's batches, their first draws and the near world's, v540: only the frame ran them, so a load in
+    // (and the far world's batches, their first draws and the near world's, v542: only the frame ran them, so a load in
     // a hidden tab did the shaders and then sat until the cover's time cap: 200 s loads on v508, v514, v516 and v527)
     if(typeof warmDrawTick==='function'){warmDrawTick();warmNearTick();warmFarTick();ltOtherTick()}
     // (and the townsfolk's looks and crowds, which the cover waits for and only the frame's tfTick got going)
