@@ -756,6 +756,14 @@ body.fps #hud .bbar .stats{display:block}
 /* long help topics come as short titled paragraphs */
 #howList .keys dd p{margin:0 0 8px}#howList .keys dd p:last-child{margin:0}#howList .keys dd .hsec{color:var(--machine);margin-right:4px}
 
+/* photo mode (photo.js): everything but the view and its bar hidden */
+body.photo>*:not(#view):not(#photoBar):not(#notices){display:none!important}
+body.photo #notices>*:not(#toast){display:none!important}
+#photoBar{position:fixed;left:50%;bottom:16px;transform:translateX(-50%);z-index:60;display:flex;gap:14px;align-items:center;padding:8px 14px;background:rgba(18,20,22,0.82);border:1px solid rgba(255,255,255,0.18);border-radius:var(--r);font:600 var(--t2)/1 var(--f-body);color:#eee}
+#photoBar[hidden],#photoBar.gone{display:none}
+#photoBar label{display:flex;gap:8px;align-items:center}
+#photoBar button{height:34px;padding:0 12px;border:1px solid rgba(255,255,255,0.25);background:transparent;color:inherit;border-radius:var(--r);font:inherit}
+
 </style>
 <div class="app">
   <div class="side">
@@ -798,6 +806,7 @@ body.fps #hud .bbar .stats{display:block}
         <button id="helpBtn">How to play</button>
         <button id="jobsBtn">Jobs</button>
         <button id="statsBtn">Stats</button>
+        <button id="photoBtn">Photo mode</button>
       </div>
       <div class="mtab" data-mt="build" role="tabpanel" hidden>
         <button id="editBtn">Map editor</button>
@@ -1535,7 +1544,7 @@ const TUNE=[
   // the clouds in 3D (storm.js, Medium graphics and up)
   ['clBase','Weather','Cloud base height',460,'ft',500,6000,50],['clDense','Weather','How thick the clouds are',1,'pct',20,400,5],
   ['clGlow','Clouds','Afterglow: cloud bases lit red and orange from below for a while after sunset and before sunrise',1,'pct',0,200,5],['clShadow','Weather','How dark the cloud shadows on the ground are',0.8,'pct',0,100,5],
-  ['clCirrus','Weather','High thin cloud',1,'pct',0,200,5],['clBeams','Weather','Sunbeams between the clouds',1,'pct',0,300,5],
+  ['mist','Weather','Morning mist over the lake and low ground on cool still mornings (0 never)',1,'pct',0,300,5],['clCirrus','Weather','High thin cloud',1,'pct',0,200,5],['clDay','Weather','A different sky each day: high thin cloud, summer afternoon towers or a grey lid (0: always the fair sky)',1,'pct',0,100,100],['clBeams','Weather','Sunbeams between the clouds',1,'pct',0,300,5],
   ['clRainbow','Weather','Rainbows after rain',1,'pct',0,200,5],
   ['lampLight','Day and night','Headlights, lamps and lit windows',1,'pct',0,300,5],
   // the lights of the town's buildings from Building Forge (forgetown.js bfLightTick): how bright the real ones are, how
@@ -1797,6 +1806,7 @@ const WORDS=[
   ['startIsl','Other','Starting on {island}, {how}.','{island}: the lakeside town, the Family Island, Dexter\'s or Jessica\'s Island; {how}: on foot, in the excavator…'],
   ['gfx','Other','Graphics: {name}','{name}: Low, Medium, High'],
   ['petCat','Other','She shuts her eyes, leans into your hand and purrs.'],['petCatBtn','Other','Pet the cat','The Get in button by the cat in Jessica\'s library'],
+  ['photoOn','Other','Photo mode: drag to look, [lUp] [lLeft] [lDown] [lRight] to fly, [rUp] [rDown] up and down, the wheel forward and back. [photo] or Esc to leave.'],['photoSaved','Other','Picture saved ({w} x {h}).'],['photoBarBack','Other','Tap anywhere to bring the bar back.'],
   ['orbitTip','Other','Orbit camera: drag to circle round, scroll or pinch to zoom from close in to high overhead. It holds still as the machine turns.'],
   ['fuelLow','Work','The {machine} is down to {pct}% fuel. Fill up at {where}: stop beside the pump.','{machine}, {pct}: fuel left, {where}: the nearest pump'],
   ['fuelOut','Work','The {machine} has run out of fuel. Fill it at {where}: bring fuel in the truck, or drive another machine there.','{machine}, {where}: the nearest pump'],

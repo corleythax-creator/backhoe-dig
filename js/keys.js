@@ -62,6 +62,7 @@ const KEY_ACTIONS=[
   {id:'zoom',g:'View',n:'Zoom',d:'Hold to zoom in, in cab view (the mouse wheel or a pinch zooms too, but on foot with blocks on the wheel sets their reach)',k:['KeyZ']},
   {id:'map',b:'#mini',g:'View',n:'Big map',d:'Open or close the site map',k:['KeyM']},
   {id:'sound',g:'View',n:'Sound',d:'Sound on or off',k:['KeyN']},
+  {id:'photo',b:'#photoBtn',g:'View',n:'Photo mode',d:'Clear the screen, hold the clock and fly the camera free for a picture; Save picture downloads it',k:['F2']},
   {id:'help',g:'View',n:'How to play',d:'Open or close the help card',k:['KeyH']},
   {id:'jobs',b:'#jobChip',g:'View',n:'Jobs',d:'Open or close the job board: take a job, see your stars and rank',k:['Digit6']},
   {id:'stats',b:'#statsTop',g:'View',n:'Stats',d:'Open or close your stats: grass mowed, distance walked and driven, dirt moved',k:['KeyO']},
