@@ -189,16 +189,21 @@ function updateRams(){
 const hoses=[],HS=32,HR=12,hT=new THREE.Vector3(),hN=new THREE.Vector3(),hBn=new THREE.Vector3(),hP=new THREE.Vector3(),hA=new THREE.Vector3(),hE=new THREE.Vector3(),hC=new THREE.Vector3(),hRef=new THREE.Vector3(1,0,0);
 function wp(obj,x,y,z){const v=new THREE.Vector3(x,y,z);return out=>obj.localToWorld(out.copy(v))}
 function rp(r,t){return out=>out.copy(r.wA).addScaledVector(r.wD,t<0?r.cbl+t:t)}
+const HOSE_FAR=122;
 function hose(fa,fb,sag,rad){
   const nv=(HS+1)*HR,pa=new Float32Array(nv*3),idx=[];
   for(let i=0;i<HS;i++)for(let j=0;j<HR;j++){const a=i*HR+j,b=i*HR+(j+1)%HR;idx.push(a,a+HR,b,b,a+HR,b+HR)}
   const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.BufferAttribute(pa,3));g.setAttribute('normal',new THREE.BufferAttribute(new Float32Array(nv*3),3));g.setIndex(idx);
   const hm=new THREE.Mesh(g,HOSE);hm.castShadow=true;hm.frustumCulled=false;scene.add(hm);
-  hoses.push({fa,fb,sag,rad:rad||0.032,g,pa,e:[NaN,0,0,0,0,0]});
+  hoses.push({fa,fb,sag,rad:rad||0.032,g,pa,m:hm,e:[NaN,0,0,0,0,0]});
 }
 function updateHoses(){
   for(const h of hoses){
     h.fa(hA);h.fb(hE);
+    // (v547) a hose is two or three inches thick and its points are the world's own, so it was never left out of a
+    // frame: fourteen draws and their shadows from anywhere on the map, Main Street included. Past 400 ft from the
+    // camera (under a pixel wide) it is not drawn; while the game loads all are, so their shader is built then
+    h.m.visible=!LOADP.done||Math.hypot(camera.position.x-hA.x,camera.position.z-hA.z)<HOSE_FAR;
     // a hose whose ends have not moved keeps its shape (most frames: the machine parked, or only another one working)
     const e=h.e;if(e[0]===hA.x&&e[1]===hA.y&&e[2]===hA.z&&e[3]===hE.x&&e[4]===hE.y&&e[5]===hE.z)continue;
     e[0]=hA.x;e[1]=hA.y;e[2]=hA.z;e[3]=hE.x;e[4]=hE.y;e[5]=hE.z;const L=hA.distanceTo(hE);
