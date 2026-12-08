@@ -426,7 +426,12 @@ function verCheck(back){if(verBusy||!GAME_V||!window.fetch)return;verBusy=true;
   fetch('data/effort.js?t='+Date.now(),{cache:'no-store'}).then(r=>r.ok?r.text():'').then(t=>{let n=0;for(const m of t.matchAll(/"v":\s*(\d+)/g))n=Math.max(n,+m[1]);
     if(n<=GAME_V)return;
     if(!bench.on&&(back||!help.hidden||!st.startT))verReload();
-    else{const b=$('#updBtn');b.textContent=`Version ${n} is out · tap to update`;b.hidden=false}}).catch(()=>{}).finally(()=>{verBusy=false})}
+    else{const b=$('#updBtn');b.textContent=`Version ${n} is out · tap to update`;b.hidden=false;verAhead(n)}}).catch(()=>{}).finally(()=>{verBusy=false})}
+// (a version that lands mid-play: its files are fetched behind the game by sw.js, so the update opens from the device
+// instead of downloading at its start, and the button says when it is ready; v557)
+let verAheadV=0;
+function verAhead(n){try{const sw=navigator.serviceWorker;if(!sw||!sw.controller||verAheadV===n)return;verAheadV=n;sw.controller.postMessage({t:'ahead'})}catch(e){}}
+try{if(navigator.serviceWorker)navigator.serviceWorker.addEventListener('message',e=>{if(e.data&&e.data.t==='ahead'&&verAheadV){const b=$('#updBtn');if(!b.hidden)b.textContent=`Version ${verAheadV} is ready · tap to update`}})}catch(e){}
 $('#updBtn').onclick=verReload;
 document.addEventListener('visibilitychange',()=>{if(!document.hidden)verCheck(true)});
 addEventListener('pageshow',e=>{if(e.persisted)verCheck(true)});

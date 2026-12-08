@@ -319,7 +319,7 @@ function frame(now){
   const fv=mode==='boat'?btCur():mode==='heavy'?hvCur():mode==='bike'?bk:mode==='truck'?tr:mode==='mow'?mw:mode==='skid'?sk:mode==='walk'?wk:st;sun.position.set(fv.x,fv.y,fv.z).addScaledVector(LIGHT_DIR,SUN_D); sun.target.position.set(fv.x,fv.y,fv.z);
   {const o=groundOcc.value;o[0].set(st.x,st.z,st.yaw,0);o[2].set(tr.x,tr.z,tr.yaw,0)}
   timeU.value=now/1000;
-  if(shNoMap())renderer.shadowMap.needsUpdate=true;shadowProxyTick();if(typeof contactTick==='function')contactTick();slpTick();lawnLod();tuftLod();brushLod();turfLod();rainCover();if(vr.fake)vrFakeHead();warmAllTick();warmLaterTick();warmDrawTick();warmNearTick();warmFarTick();ltOtherTick();loadReportTick();repHudTick();shBenchTick();gpuWarmTick();shGateTick();if(!loadHold()){if(typeof inRoomDraw==='function')inRoomDraw();if(typeof stProbeDraw==='function')stProbeDraw();const wm=warmPre(),d0=performance.now(),di=drawInfo();postRender();drawNew.on=false;warmPost(wm);if(performance.now()-d0>80)drawSlow(d0,di)}if(vrOn())vrAfter();
+  if(shNoMap())renderer.shadowMap.needsUpdate=true;shadowProxyTick();if(typeof contactTick==='function')contactTick();slpTick();lawnLod();tuftLod();brushLod();turfLod();rainCover();if(vr.fake)vrFakeHead();warmAllTick();warmLaterTick();warmDrawTick();warmNearTick();warmFarTick();ltOtherTick();loadReportTick();repHudTick();shBenchTick();gpuWarmTick();shGateTick();if(!loadHold()){if(typeof inRoomDraw==='function')inRoomDraw();if(typeof stProbeDraw==='function')stProbeDraw();const wm=warmPre(),d0=performance.now(),di=drawInfo();postRender();drawNew.on=false;warmPost(wm);if(performance.now()-d0>80)drawSlow(d0,di);viewShotTick()}if(vrOn())vrAfter();
   if(bench.on)benchSample(dt);
   fpsFrames++;fpsTime+=dt;
   if(fpsTime>=0.5){
@@ -737,6 +737,14 @@ const repHud={el:null,st:'wait',t:0};
 // Graphics level (kept in this browser, bhd_loadLast), and the longest wait: the stretch between one step finishing
 // and the next that took longest, named by the step it was waiting for. Shown on the report's readout for its first
 // minute and sent with the report (sum)
+// The start screen's backdrop next time (start.js startLast): a small picture of the view, taken right after a frame
+// is drawn (the only moment the canvas still holds it), on the first frame of play and every 90 s after. Kept in the
+// device's cache store, not with the saves (their room is small). 640 px wide: scaled on the card, so nothing big is read back.
+const viewShot={t:0,cv:null};
+function viewShotTick(){const now=performance.now();if(viewShot.t&&now-viewShot.t<90000)return;
+  if(!LOADP.done||!st.startT||edOn||!help.hidden||vrOn()||document.hidden||!self.caches)return;viewShot.t=now;
+  try{const c=renderer.domElement,cv=viewShot.cv||(viewShot.cv=document.createElement('canvas')),w=640,h=Math.max(1,Math.round(w*c.height/c.width));if(cv.width!==w||cv.height!==h){cv.width=w;cv.height=h}
+    cv.getContext('2d').drawImage(c,0,0,w,h);cv.toBlob(b=>{if(b)caches.open('bhd-view').then(k=>k.put('last-view',new Response(b,{headers:{'content-type':'image/jpeg'}}))).catch(()=>{})},'image/jpeg',0.72)}catch(e){}}
 function loadSum(){const S=PF_BOOT.steps,T=PF_BOOT.tl,at=n=>{const e=T.find(r=>r[0]===n);return e?e[1]+e[2]:0},nm={code:'the game code',files:'pictures and models',tex:'pictures to the graphics card',folk:'the townsfolk',town:"the town's buildings",
     bridges:"the bridges' pictures",shaders:'shaders',places:'places looked over',street:'the street in the shop windows',far:'the far world',near:'the near world',end:'the last checks'};
   const P=Object.entries(S).map(([k,v])=>[k,v]);if(at('Far world all built'))P.push(['far',at('Far world all built')]);if(at('Near world all drawn'))P.push(['near',at('Near world all drawn')]);P.push(['end',PF_BOOT.done]);
