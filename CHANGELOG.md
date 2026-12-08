@@ -4,6 +4,7 @@ Every version of Corley's Island, newest first, grouped by the day it went live 
 
 ## Monday, December 7, 2026
 
+- **v571** (10:38 PM) Loading: behind the cover the town's buildings come in with short gaps (and no longer one a second in a hidden window), and the townsfolk are built while the shaders are, not one by one after them.
 - **v570** (10:30 PM) The 173 Christmas wreaths cost over a million triangles a frame on every Graphics level (view and shadows); now only those in view are drawn, far ones as a lighter shape. The tour report splits graphics card time into shadows, view and effects.
 - **v569** (10:29 PM) Loading: the island machines' shaders are built in the background before they are first drawn (two freezes of 8 and 3 s behind the cover), no frame is drawn while far-away shaders build (a 10 s wait), and the first shader pass starts once the buildings round you are in instead of waiting 20 s for the whole town.
 - **v568** (10:26 PM) Glassy at a still dawn, choppy with bigger swells and whitecaps when the wind is up, boats rocking with it, ice along the shore on a hard frost
