@@ -4,6 +4,14 @@ Every version of Corley's Island, newest first, grouped by the day it went live 
 
 ## Monday, December 7, 2026
 
+- **v573** (11:08 PM) The tour test times about 60 more parts of the game by name, each its own time, and tells the game's untimed code from time lost between frames. After any 3 s hiccup the rain's roof map had switched for good to a read that waits for the graphics card every second; it no longer does.
+- **v572** (11:01 PM) The game opens where you left it: on foot at the same spot and floor looking the same way, or in the same machine's seat with the same camera; only a first visit starts at the marina. The clock is saved as you leave.
+- **v571** (10:38 PM) Loading: behind the cover the town's buildings come in with short gaps (and no longer one a second in a hidden window), and the townsfolk are built while the shaders are, not one by one after them.
+- **v570** (10:30 PM) The 173 Christmas wreaths cost over a million triangles a frame on every Graphics level (view and shadows); now only those in view are drawn, far ones as a lighter shape. The tour report splits graphics card time into shadows, view and effects.
+- **v569** (10:29 PM) Loading: the island machines' shaders are built in the background before they are first drawn (two freezes of 8 and 3 s behind the cover), no frame is drawn while far-away shaders build (a 10 s wait), and the first shader pass starts once the buildings round you are in instead of waiting 20 s for the whole town.
+- **v568** (10:26 PM) Glassy at a still dawn, choppy with bigger swells and whitecaps when the wind is up, boats rocking with it, ice along the shore on a hard frost
+- **v567** (10:18 PM) Shops, cafés and pubs are lit from when the staff come in until they leave, dark but for a night light when closed; café tables are taken in at night
+- **v566** (10:06 PM) A dawn chorus in spring, crickets on warm summer nights, frogs loudest in spring, wind brighter in bare branches, the hush of snow
 - **v565** (9:59 PM) In October and November leaves flutter down from the leaf trees, drifting with the wind, more in gusts
 - **v564** (9:53 PM) Graphics round two: worn road decals on every street, a sky kind rolled each day (fair, cirrus, towers, overcast lid), morning valley mist in the post pass, and photo mode (F2) with an hour slider, focus blur and Save picture.
 - **v563** (9:50 PM) Fireflies on summer nights, moths round the lamps, dragonflies over the shallows and fish rising at dawn and dusk, by the real season

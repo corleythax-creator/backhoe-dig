@@ -24,6 +24,12 @@ const BF_SITE='https://corley-forge-studio.vercel.app/building/library/',BF_PLAC
 // drawn (bfSync1). BF_ONLY, a set of building ids, brings in only those (the loading-speed test of Nov 10 had the
 // brewery alone); the rest then keep the game's own stand-ins
 const BF_ONLY=null,BF_FIRST=70,BF_GAP=250;
+// behind the loading cover no frame is drawn between buildings, so the gap there is BF_GAP_LOAD (the 72 gaps were 18 of
+// the 24 s the rest of the town took in the owner's v564 load); and it is not left to a timer in a hidden or covered
+// window, where the browser fires timers once a second (his v566 load: a building a second, the town in at 75 s)
+const BF_GAP_LOAD=60;
+function bfGap(){const ms=LOADP.done?BF_GAP:BF_GAP_LOAD;return new Promise(r=>{if(!document.hidden||LOADP.done){setTimeout(r,ms);return}
+  const c=new MessageChannel(),t=performance.now();c.port1.onmessage=()=>{if(performance.now()-t>=ms)r();else c.port2.postMessage(0)};c.port2.postMessage(0)})}
 const BF_NEAR=30,BF_OPEN=1.35,BF_STAFF=new Set(['counter','desk','island']),BF_SHOP=new Set(['counter','washer','dryer','desk','island','fridge','range','vanity']);
 const bf={lib:null,places:null,kinds:{},inst:{},lots:[],gen:0,qa:new THREE.Quaternion(),ay:new THREE.Vector3(0,1,0)};
 // which setting draws an area's buildings
@@ -243,7 +249,7 @@ function bfGlPick(cam){const G=[],far=TU.bfGlowFar??55;bfLt.gl=G;if(!(gfxCur&&gf
 // each frame: their boxes and light, fading out toward the edge of the range
 function bfGlTick(lamp){const U=LM_U,far=TU.bfGlowFar??55,gk=(TU.bfGlow??1)*BF_FILL_I*LI;let n=0;
   for(const e of bfLt.gl){const q=e.q,B=e.B,p=B.g.position;
-    const s=Math.min(2,q.a*lamp*(q.room?bfRoomK(B,q.room):1)+q.o)*gk*(B===bfLt.inB?1-bfLt.fillK:1)*Math.max(0,Math.min(1,(far-e.d)/10));if(!(s>1e-3))continue;
+    const s=Math.min(2,q.a*lamp*(q.room||B.bizK!=null?bfRoomK(B,q.room):1)+q.o)*gk*(B===bfLt.inB?1-bfLt.fillK:1)*Math.max(0,Math.min(1,(far-e.d)/10));if(!(s>1e-3))continue;
     const f=B.g.rotation.y,c=Math.cos(f),sn=Math.sin(f);U.uGlA.value[n].set(p.x+q.mx*c+q.mz*sn,p.z-q.mx*sn+q.mz*c,c,sn);
     U.uGlB.value[n].set(q.hx,q.hz,p.y+q.y0,p.y+q.y1);U.uGlC.value[n].set(q.col.r*s,q.col.g*s,q.col.b*s,0);n++}
   U.uGlN.value=n}
@@ -799,7 +805,7 @@ async function bfSync1(){if(typeof FX==='undefined'||!FX.length)return;const gen
     bfAhead(todo.slice(first.length));
     if(first.length&&!await put(first))return;
     bfLay();bf.ready=true;if(!LOADP.done)pfMark('Town near buildings in',performance.now(),first.length+' of '+todo.length);
-    for(const p of todo.slice(first.length)){await new Promise(r=>setTimeout(r,BF_GAP));if(gen!==bf.gen)return;
+    for(const p of todo.slice(first.length)){await bfGap();if(gen!==bf.gen)return;
       try{if(!await put([p]))return}catch(e){console.warn('Building Forge: '+p.id+' not loaded',e)}}
     bf.done=true;if(!LOADP.done)pfMark('Town all in',performance.now(),`${bf.lots.length} buildings, ${bfTx.n} pictures packed, ${bfTx.plain} plain`)}
   catch(e){console.warn('Building Forge: the town not loaded',e);bfLay();return}}

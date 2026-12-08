@@ -47,18 +47,27 @@ function ambKnock(t,k,fx){const o=actx.createOscillator(),g=sndGain(0,amb.stepG)
 // a boot in mud: a wet slap going down, then the suck as it pulls free
 function ambSquelch(t,k,fx){sndShot('slap',amb.stepG,t,0.55+0.15*Math.random(),0.42*k*fx);
   ambNoise(t,'lowpass',700,0,0.7,0.09,0.3*k*fx);ambNoise(t+0.07+0.05*Math.random(),'bandpass',1900+400*Math.random(),380,4,0.16,0.35*k*fx)}
+// how loud each bed is for the season (the real day, season.js), the hour, the air (smoke.js airTemp) and snow lying
+function ambSeason(){const d=typeof seasonDay==='function'?seasonDay():180,h=typeof townHour==='function'?townHour():12,
+    T=typeof smo==='object'?smo.T:65,band=(a,b,e)=>ss(a-e,a+e,d)*(1-ss(b-e,b+e,d)),snow=typeof seasonCold==='function'?seasonCold()[1]:0;
+  const spring=band(75,170,12),chorus=spring*ss(4.3,5.2,h)*(1-ss(7,8.5,h));
+  amb.seas={birds:(0.35+0.65*band(70,290,18))*(1+1.3*chorus),crickets:band(165,275,14)*ss(52,64,T),
+    frogs:(0.25+0.75*spring+0.35*band(170,230,10))*ss(42,55,T),bare:1-band(105,315,10),hush:1-0.55*ss(0.1,0.6,snow)}}
 function ambTick(dt,t,quiet){
   if(!amb){if(!snd.buf.wind)return;ambBuild()}
   const r=weather.r,dry=1-ss(0.05,0.4,r),cab=camMode==='cab'&&mode!=='walk',inside=cab?0.45:1;
   const day=ss(-4,8,dn.el)*(edOn?0.6:1),lift=ss(-5,25,camera.position.y);
+  // the season and the weather (ambSeason, every 2 s): birds fewer in winter, a dawn chorus in spring; crickets on
+  // warm summer nights, frogs loudest in spring; wind brighter through bare branches; snow on the ground hushes it all
+  if((amb.seasT=(amb.seasT||0)-dt)<=0){amb.seasT=2;ambSeason()}const S=amb.seas;
   if((amb.lakeT-=dt)<=0){amb.lakeT=0.5;ambLake()}
   // wind: a slow random walk of gusts, stronger up on the mesa and in a storm
   amb.gustV+=((Math.random()-0.5)*1.2-amb.gustV*0.6)*dt;amb.gust=clamp(amb.gust+amb.gustV*dt,0,1);
   const wv=(0.25+0.35*lift+0.5*ss(0.2,1,r))*(0.6+0.6*amb.gust);
-  amb.wind.g.gain.setTargetAtTime(quiet*inside*wv*0.55,t,0.4);amb.wind.f.frequency.setTargetAtTime(cab?900:1200+2400*amb.gust,t,0.4);
-  amb.birds.g.gain.setTargetAtTime(quiet*inside*day*dry*(1-0.5*amb.lake)*0.45,t,0.8);
-  amb.crickets.g.gain.setTargetAtTime(quiet*inside*ambNight*dry*0.35,t,0.8);
-  amb.frogs.g.gain.setTargetAtTime(quiet*inside*ambNight*dry*(0.12+0.5*amb.lake),t,0.8);
+  amb.wind.g.gain.setTargetAtTime(quiet*inside*wv*0.55*S.hush*(1+0.25*S.bare),t,0.4);amb.wind.f.frequency.setTargetAtTime(cab?900:(1200+2400*amb.gust)*(1+0.6*S.bare)*(0.6+0.4*S.hush),t,0.4);
+  amb.birds.g.gain.setTargetAtTime(quiet*inside*day*dry*(1-0.5*amb.lake)*0.45*S.birds*S.hush,t,0.8);
+  amb.crickets.g.gain.setTargetAtTime(quiet*inside*ambNight*dry*0.35*S.crickets,t,0.8);
+  amb.frogs.g.gain.setTargetAtTime(quiet*inside*ambNight*dry*(0.12+0.5*amb.lake)*S.frogs,t,0.8);
   // the lake lapping the shore nearest you, from its side; livelier when the wind is up
   amb.lapG.gain.setTargetAtTime(quiet*inside*amb.lake*(0.5+0.3*ss(0.2,1,r))*0.8,t,0.6);if(amb.lapP)amb.lapP.pan.setTargetAtTime(amb.lakePan,t,0.6);
   // rain: light rain comes in first, the heavy layer with the downpour; on the cab roof it is duller and closer

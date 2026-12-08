@@ -45,20 +45,20 @@ function lkBedTick(ms){if(!lkBedJobs.length)return;const until=performance.now()
 // anything but the lake. Off the edges of last frame's picture the sky's reflection stays
 let lkRefOn=false;const lkRefU={uLkRef:{value:new THREE.Vector3(0,0.8,1)}};
 const lkU={uTime:timeU,uNrm:{value:lkNrm},uBed:{value:lkBed},uBedBox:{value:new THREE.Vector4(LK_BOX[0],LK_BOX[1],1/LK_BOX[2],1/LK_BOX[3])},
-  uChop:{value:1},uRain:{value:0}};
+  uChop:{value:1},uRain:{value:0},uSwell:{value:1},uCap:{value:0},uIce:{value:0}};
 const lkMat=new THREE.MeshStandardMaterial({color:0xffffff,roughness:0.05,metalness:0,envMap:skyEnv,transparent:true,
   blending:THREE.CustomBlending,blendSrc:THREE.OneFactor,blendDst:THREE.OneMinusSrcAlphaFactor});
 lkMat.defines={LAKE_Q:2,LK_TOP:LK_TOP.toFixed(3)};
 lkMat.onBeforeCompile=sh=>{Object.assign(sh.uniforms,lkU,lkRefU,pudSsrU);
   // the swells (as lakeY) and their slope, which the ripples ride on
-  sh.vertexShader='uniform float uTime;\nvarying vec3 vWP;\nvarying vec2 vSl;\n'+sh.vertexShader
+  sh.vertexShader='uniform float uTime,uSwell;\nvarying vec3 vWP;\nvarying vec2 vSl;\n'+sh.vertexShader
     .replace('#include <beginnormal_vertex>',`vec4 wp0=modelMatrix*vec4(position,1.0);
       float sa=wp0.x*0.09+uTime*1.1,sb=wp0.z*0.11+uTime*0.8,sc=(wp0.x+wp0.z)*0.23+uTime*1.7;
-      vSl=vec2(0.0144*cos(sa)+0.0138*cos(sc),-0.0143*sin(sb)+0.0138*cos(sc));
+      vSl=vec2(0.0144*cos(sa)+0.0138*cos(sc),-0.0143*sin(sb)+0.0138*cos(sc))*uSwell;
       vec3 objectNormal=normalize(vec3(-vSl.x,1.0,-vSl.y));`)
     .replace('#include <begin_vertex>',`vec3 transformed=vec3(position);
-      transformed.y+=sin(sa)*0.16+cos(sb)*0.13+sin(sc)*0.06;vWP=(modelMatrix*vec4(transformed,1.0)).xyz;`);
-  sh.fragmentShader=`uniform float uTime,uChop,uRain;uniform sampler2D uNrm,uBed;uniform vec4 uBedBox;
+      transformed.y+=(sin(sa)*0.16+cos(sb)*0.13+sin(sc)*0.06)*uSwell;vWP=(modelMatrix*vec4(transformed,1.0)).xyz;`);
+  sh.fragmentShader=`uniform float uTime,uChop,uRain,uCap,uIce;uniform sampler2D uNrm,uBed;uniform vec4 uBedBox;
 varying vec3 vWP;varying vec2 vSl;
 float lkD,lkFoam,lkF,lkDist;vec3 lkN;vec4 lkR=vec4(0.0);
 #if LAKE_Q>1
@@ -93,6 +93,8 @@ vec2 lkRain(vec2 p,float t){vec2 s=vec2(0.0);p*=1.6;vec2 c=floor(p);
       vec2 bu=(vWP.xz-uBedBox.xy)*uBedBox.zw;
       float bed=(bu.x<0.0||bu.y<0.0||bu.x>1.0||bu.y>1.0)?-99.0:LK_TOP-12.75*texture2D(uBed,bu).r;
       lkD=max(vWP.y-bed,0.0);
+      // a skin of ice along the shore on a hard frost (uIce), out to where the water is about 4 ft deep at most
+      float lkIce=uIce>0.001?uIce*(1.0-smoothstep(0.7,1.0,(lkD+0.25*texture2D(uNrm,vWP.xz/17.0).b)/(0.15+1.15*uIce))):0.0;
       // ripples: fainter far off, where they would only sparkle; calmer on the last foot of the shallows
       float near=1.0-0.75*smoothstep(20.0,450.0,lkDist),calm=0.35+0.65*smoothstep(0.0,0.6,lkD);
       // seen at a slant the ripples flatten out (they would only tip the reflection below the horizon)
@@ -106,6 +108,7 @@ vec2 lkRain(vec2 p,float t){vec2 s=vec2(0.0);p*=1.6;vec2 c=floor(p);
       #if LAKE_Q>0
       if(uRain>0.01&&lkDist<45.0)s+=lkRain(vWP.xz,uTime)*uRain*(1.0-lkDist/45.0);
       #endif
+      s*=1.0-0.92*lkIce;
       lkN=normalize(vec3(-s.x,1.0,-s.y));
       // light through the water: the path down to the bed and back (bent at the surface) dims it, a lake's green
       // murk hiding the bed within a few feet; the shallows take a silty green, the deep water dark teal
@@ -115,15 +118,19 @@ vec2 lkRain(vec2 p,float t){vec2 s=vec2(0.0);p*=1.6;vec2 c=floor(p);
       // foam lapping the waterline (it rides the swells, since lkD does), in lace from the noise
       float fn=texture2D(uNrm,vWP.xz/9.0+vec2(0.0,0.006)*uTime).b;
       lkFoam=(1.0-smoothstep(0.0,0.16,lkD))*smoothstep(0.5,0.8,fn+0.3*sin(lkD*40.0-uTime*1.9+fn*4.0))*0.75+(1.0-smoothstep(0.0,0.035,lkD))*0.45;
-      lkFoam=clamp(lkFoam,0.0,1.0);
+      // whitecaps when the wind is up (uCap): broken white on the crests out in open water, drifting downwind
+      if(uCap>0.01&&lkDist<600.0){float cn=texture2D(uNrm,vWP.xz/21.0+vec2(0.011,0.007)*uTime).b,cr=0.5+0.5*sin(dot(vWP.xz,vec2(0.55,0.42))-uTime*2.1+cn*5.0);
+        lkFoam+=uCap*smoothstep(0.88,1.02,cn*0.55+cr*0.6)*smoothstep(0.8,2.5,lkD)*(1.0-smoothstep(250.0,600.0,lkDist))*0.9;}
+      lkFoam=clamp(lkFoam*(1.0-lkIce),0.0,1.0);
       diffuseColor.rgb=mix(diffuseColor.rgb,vec3(0.6),lkFoam);diffuseColor.a=max(diffuseColor.a,lkFoam);
+      diffuseColor.rgb=mix(diffuseColor.rgb,vec3(0.52,0.57,0.6),lkIce);diffuseColor.a=max(diffuseColor.a,lkIce*0.9);
       lkF=0.02+0.98*pow(1.0-cv,5.0);
       #if LAKE_Q>1
       // (the ripples only half as steep for it, so the shore's image wavers rather than breaking up)
       if(uSsr.y>0.0&&lkF>0.03&&lkFoam<0.6){vec3 rd=reflect(-lkV,normalize(mix(vec3(0.0,1.0,0.0),lkN,0.5)));
         if(rd.y>0.0){lkR=lkTrace(vWP+vec3(0.0,0.05,0.0),rd);lkR.a*=uLkRef.z*(1.0-lkFoam);}}
       #endif`)
-    .replace('#include <roughnessmap_fragment>',`float roughnessFactor=mix(0.04,0.15,smoothstep(15.0,700.0,lkDist))+lkFoam*0.6;`)
+    .replace('#include <roughnessmap_fragment>',`float roughnessFactor=mix(0.04,0.15,smoothstep(15.0,700.0,lkDist))+lkFoam*0.6+lkIce*0.25;`)
     .replace('#include <normal_fragment_maps>',`normal=normalize((viewMatrix*vec4(lkN,0.0)).xyz);`)
     .replace('#include <lights_fragment_maps>','#include <lights_fragment_maps>\n#if LAKE_Q>1&&defined( RE_IndirectSpecular )\nradiance=mix(radiance,lkR.rgb,clamp(lkR.a,0.0,1.0));\n#endif\n')
     // the water's own light is let through by alpha, its reflection on top; the bed shows through what is left
@@ -140,4 +147,9 @@ function lakeGfx(q){if(lkMat.defines.LAKE_Q!==q){lkMat.defines.LAKE_Q=q;lkMat.ne
 function lakeTick(dt){lkBedTick(4);
   const g=typeof amb!=='undefined'&&amb?amb.gust:0.5,r=weather.r;
   lkRefU.uLkRef.value.set(renderer.toneMapping===THREE.ACESFilmicToneMapping?1:0,renderer.toneMappingExposure,TU.lakeRef??1);
-  lkU.uChop.value+=(0.75+0.35*g+0.9*ss(0.1,1,r)-lkU.uChop.value)*Math.min(1,dt*0.5);lkU.uRain.value=ss(0.02,0.6,r)}
+  // the day's wind (wind.js): glassy at a still dawn, choppy and capped white in a blow; the swells grow with it, and
+  // lakeY (walker.js) with them, so boats and swimmers ride the same water; ice along the shore on a hard frost
+  const ws=typeof DWIND==='object'?DWIND.s||0:3,e=Math.min(1,dt*0.5),T=typeof smo==='object'?smo.T:50,fr=typeof seasonCold==='function'?seasonCold()[0]:0;
+  lkU.uChop.value+=((0.22+0.13*ws)*(0.85+0.3*g)+0.9*ss(0.1,1,r)-lkU.uChop.value)*e;lkU.uRain.value=ss(0.02,0.6,r);
+  lkU.uSwell.value+=(Math.min(1.7,0.45+0.11*ws+0.5*ss(0.3,1,r))-lkU.uSwell.value)*e;lakeSwell=lkU.uSwell.value;
+  lkU.uCap.value=ss(6,11,ws);lkU.uIce.value=ss(34,22,T)*(0.5+0.5*fr)*(TU.lakeIce??1)}
