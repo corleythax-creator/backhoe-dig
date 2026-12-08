@@ -110,6 +110,7 @@ def main():
     ap.add_argument('--what', required=True)
     ap.add_argument('--trailer', default='Co-Authored-By: Claude <noreply@anthropic.com>')
     ap.add_argument('--town-slow-ok', action='store_true', help='let "the town was not all in" through with a warning (a slow check machine: the town comes in at its own pace there, same as on main)')
+    ap.add_argument('--guard-ok', action='store_true', help='let a load-guard number over its limit through (say why in --what, and raise the limit in data/load-guard.json if it is meant to stay)')
     ap.add_argument('--dry-run', action='store_true')
     o = ap.parse_args()
     global TRAILER
@@ -150,6 +151,7 @@ def main():
     if chk['errors']:
         sys.exit('scene-check found errors:\n' + '\n'.join(chk['errors']))
     print(f"scene-check: {chk['tris']} tris, {chk['chars']} chars, no errors")
+    guard(chk, o.guard_ok)
     if o.dry_run:
         print('dry run: stopping here')
         return
@@ -192,6 +194,24 @@ def main():
         print(f'NOT LIVE YET: {LIVE} still is not serving v{v} after 10 minutes; check the Vercel deployment.')
     if gui_changed:
         print('The screen changed: republish docs/gui-editor.html to the screen editor artifact (CLAUDE.md).')
+
+
+
+def guard(chk, ok):
+    """The load guard: several sessions release the same day, and a slip in what a load costs (a new kind of shader on
+    every material, pictures left unpacked, a slow start-up script) is easy to miss. data/load-guard.json holds a limit
+    for each number scene-check measures; a release over one stops here. Raise a limit on purpose, in the same change."""
+    try:
+        lim = json.load(open(os.path.join(ROOT, 'data', 'load-guard.json'), encoding='utf-8'))['max']
+    except (OSError, KeyError, ValueError):
+        return
+    names = {'programs': 'shader kinds', 'plainMB': 'MB of unpacked pictures', 'packedMB': 'MB of packed pictures', 'codeMs': 'ms for the start-up scripts'}
+    over = [f"{chk[k]} {names[k]} (limit {lim[k]})" for k in names if k in lim and chk.get(k, 0) > lim[k]]
+    print('load guard: ' + ', '.join(f"{chk.get(k, 0)} {names[k]}" for k in names))
+    if over and not ok:
+        sys.exit('load guard: over the limit: ' + '; '.join(over) + '\nFind what added it, or pass --guard-ok and raise the limit in data/load-guard.json if it is meant.')
+    if over:
+        print('WARNING: over the load guard limit (--guard-ok): ' + '; '.join(over))
 
 
 if __name__ == '__main__':

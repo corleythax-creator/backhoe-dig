@@ -1,7 +1,7 @@
 // Corley's Island build-time tracking, read as data by build.html and the master dashboard. Add a version entry when one ships.
 window.EFFORT = {
  "project": "Corley's Island",
- "updated": "2026-12-08T02:15:00Z",
+ "updated": "2026-12-08T02:59:00Z",
  "rateUsd": 100,
  "method": {
   "dh": "Developer hours without AI: what one experienced three.js developer would need to build each version's features by hand, judged feature by feature.",
@@ -270,9 +270,9 @@ window.EFFORT = {
   },
   {
    "d": "2026-12-07",
-   "dh": 86.5,
-   "act": 2.5,
-   "versions": 16
+   "dh": 89.5,
+   "act": 3,
+   "versions": 17
   }
  ],
  "extra": [
@@ -5277,6 +5277,15 @@ window.EFFORT = {
    "tris": 5682268,
    "chars": 3144639,
    "what": "Only the building shells in view are drawn (300,000 to 550,000 fewer triangles a frame in town); a crowd's phones are drawn only when one is out; hydraulic hoses are not drawn from far off; the meter shows graphics memory against a budget; a resolution step down that does not raise the frame rate is taken back"
+  },
+  {
+   "v": 556,
+   "asked": "2026-12-07T20:31:00-06:00",
+   "live": "2026-12-07T20:59:18-06:00",
+   "dh": 3,
+   "tris": 5680605,
+   "chars": 3159659,
+   "what": "Signs are painted at full size only when you are near (140 MB less picture memory), the worker's, the scanned props' and the cars' own pictures are packed (71 MB less), and every release now checks shader kinds, picture memory and start-up time against limits"
   }
  ]
 };
