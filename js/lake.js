@@ -37,12 +37,19 @@ function lkBedTick(ms){if(!lkBedJobs.length)return;const until=performance.now()
       for(let i=b[0];i<=b[1];i++){const h=baseHeight(LK_BOX[0]+(i+0.5)*LK_C,z);lkBedA[j*LK_NX+i]=Math.max(0,Math.min(255,Math.round((LK_TOP-h)*20)))}}
     lkBedJobs.shift()}
   lkBed.needsUpdate=true}
+// the shores in the water (Graphics lkRef, High and Ultra; idea Q06): a reflected ray from each lake pixel stepped out
+// through last frame's picture and its distances (post.js pudSsrTick: the same half-size copy the puddles read), long
+// steps for the far shore, then halved back to what it passes behind; what it meets (cliffs, islands, the town, boats)
+// takes the place of the sky's reflection there, its colour turned back from the screen's (ACES, lkUntone) so the
+// lake's own light and Fresnel work on it as on the sky. Nothing is drawn again for it: no camera, no new shaders for
+// anything but the lake. Off the edges of last frame's picture the sky's reflection stays
+let lkRefOn=false;const lkRefU={uLkRef:{value:new THREE.Vector3(0,0.8,1)}};
 const lkU={uTime:timeU,uNrm:{value:lkNrm},uBed:{value:lkBed},uBedBox:{value:new THREE.Vector4(LK_BOX[0],LK_BOX[1],1/LK_BOX[2],1/LK_BOX[3])},
   uChop:{value:1},uRain:{value:0}};
 const lkMat=new THREE.MeshStandardMaterial({color:0xffffff,roughness:0.05,metalness:0,envMap:skyEnv,transparent:true,
   blending:THREE.CustomBlending,blendSrc:THREE.OneFactor,blendDst:THREE.OneMinusSrcAlphaFactor});
 lkMat.defines={LAKE_Q:2,LK_TOP:LK_TOP.toFixed(3)};
-lkMat.onBeforeCompile=sh=>{Object.assign(sh.uniforms,lkU);
+lkMat.onBeforeCompile=sh=>{Object.assign(sh.uniforms,lkU,lkRefU,pudSsrU);
   // the swells (as lakeY) and their slope, which the ripples ride on
   sh.vertexShader='uniform float uTime;\nvarying vec3 vWP;\nvarying vec2 vSl;\n'+sh.vertexShader
     .replace('#include <beginnormal_vertex>',`vec4 wp0=modelMatrix*vec4(position,1.0);
@@ -53,7 +60,23 @@ lkMat.onBeforeCompile=sh=>{Object.assign(sh.uniforms,lkU);
       transformed.y+=sin(sa)*0.16+cos(sb)*0.13+sin(sc)*0.06;vWP=(modelMatrix*vec4(transformed,1.0)).xyz;`);
   sh.fragmentShader=`uniform float uTime,uChop,uRain;uniform sampler2D uNrm,uBed;uniform vec4 uBedBox;
 varying vec3 vWP;varying vec2 vSl;
-float lkD,lkFoam,lkF,lkDist;vec3 lkN;
+float lkD,lkFoam,lkF,lkDist;vec3 lkN;vec4 lkR=vec4(0.0);
+#if LAKE_Q>1
+uniform sampler2D tSsr;uniform mat4 uPrevVP;uniform vec4 uSsr;uniform vec3 uLkRef;
+// a colour as shown (x: ACES filmic, else plain) back to the light that made it, at exposure y
+vec3 lkUntone(vec3 c){if(uLkRef.x<0.5)return c/uLkRef.y;
+  vec3 v=mat3(0.643038,0.059269,0.005962,0.311187,0.931436,0.063929,0.045775,0.009295,0.930118)*clamp(c,0.0,0.985);
+  vec3 A=v*0.983729-1.0,B=v*0.432951-0.0245786,C=v*0.238081+0.000090537;
+  vec3 r=(-B-sqrt(max(B*B-4.0*A*C,0.0)))/(2.0*A);
+  return max(mat3(1.764741,-0.147028,-0.036337,-0.675778,1.160252,-0.162436,-0.088963,-0.013224,1.198773)*r,0.0)*0.6/uLkRef.y;}
+vec4 lkTrace(vec3 p,vec3 d){float t=0.0,st=0.4,prev=0.0;
+  for(int i=0;i<34;i++){prev=t;t+=st;st*=1.22;vec4 c=uPrevVP*vec4(p+d*t,1.0);if(c.w<=0.05)break;
+    vec2 uv=c.xy/c.w*0.5+0.5;if(uv.x<0.0||uv.y<0.0||uv.x>1.0||uv.y>1.0)break;float dz=c.w-texture2D(tSsr,uv).a;
+    if(dz>0.0&&dz<1.0+t*0.3){float a=prev,b=t;for(int j=0;j<5;j++){float m=0.5*(a+b);vec4 cm=uPrevVP*vec4(p+d*m,1.0);if(cm.w>texture2D(tSsr,cm.xy/cm.w*0.5+0.5).a)b=m;else a=m;}
+      vec4 cb=uPrevVP*vec4(p+d*b,1.0);uv=cb.xy/cb.w*0.5+0.5;vec2 e=smoothstep(0.0,0.06,uv)*smoothstep(0.0,0.06,1.0-uv);
+      return vec4(lkUntone(texture2D(tSsr,uv).rgb),e.x*e.y);}}
+  return vec4(0.0);}
+#endif
 vec2 lkS(vec2 p){return texture2D(uNrm,p).xy*2.0-1.0;}
 #if LAKE_Q>0
 // rings spreading from raindrops: a drop in each cell of a 0.6 m grid, each at its own time
@@ -94,9 +117,15 @@ vec2 lkRain(vec2 p,float t){vec2 s=vec2(0.0);p*=1.6;vec2 c=floor(p);
       lkFoam=(1.0-smoothstep(0.0,0.16,lkD))*smoothstep(0.5,0.8,fn+0.3*sin(lkD*40.0-uTime*1.9+fn*4.0))*0.75+(1.0-smoothstep(0.0,0.035,lkD))*0.45;
       lkFoam=clamp(lkFoam,0.0,1.0);
       diffuseColor.rgb=mix(diffuseColor.rgb,vec3(0.6),lkFoam);diffuseColor.a=max(diffuseColor.a,lkFoam);
-      lkF=0.02+0.98*pow(1.0-cv,5.0);`)
+      lkF=0.02+0.98*pow(1.0-cv,5.0);
+      #if LAKE_Q>1
+      // (the ripples only half as steep for it, so the shore's image wavers rather than breaking up)
+      if(uSsr.y>0.0&&lkF>0.03&&lkFoam<0.6){vec3 rd=reflect(-lkV,normalize(mix(vec3(0.0,1.0,0.0),lkN,0.5)));
+        if(rd.y>0.0){lkR=lkTrace(vWP+vec3(0.0,0.05,0.0),rd);lkR.a*=uLkRef.z*(1.0-lkFoam);}}
+      #endif`)
     .replace('#include <roughnessmap_fragment>',`float roughnessFactor=mix(0.04,0.15,smoothstep(15.0,700.0,lkDist))+lkFoam*0.6;`)
     .replace('#include <normal_fragment_maps>',`normal=normalize((viewMatrix*vec4(lkN,0.0)).xyz);`)
+    .replace('#include <lights_fragment_maps>','#include <lights_fragment_maps>\n#if LAKE_Q>1&&defined( RE_IndirectSpecular )\nradiance=mix(radiance,lkR.rgb,clamp(lkR.a,0.0,1.0));\n#endif\n')
     // the water's own light is let through by alpha, its reflection on top; the bed shows through what is left
     .replace('#include <opaque_fragment>',`vec3 lkDf=reflectedLight.directDiffuse+reflectedLight.indirectDiffuse,lkSp=reflectedLight.directSpecular+reflectedLight.indirectSpecular;
       float lkA=diffuseColor.a+(1.0-diffuseColor.a)*lkF*(1.0-lkFoam);
@@ -105,8 +134,10 @@ vec2 lkRain(vec2 p,float t){vec2 s=vec2(0.0);p*=1.6;vec2 c=floor(p);
 const lake=new THREE.Mesh(new THREE.PlaneGeometry(3400,3400,150,150).rotateX(-Math.PI/2),lkMat);
 lake.position.y=WATER;lake.receiveShadow=true;lake.renderOrder=-1;scene.add(lake);
 // the Graphics setting (gfx.js)
+function lakeRefGfx(on){lkRefOn=!!on}
 function lakeGfx(q){if(lkMat.defines.LAKE_Q!==q){lkMat.defines.LAKE_Q=q;lkMat.needsUpdate=true}}
 // every frame: more of the bed, and the wind's chop and the rain on the water
 function lakeTick(dt){lkBedTick(4);
   const g=typeof amb!=='undefined'&&amb?amb.gust:0.5,r=weather.r;
+  lkRefU.uLkRef.value.set(renderer.toneMapping===THREE.ACESFilmicToneMapping?1:0,renderer.toneMappingExposure,TU.lakeRef??1);
   lkU.uChop.value+=(0.75+0.35*g+0.9*ss(0.1,1,r)-lkU.uChop.value)*Math.min(1,dt*0.5);lkU.uRain.value=ss(0.02,0.6,r)}
