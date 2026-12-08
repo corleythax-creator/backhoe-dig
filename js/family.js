@@ -126,13 +126,22 @@ function famSignPaint(g,x0,y0,W,H,bg,fg,serif,rows,seed){let sd=seed|0||7;const 
   g.restore()}
 // a sign's material: painted wood, a little sheen, the sky in it
 const famSignMat=(tex,o)=>new THREE.MeshStandardMaterial(Object.assign({map:tex,roughness:0.62,metalness:0,envMap:skyEnv,envMapIntensity:0.45},o||{}));
+// A sign's picture is painted small at the start (64 px tall: all that shows from far off) and at its full size only
+// while you are near enough to see more (within 30 times its height, till 45 times; famSignTick, once a second from
+// mdlTick, one sign a turn). All 35 at full size held about 146 MB of pictures on the card and as much again in their
+// canvases, and took 0.7 s of the start to paint (v557). Same painting either way (famSignPaint, its seed).
+const famSigns=[];
+function famSignTex(S,H){const cv=document.createElement('canvas');cv.width=Math.max(8,Math.min(2048,Math.round(H*S.w/S.h)));cv.height=Math.max(8,Math.round(cv.width*S.h/S.w));
+  const g=cv.getContext('2d'),n=S.lines.length,fs=0.7/n;
+  famSignPaint(g,0,0,cv.width,cv.height,S.bg,S.fg,false,S.lines.map((t,i)=>[t,fs*(i?0.72:0.9),0.5+(i-(n-1)/2)*0.78/n,i?600:700]),S.lines[0].length*31+n);
+  const tex=new THREE.CanvasTexture(cv);tex.anisotropy=8;tex.colorSpace=THREE.SRGBColorSpace;return tex}
 function famSign(lines,w,h,x,y,z,ry,bg,fg){
-  const cv=document.createElement('canvas'),R=Math.round(512*w/h);cv.width=Math.min(2048,R);cv.height=Math.round(cv.width*h/w);
-  const g=cv.getContext('2d'),n=lines.length,fs=0.7/n;
-  famSignPaint(g,0,0,cv.width,cv.height,bg,fg,false,lines.map((t,i)=>[t,fs*(i?0.72:0.9),0.5+(i-(n-1)/2)*0.78/n,i?600:700]),lines[0].length*31+n);
-  const tex=new THREE.CanvasTexture(cv);tex.anisotropy=8;tex.colorSpace=THREE.SRGBColorSpace;
-  const m=new THREE.Mesh(new THREE.PlaneGeometry(w,h),famSignMat(tex,{side:THREE.DoubleSide}));
+  const S={lines,w,h,bg,fg,full:null},m=new THREE.Mesh(new THREE.PlaneGeometry(w,h),famSignMat(S.small=famSignTex(S,64),{side:THREE.DoubleSide}));S.m=m;famSigns.push(S);
   m.position.set(x,y,z);m.rotation.y=ry;scene.add(m);return m}
+const _famSgV=new THREE.Vector3();
+function famSignTick(){let did=false;for(const S of famSigns){const m=S.m,d=m.getWorldPosition(_famSgV).distanceTo(camera.position);
+    if(S.full&&d>45*S.h){m.material.map=S.small;S.full.dispose();S.full=null}
+    else if(!S.full&&!did&&d<30*S.h&&m.visible&&Math.abs(_famSgV.x)<5e4){m.material.map=S.full=famSignTex(S,512);did=true}}}
 
 (function(){
   // the spoil yard on Corley's north lawn, where the truck dumps now the cliff is gone
