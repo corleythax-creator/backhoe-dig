@@ -696,7 +696,7 @@ function bfBuild(L,K,item){const it=bf.lib[L.id],face=L.turn*Math.PI/180,c=Math.
       solid(x,z,face,hx,hz,y0+b0-0.05,y0+b1,y0+b1)}}
   // the doors with leaves: each one of RM_DOORS (kind bf: its hinge's foot and the way it faces out), its leaves following
   const doors=[];for(const d of it.doors){const ls=leaves.get(d.id);if(!ls)continue;const n=d.normal,fo=face+Math.atan2(n[0],n[2]),hw=d.width/2;
-    const mx=X(d.center[0],d.center[2]),mz=Z(d.center[0],d.center[2]),D=rmDoor('bf',mx-Math.cos(fo)*hw,fy(d.level||0),mz+Math.sin(fo)*hw,fo,d.width);D.bf=1;
+    const mx=X(d.center[0],d.center[2]),mz=Z(d.center[0],d.center[2]),D=rmDoor('bf',mx-Math.cos(fo)*hw,fy(d.level||0),mz+Math.sin(fo)*hw,fo,d.width);D.bf=1;if(d.exterior&&!d.level){D.ext=1;D.lot=L}
     G.doors.push({d:D,o:{x:D.x,z:D.z,f:D.f,y:D.y}});doors.push({d:D,a:0,leaves:ls,id:d.id})}
   // the game's own room for townsfolk in this building (not an outdoor one), the one with the most spots
   const W0=it.walls.filter(w=>!w[5]),inBox=(x,z)=>x>=item.x0-1&&x<=item.x1+1&&z>=item.z0-1&&z<=item.z1+1;

@@ -108,12 +108,29 @@ const PROPS={
   sandbox:{n:'Sandbox',cat:8,w:2.4,d:2.4,cap:20,pad:[0.18,1.15,1.15]},
   hoop:{n:'Basketball hoop',cat:8,w:1.8,d:1.4,cap:20,solid:[0.5,0.3]},
   goal:{n:'Soccer goal',cat:8,w:3.8,d:1.3,cap:10},
-  cornhole:{n:'Cornhole board',cat:8,w:0.61,d:1.22,cap:40}};
+  cornhole:{n:'Cornhole board',cat:8,w:0.61,d:1.22,cap:40},
+  // the holidays' (holiday.js puts them up round town on the real dates; the editor can place them any time; noEd: ones
+  // that only make sense hung on something, which holiday.js does)
+  xmastree:{n:'Christmas tree (30 ft)',cat:7,w:5.2,d:5.2,cap:12,solid:[0.7,0.7],lamp:['star',[[0,9.42,0]]]},
+  xmaslts:{n:'Lights for the 30 ft tree',cat:5,w:5.2,d:5.2,cap:48,lamp:['bulb',null]},
+  treelts:{n:'Lights round a tree trunk',cat:5,w:0.7,d:0.7,cap:160,lamp:['bulb',null]},
+  cornshock:{n:'Corn shock',cat:7,w:0.9,d:0.9,cap:120},
+  bunting:{n:'Bunting (20 ft)',cat:4,w:6.1,d:0.1,cap:120},
+  wreath:{n:'Wreath',cat:7,w:0.75,d:0.2,cap:320,noEd:1},
+  flagfan:{n:'Flag fan bunting',cat:4,w:1.3,d:0.1,cap:240,noEd:1},
+  postflag:{n:'Flag on a bracket',cat:4,w:0.3,d:1.2,cap:240,noEd:1}};
 // the Things library's groups (the editor's drawer and the block bar's What list)
 const ED_KIND_CATS=['Trees and rocks','Buildings','Fencing','Site gear','Yard','Lights','Road and traffic','Farm and garden','Play','Dock and water'];
 // the string lights' bulbs, hung on a sagging wire between the two poles
 const STR_PTS=[...Array(11)].map((_,k)=>{const x=-2.7+k*0.54;return [x,2.82-0.55*(1-(x/2.95)**2),0]});
 PROPS.stringlts.lamp[1]=STR_PTS;
+// the 30 ft tree's garland: a spiral of bulbs from its foot to its top, laid four times round (one colour each, holiday.js)
+const XMAS_R=y=>0.12+2.45*Math.max(0,1-(y-0.8)/8.4);
+const XMAS_PTS=[...Array(54)].map((_,k)=>{const t=(k+0.5)/54,y=1.05+7.5*t,a=t*Math.PI*2*7;return [Math.cos(a)*(XMAS_R(y)+0.08),y,Math.sin(a)*(XMAS_R(y)+0.08)]});
+PROPS.xmaslts.lamp[1]=XMAS_PTS;
+// lights wound round a town tree's trunk from knee height to where it branches
+const TREELT_PTS=[...Array(30)].map((_,k)=>{const t=k/29,a=t*Math.PI*2*6.5;return [Math.cos(a)*0.26,0.45+2.4*t,Math.sin(a)*0.26]});
+PROPS.treelts.lamp[1]=TREELT_PTS;
 // house colours (the walls take them; everything else on the model is tinted slightly with them)
 const PROP_TINT=[[1,1,1],[1,0.93,0.8],[0.82,0.9,1],[0.86,0.96,0.82],[1,0.84,0.78],[0.9,0.88,0.86]];
 const propIMs={};
@@ -123,7 +140,8 @@ function propModel(fn){const parts=[],c3=h=>new THREE.Color(h);
   const put=(g,col,x,y,z,rx,ry,rz)=>{g=g.index?g.toNonIndexed():g;g.rotateX(rx||0);g.rotateZ(rz||0);g.rotateY(ry||0);g.translate(x,y,z);
     const c=c3(col),n=g.attributes.position.count,a=new Float32Array(n*3);for(let i=0;i<n;i++){a[i*3]=c.r;a[i*3+1]=c.g;a[i*3+2]=c.b}
     g.setAttribute('color',new THREE.BufferAttribute(a,3));parts.push(g)};
-  const B={box:(w,h,d,col,x,y,z,rx,ry,rz)=>put(new THREE.BoxGeometry(w,h,d),col,x,y,z,rx,ry,rz),
+  const B={geo:(g,col,x,y,z,rx,ry,rz)=>put(g,col,x,y,z,rx,ry,rz),
+    box:(w,h,d,col,x,y,z,rx,ry,rz)=>put(new THREE.BoxGeometry(w,h,d),col,x,y,z,rx,ry,rz),
     cyl:(rt,rb,h,seg,col,x,y,z,rx,ry,rz)=>put(new THREE.CylinderGeometry(rt,rb,h,seg),col,x,y,z,rx,ry,rz),
     // a ball r across, stretched by sx, sy, sz; a ring of radius r and tube t, lying flat unless turned
     ball:(r,col,x,y,z,sx,sy,sz)=>put(new THREE.SphereGeometry(r,10,7).scale(sx||1,sy||1,sz||1),col,x,y,z),
@@ -281,6 +299,49 @@ const PROP_MODELS={
   pumpkins:B=>{B.ball(0.28,0xe8761c,0,0.22,0,1,0.78,1);B.cyl(0.02,0.03,0.09,5,0x4a5a2a,0,0.47,0);
     for(const x of [-0.09,0.09])B.box(0.06,0.06,0.03,0x2a1406,x,0.28,0.265,0,0,Math.PI/4);B.box(0.18,0.05,0.03,0x2a1406,0,0.15,0.26);
     B.ball(0.18,0xf08a2a,0.4,0.14,0.15,1,0.75,1);B.cyl(0.015,0.02,0.06,5,0x4a5a2a,0.4,0.3,0.15);B.ball(0.15,0xd8681a,-0.32,0.12,0.22,1,0.8,1);B.cyl(0.015,0.02,0.05,5,0x4a5a2a,-0.32,0.25,0.22)},
+  // ---------- the holidays ----------
+  // a 30 ft spruce: a trunk, nine tiers of drooping boughs, red and gold baubles, a gold star
+  xmastree:B=>{B.cyl(0.9,0.95,0.12,16,0x7a1a1a,0,0.06,0);B.cyl(0.16,0.24,1.4,10,0x4a3424,0,0.7,0);
+    for(let t=0;t<15;t++){const y=0.95+t*0.57,r=XMAS_R(y)*(0.92+0.08*((t*7)%3)),n=Math.max(6,Math.round(r*8));
+      for(let k=0;k<n;k++){const a=(k+(t%3)*0.33+((k*13)%5)*0.06)*Math.PI*2/n,c=Math.cos(a),s=Math.sin(a),col=[0x1d3a22,0x23452a,0x18331e][(k+t)%3],j=0.85+((k*7+t*3)%5)*0.075,yj=y+((k*5)%3-1)*0.09;
+        B.geo(new THREE.SphereGeometry(0.5,8,5).scale(r*1.05*j,0.55,0.9),col,c*r*0.55*j,yj+0.06,s*r*0.55*j,0,-a,-0.25);B.geo(new THREE.ConeGeometry(0.38,r*1.05*j,6),col,c*r*0.5*j,yj-0.08,s*r*0.5*j,0,-a,-Math.PI/2-0.4)}
+      B.cyl(0.08,r*0.88,0.85,14,0x1a3620,0,y+0.25,0)}
+    for(let k=0;k<44;k++){const t=((k*0.618)%1),y=1.2+7.0*t,a=k*2.4,r=XMAS_R(y)*0.95+0.04;B.ball(0.085,k%3?0xb3141c:0xd8b040,Math.cos(a)*r,y-0.12,Math.sin(a)*r)}
+    for(let k=0;k<5;k++)B.box(0.09,0.62,0.06,0xf0c850,0,9.42,0,0,0,k*Math.PI/5);B.cyl(0.04,0.06,0.4,6,0x1a3620,0,9.0,0)},
+  xmaslts:B=>{for(let k=1;k<XMAS_PTS.length;k++){const p=XMAS_PTS[k-1],q=XMAS_PTS[k],l=Math.hypot(q[0]-p[0],q[1]-p[1],q[2]-p[2]);
+      B.box(0.012,0.012,l,0x1a2a1a,(p[0]+q[0])/2,(p[1]+q[1])/2,(p[2]+q[2])/2,-Math.asin((q[1]-p[1])/l),Math.atan2(q[0]-p[0],q[2]-p[2]),0)}
+    for(const p of XMAS_PTS)B.ball(0.035,0xfff0c8,p[0],p[1],p[2],1,1.4,1)},
+  treelts:B=>{for(let k=1;k<TREELT_PTS.length;k++){const p=TREELT_PTS[k-1],q=TREELT_PTS[k],l=Math.hypot(q[0]-p[0],q[1]-p[1],q[2]-p[2]);
+      B.box(0.01,0.01,l,0x1a1a1a,(p[0]+q[0])/2,(p[1]+q[1])/2,(p[2]+q[2])/2,-Math.asin((q[1]-p[1])/l),Math.atan2(q[0]-p[0],q[2]-p[2]),0)}
+    for(const p of TREELT_PTS)B.ball(0.03,0xfff0c8,p[0],p[1],p[2],1,1.4,1)},
+  // stalks bound in a bundle at waist height, splayed at the foot and the tassels
+  cornshock:B=>{for(let k=0;k<16;k++){const a=k*Math.PI*2/16+(k%3)*0.2,c=Math.cos(a),s=Math.sin(a),col=[0xc8a96a,0xb8955a,0xd4b97a][k%3];
+      B.box(0.035,1.0,0.035,col,c*0.27,0.48,s*0.27,s*0.36,0,-c*0.36);B.box(0.03,1.05,0.03,col,c*0.16,1.42,s*0.16,-s*0.22,0,c*0.22);
+      B.box(0.16,0.012,0.05,col,c*0.24,1.25+(k%4)*0.16,s*0.24,0,-a,0.5)}
+    B.cyl(0.13,0.13,0.08,10,0x8a6a3a,0,0.95,0)},
+  // red, white and blue pennants on a sagging cord, hung 2 ft below its ends
+  bunting:B=>{const P=[];for(let k=0;k<=15;k++){const x=-3+k*0.4;P.push([x,0.6-0.32*(1-(x/3)**2)])}
+    for(let k=1;k<P.length;k++){const [x0,y0]=P[k-1],[x1,y1]=P[k];B.box(Math.hypot(x1-x0,y1-y0),0.01,0.01,0xe8e4da,(x0+x1)/2,(y0+y1)/2,0,0,0,Math.atan2(y1-y0,x1-x0))
+      const g=new THREE.BufferGeometry(),mx=(x0+x1)/2,my=(y0+y1)/2-0.3,v=[x0+0.03,y0,0,mx,my,0,x1-0.03,y1,0,x0+0.03,y0,0,x1-0.03,y1,0,mx,my,0];
+      g.setAttribute('position',new THREE.Float32BufferAttribute(v,3));g.computeVertexNormals();B.geo(g,[0xb3192b,0xf2efe6,0x23336e][k%3],0,0,0)}},
+  // a pleated half-round of stars and stripes, hung by its straight edge (its middle at the origin)
+  flagfan:B=>{for(const side of [1,-1]){const z=side*0.006,ry=side>0?0:Math.PI;
+      B.geo(new THREE.RingGeometry(0.001,0.2,10,1,Math.PI,Math.PI),0x23336e,0,0,z,0,ry,0);
+      for(let k=0;k<9;k++)B.geo(new THREE.RingGeometry(0.2,0.62,2,1,Math.PI+k*Math.PI/9,Math.PI/9),k%2?0xf2efe6:0xb3192b,0,0,z+(k%2?0.012:0)*side,0,ry,0);
+      for(let k=0;k<5;k++){const a=Math.PI+(k+0.5)*Math.PI/5;B.box(0.03,0.03,0.004,0xf2efe6,Math.cos(a)*0.12,Math.sin(a)*0.12,z*1.6)}}
+    B.box(1.26,0.03,0.03,0xb3192b,0,0,0)},
+  // a flag on a pole angled 35 degrees up and out from a bracket (the bracket at the origin, the flag out along +z)
+  postflag:B=>{const th=0.61,c=Math.cos(th),s=Math.sin(th);B.box(0.08,0.16,0.04,0x2a2a2a,0,0,0.02);
+    B.cyl(0.012,0.012,1.25,6,0xe8e8e8,0,s*0.62,c*0.62,Math.PI/2-th,0,0);B.ball(0.025,0xd4af37,0,s*1.25,c*1.25);
+    const at=(sc,tc)=>[-sc*c+tc*s,sc*s+tc*c];
+    for(let k=0;k<7;k++){const sc=(k+0.5)*0.0786,[y,z]=at(sc,0.75);B.box(0.006,0.0786,0.9,k%2?0xf2efe6:0xb3192b,0,y,z,-th,0,0)}
+    {const [y,z]=at(0.157,0.48);B.box(0.009,0.314,0.36,0x23336e,0,y,z,-th,0,0)}
+    for(let r=0;r<3;r++)for(let q=0;q<4;q++){const [y,z]=at(0.05+r*0.1,0.34+q*0.09);B.box(0.012,0.018,0.018,0xf2efe6,0,y,z,-th,0,0)}},
+  // fir and boughs in a ring, berries and a red bow at its foot (its middle 16 in up)
+  wreath:B=>{B.tor(0.3,0.085,0x1f3d24,0,0.4,0,0);for(let k=0;k<18;k++){const a=k*Math.PI/9,c=Math.cos(a),s=Math.sin(a);
+      B.ball(0.075,k%2?0x2a4f2e:0x1a3620,c*0.3,0.4+s*0.3,0.04,1.3,0.9,0.7);if(k%3===1)B.ball(0.024,0xc01a20,c*0.36,0.4+s*0.36,0.08)}
+    for(const sx of [-1,1]){B.box(0.16,0.09,0.04,0xb3141c,sx*0.08,0.12,0.1,0,0,sx*0.35);B.box(0.045,0.2,0.02,0xb3141c,sx*0.05,0.0,0.09,0,0,sx*0.25)}
+    B.ball(0.04,0x9a1018,0,0.12,0.11)},
   scarecrow:B=>{B.box(0.08,1.9,0.08,0x7a5a3a,0,0.95,0);B.box(1.4,0.06,0.06,0x7a5a3a,0,1.45,0);B.box(0.48,0.6,0.24,0xa03a2a,0,1.22,0);
     for(const s of [-1,1]){B.box(0.6,0.16,0.16,0xa03a2a,s*0.42,1.45,0);B.box(0.08,0.1,0.1,0xe0c060,s*0.74,1.45,0);B.box(0.16,0.5,0.18,0x3a4a6a,s*0.1,0.7,0);B.box(0.1,0.08,0.1,0xe0c060,s*0.1,0.42,0)}
     B.ball(0.16,0xd2b48c,0,1.7,0);B.cyl(0.3,0.3,0.02,12,0x6a5a3a,0,1.83,0);B.cyl(0.1,0.13,0.2,10,0x6a5a3a,0,1.93,0)},
@@ -535,7 +596,8 @@ const PROP_MDL={
 function propPts(a){const p=PROPS[a.t],hw=p.w/2*a.s,hd=p.d/2*a.s,c=Math.cos(a.yaw),s=Math.sin(a.yaw),out=[[a.x,a.z]];
   for(const [u,v] of [[-hw,-hd],[hw,-hd],[-hw,hd],[hw,hd]])out.push([a.x+u*c+v*s,a.z-u*s+v*c]);return out}
 // the ground it stands on: the highest under its footprint for ones with a footing, else under its middle
-function propY(a){const P=PROPS[a.t];if(P.float)return Math.max(surfAt(a.x,a.z),WATER-P.float*a.s);if(!P.deep)return surfAt(a.x,a.z);let y=-1e9;for(const [x,z] of propPts(a))y=Math.max(y,surfAt(x,z));return y}
+// (a.hy: a height of its own, for what holiday.js hangs on posts and doors)
+function propY(a){if(a.hy!=null)return a.hy;const P=PROPS[a.t];if(P.float)return Math.max(surfAt(a.x,a.z),WATER-P.float*a.s);if(!P.deep)return surfAt(a.x,a.z);let y=-1e9;for(const [x,z] of propPts(a))y=Math.max(y,surfAt(x,z));return y}
 // each laid-out asset's instance and the height it stands at ({im, i, py}), for knocking it over (crash.js); kept off
 // the asset itself, which the editor copies as JSON
 const propInst=new WeakMap();
@@ -604,6 +666,7 @@ const LAMP_K={
   heater:{h:0.9,r:1.8,f:0,a:1,col:0xffb070,pb:0.6},
   tower:{h:1.6,r:9,f:8,a:1.5,col:0xfff2d8,ang:0.75,aim:[0,-0.5,1],dist:40,i:1.6},
   fire:{h:1.5,r:3.2,f:0,a:1,col:0xff8a2a,fx:1,ang:1.5,aim:[0,-1,0],dist:9,i:0.9,pb:0.8},
+  star:{h:2.2,r:0,col:0xffe6a0},
   jack:{h:0.6,r:1.0,f:0.3,a:1,col:0xff9a30,fx:1,pb:0.5},
   arrow:{h:0.45,r:0,col:0xffb020,fx:2}};
 // a kind whose light colour can be picked
