@@ -4,6 +4,7 @@ Every version of Corley's Island, newest first, grouped by the day it went live 
 
 ## Monday, December 7, 2026
 
+- **v566** (10:06 PM) A dawn chorus in spring, crickets on warm summer nights, frogs loudest in spring, wind brighter in bare branches, the hush of snow
 - **v565** (9:59 PM) In October and November leaves flutter down from the leaf trees, drifting with the wind, more in gusts
 - **v564** (9:53 PM) Graphics round two: worn road decals on every street, a sky kind rolled each day (fair, cirrus, towers, overcast lid), morning valley mist in the post pass, and photo mode (F2) with an hour slider, focus blur and Save picture.
 - **v563** (9:50 PM) Fireflies on summer nights, moths round the lamps, dragonflies over the shallows and fish rising at dawn and dusk, by the real season
