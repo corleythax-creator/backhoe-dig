@@ -206,6 +206,7 @@ const TUNE=[
   ['fxAo','Screen effects','Shade where things meet and in hollows (Ultra)',1,'pct',0,200,5],['fxAoR','Screen effects','How far that shade reaches',1.6,'ft',0.5,10,0.25],
   ['fxBloom','Screen effects','Glow round bright light (Ultra)',0.2,'pct',0,200,5],['fxBloomThr','Screen effects','How bright light must be to glow',0.88,'pct',40,99,1],
   ['fxCon','Screen effects','Contrast of the colour grade (Ultra)',0.3,'pct',0,100,5],['fxSat','Screen effects','Colour strength of the grade',0.97,'pct',50,150,1],
+  ['fxTod','Screen effects','Grade follows the time of day: cooler mornings, warm golden hour, cool and grey at night (with the colour grade; 0% = the same all day)',1,'pct',0,200,5],
   ['fxVig','Screen effects','Darker corners (vignette)',0.22,'pct',0,80,2],
   // the machines' wear and paint (High, models.js wearPatch)
   ['exhaust','Machines','How much the engines smoke from their stacks (0 = none)',1,'pct',0,300,5],
@@ -249,7 +250,7 @@ const TUNE=[
   ['nightLight','Day and night','Moonlight and starlight at night',1,'pct',0,400,5],
   // the clouds in 3D (storm.js, Medium graphics and up)
   ['clBase','Weather','Cloud base height',460,'ft',500,6000,50],['clDense','Weather','How thick the clouds are',1,'pct',20,400,5],
-  ['clShadow','Weather','How dark the cloud shadows on the ground are',0.8,'pct',0,100,5],
+  ['clGlow','Clouds','Afterglow: cloud bases lit red and orange from below for a while after sunset and before sunrise',1,'pct',0,200,5],['clShadow','Weather','How dark the cloud shadows on the ground are',0.8,'pct',0,100,5],
   ['clCirrus','Weather','High thin cloud',1,'pct',0,200,5],['clBeams','Weather','Sunbeams between the clouds',1,'pct',0,300,5],
   ['clRainbow','Weather','Rainbows after rain',1,'pct',0,200,5],
   ['lampLight','Day and night','Headlights, lamps and lit windows',1,'pct',0,300,5],

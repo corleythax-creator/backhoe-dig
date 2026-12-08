@@ -84,6 +84,8 @@ GFX.high.lawnFar=120;
 GFX.low.stProbe=GFX.med.stProbe=GFX.high.stProbe=false;
 // lkRef the cliffs, islands and town mirrored in the lake from last frame's picture (lake.js lkTrace; no second draw)
 GFX.low.lkRef=GFX.med.lkRef=false;GFX.high.lkRef=true;
+// contact soft dark patches under machines and cars where contact shade is off (contact.js; Medium, and Work below)
+GFX.low.contact=GFX.high.contact=false;GFX.med.contact=true;
 // Ultra: the few townsfolk nearest the camera (at most fgUltra, within TU.tfUltraR) swap to their ultra mesh (townfolk.js tfUh)
 GFX.ultra=Object.assign({},GFX.high,{csm:240,csmSh:4096,name:'Ultra',forge:'hi',fgUltra:3,wild:1,turfR:75,brushR:220,tuftD:14,lawnFar:200,propLtN:8,propLtSh:2,tuftQ:3,ao:true,bloom:true,grade:true,treeR:220,skyLight:true,shSoft:true,wetDrops:true,wetGround:true,cloudQ:3,inSh:true});
 GFX.ultra.cull=2;GFX.ultra.headSh=1024;
@@ -97,14 +99,14 @@ GFX.low.vrSS=GFX.med.vrSS=1;GFX.high.vrSS=1.25;GFX.ultra.vrSS=1.4;
 GFX.quest=Object.assign({},GFX.med,{name:'Quest',pr:1,auto:false,sh:2048,shR:16,tex:'med',aniso:4,dirt:2,lawnFar:8,fog:0.7,wmFine:false,lakeQ:0,cloudQ:0,
   rainN:700,rainSp:180,splashN:260,wakeN:160,brush:0.3,brushR:60,wild:0.35,turf:0.35,turfR:22,model:true,treeR:50,tuft:[0.5,10,30,0.15],vrSS:0.9});
 GFX.quest.town=1;
-GFX.quest.extraLt=false;GFX.quest.bfLt=false;
+GFX.quest.extraLt=false;GFX.quest.bfLt=false;GFX.quest.contact=false;
 // Work: for a weaker PC (an office laptop or desktop with built-in graphics), the High look where it is cheap: the
 // detailed machines, the material relief and sheen, filmic light, the weathering, the bridges' detail, and the same
 // town, buildings, roads and trees as every level (the layout never changes with the Graphics setting). What costs the
 // most is cut back: 1x resolution, one smaller shadow map drawn every other frame, no far shadows, bounced light or
 // lamps that cast light, grass blades and undergrowth like Low, full-detail trees only near you, the medium texture
 // pack, a slightly shorter haze, fewer, simpler townsfolk (the light one past 25 m, not 40) and paint without its clear coat. Picked for you on Intel graphics
-GFX.work=Object.assign({},GFX.high,{name:'Work',aa:false,stProbe:false,ao:false,skyLight:false,shSoft:false,shEvery:2,pr:1,sh:2048,shR:28,soft:false,csm:0,bounce:false,autoExp:false,inLight:false,
+GFX.work=Object.assign({},GFX.high,{name:'Work',contact:true,aa:false,stProbe:false,ao:false,skyLight:false,shSoft:false,shEvery:2,pr:1,sh:2048,shR:28,soft:false,csm:0,bounce:false,autoExp:false,inLight:false,
   tex:'med',aniso:4,dirt:2,lawnFar:10,fog:0.75,cloudQ:1,lakeQ:1,rainN:900,rainSp:240,splashN:350,wakeN:200,brush:0.15,wild:0.35,
   turf:0.35,turfR:22,brushR:60,peb:0,treeR:45,tuftQ:0,tuft:[0.6,12,40,0.2],town:1,forge:'',cull:6,rmNear:25,extraLt:false,headSh:0,propLt:false,bfLt:false,vrSS:1,coat:false,folkHi:25});
 // the bridges' detail parts: gusset and cover plates, lacing and lattice, braces, lamp trim, the covered bridge's
@@ -224,7 +226,7 @@ function gfxApply(){const g=gfxCur=Object.assign({},GFX[gfxKey],gfxOver);
   if(WM_K!==(g.wmFine?1:GRID_K))wmSet(g.wmFine);
   mudGfx(g.wmFine);
   // the lake: close-up ripples and rain rings (lake.js)
-  lakeGfx(g.lakeQ);lakeRefGfx(g.lkRef);
+  lakeGfx(g.lakeQ);lakeRefGfx(g.lkRef);if(typeof contactGfx==='function')contactGfx(g.contact);
   // the screen effects: shade where things meet, glow, colour grade (post.js)
   // the eye adjusting to the light outdoors (post.js; before postGfx, which keeps the off-screen picture for it)
   autoExpGfx(g.autoExp);
@@ -344,6 +346,7 @@ const GFX_ROWS=[
   ['Effects'],
   {id:'dirt',label:'Dirt detail',hint:'Clods, flying dirt and lumpy loads. 16x is for screenshots.',opts:[[1,'1x'],[2,'2x'],[4,'4x'],[16,'16x']]},
   {id:'lakeQ',label:'Lake water',hint:'Fine ripples close up and rain rings on the lake, or plainer water.',opts:[[0,'Simple'],[1,'Good'],[2,'Fine']]},
+  {id:'contact',label:'Ground patches',hint:'A soft dark patch on the ground under each machine and car, for when Contact shade is off.',opts:onOff},
   {id:'lkRef',label:'Shores in the lake',hint:'The lake mirrors the cliffs, islands, town and boats round it, as well as the sky (from the picture already drawn: nothing is drawn twice). Needs Contact shade or another screen effect on.',opts:onOff},
   {id:'wmFine',label:'Puddle water',hint:'Fine water with sky reflections, or simple.',opts:[[true,'Fine'],[false,'Simple']]},
   {id:'rainN',label:'Raindrops',opts:[[0,'Off'],[600,'600'],[1500,'1500'],[3000,'3000'],[6000,'6000']]},
