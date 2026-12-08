@@ -274,6 +274,8 @@ const TUNE=[
   // near the camera a light must be to hold one, and how many real lights at once on each Graphics level (Low has none)
   ['bfJoin','Screen effects','Building Forge buildings draw their plain-coloured parts (no picture: furniture frames, trim, doors) joined into one piece per building, with the same colours and shine (far fewer draws in town; 0 off, takes effect on the next load)',1,'n',0,1,1],
   ['bfSee','Screen effects','Building Forge buildings draw their furniture and insides from outside only while one of their windows or outside doors is in view (0 always draws them)',1,'n',0,1,1],
+  ['memBudget','Screen effects','Graphics memory budget: the meter\'s memory figure turns amber past four fifths of this and red over it, and the load report notes when it is passed, in MB (0 no budget)',2500,'n',0,8000,100],
+  ['bfCull','Screen effects','Building Forge buildings: only the ones in view are drawn (before, one house of a kind in view drew every house of that kind; 0 off)',1,'n',0,1,1],
   ['bfShare','Screen effects','Building Forge buildings share one copy of each material that is the same in several of them (fewer for the game to switch between each frame; 0 off, takes effect on the next load)',1,'n',0,1,1],
   ['bfEnv','Day and night','Building Forge buildings: how much sky light their materials take (more reads lighter and shinier, as in Daylight House Studio)',0.8,'pct',0,300,5],
   ['bfIn','Town','Town buildings from Building Forge: their insides (floors, inside walls) drawn within (0 always)',60,'ft',0,800,10],['bfDoor','Town','…and their doors drawn within (0 always)',150,'ft',0,1500,25],

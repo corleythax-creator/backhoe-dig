@@ -29,6 +29,7 @@ function bucketChip(){const b=bucketNow(),el=$('#bucketChip');if(el.hidden===!!b
 function exOver(v,dt){const a=Math.random()*6.283,x=mid.x+Math.cos(a)*0.5,z=mid.z+Math.sin(a)*0.5;
   if(inDig(x,z,0.5)){deposit(x,z,v,digC.slice(),digMix.slice(),0.9,mudAt(x,z),true);st.dirty=true;st.slumpT=2.5}
   st.spillT=0.5;for(let n=0;n<Math.min(3,Math.ceil(v*200));n++)spawn(mid,0.7)}
+let memTick=0,memOver=false,prTry=null,prNoHelp=0;
 function frame(now){
   // frame cap (Graphics panel): skip this display refresh if the last frame was too recent
   if(gfxCur.fps&&!bench.on&&!vrOn()&&now-last<900/gfxCur.fps)return;
@@ -329,13 +330,27 @@ function frame(now){
     // picture being better than a slow one; twice as fast under 20); step back up only after a long steady run, and
     // never within 30 s of a step down. Only in play: the start card's warm-up frames don't count
     const play=!bench.on&&!vrOn()&&help.hidden&&!loadHold();
-    if(play&&gfxCur.auto&&pr>Math.min(PR_MIN,maxPR)&&f<(pr>1?48:30)){if(++lowN>=(f<20?2:3)){const p0=pr;pr=Math.max(Math.min(PR_MIN,maxPR),f>=30?1:0,pr-(f<20?0.5:0.25));viewDirty=true;lowN=0;prHold=now+30000;if(LOADP.done)pfMark('Resolution changed',performance.now(),`${p0}x to ${pr}x at ${f} fps`)}}else lowN=0;
+    // (Dec 8) a step down that did not help is taken back. Fewer pixels only help when the graphics card is what the
+    // frame waits on; in town the owner's PC waits on the game's own code (the tour's main thread time), and there the
+    // steps down (1.69x to 1.19x within two minutes of loading, v536) cost sharpness for nothing. Three seconds after a
+    // step the frame rate is set against what it was: under 8% better, the resolution goes back and stays for 90 s
+    // (the Graphics guard below then counts it as at its floor, so a really slow picture still steps the level down)
+    if(prTry){if(!play)prTry=null;else if(++prTry.n>1){prTry.s+=f;if(prTry.n>=7){const a=prTry.s/6;
+      if(a<prTry.f0*1.08){const p1=pr;pr=prTry.p0;viewDirty=true;prNoHelp=now+90000;lowN=0;if(LOADP.done)pfMark('Resolution put back',performance.now(),`${p1}x to ${pr}x: ${a.toFixed(0)} fps at the lower one against ${prTry.f0} before, so the graphics card is not what holds the frame`)}prTry=null}}}
+    if(play&&gfxCur.auto&&!prTry&&now>prNoHelp&&pr>Math.min(PR_MIN,maxPR)&&f<(pr>1?48:30)){if(++lowN>=(f<20?2:3)){const p0=pr;pr=Math.max(Math.min(PR_MIN,maxPR),f>=30?1:0,pr-(f<20?0.5:0.25));viewDirty=true;lowN=0;prHold=now+30000;if(pr<p0)prTry={p0,f0:f,n:0,s:0};if(LOADP.done)pfMark('Resolution changed',performance.now(),`${p0}x to ${pr}x at ${f} fps`)}}else lowN=0;
     if(!bench.on&&!vrOn()&&gfxCur.auto&&f>=58&&pr<maxPR&&now>prHold){if(++hiN>=8){const p0=pr;pr=Math.min(maxPR,pr+0.25);viewDirty=true;hiN=0;if(LOADP.done)pfMark('Resolution changed',performance.now(),`${p0}x to ${pr}x at ${f} fps`)}}else hiN=0;
     // graphics guard: still slow at the lowest resolution (under 40 fps on Ultra, under 26 on the others), or under 15
     // at any resolution, and the setting steps down one level (gfx.js): after about 15 s, about 8 s under 20 fps and
     // about 4 s under 15, so an unplayable picture never lasts
-    if(play&&!edOn&&!navigator.webdriver&&GFX_DOWN[gfxKey]&&f<(gfxKey==='ultra'?40:26)&&(pr<=PR_MIN+0.01||f<15)){ultraLowN+=f<15?4:f<20?2:1;if(ultraLowN>=30)ultraGuard(f)}else ultraLowN=0;
+    if(play&&!edOn&&!navigator.webdriver&&GFX_DOWN[gfxKey]&&f<(gfxKey==='ultra'?40:26)&&(pr<=PR_MIN+0.01||f<15||now<prNoHelp)){ultraLowN+=f<15?4:f<20?2:1;if(ultraLowN>=30)ultraGuard(f)}else ultraLowN=0;
     $('#resVal').textContent=pr.toFixed(2).replace(/0$/,'')+'x';
+    // (Dec 8) graphics memory on the meter, from what the game has asked the card to hold (core.js gpuMem): amber past
+    // four fifths of the budget (Tuning memBudget, MB; 0 no budget), red over it, and once over, a line in the load report
+    if((memTick=(memTick+1)%6)===0){const m=gpuMem(),mb=(m.textures+m.geometry+m.targets+m.screen)/1048576,bud=TU.memBudget||0;let e=$('#memVal');
+      if(!e){e=document.createElement('b');e.id='memVal';$('#resVal').parentNode.append(' · ',e)}
+      e.textContent=mb>=1000?(mb/1024).toFixed(2)+' GB':Math.round(mb)+' MB';e.style.color=bud&&mb>bud?'var(--danger)':bud&&mb>bud*0.8?'var(--gas)':'';
+      e.title=`Graphics memory: pictures ${Math.round(m.textures/1048576)} MB, meshes ${Math.round(m.geometry/1048576)} MB, screen and depth ${Math.round((m.screen+m.targets)/1048576)} MB`+(bud?` (budget ${bud} MB)`:'');
+      if(bud&&mb>bud&&!memOver&&LOADP.done){memOver=true;pfMark('Graphics memory over budget',performance.now(),`${Math.round(mb)} MB of ${bud} MB: pictures ${Math.round(m.textures/1048576)}, meshes ${Math.round(m.geometry/1048576)}`)}}
     const t=renderer.info.render.triangles;$('#triVal').textContent=t>=1e6?(t/1e6).toFixed(2)+'M':t>=1e3?Math.round(t/1e3)+'k':t;fpsFrames=0;fpsTime=0}
 }
 // first-use warm-up: what only shows while digging and dumping (the pour streams, flying dirt, clods, dust, packed clay,

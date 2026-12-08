@@ -196,11 +196,17 @@ function tfForge(){const F=tf.F||(tf.F={st:0});if(F.st||!gfxCur.forge)return;F.s
 function tfForgeCrowd(B,id){B.fg=1;const F=tf.F,pm0=performance.now();tf.fgBusy=(tf.fgBusy||0)+1;
   F.f.preload(['island_'+id]).then(([t])=>{pfMark('Townsperson '+id+' loaded',pm0);const pm1=performance.now();tfDieClips(t);tfWalkClips(t);return F.f.crowd('island_'+id,{max:B.cap,clips:F.act?TF_FG_CLIPS.concat(TF_FALL):TF_FG_CLIPS,lod:gfxCur.forge,castShadow:true,receiveShadow:true}).then(c=>{const m=c.object,M=m.material;
     M.roughness=0.86;M.envMap=skyEnv;M.envMapIntensity=0.5;tfSkinLook(M);m.castShadow=!!gfxCur.pbr;m.visible=false;c.stride=F.f.clips.walk.speed*c.type.hip/F.ref;c.runS=(F.f.clips.run||F.f.clips.walk).speed*c.type.hip/F.ref;tfBlendOn(c);c.fdOff=tfFdOff(t);scene.add(m);pfMark('Townsperson '+id+' crowd built',pm1);
+      {const ph=m.children.find(o=>/^forge_phones_/.test(o.name));if(ph&&ph.geometry.attributes.hfPh)tfPh.push({ph,m,a:ph.geometry.attributes.hfPh})}
       return gpuWarm(m).then(()=>{B.fg=c})})})
     .catch(e=>{B.fgErr=1;console.warn('townsfolk forge:',id,e)}).finally(()=>{tf.fgBusy--})}
 // built ahead, wherever the camera is (from the first frames, behind the start card): every character's look and, on
 // High and Ultra, their crowd, one at a time a quarter second apart, so none is built on the frame someone first walks
 // into view (each crowd bakes its clips in one go, the stutter coming into town and round the brewery's many faces)
+// (Dec 8) each crowd's phones are a draw of their own (every person's, shrunk to nothing in the hand of whoever has
+// none out: Human Forge's hfPh, held now and held before), drawn whether or not anyone had a phone: 18 draws on Main
+// Street. A crowd with no phone out or being put away is not drawn (looked at five times a second, in play only)
+const tfPh=[];
+setInterval(()=>{if(typeof LOADP==='undefined'||!LOADP.done)return;for(const e of tfPh){const A=e.a.array,n=Math.min(e.m.count,A.length>>1);let any=false;for(let i=0;i<n&&!any;i++)if(A[i*2]>0||A[i*2+1]>0)any=true;e.ph.visible=any}},200);
 function tfPrep(dt){if(!tf.load)tfLoad();if(tf.load!==2)return;if(gfxCur.forge&&!(tf.F&&tf.F.st))tfForge();
   if((tf.prepT=(tf.prepT||0)-dt)>0)return;tf.prepT=LOADP.done?0.25:0;const M=tf.M;
   for(const k in M)if(!M[k].texing){tfTex(M[k]);break}
