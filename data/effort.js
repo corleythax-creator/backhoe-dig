@@ -1,7 +1,7 @@
 // Corley's Island build-time tracking, read as data by build.html and the master dashboard. Add a version entry when one ships.
 window.EFFORT = {
  "project": "Corley's Island",
- "updated": "2026-12-08T07:53:00Z",
+ "updated": "2026-12-08T08:12:00Z",
  "rateUsd": 100,
  "method": {
   "dh": "Developer hours without AI: what one experienced three.js developer would need to build each version's features by hand, judged feature by feature.",
@@ -276,9 +276,9 @@ window.EFFORT = {
   },
   {
    "d": "2026-12-08",
-   "dh": 14,
-   "act": 2,
-   "versions": 5
+   "dh": 15,
+   "act": 2.5,
+   "versions": 6
   }
  ],
  "extra": [
@@ -5535,6 +5535,15 @@ window.EFFORT = {
    "tris": 5817730,
    "chars": 3290987,
    "what": "A snowfall lies for days and melts off slowly (faster toward spring and in rain); snow on the buildings' roofs and sills and on the cars; plough piles along Main Street's curbs"
+  },
+  {
+   "v": 584,
+   "asked": "2026-12-07T22:16:00-06:00",
+   "live": "2026-12-08T02:12:20-06:00",
+   "dh": 1,
+   "tris": 5804702,
+   "chars": 3291997,
+   "what": "The dig site's water surface took 15 to 25 ms to rebuild four times a second in the rain (about 50 slow frames a tour on the PC): its normals now come straight from the grid, it is rebuilt every 3 s when you are far from it, and the run-off has a frame to itself"
   }
  ]
 };
