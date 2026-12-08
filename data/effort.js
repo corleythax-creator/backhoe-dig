@@ -1,7 +1,7 @@
 // Corley's Island build-time tracking, read as data by build.html and the master dashboard. Add a version entry when one ships.
 window.EFFORT = {
  "project": "Corley's Island",
- "updated": "2026-12-08T02:08:00Z",
+ "updated": "2026-12-08T02:15:00Z",
  "rateUsd": 100,
  "method": {
   "dh": "Developer hours without AI: what one experienced three.js developer would need to build each version's features by hand, judged feature by feature.",
@@ -270,9 +270,9 @@ window.EFFORT = {
   },
   {
    "d": "2026-12-07",
-   "dh": 80.5,
+   "dh": 86.5,
    "act": 2.5,
-   "versions": 15
+   "versions": 16
   }
  ],
  "extra": [
@@ -5268,6 +5268,15 @@ window.EFFORT = {
    "tris": 5695852,
    "chars": 3151522,
    "what": "Graphics 28, 29, 32: steady edges on Ultra (TAA after beach-simulator), sunbeams with a low sun and lamp beams on damp nights (Ultra), and Main Street baked into the shop windows by day and night (High and Ultra, no live drawing)"
+  },
+  {
+   "v": 555,
+   "asked": "2026-12-07T17:41:00-06:00",
+   "live": "2026-12-07T20:15:38-06:00",
+   "dh": 6,
+   "tris": 5682268,
+   "chars": 3144639,
+   "what": "Only the building shells in view are drawn (300,000 to 550,000 fewer triangles a frame in town); a crowd's phones are drawn only when one is out; hydraulic hoses are not drawn from far off; the meter shows graphics memory against a budget; a resolution step down that does not raise the frame rate is taken back"
   }
  ]
 };
