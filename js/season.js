@@ -17,7 +17,21 @@ const seasonSS=(x,a,b)=>{const t=Math.min(1,Math.max(0,(x-a)/(b-a)));return t*t*
 // fresh green from April into June
 function seasonGrass(d){const brown=d>200?seasonSS(d,298,336):1-seasonSS(d,70,112),fresh=d<200?seasonSS(d,85,110)*(1-seasonSS(d,140,170)):0;
   return[brown*(TU.seasonGrass??0.72),fresh*0.6]}
+// cold mornings, rolled per real day (the same all day, on every device): the chance of a white frost by the day of
+// the year (most likely from late November to early March), and of a light snow (December to February); TU.seasonCold
+// 1 shows a frost, 2 a snow day. Frost lies from the night until the sun is up a while and is gone by about 11; a
+// dusting of snow lies all morning and melts through the early afternoon, faster in rain
+function seasonColdDay(d,no){const f=Math.round(TU.seasonCold||0);if(f===1)return{frost:1,snow:0};if(f===2)return{frost:1,snow:1};
+  const r=k=>{const x=Math.sin((no||d)*12.9898+k*78.233)*43758.5453;return x-Math.floor(x)};
+  const winter=d>200?seasonSS(d,300,345):1-seasonSS(d,60,100),deep=d>200?seasonSS(d,330,352):1-seasonSS(d,45,70);
+  const frost=r(1)<0.15+0.5*winter?1:0,snow=r(2)<0.16*deep?1:0;return{frost:frost||snow,snow}}
+function seasonCold(){const d=seasonDay(),c=typeof isleCal==='function'?isleCal():null,day=seasonColdDay(d,TU.seasonDay?d:c&&c.no),h=typeof townHour==='function'?townHour():9;
+  const wet=typeof weather==='object'?weather.r||0:0;
+  const frost=day.frost*(h<6?1:1-seasonSS(h,8,11))*(h>20?seasonSS(h,20,23):h<6?1:1);
+  const snow=day.snow*(1-seasonSS(h,11,15.5))*(1-0.6*seasonSS(wet,0.2,0.7));return[frost,snow]}
 // twice a second: the day, and the trees laid out again when it changes
-function seasonTick(dt){SEASON.t-=dt;if(SEASON.t>0)return;SEASON.t=0.5;const d=seasonDay();if(d===SEASON.d)return;SEASON.d=d;
+function seasonTick(dt){SEASON.t-=dt;if(SEASON.t>0)return;SEASON.t=0.5;const d=seasonDay();
+  {const [f,s]=seasonCold(),U=SEASON_U.uSeason.value;U.z=f;U.w=s}
+  if(d===SEASON.d)return;SEASON.d=d;
   const [b,f]=seasonGrass(d);SEASON_U.uSeason.value.x=b;SEASON_U.uSeason.value.y=f;
   SEASON_TREE.on=true;SEASON_TREE.d=d;treeLayout()}

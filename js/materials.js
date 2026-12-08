@@ -216,14 +216,28 @@ function matTexUpdate(){if(!MAT_GL2||!texOn||!gfxDetail)return;
   const l1=layers.indexOf(MUD_STAGES[0].id),l2=layers.indexOf(MUD_STAGES[1].id);matU.uMudL.value.set(l1>=0&&l2>=0?l1:-1,l2);matLayers=ready}
 // ---------- the real season on the ground (season.js sets the numbers) ----------
 // uSeason: x how dormant the grass is (0 summer green, 1 winter straw), y spring's fresh yellow-green, z morning frost,
-// w snow. seasonPatch puts it in a material's fragment shader just ahead of its emissive step: whatever is green there
+// w snow (frost and snow whiten what faces up, in patches; the material needs vViewPosition, as Lambert, Phong and
+// Standard have). seasonPatch puts it in a material's fragment shader just ahead of its emissive step: whatever is green there
 // (the ground's grass, the field clumps, lawns, the undergrowth) turns toward straw or toward spring's green; dirt, rock,
 // roads and anything not green stay as they are
 const SEASON_U={uSeason:{value:new THREE.Vector4(0,0,0,0)}};
 const SEASON_GLSL=`{float sgG=clamp((diffuseColor.g-max(diffuseColor.r,diffuseColor.b))/max(diffuseColor.g,1e-3)*4.0,0.0,1.0);
   float sgL=dot(diffuseColor.rgb,vec3(0.3,0.59,0.11));
   diffuseColor.rgb=mix(diffuseColor.rgb,vec3(sgL*1.36,sgL*1.04,sgL*0.58),sgG*uSeason.x);
-  diffuseColor.rgb=mix(diffuseColor.rgb,diffuseColor.rgb*vec3(1.1,1.12,0.74),sgG*uSeason.y);}
+  diffuseColor.rgb=mix(diffuseColor.rgb,diffuseColor.rgb*vec3(1.1,1.12,0.74),sgG*uSeason.y);
+  if(uSeason.z+uSeason.w>0.001){
+  // frost and a dusting of snow on what faces up, in patches (by the world place, from the view position)
+  vec3 sgU=normalize((viewMatrix*vec4(0.0,1.0,0.0,0.0)).xyz);float sgUp=clamp(dot(normalize(normal),sgU),0.0,1.0);
+  vec3 sgW=cameraPosition+(-vViewPosition)*mat3(viewMatrix);
+  float sgN=0.45*sgVN(sgW.xz*3.1)+0.3*sgVN(sgW.xz*0.9+7.3)+0.25*sgVN(sgW.xz*0.23+3.1);
+  float sgF=uSeason.z*sgUp*sgUp*(0.6+0.4*sgN);
+  diffuseColor.rgb=mix(diffuseColor.rgb,diffuseColor.rgb*0.4+vec3(0.56,0.6,0.66),sgF*0.75);
+  float sgS=smoothstep(0.62-0.42*uSeason.w,0.8-0.3*uSeason.w,sgN)*uSeason.w*smoothstep(0.45,0.85,sgUp);
+  diffuseColor.rgb=mix(diffuseColor.rgb,vec3(0.9,0.92,0.96),sgS*0.88);}}
+`;
+// smooth value noise (0..1) for the frost and snow patches
+const SEASON_VN=`float sgH(vec2 c){return fract(sin(dot(c,vec2(12.9898,78.233)))*43758.5453);}
+float sgVN(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.0-2.0*f);return mix(mix(sgH(i),sgH(i+vec2(1,0)),f.x),mix(sgH(i+vec2(0,1)),sgH(i+vec2(1,1)),f.x),f.y);}
 `;
 function seasonPatch(sh){Object.assign(sh.uniforms,SEASON_U);
-  sh.fragmentShader='uniform vec4 uSeason;\n'+sh.fragmentShader.replace('#include <emissivemap_fragment>',SEASON_GLSL+'#include <emissivemap_fragment>')}
+  sh.fragmentShader='uniform vec4 uSeason;\n'+SEASON_VN+sh.fragmentShader.replace('#include <emissivemap_fragment>',SEASON_GLSL+'#include <emissivemap_fragment>')}
