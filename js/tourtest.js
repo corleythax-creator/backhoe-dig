@@ -167,7 +167,7 @@ function tourStart(fp,opt){
   Object.assign(tour,{on:true,ph:'start',t:0,pt:0,dt:0,checks:[],legs:{},leg:'',li:0,wi:0,stuckN:0,rec:0,prevNow:0,errs:[],lt:{n:0,ms:0,max:0},barT:0,
     pr:[renderer.getPixelRatio(),renderer.getPixelRatio()],mem0:Object.assign({},renderer.info.memory),progs0:(renderer.info.programs||[]).length,
     heap:performance.memory?[performance.memory.usedJSHeapSize,performance.memory.usedJSHeapSize]:null,
-    cnt:{n:0,under:0,fell:0,sank:0,mute:0,snd:0},path:[],pathT:0,slow:[],loaf:[],laps:[],bat:null,bat0:null,walkM:null,stuckAt:[],hidMs:0,hidAt:0,hidSkip:false,readyT:0,spot:null,nt:null});
+    cnt:{n:0,under:0,fell:0,sank:0,mute:0,snd:0},path:[],pathT:0,slow:[],loaf:[],laps:[],bat:null,bat0:null,walkM:null,stuckAt:[],hidMs:0,hidAt:0,hidSkip:false,readyT:0,spot:null,nt:null,slowBy:{},slowN:0,heap0:0,triT:0});
   if(opt.rain)setWeather('rain');if(opt.night)dnSet(22*60);
   // the four-wheeler and Dexter's boat back where they live, whatever the player did with them
   tour.atv=hvs.findIndex(h=>h.k==='atv'&&Math.hypot(h.K.x-DEX_X,h.K.z-DEX_Z)<100);const h=hvs[tour.atv];
@@ -311,15 +311,53 @@ function tourGpuPoll(){const G=tour.gq;if(!G)return;const {gl,ext}=G;let dis=fal
     if(!dis){const L=tour.legs[b.leg];if(L)L.gpu.push(gl.getQueryParameter(b.q,gl.QUERY_RESULT)/1e6)}G.free.push(b.q)}}
 // after each drawn frame (the timed loop in tourStart): the frame's time, the main thread's and the graphics card's
 // share of it, what the main thread spent it on, and where the player was
-function tourSample(now){const ft=tour.prevNow?(now-tour.prevNow)/1000:0;tour.prevNow=now;tourGpuPoll();
+// Where the triangles go (v556, item 64 of the second list): every 2 s of a leg one frame is drawn with each draw's
+// triangles added up by the kind of thing drawn (the game file that put it in the scene, core.js's pfSrc; a Daylight
+// building's shell, furniture, insides and doors apart) and by pass (the view, the sun's shadows), and the leg's
+// average of those frames goes in the results: what decides far buildings, far trees and lighter far people
+const TOUR_KINDS={forgetown:'Buildings: other',trees:'Trees',plant:'Trees',turf:'Grass',lawns:'Grass',townfolk:'People',walker:'People',pets:'People',models:'Models (cars, props, machines)',mower:'Mowers',
+  excavator:'Machines',heavy:'Machines',backhoe:'Machines',truck:'Machines',trailer:'Machines',boats:'Boats',lakeboats:'Boats',marina:'Marina',lake:'Water',water:'Water',terrain:'Ground',mud:'Ground',dirt:'Ground',digtiles:'Ground',
+  paving:'Paving',scenery:'Land (islands, shore, hills)',family:'Family Island',dexter:"Dexter's Island",jessica:"Jessica's Island",mainland:'Town streets and lots',square:'Town square',suburbs:'Suburbs',waterfront:'Waterfront',
+  bridges:'Bridges',props:'Props',interiors:'Older rooms',street:'Street things',streets:'Street things',train:'Train',birds:'Birds',litter:'Litter and leaves',pebbles:'Pebbles',shadowproxy:'Shadow stand-ins'};
+const tourTri={on:false,orig:null,kind:new WeakMap(),lot:null,lotN:-1,v:null,s:null,fx:new Set(),fxN:-1};
+function tourTriKind(o){const T=tourTri;let k=T.kind.get(o);if(k)return k;
+  if(/^bfv?:/.test(o.name))k='Buildings: walls and roofs';else if(T.fx.has(o))k='Still things, merged (town pieces, docks, fences, signs)';
+  else{let src='',role='';for(let q=o;q&&q!==scene;q=q.parent){if(!role&&T.lot.has(q))role=T.lot.get(q);if(q.userData&&q.userData.pfSrc)src=q.userData.pfSrc}k=role||TOUR_KINDS[src]||src||'Other'}
+  T.kind.set(o,k);return k}
+function tourTriBegin(){const T=tourTri,R=renderer;if(T.on)return;const lots=typeof bf==='object'&&bf.lots?bf.lots:[],n=lots.filter(L=>L.b).length;
+  if(!T.lot||T.lotN!==n){T.lot=new Map();T.lotN=n;T.kind=new WeakMap();for(const L of lots)if(L.b){const B=L.b;T.lot.set(B.g,'Buildings: other');if(B.furn)T.lot.set(B.furn,'Buildings: furniture');if(B.ins)T.lot.set(B.ins,'Buildings: insides');
+      for(const k of ['lvs','shE','shI'])if(B[k])T.lot.set(B[k],'Buildings: doors')}}
+  if(typeof FX_MESH==='object'&&T.fxN!==FX_MESH.length){T.fxN=FX_MESH.length;T.fx=new Set(FX_MESH.map(F=>F.m));T.kind=new WeakMap()}
+  T.on=true;T.v={};T.s={};const orig=T.orig=R.renderBufferDirect,I=R.info.render;
+  R.renderBufferDirect=function(cam,sc,geo,mat,obj){const t0=I.triangles,r=orig.apply(this,arguments),d=I.triangles-t0;
+    if(d>0&&obj){const k=tourTriKind(obj),M=mat&&(mat.isMeshDepthMaterial||mat.isMeshDistanceMaterial||mat.userData&&mat.userData.depth)?T.s:T.v;M[k]=(M[k]||0)+d}return r}}
+function tourTriEnd(L){const T=tourTri;if(!T.on)return false;T.on=false;renderer.renderBufferDirect=T.orig;T.orig=null;
+  if(L){const A=L.tk||(L.tk={n:0,v:{},s:{}});A.n++;for(const k in T.v)A.v[k]=(A.v[k]||0)+T.v[k];for(const k in T.s)A.s[k]=(A.s[k]||0)+T.s[k]}return true}
+// Every slow frame in play named (v556, item 67): a frame over 33 ms and over 1.5 times its leg's usual one, short of
+// a freeze (those are named already), is put down to the first of these that holds: a new shader, pictures or meshes
+// sent to the graphics card, memory clean-up (the page's memory fell by 4 MB or more), the timed part of the game's
+// code that took most over its usual (when that explains 40% of the lost time), else the browser or graphics card
+const TOUR_SLOW=1/30;
+function tourSlowOne(ft,hi,L,skip){const hp=performance.memory?performance.memory.usedJSHeapSize:0,h0=tour.heap0;tour.heap0=hp;L.fs=(L.fs||0)+ft;const mean=L.fs/L.k;
+  if(skip||!hi||ft<=TOUR_SLOW||ft<1.5*mean||ft>=BHT_HITCH||L.k<30)return;
+  const sec=hi.sec||{},nw=hi.nw||{prog:[]},over=(ft-mean)*1000;let why='',note='';
+  if(nw.prog&&nw.prog.length){why='A new shader';note=nw.prog[0]}
+  else if(nw.tex){why='Pictures sent to the graphics card';note=nw.tex+' in one frame'}
+  else if(nw.geo){why='New meshes sent to the graphics card';note=nw.geo+' in one frame'}
+  else if(h0&&h0-hp>4e6){why='Memory clean-up';note=Math.round((h0-hp)/1048576)+' MB freed'}
+  else{let bn='',bx=0;for(const n in sec){const x=sec[n]-((L.sys&&L.sys[n])||0)/L.k;if(x>bx){bx=x;bn=n}}
+    if(bn&&bx>=over*0.4){why=BHT_TIMED[bn]||bn;note=Math.round(bx)+' ms over its usual'}else why="Outside the game's code (the browser or graphics card)"}
+  const e=tour.slowBy[why]||(tour.slowBy[why]={n:0,ms:0,max:0,legs:{},ex:''});e.n++;e.ms+=over;e.max=Math.max(e.max,ft*1000);e.legs[L.name]=(e.legs[L.name]||0)+1;if(!e.ex&&note)e.ex=String(note).slice(0,90);tour.slowN++;L.slowN=(L.slowN||0)+1}
+function tourSample(now){const ft=tour.prevNow?(now-tour.prevNow)/1000:0;tour.prevNow=now;tourGpuPoll();const triF=tourTriEnd(tour.legs[tour.leg]);
   if(tour.ph==='ready'||document.hidden||tour.hidSkip){tour.hidSkip=false;bht.sec={};tour.secPrev=null;bhtNew();if(tour.ph==='ready'){tour.barT-=ft;if(tour.barT<=0){tour.barT=0.25;$('#benchBar').innerHTML=`ISLAND TOUR TEST${tourSweepLbl()}<small>${LOADP.done?'Getting the game ready (shaders, textures, detailed machines)':'Waiting for the game to finish loading'}… ${Math.round(tour.pt)} s</small>`}}return}
   const L=tour.legs[tour.leg];if(L){if(!L.sys)L.sys={};for(const n in bht.sec)L.sys[n]=(L.sys[n]||0)+bht.sec[n]}
   // (ft is the time from the frame before this one to this one, so a freeze in it was in that frame's parts, timed and
   // handed over a sample ago: named with this frame's, the v495 run's 6.0 s in the rain's tick read as "6019 ms outside
   // the game's code" beside 10 ms of drawing, while the leg's own parts showed Rain at 5 ms a frame)
   {const cur=bht.sec;bht.sec=tour.secPrev||{};tour.secPrev=cur}
-  bhtHitch(ft,tour.leg);if(!ft||!L||tour.ph==='start'&&tour.pt<1)return;
+  const hi=bhtHitch(ft,tour.leg);if(!ft||!L||tour.ph==='start'&&tour.pt<1)return;
   L.ft.push(ft);L.cpu.push(tour.cpu);L.tris+=renderer.info.render.triangles;L.calls+=renderer.info.render.calls;L.k++;
+  tourSlowOne(ft,hi,L,triF);tour.triT-=ft;if(tour.triT<=0&&tour.on&&tour.ph!=='done'){tour.triT=2;tourTriBegin()}
   const P=tourPos();tour.pathT-=ft;if(tour.pathT<=0){tour.pathT=0.5;tour.path.push([Math.round(P.x),Math.round(P.z)])}
   // the 40 slowest frames of the run and where they were
   const S=tour.slow;if(S.length<40||ft>S[S.length-1].ft){S.push({ft,x:P.x,z:P.z,leg:tour.leg});S.sort((a,b)=>b.ft-a.ft);if(S.length>40)S.pop()}
@@ -345,7 +383,7 @@ function tourResults(){
   const rows=Object.values(tour.legs).filter(L=>L.k>0).map(L=>{const ft=srt(L.ft),tot=ft.reduce((a,b)=>a+b,0),med=q(ft,0.5),cpu=srt(L.cpu),gpu=srt(L.gpu||[]);
     const stut=L.ft.filter(f=>f>TOUR_STUT&&f>2*med).length,sys=Object.entries(L.sys||{}).map(([n,ms])=>[BHT_TIMED[n]||n,ms/L.k]).sort((a,b)=>b[1]-a[1]).slice(0,4);
     return {name:L.name,n:ft.length,avg:ft.length/tot,low:1/q(ft,0.99),worst:ft[ft.length-1]*1000,med:med*1000,stut,cpu:q(cpu,0.5),cpu95:q(cpu,0.95),gpu:gpu.length?q(gpu,0.5):null,gpu95:gpu.length?q(gpu,0.95):null,
-      tris:L.tris/L.k,calls:L.calls/L.k,stuck:L.stuck,sys}});
+      tris:L.tris/L.k,calls:L.calls/L.k,stuck:L.stuck,sys,tk:L.tk&&L.tk.n?L.tk:null,slowN:L.slowN||0}});
   rows.forEach(r=>{r.busy=Math.max(r.cpu,r.gpu||0);r.use=r.med?r.busy/r.med:0});
   const all=[].concat(...Object.values(tour.legs).map(L=>L.ft)),tot=all.reduce((a,b)=>a+b,0),avg=all.length?all.length/tot:0,allS=srt(all);
   const stut=rows.reduce((a,r)=>a+r.stut,0),slow=rows.reduce((a,r)=>!a||r.avg<a.avg?r:a,null),busiest=rows.reduce((a,r)=>!a||r.busy>a.busy?r:a,null),bad=tour.checks.filter(c=>!c.ok),hs=bht.hitches||[];
@@ -375,12 +413,19 @@ function tourResults(){
   // 1% low and the average frame rate over the whole run, and the bar leg's own. Kept with the run (rec.line, the
   // shared board's data.line) and shown with the earlier runs like this one on this device
   const low1=allS.length?1/q(allS,0.99):0,frzMax=hs.reduce((a,x)=>Math.max(a,x.ms||0),0),barR=rows.find(r=>r.name===TOUR_BARLEG),townR=rows.find(r=>r.name===TOUR_TOWNLEG),cover=typeof PF_BOOT==='object'&&PF_BOOT.done?PF_BOOT.done/1000:0;
+  // (v556) the triangles by kind of thing, and the slow frames by what made them slow
+  const triTxt=(A,sh)=>{const M=sh?A.s:A.v,tot=Object.values(M).reduce((x,y)=>x+y,0)/A.n;return fmtTris(tot)+': '+Object.entries(M).sort((x,y)=>y[1]-x[1]).slice(0,sh?5:10).map(([k,v])=>`${k} ${fmtTris(v/A.n)}`).join(', ')};
+  const triRows=rows.filter(r=>r.tk),triShow=triRows.filter(r=>r.name===TOUR_TOWNLEG||r.name===TOUR_NIGHTLEG||r.name===TOUR_BARLEG),
+    slowL=Object.entries(tour.slowBy||{}).sort((x,y)=>y[1].ms-x[1].ms),slowTxt=([why,e])=>{const lg=Object.entries(e.legs).sort((x,y)=>y[1]-x[1])[0];
+      return `${why} | ${e.n} frame${e.n===1?'':'s'} | ${Math.round(e.ms)} ms lost in all | worst ${Math.round(e.max)} ms | mostly ${lg[0]} (${lg[1]})${e.ex?' | e.g. '+e.ex:''}`},
+    slowHead=`Slow frames in play (over 33 ms and 1.5 times the leg's usual, short of a freeze): ${tour.slowN||0}`;
   const line=`v${ver} · ${gfxName()} · ${w}×${h} · cover ${cover?'lifted at '+cover.toFixed(1)+' s':'not timed'} · ${hs.length} freeze${hs.length===1?'':'s'}${hs.length?' (longest '+(frzMax/1000).toFixed(1)+' s)':''} · 1% low ${low1.toFixed(0)} FPS · average ${avg.toFixed(1)} FPS · `+
     (barR?`bar leg 1% low ${barR.low.toFixed(0)} FPS, worst frame ${Math.round(barR.worst)} ms`:'no bar leg')+
     // (v540) where the time goes, in the line itself: the main thread's and the graphics card's milliseconds a frame
     // over the run, and Main Street's own with its draw calls (the busiest leg: the figures the frame-rate work is set against)
     ` · a frame: main thread ${cpuMed.toFixed(1)} ms${gpuMed!==null?', graphics card '+gpuMed.toFixed(1)+' ms':''}`+
-    (townR?` · Main Street: ${townR.avg.toFixed(0)} FPS, main thread ${townR.cpu.toFixed(1)} ms${townR.gpu!==null?', graphics card '+townR.gpu.toFixed(1)+' ms':''}, ${Math.round(townR.calls)} draws`:'');
+    (townR?` · Main Street: ${townR.avg.toFixed(0)} FPS, main thread ${townR.cpu.toFixed(1)} ms${townR.gpu!==null?', graphics card '+townR.gpu.toFixed(1)+' ms':''}, ${Math.round(townR.calls)} draws`:'')+
+    ` · slow frames ${tour.slowN||0}${slowL.length?' (most time lost to: '+slowL[0][0]+', '+slowL[0][1].n+')':''}`;
   const past=tourHist().filter(r=>r.kind===kind&&r.gfx===gfxKey&&r.gpu===gpuN).slice(-6).reverse().map(r=>r.line||`v${r.v} · average ${(+r.avg||0).toFixed(1)} FPS (an older run: freezes not kept)`);
   let sum=`<div class="lbl">Summary line</div><p id="tourLine"><b>${line}</b></p>`+(past.length?`<p id="tourLinePast"><small>Earlier runs like this one, newest first:<br>${past.join('<br>')}</small></p>`:'')+
     `<div class="lbl" style="margin-top:8px">Frame rate over the tour</div><div class="big ${slow?cls(slow.avg):''}">${avg?avg.toFixed(1)+' FPS':'Not measured'}</div>`;
@@ -410,6 +455,9 @@ function tourResults(){
   const spots=[];for(const s of tour.slow){if(spots.length>=8)break;if(spots.some(p=>Math.hypot(p.x-s.x,p.z-s.z)<25))continue;spots.push(s)}
   if(spots.length){table+='<tr><th colspan="8">Slowest spots (the dots on the map)</th></tr>';
     for(const s of spots)table+=`<tr><td colspan="8">${Math.round(s.ft*1000)} ms · ${mapPlace(s.x,s.z)} (${Math.round(s.x/FT)}, ${Math.round(s.z/FT)} ft) · ${s.leg}</td></tr>`}
+  if((triShow.length?triShow:triRows).length){table+='<tr><th colspan="8">Where the triangles go (a frame every 2 s, averaged)</th></tr>';
+    for(const r of (triShow.length?triShow:triRows.slice(0,4)))table+=`<tr><td>${r.name}</td><td colspan="7"><small>The view ${triTxt(r.tk)}<br>The sun's shadows ${triTxt(r.tk,1)}</small></td></tr>`}
+  if(slowL.length){table+=`<tr><th colspan="8">${slowHead}</th></tr>`;for(const x of slowL.slice(0,10))table+=`<tr><td colspan="8">${slowTxt(x).replace(/ \| /g,' · ')}</td></tr>`}
   const loafTxt=f=>`${(f.ms/1000).toFixed(1)} s, ${f.leg}: `+(f.scripts.length?f.scripts.map(sc=>`${sc.n}${sc.f?' ('+sc.f+')':''} ${sc.ms} ms`).join(', '):'no script ran: the browser or graphics card');
   if(hs.length||tour.loaf.length){table+='<tr><th colspan="8">Freezes (slow frames, with what was slow in them)</th></tr>';for(const x of hs.slice(0,12))table+=`<tr><td colspan="8">${bhtHitchTxt(x)}</td></tr>`;
     for(const f of tour.loaf.slice(0,12))table+=`<tr><td colspan="8">Scripts in a ${loafTxt(f)}</td></tr>`}
@@ -421,15 +469,17 @@ function tourResults(){
     `Checks: ${bad.length?bad.length+' of '+tour.checks.length+' FAILED':'all '+tour.checks.length+' passed'}`,...tour.checks.map(c=>`${c.ok?'pass':'FAIL'} | ${c.name} | ${c.note}`),
     ...sys.map(([k,v])=>`${k}: ${v}`),'Legs:',
     ...rows.map(r=>`${r.name} | ${r.avg.toFixed(1)} avg FPS | ${r.low.toFixed(0)} 1% low | ${Math.round(r.worst)} ms worst | ${r.stut} stutters | main thread ${r.cpu.toFixed(1)} ms (95% ${r.cpu95.toFixed(1)})${r.gpu!==null?` | GPU ${r.gpu.toFixed(1)} ms (95% ${r.gpu95.toFixed(1)})`:''} | ${Math.round(r.use*100)}% of the frame busy | ${fmtTris(r.tris)} tris | ${Math.round(r.calls)} calls${r.stuck?' | stuck '+r.stuck+'x':''}${r.sys.length?' | '+r.sys.map(([k,ms])=>`${k} ${ms.toFixed(1)}`).join(', '):''}`),
+    'Triangles by kind (a frame every 2 s, averaged):',...triRows.map(r=>`${r.name} | view ${triTxt(r.tk)} | shadows ${triTxt(r.tk,1)}`),
+    slowHead,...slowL.slice(0,14).map(slowTxt),
     'Slowest spots:',...spots.map(s=>`${Math.round(s.ft*1000)} ms | ${mapPlace(s.x,s.z)} | ${Math.round(s.x)}, ${Math.round(s.z)} m | ${s.leg}`),
     `Freezes: ${hs.length?hs.length:'none'}`,...hs.slice(0,20).map(bhtHitchTxt),...tour.loaf.slice(0,20).map(f=>'Scripts in a '+loafTxt(f))].join('\n');
-  const rec={t:Date.now(),v:ver,kind,gfx:gfxKey,gpu:gpuN,avg,busy:busyMed,line,cover:+cover.toFixed(1),frz:hs.length,frzMax,low:+low1.toFixed(0),bar:barR?{avg:+barR.avg.toFixed(1),low:+barR.low.toFixed(0),worst:Math.round(barR.worst)}:null,legs:Object.fromEntries(rows.map(r=>[r.name,{avg:+r.avg.toFixed(1),low:+r.low.toFixed(0),busy:+r.busy.toFixed(2),cpu:+r.cpu.toFixed(2),gpu:r.gpu===null?null:+r.gpu.toFixed(2),stut:r.stut,calls:Math.round(r.calls),tris:Math.round(r.tris)}]))};
+  const rec={t:Date.now(),v:ver,kind,gfx:gfxKey,gpu:gpuN,avg,busy:busyMed,line,slow:Object.fromEntries(slowL.slice(0,10).map(([k,e])=>[k,[e.n,Math.round(e.ms)]])),tri:townR&&townR.tk?{v:Object.fromEntries(Object.entries(townR.tk.v).map(([k,v])=>[k,Math.round(v/townR.tk.n)])),s:Object.fromEntries(Object.entries(townR.tk.s).map(([k,v])=>[k,Math.round(v/townR.tk.n)]))}:null,cover:+cover.toFixed(1),frz:hs.length,frzMax,low:+low1.toFixed(0),bar:barR?{avg:+barR.avg.toFixed(1),low:+barR.low.toFixed(0),worst:Math.round(barR.worst)}:null,legs:Object.fromEntries(rows.map(r=>[r.name,{avg:+r.avg.toFixed(1),low:+r.low.toFixed(0),busy:+r.busy.toFixed(2),cpu:+r.cpu.toFixed(2),gpu:r.gpu===null?null:+r.gpu.toFixed(2),stut:r.stut,calls:Math.round(r.calls),tris:Math.round(r.tris)}]))};
   return {title:`Island tour test${tour.fp?', first person,':''} results`,sum,diag,table,device,text,fpsOk,checksOk:!bad.length&&!tour.errs.length,checks:tour.checks,rows,rec,tour:1}}
 
 // done: the run joins this device's history and the shared board, the results are kept for the reload (digtest.js
 // shows them), the clock goes back, and the page reloads to put the player's site back. In a graphics sweep the next
 // level's run follows the reload instead (tourSweepNext)
-function tourEnd(){tour.on=false;SL.x=SL.y=0;const r=tourResults();
+function tourEnd(){tour.on=false;tourTriEnd();SL.x=SL.y=0;const r=tourResults();
   try{const H=tourHist();H.push(r.rec);localStorage.setItem('bhd_tours',JSON.stringify(H.slice(-30)))}catch(e){}
   tourPut(r);
   try{if(tour.keepClock===null)localStorage.removeItem('bhd_clock');else localStorage.setItem('bhd_clock',tour.keepClock)}catch(e){}
@@ -441,7 +491,7 @@ function tourEnd(){tour.on=false;SL.x=SL.y=0;const r=tourResults();
   const go=()=>setTimeout(()=>location.reload(),400);if(!S&&typeof realTour==='function')realTour(go);else go()}
 // stopped by the player (a tap on the banner): no results are kept, a sweep ends, the graphics level and the clock go back,
 // and the page reloads to put the site back, as at the end
-function tourQuit(){const S=tourSweepGet();if(!tour.on&&!S)return;tour.on=false;SL.x=SL.y=0;
+function tourQuit(){const S=tourSweepGet();if(!tour.on&&!S)return;tour.on=false;tourTriEnd();SL.x=SL.y=0;
   try{sessionStorage.removeItem('bhd_tsweep')}catch(e){}if(S)setGfx(S.orig);
   try{if(tour.keepClock===null)localStorage.removeItem('bhd_clock');else if(tour.keepClock!==undefined)localStorage.setItem('bhd_clock',tour.keepClock)}catch(e){}
   if(tour.obs)tour.obs.disconnect();if(tour.lo)tour.lo.disconnect();$('#benchBar').innerHTML='ISLAND TOUR TEST STOPPED<small>Putting your site back…</small>';setTimeout(()=>location.reload(),400)}
