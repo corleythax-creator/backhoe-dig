@@ -1,7 +1,7 @@
 // Corley's Island build-time tracking, read as data by build.html and the master dashboard. Add a version entry when one ships.
 window.EFFORT = {
  "project": "Corley's Island",
- "updated": "2026-12-08T13:15:00Z",
+ "updated": "2026-12-08T18:07:00Z",
  "rateUsd": 100,
  "method": {
   "dh": "Developer hours without AI: what one experienced three.js developer would need to build each version's features by hand, judged feature by feature.",
@@ -276,9 +276,9 @@ window.EFFORT = {
   },
   {
    "d": "2026-12-08",
-   "dh": 19,
-   "act": 4,
-   "versions": 9
+   "dh": 24,
+   "act": 4.5,
+   "versions": 10
   }
  ],
  "extra": [
@@ -5571,6 +5571,15 @@ window.EFFORT = {
    "tris": 5748463,
    "chars": 3297946,
    "what": "The joined far parked cars are first sent to the graphics card one mesh every third frame instead of all in one frame (a 2.5 s and a 0.6 s stall on the PC's v586 tours)"
+  },
+  {
+   "v": 588,
+   "asked": "2026-12-08T11:38:00-06:00",
+   "live": "2026-12-08T12:07:56-06:00",
+   "dh": 5,
+   "tris": 6025874,
+   "chars": 3304346,
+   "what": "Snow lies along branches and on evergreens, takes footprints and tyre tracks, and drifts against buildings' lee walls; High graphics shows the two nearest townsfolk in full detail and draws at 75% sharpened back to full size"
   }
  ]
 };

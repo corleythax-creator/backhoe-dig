@@ -259,6 +259,7 @@ const TUNE=[
   ['litter','Island time','Fallen leaves under the trees and in the gutters, and grit after storms (0 none)',1,'pct',0,100,5],
   ['prints','Island time','Wet footprints and tyre tracks on hard ground after rain (1 yes, 0 none)',1,'n',0,1,1],
   ['printDry','Island time','How long wet prints and tracks take to dry',120,'s',10,600,5],
+  ['printSnow','Island time','How long footprints and tracks in snow last (they go sooner if the snow melts)',900,'s',60,3600,30],
   ['seasonCold','Island time','Cold mornings: 0 by the real day (frost most winter mornings, now and then a light snow), 1 show a frost, 2 show a snow day',0,'n',0,2,1],
   ['holiday','Island time','Holiday decorations in town: 0 by the real date (Halloween in October, Christmas from Thanksgiving to Jan 6, the Fourth around July 4), 1 show Halloween, 2 Christmas, 3 the Fourth, 4 none',0,'n',0,4,1],
   ['airTemp','Island time','Warmer or colder than the day would be (degrees F): below about 55 F chimneys smoke, below 45 F houses breathe vapour from their roofs, below 40 F you see breath',0,'n',-40,40,1],

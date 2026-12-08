@@ -1,4 +1,9 @@
 {
- "about": "The load guard's limits (tools/release.py guard, numbers from tools/scene-check.js). A release over one stops. Measured at v556: 231 shader kinds, 381 MB unpacked pictures, 278 MB packed, 6057 ms start-up scripts on the cloud check machine. Raise a limit only on purpose, in the change that needs it.",
- "max": {"programs": 245, "plainMB": 280, "packedMB": 390, "codeMs": 12000}
+ "about": "The load guard's limits (tools/release.py guard, numbers from tools/scene-check.js). A release over one stops. Measured at v556: 231 shader kinds, 381 MB unpacked pictures, 278 MB packed, 6057 ms start-up scripts on the cloud check machine. Raise a limit only on purpose, in the change that needs it. Raised Dec 8 (v588): programs 245 to 252 and plainMB 280 to 300 for High's close-up townsfolk (item 84: their skin shader and full-size pictures), the 75% upscale pass (item 69), and the prints, snow piles and drifts warmed behind the cover (measured 248 and 286 MB).",
+ "max": {
+  "programs": 252,
+  "plainMB": 300,
+  "packedMB": 390,
+  "codeMs": 12000
+ }
 }
