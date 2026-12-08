@@ -1093,7 +1093,7 @@ function tfParkInst(){if(tf.pkI)return tf.pkI;if(!tf.parked.length)return {};con
 // square. Moved cars (gs changes) build it again
 function tfCarPaintJoin(m){const b=tfCarPaintBase(m);b.vertexColors=true;return b}
 const TF_PK_CELL=1e5;
-function tfParkJoin(gs){const J=tf.pkJ={E:[],ls:-1,gs,pm:new Map()},by=new Map(),v=new THREE.Vector3(),nm=new THREE.Matrix3();
+function tfParkJoin(gs){const J=tf.pkJ={E:[],ls:-1,gs,pm:new Map(),up:0,upT:0},by=new Map(),v=new THREE.Vector3(),nm=new THREE.Matrix3();
   for(const c of tf.parked){if(!tf.pkI[c.k])continue;const lo=tf.cars[c.k].gs.children[1];
     for(const m of lo.children){const g=m.geometry;if(!g.index||!g.attributes.normal||!g.attributes.uv)continue;const paint=!!m.userData.paint,mk=paint?'paint|'+(c.paint.metalness>0.3):m.material.uuid,key=mk+'|'+Math.floor(c.x/TF_PK_CELL)+','+Math.floor(c.z/TF_PK_CELL);
       let E=by.get(key);if(!E){let pm=null;if(paint){pm=J.pm.get(mk);if(!pm)J.pm.set(mk,pm=tfCarPaintJoin(c.paint))}E={mat:paint?pm:m.material,paint,L:[],nv:0,ni:0};by.set(key,E);J.E.push(E)}
@@ -1111,9 +1111,14 @@ function tfParkJoin(gs){const J=tf.pkJ={E:[],ls:-1,gs,pm:new Map()},by=new Map()
 // once a frame: ls says which cars are on their light model, gs where every parked car stands
 function tfParkJoinFill(ls,gs){if(!tf.pkI)return;let J=tf.pkJ;
   if(J&&J.gs!==gs){for(const E of J.E){scene.remove(E.m);E.m.geometry.dispose()}for(const m of J.pm.values())m.dispose();J=null}
-  if(!J)J=tfParkJoin(gs);if(J.ls===ls)return;J.ls=ls;
+  if(!J)J=tfParkJoin(gs);
+  // a mesh is first drawn (its points sent to the graphics card, a megabyte or so each) by itself, one every third
+  // frame: on the PC's v586 tours all fourteen first shown in one frame stalled the card 2.5 s and 0.6 s, in two
+  // tours of three, as the cars first came within reach on the ride to the dock
+  if(J.up<J.E.length&&++J.upT>=3){J.upT=0;const E=J.E[J.up++];E.up=true;E.m.visible=E.k>0}
+  if(J.ls===ls)return;J.ls=ls;
   for(const E of J.E){const ix=E.m.geometry.index,A=ix.array;let k=0;for(const e of E.L)if(e.c.lo){A.set(E.full.subarray(e.i0,e.i0+e.n),k);k+=e.n}
-    E.m.geometry.setDrawRange(0,k);E.m.visible=k>0;if(k){ix.clearUpdateRanges();ix.addUpdateRange(0,k);ix.needsUpdate=true}}}
+    E.k=k;E.m.geometry.setDrawRange(0,k);E.m.visible=k>0&&!!E.up;if(k){ix.clearUpdateRanges();ix.addUpdateRange(0,k);ix.needsUpdate=true}}}
 // The light parked cars' shadows (v585). Each kind's seven or so parts cast by themselves, and their copies are listed
 // again every frame from what is in view, so the kept shadow (shadowproxy.js shc) took every part for a moving thing:
 // about 86 shadow draws a frame on Main Street, a tenth of all the frame's draws. Now the parts cast nothing and each
