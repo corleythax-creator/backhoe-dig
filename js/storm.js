@@ -175,6 +175,18 @@ function clVolRender(){if(!clV.on){clHist.fresh=true;return}const Q=CL_Q[clV.q];
   clHist.vr.copy(camera.matrixWorldInverse).setPosition(0,0,0);clHist.pvp.multiplyMatrices(camera.projectionMatrix,clHist.vr);
   renderer.setRenderTarget(t);renderer.xr.enabled=xr}
 const clSunC=new THREE.Color();let clGen=null;
+// a different sky each day (idea 86): each day of the lake's calendar draws its own kind of sky, by the season, before
+// the weather has its say (the rain's grey deck still closes over any of them): a fair day's heaps; a day of high thin
+// cloud (cirrus) with fewer heaps; a summer afternoon's towering heaps, taller, denser and more of them from late morning
+// to evening; a grey lid (a thin, low layer over most of the sky, no high cloud, the sun through its gaps). Rolled from the
+// island's calendar day (isle.js isleR, as the day's wind is), so every device sees the same sky on the same day; looks only (Tuning clDay 0: always the fair day's)
+const CL_DAYS={fair:{cov:0,top:0,den:1,cir:1,lid:0},cirrus:{cov:-0.03,top:0,den:0.9,cir:1.7,lid:0},towers:{cov:0.06,top:450,den:1.2,cir:0.6,lid:0},lid:{cov:0,top:-250,den:0.6,cir:0,lid:0.8}};
+let clDayK='fair',clDayN=-1;
+function clDay(){const c=typeof isleCal==='function'?isleCal():null;if(c&&c.no!==clDayN){clDayN=c.no;const r=isleR(c.no,23),m=c.m-1,
+    P=m>=4&&m<=8?[['fair',0.45],['cirrus',0.2],['towers',0.25],['lid',0.1]]:[['fair',0.45],['cirrus',0.25],['towers',0.05],['lid',0.25]];
+    let a=0;clDayK='fair';for(const [k,p] of P){a+=p;if(r<a){clDayK=k;break}}}
+  const k=TU.clDay===0?'fair':clDayK,K=CL_DAYS[k],hr=dnMin(dn.t)/60,f=k==='towers'?ss(10.5,14,hr)*(1-ss(18,21,hr)):1;
+  return {k,cov:K.cov*f,top:K.top*f,den:1+(K.den-1)*f,cir:K.cir,lid:K.lid}}
 function clVolTick(dt,cv,off){const q=gfxCur.cloudQ|0;let on=q>0&&!renderer.xr.isPresenting&&!!CL_Q[q];
   // built a few ms a frame (it is about 2.7 s of work, a long freeze on a phone); the flat clouds show until it is done
   if(on&&!clU.uDetail.value){if(!clGen)clGen=(function*(){CS_U.uCSMap.value=yield* clMakeMap();clU.uShape.value=(yield* clMake3D(128,CL_GEN[0],4)).texture;clU.uDetail.value=(yield* clMake3D(32,CL_GEN[1],8)).texture})();
@@ -182,11 +194,11 @@ function clVolTick(dt,cv,off){const q=gfxCur.cloudQ|0;let on=q>0&&!renderer.xr.i
   clV.on=on;clV.q=q;clLay.visible=on;clouds.visible=!on;
   if(!on){CS_U.uCSA.value.w=0;clEnv.visible=false;return}
   // the share of sky covered: a few fair-weather heaps on a dry day, a solid grey deck before a shower
-  const cover=0.06+0.94*Math.pow(cv,1.15),th=1-cover,base=TU.clBase,thick=TU.clDense;clU.uCov.value=cover;
+  const D=clDay(),cover=Math.min(1,Math.max(D.lid,0.06+D.cov+0.94*Math.pow(cv,1.15))),th=1-cover,base=TU.clBase,thick=TU.clDense;clU.uCov.value=cover;
   clU.uTh.value=Math.max(0.0,th-0.04);clU.uW.value=0.22+0.1*cv;clU.uOff.value.copy(off);
   clU.uOff3.value.x=off.x*0.25;clU.uOff3.value.z=off.y*0.25;clU.uOff3.value.y=(clU.uOff3.value.y+dt*1.2)%1e5;
-  clU.uBase.value=base-80*ss(0.5,1,cv);clU.uTop.value=base+420+700*ss(0.3,0.9,cv);
-  clU.uDen.value=0.03*thick*(1+2.5*ss(0.4,1,cv));clU.uHaze.value=4200*gfxFog*(1-0.55*ss(0.4,1,cv));
+  clU.uBase.value=base-80*ss(0.5,1,cv);clU.uTop.value=Math.max(base+160,base+420+700*ss(0.3,0.9,cv)+D.top*(1-ss(0.6,0.95,cv)));
+  clU.uDen.value=0.03*thick*(1+2.5*ss(0.4,1,cv))*D.den;clU.uHaze.value=4200*gfxFog*(1-0.55*ss(0.4,1,cv));
   // lit by the sun (or the moon at night) as it reaches the land, rain and all, and by the sky's own colour
   clU.uSun.value.copy(LIGHT_DIR);clSunC.copy(sun.color).multiplyScalar(1.5*sun.intensity/SUN_I);clU.uSunC.value.copy(clSunC);
   // the afterglow (idea 31): for a while after sunset, and before sunrise, the cloud bases 1,500 ft up still see the sun
@@ -202,7 +214,7 @@ function clVolTick(dt,cv,off){const q=gfxCur.cloudQ|0;let on=q>0&&!renderer.xr.i
   S.uCSB.value.set(LIGHT_DIR.x/sy,LIGHT_DIR.z/sy,(clU.uBase.value+clU.uTop.value)*0.5-0.15*(clU.uTop.value-clU.uBase.value),clU.uTh.value+0.02);S.uCSW.value=0.16;
   clU.uSlant.value.set(S.uCSB.value.x,S.uCSB.value.y);clU.uMid.value=S.uCSB.value.z;
   // high thin cloud: some on a fair day, more as a front comes in ahead of the rain, hidden once the deck closes over
-  clU.uCir.value=TU.clCirrus*(0.45+0.55*ss(0.2,0.6,cv))*(1-ss(0.7,0.95,cv));
+  clU.uCir.value=TU.clCirrus*D.cir*(0.45+0.55*ss(0.2,0.6,cv))*(1-ss(0.7,0.95,cv));
   // sunbeams where the sun breaks between the clouds: none from a clear sky or a solid grey one
   clU.uBeam.value=TU.clBeams*ss(0.12,0.35,cv)*(1-ss(0.75,0.95,cv))*ss(-1,4,dn.el);
   // a rainbow: rain in the air (a while after it stops too) with the sun out behind you, below 42 degrees up
