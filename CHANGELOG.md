@@ -4,6 +4,7 @@ Every version of Corley's Island, newest first, grouped by the day it went live 
 
 ## Tuesday, December 8, 2026
 
+- **v583** (1:53 AM) A snowfall lies for days and melts off slowly (faster toward spring and in rain); snow on the buildings' roofs and sills and on the cars; plough piles along Main Street's curbs
 - **v582** (1:22 AM) The umbrellas and the road spray, which first show when it rains, are drawn once behind the loading cover (the first rain on Main Street stalled the PC for 1.6 and 3 s in two tours of three)
 - **v581** (12:38 AM) Town cars light up at dusk and in rain, brake lights at stops, tyre spray on wet streets; umbrellas in the rain and fewer people out in a downpour; the realism check adds Main Street at night and in rain, a snowy morning and inside the café
 - **v580** (12:30 AM) The street's still reflection is made behind the loading cover instead of when you first near Main Street (a 4 s freeze on the PC's tour), and the dig site's water step is spread over several frames (93 slow frames in the rain)

@@ -388,7 +388,7 @@ function bfCanon(m,tag){if(!m||!m.isMeshStandardMaterial||TU.bfShare===0)return 
     m.normalScale?[n(m.normalScale.x),n(m.normalScale.y)]:0,n(m.aoMapIntensity),n(m.envMapIntensity),m.envMap&&m.envMap.uuid,JSON.stringify(m.defines||{}),
     JSON.stringify(m.userData),BF_TX.map(q=>m[q]?m[q].uuid:'')]);
   const c=bfCanonM.get(k);if(c)return c;bfCanonM.set(k,m);return m}
-function bfPhong(m){if(!m||!m.isMeshStandardMaterial)return m;if(bfMats.has(m))return bfMats.get(m);lmOn(m);if(typeof cdPatch==='function'&&!(m.metalness>0.5)&&m.roughness>0.35)cdPatch(m);if(typeof frPatch==='function')frPatch(m);
+function bfPhong(m){if(!m||!m.isMeshStandardMaterial)return m;if(bfMats.has(m))return bfMats.get(m);lmOn(m);if(typeof cdPatch==='function'&&!(m.metalness>0.5)&&m.roughness>0.35)cdPatch(m);if(typeof frPatch==='function')frPatch(m);if(typeof snPatch==='function')snPatch(m,0);
   m.envMap=skyEnv;m.envMapIntensity=TU.bfEnv;m.needsUpdate=true;bfMats.set(m,m);return m}
 // the street in the town's glass (gfx.js stProbe, High and Ultra): near the town a 360° picture of the street is taken
 // where you are (at most 6 m up), one of its six sides a frame at 128 px with the grass and undergrowth left out, every
@@ -485,7 +485,7 @@ function bfMgKey(m,tag){if(!m||Array.isArray(m)||m.type!=='MeshStandardMaterial'
   const u=Object.assign({},m.userData);delete u.lm;delete u.envI0;delete u.env0;delete u.vk;
   return JSON.stringify([tag,m.side,m.shadowSide,m.flatShading,+(m.envMapIntensity||0).toFixed(4),bfShiny(m)?1:0,m.fog,m.dithering,m.polygonOffset,JSON.stringify(u)])}
 function bfMgMat(m0,key){let m=bfMgM.get(key);if(m)return m;const sh=bfShiny(m0)?1:0;m=m0.clone();m.name='bfJoined';m.color.set(0xffffff);m.roughness=1;m.metalness=1;m.vertexColors=true;
-  delete m.userData.lm;delete m.userData.env0;delete m.userData.envI0;delete m.userData.vk;m.userData.bfSh=sh;m.defines=Object.assign({},m.defines,{BF_MG:''});
+  delete m.userData.lm;delete m.userData.env0;delete m.userData.envI0;delete m.userData.vk;delete m.userData.snP;m.userData.bfSh=sh;m.defines=Object.assign({},m.defines,{BF_MG:''});
   m.onBeforeCompile=function(s){s.vertexShader=s.vertexShader.replace('#include <common>','#include <common>\nattribute vec2 bfRM;varying vec2 vBfRM;').replace('#include <begin_vertex>','#include <begin_vertex>\nvBfRM=bfRM;');
     s.fragmentShader=s.fragmentShader.replace('#include <common>','#include <common>\nvarying vec2 vBfRM;').replace('#include <roughnessmap_fragment>','#include <roughnessmap_fragment>\nroughnessFactor*=vBfRM.x;').replace('#include <metalnessmap_fragment>','#include <metalnessmap_fragment>\nmetalnessFactor*=vBfRM.y;')};
   bfMgM.set(key,m);return bfPhong(m)}
@@ -534,7 +534,9 @@ function bfPack(root,merge,it){const col=root.getObjectByName('Collision');if(co
   // building draws these while all its doors are shut, its leaves one by one only while one swings; in town the leaves
   // one by one were some 400 of the 1,100 draws and 570 shadow draws a frame, owner's v508 tour)
   const shut=x=>{const P=[];for(const L of leaves)if(ext.has(L.userData.door)===x)L.traverse(o=>{if(o.isMesh)P.push(o)});return group(P,I)};
-  const canon=(L,t)=>{for(const x of L)x.mat=Array.isArray(x.mat)?x.mat:bfCanon(x.mat,t+(x.inside?'i':'o'));return bfJoin(L,t,merge)};
+  // (the shell's materials take lying snow on what faces up, snow.js snPatch: roofs, sills, porch roofs; furniture never)
+  const canon=(L,t)=>{for(const x of L)x.mat=Array.isArray(x.mat)?x.mat:bfCanon(x.mat,t+(x.inside?'i':'o'));const J=bfJoin(L,t,merge);
+    if(t==='s'&&typeof snPatch==='function')for(const x of J)if(!Array.isArray(x.mat))snPatch(x.mat,1);return J};
   return {stat:canon(group(stat,I),'s'),furn:canon(group(furn,I),'f'),items,ports,lights:bfLtPack(LS,LG),shutE:bfJoin(shut(true),'e',merge),shutI:bfJoin(shut(false),'d',merge),
     leaves:leaves.map(L=>{const m=L.matrixWorld.clone(),p=new THREE.Vector3(),q=new THREE.Quaternion(),s=new THREE.Vector3();m.decompose(p,q,s);
       const li=m.clone().invert(),parts=[];L.traverse(o=>{if(o.isMesh)parts.push(o)});return {p,q,s,door:L.userData.door,ext:ext.has(L.userData.door),swing:L.userData.swing||1,parts:group(parts,li)}})}}
