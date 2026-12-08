@@ -30,6 +30,20 @@ function exOver(v,dt){const a=Math.random()*6.283,x=mid.x+Math.cos(a)*0.5,z=mid.
   if(inDig(x,z,0.5)){deposit(x,z,v,digC.slice(),digMix.slice(),0.9,mudAt(x,z),true);st.dirty=true;st.slumpT=2.5}
   st.spillT=0.5;for(let n=0;n<Math.min(3,Math.ceil(v*200));n++)spawn(mid,0.7)}
 let memTick=0,memOver=false,prTry=null,prNoHelp=0;
+const tabSeen={t:0};
+// (v576) the graphics card's own time for a frame, in play (a WebGL timer query round the frame's drawing, read back a few
+// frames later; ms is its running mean): the auto resolution steers by it. The frame rate alone can't tell a card with
+// room to spare from one at its limit, both show 60: the owner's v573 tour sat at 2x with the card at 16 to 18 ms a frame
+// (16.7 is all there is at 60 Hz), so every busy view dropped frames, 590 of them. The tour test (its own queries) and
+// the Profiler's recording feed or replace it while they run: only one such query can be open at a time
+const gpuT={ms:0,n:0,free:[],busy:[],hiN:0};
+function gpuTAdd(ms){gpuT.ms=gpuT.n?gpuT.ms+(ms-gpuT.ms)*0.06:ms;gpuT.n++}
+{let gl=null,ext=null;try{gl=renderer.getContext();ext=gl.getExtension&&typeof gl.createQuery==='function'?gl.getExtension('EXT_disjoint_timer_query_webgl2'):null}catch(e){ext=null}
+  if(ext){const pr0=postRender;postRender=function(){const T=gpuT;let q=null;
+    try{while(T.busy.length){const b=T.busy[0];if(!gl.getQueryParameter(b,gl.QUERY_RESULT_AVAILABLE))break;T.busy.shift();if(!gl.getParameter(ext.GPU_DISJOINT_EXT))gpuTAdd(gl.getQueryParameter(b,gl.QUERY_RESULT)/1e6);T.free.push(b)}
+      const other=typeof tour!=='undefined'&&tour.on&&tour.gq||typeof PF!=='undefined'&&PF.on||renderer.xr.isPresenting;
+      if(!other&&T.busy.length<4){q=T.free.pop()||gl.createQuery();gl.beginQuery(ext.TIME_ELAPSED_EXT,q)}}catch(e){q=null}
+    try{return pr0.apply(this,arguments)}finally{if(q){try{gl.endQuery(ext.TIME_ELAPSED_EXT);T.busy.push(q)}catch(e){}}}}}}
 function frame(now){
   // frame cap (Graphics panel): skip this display refresh if the last frame was too recent
   if(gfxCur.fps&&!bench.on&&!vrOn()&&now-last<900/gfxCur.fps)return;
@@ -330,7 +344,10 @@ function frame(now){
     // auto resolution: step down when slow (under 48 fps above 1x; under 30 it goes on below 1x, to PR_MIN, a soft
     // picture being better than a slow one; twice as fast under 20); step back up only after a long steady run, and
     // never within 30 s of a step down. Only in play: the start card's warm-up frames don't count
-    const play=!bench.on&&!vrOn()&&help.hidden&&!loadHold();
+    // (v574) not while the page is hidden or covered, nor for 6 s after it shows again: the browser then runs the frame about
+    // once a second, which read as an unplayable 1 fps, and over a few hidden loads the Graphics guard below stepped the
+    // owner's saved High down to Low (the PC runs of Dec 7, when Chrome put another tab in front)
+    const play=!bench.on&&!vrOn()&&help.hidden&&!loadHold()&&!document.hidden&&now-tabSeen.t>6000;
     // (Dec 8) a step down that did not help is taken back. Fewer pixels only help when the graphics card is what the
     // frame waits on; in town the owner's PC waits on the game's own code (the tour's main thread time), and there the
     // steps down (1.69x to 1.19x within two minutes of loading, v536) cost sharpness for nothing. Three seconds after a
@@ -339,7 +356,11 @@ function frame(now){
     if(prTry){if(!play)prTry=null;else if(++prTry.n>1){prTry.s+=f;if(prTry.n>=7){const a=prTry.s/6;
       if(a<prTry.f0*1.08){const p1=pr;pr=prTry.p0;viewDirty=true;prNoHelp=now+90000;lowN=0;if(LOADP.done)pfMark('Resolution put back',performance.now(),`${p1}x to ${pr}x: ${a.toFixed(0)} fps at the lower one against ${prTry.f0} before, so the graphics card is not what holds the frame`)}prTry=null}}}
     if(play&&gfxCur.auto&&!prTry&&now>prNoHelp&&pr>Math.min(PR_MIN,maxPR)&&f<(pr>1?48:30)){if(++lowN>=(f<20?2:3)){const p0=pr;pr=Math.max(Math.min(PR_MIN,maxPR),f>=30?1:0,pr-(f<20?0.5:0.25));viewDirty=true;lowN=0;prHold=now+30000;if(pr<p0)prTry={p0,f0:f,n:0,s:0};if(LOADP.done)pfMark('Resolution changed',performance.now(),`${p0}x to ${pr}x at ${f} fps`)}}else lowN=0;
-    if(!bench.on&&!vrOn()&&gfxCur.auto&&f>=58&&pr<maxPR&&now>prHold){if(++hiN>=8){const p0=pr;pr=Math.min(maxPR,pr+0.25);viewDirty=true;hiN=0;if(LOADP.done)pfMark('Resolution changed',performance.now(),`${p0}x to ${pr}x at ${f} fps`)}}else hiN=0;
+    // (v576) by the card's time where it is measured: over 15.6 ms for 3 s above 1x, a step down (it has no room left at 60 Hz);
+    // and a step up only when the card would still be under 13.5 ms with the extra pixels
+    const gms=gpuT.n>60?gpuT.ms:0;
+    if(play&&gfxCur.auto&&!prTry&&gms>15.6&&pr>1&&pr>Math.min(PR_MIN,maxPR)){if(++gpuT.hiN>=3){const p0=pr;pr=Math.max(1,pr-0.25);viewDirty=true;gpuT.hiN=0;gpuT.n=0;hiN=0;prHold=now+30000;if(LOADP.done)pfMark('Resolution changed',performance.now(),`${p0}x to ${pr}x: the graphics card took ${gms.toFixed(1)} ms a frame`)}}else gpuT.hiN=0;
+    if(!bench.on&&!vrOn()&&gfxCur.auto&&f>=58&&pr<maxPR&&now>prHold&&(!gms||gms*Math.pow((pr+0.25)/pr,2)<13.5)){if(++hiN>=8){const p0=pr;pr=Math.min(maxPR,pr+0.25);viewDirty=true;hiN=0;if(LOADP.done)pfMark('Resolution changed',performance.now(),`${p0}x to ${pr}x at ${f} fps`)}}else hiN=0;
     // graphics guard: still slow at the lowest resolution (under 40 fps on Ultra, under 26 on the others), or under 15
     // at any resolution, and the setting steps down one level (gfx.js): after about 15 s, about 8 s under 20 fps and
     // about 4 s under 15, so an unplayable picture never lasts
@@ -509,7 +530,9 @@ function warmAllTick(){const W=warmAll;if(!W||bench.on||vrOn())return;const now=
   // while loading, the shaders wait for the pictures (start.js loadPicsIn): a material built before its picture arrives is
   // built again with it (a shader with a picture is another shader), which was nearly half of all the building. Nothing
   // is drawn behind the cover meanwhile (loadHold), so nothing needs them sooner
-  if(!LOADP.done&&typeof loadPicsIn==='function'&&!loadPicsIn()&&now-W.t0<20000)return;
+  // (the town's near buildings, not the whole town, v567: the first pass waited out its 20 s for the rest of the town in
+  // the owner's v564 load, and the rest then added one shader to its 240)
+  if(!LOADP.done&&typeof loadPicsIn==='function'&&!loadPicsIn(1)&&now-W.t0<20000)return;
   // new materials, or the structures' ones whose pictures arrived (that swaps their shaders: brVer, bridges.js)
   if(ms.size>W.mats||brVer!==W.ver){W.mats=Math.max(W.mats||0,ms.size);W.ver=brVer;W.still=0;W.pend++;
     const pm0=performance.now(),pg0=renderer.info.programs.length,pmN=()=>`${ms.size} materials, shaders ${pg0} to ${renderer.info.programs.length}`;
@@ -558,7 +581,9 @@ function ltOtherTick(){const O=ltOther;if(O.busy||bench.on||vrOn()||!warmAll&&!L
 // passes for materials that turn up later) is waited out the same way until the cover lifts
 // (and the lamps' other set: its pass behind the cover was left drawing, and a frame then waited for the whole slice, an
 // 8.5 s freeze in the owner's v439 loading)
-function loadHold(){if(LOADP.done||bench.on||vrOn())return false;const W=warmAll;return !W||!W.mats||W.pend>0||ltOther.busy}
+// (and while a far batch's shaders or the island machines' are being built, v567: the first whole frame behind the cover
+// was drawn the moment the first far batch began building, and waited 10.6 s behind it in the owner's v564 load)
+function loadHold(){if(LOADP.done||bench.on||vrOn())return false;const W=warmAll;return !W||!W.mats||W.pend>0||ltOther.busy||warmFar.busy&&!warmFar.pre&&performance.now()-warmFar.b0<20000||warmNear.busy&&performance.now()-warmNear.b0<20000}
 // the sun's shadow pass draws every caster with a depth material of three.js's own (WebGLShadowMap getDepthMaterial),
 // whose shaders were only built at the first real frame, one after another (about 15 of them: most of the 9 s freeze
 // at the end of loading on Windows). The same materials are made here, set as three.js would set them (picture, cut-out,
@@ -647,7 +672,7 @@ function warmFarHide(cam){const F=warmFar,pr=!!cam.userData.stProbe;if(!F.L||!F.
   for(const e of F.L)if(e[0].visible&&warmFarD(e,c)>WARM_SHOW){e[0].visible=false;gfxHid.push(e[0])}}
 // (owner, Nov 19: the loading cover waits for it, start.js; its batches start once the cover's own shader passes are done,
 // loadHold. Built while you walked round town, every batch coming into view froze the game a second or two on Windows)
-function warmFarTick(){const F=warmFar;if(!F.L&&!F.done&&warmAll)warmFarList();if(F.done||!F.L||F.pre||F.busy&&performance.now()-F.b0<20000||!LOADP.done&&loadHold()||performance.now()<F.t)return;
+function warmFarTick(){const F=warmFar;if(!F.L&&!F.done&&warmAll)warmFarList();if(F.done||!F.L||F.pre||F.busy&&performance.now()-F.b0<20000||!LOADP.done&&!F.busy&&loadHold()||performance.now()<F.t)return;
   // (a batch whose building never reports back is let go after 20 s, and everything is shown 3 minutes after you are in)
   if(LOADP.done&&performance.now()-PF_BOOT.done>180000){pfMark('Far world shown (time up)',performance.now(),F.L.length+' things');F.done=true;F.L=null;return}
   F.L=F.L.filter(e=>e[0].parent);if(!F.L.length){F.done=true;F.L=null;pfMark('Far world all built',performance.now());return}
@@ -691,7 +716,18 @@ const warmNear={done:false,seen:new WeakSet(),L:null,t0:0};
 function warmNearOne(o){const zero=[];o.traverse(m=>{if(m.isInstancedMesh&&m.count===0){zero.push(m);m.count=1}});
   try{warmDraw(o,true)}finally{for(const m of zero)m.count=0}o.traverse(m=>{if(m.isMesh||m.isPoints||m.isLine)warmNear.seen.add(m)})}
 function warmNearTick(){const N=warmNear;if(LOADP.done||N.done||vrOn()||edOn)return;
-  if(!N.L){const W=warmAll;if(!W||!warmCover()||typeof warmFar==='object'&&!warmFar.done)return;N.L=[];N.t0=performance.now();
+  // (started as soon as the first shader pass is through, while the town is still coming in, v576: after the far world
+  // it was 4 to 5 s of the 35 s the owner's v573 and v575 loads took)
+  {const L=warmLater,W=warmAll;if(!N.pre&&W&&W.c1&&(W.pend===0||warmCover())&&L.list&&!L.done){N.pre=1;const G=L.list.slice(L.i).filter(g=>g&&g.parent);
+      if(G.length){N.busy=true;N.b0=performance.now();const root={isObject3D:true,name:'island machines, '+G.length,traverseVisible(){},traverse(cb){for(const g of G)g.traverse(cb)}},end=()=>{N.busy=false;L.done=true};gpuWarm(root).then(end,end)}
+      else L.done=true}}
+  if(!N.L){const W=warmAll;if(!W||!warmCover()||typeof warmFar==='object'&&!warmFar.done)return;
+    // (the island machines first, warmLater: the shader passes leave them out, yet they were drawn here like the rest,
+    // their shaders built in that draw one after another: the 8 and 3.3 s first draws of the parked twins and a heavy
+    // machine in the owner's v564 load. Built in the background first, all together, then drawn)
+    {const L=warmLater;if(!N.pre&&L.list&&!L.done)return}
+    if(N.busy){if(performance.now()-N.b0<20000)return;N.busy=false}
+    N.L=[];N.t0=performance.now();
     for(const o of scene.children){if(o.isLight||o.isCamera)continue;let fresh=false;o.traverse(m=>{if((m.isMesh||m.isPoints||m.isLine)&&!N.seen.has(m))fresh=true});if(fresh)N.L.push(o)}
     pfMark('Near world to draw',N.t0,N.L.length+' things')}
   const T=performance.now();while(N.L.length&&performance.now()-T<40){const o=N.L.pop();if(o.parent)try{const t0=performance.now(),w0=warmWho0();warmNearOne(o);const ms=performance.now()-t0;if(ms>150)pfMark('Near thing first drawn',t0,warmWho(o,ms,w0))}catch(e){}}
@@ -838,4 +874,5 @@ wetPatchAll();
 function frameNamed(now){const t=performance.now(),n=PF_BOOT.tl.length;try{frame(now)}finally{const ms=performance.now()-t;
   if(ms>=200&&PF_BOOT.tl.length===n&&LOADP.done)try{const A=typeof pfAlways==='object'?pfAlways.acc:{},top=Object.entries(A).filter(e=>e[1]>=5).sort((a,b)=>b[1]-a[1]).slice(0,5).map(e=>(typeof pfName==='function'?pfName(e[0]):e[0])+' '+Math.round(e[1])+' ms').join(', '),c=camera.position;
     pfMark('Slow frame, no part named',t,`${typeof edOn!=='undefined'&&edOn?'map editor open':help.hidden?mode:'start card up'} @${Math.round(c.x)},${Math.round(c.z)} · ${top||'no timed part over 5 ms'} · ${renderer.info.programs.length} shaders, ${renderer.info.memory.geometries} meshes, ${renderer.info.memory.textures} pictures`)}catch(e){}}}
+document.addEventListener('visibilitychange',()=>{tabSeen.t=performance.now()});
 renderer.setAnimationLoop(frameNamed);

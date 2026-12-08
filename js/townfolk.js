@@ -203,12 +203,15 @@ async function tfPack(m,name){try{const idx=await tfPackIdx(),M0=[].concat(m.mat
     for(const [slot,suf] of [['map','_c'],['normalMap','_n']]){const old=M0[slot];if(!idx[name+suf]||!old||!old.isTexture||old.isCompressedTexture)continue;
       let t;try{t=await(await ktxReady()).loadAsync('models/people/tex/'+name+suf+'.ktx2')}catch(e){continue}
       t.anisotropy=old.anisotropy;t.wrapS=old.wrapS;t.wrapT=old.wrapT;for(const M of mats)for(const k in M)if(M[k]===old)M[k]=t;old.dispose();tfPk.n++}}catch(e){}}
-function tfForgeCrowd(B,id){B.fg=1;const F=tf.F,pm0=performance.now();tf.fgBusy=(tf.fgBusy||0)+1;
+// (behind the loading cover the next crowd is started as soon as this one is built, not once its shaders are too, v571:
+// they share one shader, which took 27 s to build on the owner's v564 load with Chrome's kept shaders gone, and the
+// other 28 crowds stood waiting behind the first; they were then made one by one after it, the last at 72 s)
+function tfForgeCrowd(B,id){B.fg=1;const F=tf.F,pm0=performance.now();tf.fgBusy=(tf.fgBusy||0)+1;let held=true;const free=()=>{if(held){held=false;tf.fgBusy--}};
   F.f.preload(['island_'+id]).then(([t])=>{pfMark('Townsperson '+id+' loaded',pm0);const pm1=performance.now();tfDieClips(t);tfWalkClips(t);return F.f.crowd('island_'+id,{max:B.cap,clips:F.act?TF_FG_CLIPS.concat(TF_FALL):TF_FG_CLIPS,lod:gfxCur.forge,castShadow:true,receiveShadow:true}).then(c=>{const m=c.object,M=m.material;
     M.roughness=0.86;M.envMap=skyEnv;M.envMapIntensity=0.5;tfSkinLook(M);m.castShadow=!!gfxCur.pbr;m.visible=false;c.stride=F.f.clips.walk.speed*c.type.hip/F.ref;c.runS=(F.f.clips.run||F.f.clips.walk).speed*c.type.hip/F.ref;tfBlendOn(c);c.fdOff=tfFdOff(t);scene.add(m);pfMark('Townsperson '+id+' crowd built',pm1);
       {const ph=m.children.find(o=>/^forge_phones_/.test(o.name));if(ph&&ph.geometry.attributes.hfPh)tfPh.push({ph,m,a:ph.geometry.attributes.hfPh})}
-      return tfPack(m,'island_'+id).then(()=>gpuWarm(m)).then(()=>{B.fg=c})})})
-    .catch(e=>{B.fgErr=1;console.warn('townsfolk forge:',id,e)}).finally(()=>{tf.fgBusy--})}
+      return tfPack(m,'island_'+id).then(()=>{if(!LOADP.done)free();return gpuWarm(m)}).then(()=>{B.fg=c})})})
+    .catch(e=>{B.fgErr=1;console.warn('townsfolk forge:',id,e)}).finally(free)}
 // built ahead, wherever the camera is (from the first frames, behind the start card): every character's look and, on
 // High and Ultra, their crowd, one at a time a quarter second apart, so none is built on the frame someone first walks
 // into view (each crowd bakes its clips in one go, the stutter coming into town and round the brewery's many faces)

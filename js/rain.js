@@ -288,7 +288,7 @@ function rainFxTick(dt){dnTick(dt);const r=weather.r,v=Math.max(ss(0,0.6,r),0.75
   rainVeil.position.set(c.x,c.y,c.z);rainVeilMat.uniforms.uT.value=(rainVeilMat.uniforms.uT.value+dt)%1000;rainVeilMat.uniforms.uA.value=0.5*ss(0.1,0.8,r);rainVeilMat.uniforms.uC.value.copy(scene.fog.color)}
 // the shelter map is drawn just before each frame (main.js), so the cabs it holds are where the machines are now
 // while it rains, every frame; while things drip after it, once a second (for the eaves, below)
-let rcNext=0,rcSkip=0;
+let rcNext=0,rcSkip=0,rcLastT=0;
 // the cover pass's depth shaders, one for each kind of mesh it can meet (plain, instanced, instanced with colours),
 // built once behind the loading cover (warmAllTick, main.js): drawn at first sight they stalled the first frames of rain
 function rcWarm(){rcLights();const g=new THREE.BoxGeometry(1,1,1),a=new THREE.Mesh(g,rcDepth),b=new THREE.InstancedMesh(g,rcDepth,1),c=new THREE.InstancedMesh(g,rcDepth,1),h=new THREE.Group();
@@ -300,7 +300,11 @@ function rainCover(){if(!(rsMesh||rainLines&&!rainLines.userData.off))return;con
   // the cover map is redrawn every third frame (and when it is read): it is fixed to the ground, so it only has to keep
   // up with where you are
   if(weather.r>0.03&&!due&&++rcSkip%3)return;
-  if(weather.r>0.03||(wetAll>0.08||pudLvl>0.02)&&due){rcRender();if(due){rcNext=now+1000;rcRead()}}}
+  // (v579) on foot it is only drawn again once you are 5 ft from where it was drawn, or after 0.4 s (doors, passing
+  // cars): the owner's rain tour (v573) had 270 more draws a frame in town than the dry one and the main thread at
+  // 16.4 ms, most of it this pass drawing the same roofs 20 times a second. In a machine the cab's own roof has to keep up
+  if(weather.r>0.03&&!due&&mode==='walk'){const v=rcU.uRC.value,c=camera.position;if(now-rcLastT<400&&Math.abs(c.x-v.x)<1.5&&Math.abs(c.z-v.y)<1.5&&Math.abs(c.y+RC_UP-v.z)<1)return}
+  if(weather.r>0.03||(wetAll>0.08||pudLvl>0.02)&&due){rcLastT=now;rcRender();if(due){rcNext=now+1000;rcRead()}}}
 
 // ---------- everything gets wet ----------
 // wetAll: how wet the machines, the worker, buildings, trees and props are (0-1). It soaks in over half a minute of rain
@@ -429,11 +433,14 @@ function rcOver(x,z){const px=RC_S/RC_N,i=Math.floor((x-rcCX)/px+RC_N/2),j=Math.
   return i<0||j<0||i>=RC_N||j>=RC_N?-1e5:rcH(j*RC_N+i)}
 // read back without waiting for the GPU where it can (WebGL 2): the map's place is kept with it until the pixels arrive.
 // A read still out after 3 s means this device never answers, and it goes back to reading straight away (rcSync)
-let rcBusy=0,rcSync=false,rcTok=0;
+// (v572: one late answer used to switch it for good, and any freeze of 3 s made one, on the owner's PC too: from then on
+// every read waited for the graphics card, once a second while it rained. Now only a device that has never answered,
+// three times running, reads straight away; a late read is dropped and asked for again)
+let rcBusy=0,rcSync=false,rcTok=0,rcLate=0,rcOk=false;
 function rcRead(){const v=rcU.uRC.value,cx=v.x,cz=v.y,top=v.z,now=performance.now();
-  if(rcBusy&&now-rcBusy>3000){rcSync=true;rcBusy=0;rcTok++}
+  if(rcBusy&&now-rcBusy>3000){rcBusy=0;rcTok++;if(!rcOk&&++rcLate>=3)rcSync=true}
   if(!rcSync&&renderer.readRenderTargetPixelsAsync){if(rcBusy)return;rcBusy=now;const tok=++rcTok;
-    renderer.readRenderTargetPixelsAsync(rcRT,0,0,RC_N,RC_N,rcPix).then(()=>{if(tok===rcTok)rcReadDone(cx,cz,top)},()=>{}).finally(()=>{if(tok===rcTok)rcBusy=0})}
+    renderer.readRenderTargetPixelsAsync(rcRT,0,0,RC_N,RC_N,rcPix).then(()=>{if(tok===rcTok){rcOk=true;rcLate=0;rcReadDone(cx,cz,top)}},()=>{}).finally(()=>{if(tok===rcTok)rcBusy=0})}
   else{renderer.readRenderTargetPixels(rcRT,0,0,RC_N,RC_N,rcPix);rcReadDone(cx,cz,top)}}
 function rcReadDone(cx,cz,top){rcCX=cx;rcCZ=cz;rcTop=top;rcEdges.length=0;
   {const h=mode==='walk'&&!wk.inside?rcOver(wk.x,wk.z)-wk.y:0;rcRoof=h>1.7&&h<9?h:0}

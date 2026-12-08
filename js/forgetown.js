@@ -24,6 +24,12 @@ const BF_SITE='https://corley-forge-studio.vercel.app/building/library/',BF_PLAC
 // drawn (bfSync1). BF_ONLY, a set of building ids, brings in only those (the loading-speed test of Nov 10 had the
 // brewery alone); the rest then keep the game's own stand-ins
 const BF_ONLY=null,BF_FIRST=70,BF_GAP=250;
+// behind the loading cover no frame is drawn between buildings, so the gap there is BF_GAP_LOAD (the 72 gaps were 18 of
+// the 24 s the rest of the town took in the owner's v564 load); and it is not left to a timer in a hidden or covered
+// window, where the browser fires timers once a second (his v566 load: a building a second, the town in at 75 s)
+const BF_GAP_LOAD=20;
+function bfGap(){const ms=LOADP.done?BF_GAP:BF_GAP_LOAD;return new Promise(r=>{if(!document.hidden||LOADP.done){setTimeout(r,ms);return}
+  const c=new MessageChannel(),t=performance.now();c.port1.onmessage=()=>{if(performance.now()-t>=ms)r();else c.port2.postMessage(0)};c.port2.postMessage(0)})}
 const BF_NEAR=30,BF_OPEN=1.35,BF_STAFF=new Set(['counter','desk','island']),BF_SHOP=new Set(['counter','washer','dryer','desk','island','fridge','range','vanity']);
 const bf={lib:null,places:null,kinds:{},inst:{},lots:[],gen:0,qa:new THREE.Quaternion(),ay:new THREE.Vector3(0,1,0)};
 // which setting draws an area's buildings
@@ -212,7 +218,7 @@ function bfLightTick(lamp,ll,dt){bfEnvTick();
   bfLt.fillK+=(bfLt.fill-bfLt.fillK)*Math.min(1,dt*3);BF_FILL.intensity=bfLt.fillK*(TU.bfLtFill??1)*BF_FILL_I*LI*(1-0.7*inRL.k);
   const g=ll*TU.bfLight*BF_LT_I*LI,f=Math.min(1,dt*4);
   for(const s of bfLt.all){const l=s.l;if(!l)continue;s.k=Math.min(1,s.k+f);s.o.intensity=g*l.k*(l.auto?lamp*bfRoomK(s.B,l.room):1)*s.k*s.e*(s.o.isSpotLight&&l.d?1.5:1)}
-  bfGlTick(lamp);inRoomTick(dt)}
+  bfGlTick(lamp);inRoomTick(dt);if(typeof frTick==='function')frTick(dt,lamp)}
 // ---------- lit buildings glow (Medium graphics and up: GFX bfLt) ----------
 // The pool's few real lights go to the fixtures nearest the camera, so from the street a shop's room stood dark however
 // many lamps it has. Each building whose lights are on now glows inside (core.js glShade): its floors, inside walls and
@@ -382,7 +388,7 @@ function bfCanon(m,tag){if(!m||!m.isMeshStandardMaterial||TU.bfShare===0)return 
     m.normalScale?[n(m.normalScale.x),n(m.normalScale.y)]:0,n(m.aoMapIntensity),n(m.envMapIntensity),m.envMap&&m.envMap.uuid,JSON.stringify(m.defines||{}),
     JSON.stringify(m.userData),BF_TX.map(q=>m[q]?m[q].uuid:'')]);
   const c=bfCanonM.get(k);if(c)return c;bfCanonM.set(k,m);return m}
-function bfPhong(m){if(!m||!m.isMeshStandardMaterial)return m;if(bfMats.has(m))return bfMats.get(m);lmOn(m);if(typeof cdPatch==='function'&&!(m.metalness>0.5)&&m.roughness>0.35)cdPatch(m);
+function bfPhong(m){if(!m||!m.isMeshStandardMaterial)return m;if(bfMats.has(m))return bfMats.get(m);lmOn(m);if(typeof cdPatch==='function'&&!(m.metalness>0.5)&&m.roughness>0.35)cdPatch(m);if(typeof frPatch==='function')frPatch(m);
   m.envMap=skyEnv;m.envMapIntensity=TU.bfEnv;m.needsUpdate=true;bfMats.set(m,m);return m}
 // the street in the town's glass (gfx.js stProbe, High and Ultra): near the town a 360° picture of the street is taken
 // where you are (at most 6 m up), one of its six sides a frame at 128 px with the grass and undergrowth left out, every
@@ -801,7 +807,7 @@ async function bfSync1(){if(typeof FX==='undefined'||!FX.length)return;const gen
     bfAhead(todo.slice(first.length));
     if(first.length&&!await put(first))return;
     bfLay();bf.ready=true;if(!LOADP.done)pfMark('Town near buildings in',performance.now(),first.length+' of '+todo.length);
-    for(const p of todo.slice(first.length)){await new Promise(r=>setTimeout(r,BF_GAP));if(gen!==bf.gen)return;
+    for(const p of todo.slice(first.length)){await bfGap();if(gen!==bf.gen)return;
       try{if(!await put([p]))return}catch(e){console.warn('Building Forge: '+p.id+' not loaded',e)}}
     bf.done=true;if(!LOADP.done)pfMark('Town all in',performance.now(),`${bf.lots.length} buildings, ${bfTx.n} pictures packed, ${bfTx.plain} plain`)}
   catch(e){console.warn('Building Forge: the town not loaded',e);bfLay();return}}

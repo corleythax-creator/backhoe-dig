@@ -286,6 +286,7 @@ const TUNE=[
   ['memBudget','Screen effects','Graphics memory budget: the meter\'s memory figure turns amber past four fifths of this and red over it, and the load report notes when it is passed, in MB (0 no budget)',2500,'n',0,8000,100],
   ['bfCull','Screen effects','Building Forge buildings: only the ones in view are drawn (before, one house of a kind in view drew every house of that kind; 0 off)',1,'n',0,1,1],
   ['bfShare','Screen effects','Building Forge buildings share one copy of each material that is the same in several of them (fewer for the game to switch between each frame; 0 off, takes effect on the next load)',1,'n',0,1,1],
+  ['frK','Day and night','Rooms behind far windows: how strongly they show (0 off)',1,'pct',0,100,5],['frNear','Day and night','…they fade in from this far from a building (its real furnished rooms are drawn within 100 ft)',45,'ft',0,300,10],
   ['bfFade','Day and night','Building Forge buildings: furniture and rooms fade in as you come near instead of popping (0 off)',1,'pct',0,100,100],
   ['bfEnv','Day and night','Building Forge buildings: how much sky light their materials take (more reads lighter and shinier, as in Daylight House Studio)',0.8,'pct',0,300,5],
   ['bfIn','Town','Town buildings from Building Forge: their insides (floors, inside walls) drawn within (0 always)',60,'ft',0,800,10],['bfDoor','Town','…and their doors drawn within (0 always)',150,'ft',0,1500,25],

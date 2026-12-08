@@ -55,7 +55,8 @@ GFX.low.extraLt=false;GFX.med.extraLt=GFX.high.extraLt=true;
 GFX.low.propLt=GFX.med.propLt=false;GFX.high.propLt=true;
 // ltOne: one set of shaders for the lamps, the lamps-lit one, day and night (ltTick below). High and Ultra
 GFX.low.ltOne=GFX.med.ltOne=false;GFX.high.ltOne=true;
-// propLtN how many of them (up to 8), propLtSh how many of the nearest cast shadows (people, cars, posts in the pool)
+// propLtN how many of them (up to 8), propLtSh how many of the nearest cast shadows (people, cars, posts in the pool;
+// idea 88: High's starts off until a PC load report shows the extra light kind costs no stall, Graphics Street lamp shadows)
 GFX.low.propLtN=GFX.med.propLtN=GFX.high.propLtN=4;GFX.low.propLtSh=GFX.med.propLtSh=GFX.high.propLtSh=0;
 // the headlights' shadows (daynight.js dnHeadGfx): the side of their shadow map in pixels, 0 for none
 GFX.low.headSh=GFX.med.headSh=GFX.high.headSh=0;
@@ -90,6 +91,8 @@ GFX.low.contact=GFX.high.contact=false;GFX.med.contact=true;
 GFX.low.pools=false;GFX.med.pools=GFX.high.pools=true;
 // closeDet a fine grain on the town's walls and paving within 5 ft of the eye (materials.js cdPatch)
 GFX.low.closeDet=false;GFX.med.closeDet=GFX.high.closeDet=true;
+// farRooms a room behind each far window, lit at night as the town's homes are (farrooms.js frPatch)
+GFX.low.farRooms=false;GFX.med.farRooms=GFX.high.farRooms=true;
 // Ultra: the few townsfolk nearest the camera (at most fgUltra, within TU.tfUltraR) swap to their ultra mesh (townfolk.js tfUh)
 GFX.ultra=Object.assign({},GFX.high,{csm:240,csmSh:4096,name:'Ultra',forge:'hi',fgUltra:3,wild:1,turfR:75,brushR:220,tuftD:14,lawnFar:200,propLtN:8,propLtSh:2,tuftQ:3,ao:true,bloom:true,grade:true,treeR:220,skyLight:true,shSoft:true,wetDrops:true,wetGround:true,cloudQ:3,inSh:true});
 GFX.low.taa=GFX.med.taa=GFX.high.taa=false;GFX.ultra.taa=true;for(const k in GFX)GFX[k].up=1;GFX.low.shafts=GFX.med.shafts=GFX.high.shafts=false;GFX.ultra.shafts=true;GFX.ultra.cull=2;GFX.ultra.headSh=1024;
@@ -188,7 +191,7 @@ function ltTick(now){if(now>=ltSl.t){ltSl.t=now+1000;ltSl.L.length=0;scene.trave
 // hide the lamps for a draw or a shader pass (dark: true for the day set, false for none hidden); ltShow puts them back
 function ltHide(dark){if(dark)for(const l of ltSl.L)if(l.visible){l.visible=false;ltSl.hid.push(l)}}
 function ltShow(){while(ltSl.hid.length)ltSl.hid.pop().visible=true}
-{const r=renderer.render.bind(renderer);renderer.render=function(sc,cam){gfxCullOn(cam);gfxAway(cam);if(typeof bfShellView==='function')bfShellView(sc,cam);if(typeof warmFarHide==='function')warmFarHide(cam);if(sc===scene&&typeof mdlSpotCull==='function')mdlSpotCull(cam);const lt=!ltSl.hid.length&&!ltSl.night;if(lt)ltHide(true);try{r(sc,cam)}finally{if(lt)ltShow();gfxCull.on=false;while(gfxHid.length)gfxHid.pop().visible=true;if(typeof bfShellDone==='function')bfShellDone()}}}
+{const r=renderer.render.bind(renderer);renderer.render=function(sc,cam){gfxCullOn(cam);gfxAway(cam);if(typeof bfShellView==='function')bfShellView(sc,cam);if(typeof warmFarHide==='function')warmFarHide(cam);if(sc===scene&&typeof mdlSpotCull==='function')mdlSpotCull(cam);if(sc===scene&&typeof propPkCull==='function')propPkCull(cam);const lt=!ltSl.hid.length&&!ltSl.night;if(lt)ltHide(true);try{r(sc,cam)}finally{if(lt)ltShow();gfxCull.on=false;while(gfxHid.length)gfxHid.pop().visible=true;if(typeof bfShellDone==='function')bfShellDone()}}}
 let gfxKey='high',gfxOver={},gfxCur=Object.assign({},GFX.high);
 function gfxName(){return GFX[gfxKey].name+(Object.keys(gfxOver).length?' (custom)':'')}
 function gfxGuess(){if(PHONE||IS_QUEST)return 'low';
@@ -243,7 +246,7 @@ function gfxApply(){const g=gfxCur=Object.assign({},GFX[gfxKey],gfxOver);
   bounceGfx(g.bounce);
   // a room's own bounced light, reflections and shadows (forgetown.js)
   if(typeof inLightGfx==='function')inLightGfx(g.inLight,g.inSh&&g.sh>0);
-  if(typeof stProbeGfx==='function')stProbeGfx(g.stProbe);if(typeof stBakeGfx==='function')stBakeGfx(g.stBake);if(typeof lndGfx==='function')lndGfx(g.pools);if(typeof cdGfx==='function')cdGfx(g.closeDet);
+  if(typeof stProbeGfx==='function')stProbeGfx(g.stProbe);if(typeof stBakeGfx==='function')stBakeGfx(g.stBake);if(typeof lndGfx==='function')lndGfx(g.pools);if(typeof cdGfx==='function')cdGfx(g.closeDet);if(typeof frGfx==='function')frGfx(g.farRooms);
   // machine models: the detailed one from its file, or the simple shapes (models.js)
   mdlGfx(g.model);
   // the mountains and the pebbles (scenery.js, pebbles.js)
@@ -338,6 +341,7 @@ const GFX_ROWS=[
   {id:'bfMain',label:'Town from Building Forge',hint:'The town\'s shops, Town Hall, hotel, library, brewery, store and waterfront as designed in Daylight House Studio, with their rooms, furniture and stairs. Off shows the game\'s older stand-ins (lighter for a slow phone).',opts:onOff},
   {id:'bfHomes',label:'Town houses from Building Forge',hint:'The neighbourhoods\' houses as designed in Daylight House Studio. The heaviest part of the town; off shows the game\'s older stand-ins.',opts:onOff},
   {id:'inLight',label:'Room lighting',hint:'Inside a building, light bounces round the room off its walls, floor and ceiling, its steel, glass and polished tops reflect it, and daylight comes in only through its windows and doors. For strong graphics cards.',opts:onOff},
+  {id:'propLtSh',label:'Street lamp shadows',hint:'The street lamp nearest you (or the two nearest) casts real shadows: you, people, cars and railings across the sidewalk. Ultra has two. Switching it on or off makes the graphics card rebuild its shaders once, which can take a minute.',opts:[[0,'Off'],[1,'Nearest'],[2,'Two nearest']]},
   {id:'inSh',label:'Lamp shadows',hint:'The lamps and ceiling lights nearest you cast shadows, so walls and furniture block their light. For strong graphics cards.',opts:onOff},
   {id:'bfLt',label:'Building lights',hint:'After dark, real light from the lamps and ceiling lights of the Building Forge buildings nearest you (2 on Medium, 4 on High, 6 on Ultra unless the Tuning says otherwise; each costs every pixel a little). Off leaves the fixtures glowing only.',opts:onOff},
   {id:'turf',label:'Town lawns',hint:'Grass blades, clover, weeds and fallen leaves on the town\'s lawns. Thicker costs triangles.',opts:[[0,'Off'],[0.35,'Sparse'],[0.65,'Some'],[1,'Full']]},
@@ -354,6 +358,7 @@ const GFX_ROWS=[
   ['Effects'],
   {id:'dirt',label:'Dirt detail',hint:'Clods, flying dirt and lumpy loads. 16x is for screenshots.',opts:[[1,'1x'],[2,'2x'],[4,'4x'],[16,'16x']]},
   {id:'lakeQ',label:'Lake water',hint:'Fine ripples close up and rain rings on the lake, or plainer water.',opts:[[0,'Simple'],[1,'Good'],[2,'Fine']]},
+  {id:'farRooms',label:'Rooms behind far windows',hint:'Far buildings\' windows show a room behind the glass, lit in the evening, instead of looking hollow.',opts:onOff},
   {id:'closeDet',label:'Close-up detail',hint:'A fine grain on walls and paving when you stand right up to them, so they don\'t go soft and flat.',opts:onOff},
   {id:'pools',label:'Light on the ground',hint:'Every lit lamp, shop front, neon sign and car headlight in town lays its light on the sidewalk, road and walls at night, without adding real lights.',opts:onOff},
   {id:'contact',label:'Ground patches',hint:'A soft dark patch on the ground under each machine and car, for when Contact shade is off.',opts:onOff},

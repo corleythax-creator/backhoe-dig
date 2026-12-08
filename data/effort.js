@@ -1,7 +1,7 @@
 // Corley's Island build-time tracking, read as data by build.html and the master dashboard. Add a version entry when one ships.
 window.EFFORT = {
  "project": "Corley's Island",
- "updated": "2026-12-08T04:26:00Z",
+ "updated": "2026-12-08T06:07:00Z",
  "rateUsd": 100,
  "method": {
   "dh": "Developer hours without AI: what one experienced three.js developer would need to build each version's features by hand, judged feature by feature.",
@@ -270,9 +270,15 @@ window.EFFORT = {
   },
   {
    "d": "2026-12-07",
-   "dh": 141.5,
-   "act": 4.5,
-   "versions": 29
+   "dh": 162,
+   "act": 6,
+   "versions": 39
+  },
+  {
+   "d": "2026-12-08",
+   "dh": 0.5,
+   "act": 0.5,
+   "versions": 1
   }
  ],
  "extra": [
@@ -5394,6 +5400,105 @@ window.EFFORT = {
    "tris": 6300016,
    "chars": 3246521,
    "what": "Glassy at a still dawn, choppy with bigger swells and whitecaps when the wind is up, boats rocking with it, ice along the shore on a hard frost"
+  },
+  {
+   "v": 569,
+   "asked": "2026-12-07T22:16:00-06:00",
+   "live": "2026-12-07T22:29:39-06:00",
+   "dh": 3,
+   "tris": 6162212,
+   "chars": 3246169,
+   "what": "Loading: the island machines' shaders are built in the background before they are first drawn (two freezes of 8 and 3 s behind the cover), no frame is drawn while far-away shaders build (a 10 s wait), and the first shader pass starts once the buildings round you are in instead of waiting 20 s for the whole town."
+  },
+  {
+   "v": 570,
+   "asked": "2026-12-07T20:31:00-06:00",
+   "live": "2026-12-07T22:30:08-06:00",
+   "dh": 3,
+   "tris": 6273780,
+   "chars": 3249377,
+   "what": "The 173 Christmas wreaths cost over a million triangles a frame on every Graphics level (view and shadows); now only those in view are drawn, far ones as a lighter shape. The tour report splits graphics card time into shadows, view and effects."
+  },
+  {
+   "v": 571,
+   "asked": "2026-12-07T22:16:00-06:00",
+   "live": "2026-12-07T22:38:31-06:00",
+   "dh": 2,
+   "tris": 6183057,
+   "chars": 3253592,
+   "what": "Loading: behind the cover the town's buildings come in with short gaps (and no longer one a second in a hidden window), and the townsfolk are built while the shaders are, not one by one after them."
+  },
+  {
+   "v": 572,
+   "asked": "2026-12-07T22:11:00-06:00",
+   "live": "2026-12-07T23:01:14-06:00",
+   "dh": 2,
+   "tris": 6128483,
+   "chars": 3256970,
+   "what": "The game opens where you left it: on foot at the same spot and floor looking the same way, or in the same machine's seat with the same camera; only a first visit starts at the marina. The clock is saved as you leave."
+  },
+  {
+   "v": 573,
+   "asked": "2026-12-07T22:16:00-06:00",
+   "live": "2026-12-07T23:08:24-06:00",
+   "dh": 2,
+   "tris": 6069546,
+   "chars": 3256475,
+   "what": "The tour test times about 60 more parts of the game by name, each its own time, and tells the game's untimed code from time lost between frames. After any 3 s hiccup the rain's roof map had switched for good to a read that waits for the graphics card every second; it no longer does."
+  },
+  {
+   "v": 574,
+   "asked": "2026-12-07T21:40:00-06:00",
+   "live": "2026-12-07T23:24:17-06:00",
+   "dh": 4,
+   "tris": 6083626,
+   "chars": 3266640,
+   "what": "Graphics item 79: past 150 ft the town's windows show a room behind the glass (floor, walls, ceiling, a blind), worked out in the glass's own shader; at night a share of them lit warm, following the homes' room-by-room evenings. Graphics row Rooms behind far windows, Tuning frK/frNear."
+  },
+  {
+   "v": 575,
+   "asked": "2026-12-07T23:12:00-06:00",
+   "live": "2026-12-07T23:30:03-06:00",
+   "dh": 0.5,
+   "tris": 6094419,
+   "chars": 3260341,
+   "what": "The resolution steps and the Graphics guard no longer count the time the page is hidden or covered (nor the 6 s after): a few hidden loads had stepped a saved High down to Low."
+  },
+  {
+   "v": 576,
+   "asked": "2026-12-07T23:30:00-06:00",
+   "live": "2026-12-07T23:40:23-06:00",
+   "dh": 1,
+   "tris": 6107201,
+   "chars": 3267591,
+   "what": "Graphics item 88: a Street lamp shadows row (Off, Nearest, Two nearest) so High can have the nearest street lamps cast real shadows; it starts Off on High until a PC load report shows the extra light kind costs no stall (Ultra keeps two)."
+  },
+  {
+   "v": 577,
+   "asked": "2026-12-07T23:37:00-06:00",
+   "live": "2026-12-07T23:44:22-06:00",
+   "dh": 1,
+   "tris": 6311658,
+   "chars": 3267886,
+   "what": "Loading: the island machines' shaders are built while the town's buildings come in instead of after them, and the buildings follow each other a little closer behind the cover."
+  },
+  {
+   "v": 578,
+   "asked": "2026-12-07T23:40:00-06:00",
+   "live": "2026-12-07T23:48:36-06:00",
+   "dh": 2,
+   "tris": 6075429,
+   "chars": 3269887,
+   "what": "Auto resolution now measures the graphics card's own time in play: over 15.6 ms a frame it steps down a notch, and it climbs only when the card would stay under 13.5 ms. Before it sat at 2x with the card at its limit and dropped frames in town. The tour report times each screen effect on its own."
+  },
+  {
+   "v": 579,
+   "asked": "2026-12-07T23:50:00-06:00",
+   "live": "2026-12-08T00:07:03-06:00",
+   "dh": 0.5,
+   "tris": 6174156,
+   "chars": 3271206,
+   "what": "On foot the rain's roof map is drawn again only after you have moved 5 ft or 0.4 s have passed, not 20 times a second: the rain tour had 270 more draws a frame in town and the main thread at its limit."
   }
  ]
 };
