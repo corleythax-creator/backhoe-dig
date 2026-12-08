@@ -1,7 +1,7 @@
 // Corley's Island build-time tracking, read as data by build.html and the master dashboard. Add a version entry when one ships.
 window.EFFORT = {
  "project": "Corley's Island",
- "updated": "2026-12-08T04:29:00Z",
+ "updated": "2026-12-08T04:30:00Z",
  "rateUsd": 100,
  "method": {
   "dh": "Developer hours without AI: what one experienced three.js developer would need to build each version's features by hand, judged feature by feature.",
@@ -270,9 +270,9 @@ window.EFFORT = {
   },
   {
    "d": "2026-12-07",
-   "dh": 144.5,
-   "act": 4.5,
-   "versions": 30
+   "dh": 147.5,
+   "act": 5,
+   "versions": 31
   }
  ],
  "extra": [
@@ -5403,6 +5403,15 @@ window.EFFORT = {
    "tris": 6162212,
    "chars": 3246169,
    "what": "Loading: the island machines' shaders are built in the background before they are first drawn (two freezes of 8 and 3 s behind the cover), no frame is drawn while far-away shaders build (a 10 s wait), and the first shader pass starts once the buildings round you are in instead of waiting 20 s for the whole town."
+  },
+  {
+   "v": 570,
+   "asked": "2026-12-07T20:31:00-06:00",
+   "live": "2026-12-07T22:30:08-06:00",
+   "dh": 3,
+   "tris": 6273780,
+   "chars": 3249377,
+   "what": "The 173 Christmas wreaths cost over a million triangles a frame on every Graphics level (view and shadows); now only those in view are drawn, far ones as a lighter shape. The tour report splits graphics card time into shadows, view and effects."
   }
  ]
 };
