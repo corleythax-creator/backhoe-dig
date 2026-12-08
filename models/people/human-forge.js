@@ -138,11 +138,446 @@
  *     hero plays; a hero playing a phone clip holds a phone by itself (h.phoneObj) unless its hand already holds
  *     something. forge.phone() is the phone mesh (a 6.1 in phone, lit screen, for hold(obj, { grip: 'phone' })).
  *   - hold()'s 'phone' grip turned over: the back of the phone in the palm and fingers, the thumb over the screen.
+ * Smaller files and better hair (1.18):
+ *   - people packed small (EXT_meshopt_compression, with or without KHR_mesh_quantization) are read as they are: the
+ *     decoder is in this file (no loader, no wasm, parseGLB still synchronous; about 15 ms more a person). A page that
+ *     has the wasm MeshoptDecoder loaded and ready can set HumanForge.meshopt = MeshoptDecoder.
+ *   - a normal map at the ordinary levels (people packed with one): heroes wear it; load(THREE, base, { normals:
+ *     false }) leaves it off (phones). Crowds stay without.
+ *   - hair: its edges drawn soft on an antialiased canvas (alpha to coverage; { hairSoft: false } as before), heroes'
+ *     hairline and tips ending strand by strand rather than along one cut line ({ hairEnds: false } none), and the
+ *     hair's own shadow (under-layers and roots darker, baked by the packer; heroes and crowds).
+ *   - long hair moves (heroes, WebGL 2): hair hanging below the head (a braid, a ponytail, hair to the shoulders) is
+ *     hung from a few guides read off the mesh and simulated: the ends lag and swing behind a turn or a run, hang
+ *     down when the person bends, settle, blow in forge.wind, and stay out of the head, shoulders and back. Short
+ *     hair is as before. hero(id, { hairSim: false }) or load(THREE, base, { hairSim: false }): the 1.17 sway alone.
  */
 (function (root) {
   'use strict';
-  const VERSION = '1.17.0';
+  const VERSION = '1.18.0';
   const VOICE = { ctx: null, els: new WeakMap() };   // (1.15) h.voice(): the AudioContext made, each element's source (made once)
+
+  // ------------------------------------------------------------------ compressed files (1.18)
+  /* People packed small (forge_pack.py since Dec 2026): EXT_meshopt_compression (or KHR_meshopt_compression) on the
+   * buffer views and KHR_mesh_quantization on the vertex data. Read here with no loader and no wasm, so a game needs
+   * nothing new and parseGLB stays synchronous: meshoptimizer 1.3's reference decoder (MIT, Arseny Kapoulkine and
+   * Jasper St. Pierre; vertex codec 0 and 1, every filter). A page that has loaded the fast wasm MeshoptDecoder can
+   * hand it over: HumanForge.meshopt = MeshoptDecoder (once its ready has resolved). */
+  const MESHOPT = /* MESHOPT */(function () {
+  const MeshoptDecoder = {};
+  MeshoptDecoder.supported = true;
+  MeshoptDecoder.ready = Promise.resolve();
+
+  function assert(cond) {
+    if (!cond) {
+      throw new Error('Assertion failed');
+    }
+  }
+
+  function dezig(v) {
+    return (v >>> 1) ^ -(v & 1);
+  }
+
+  MeshoptDecoder.decodeVertexBuffer = (target, elementCount, byteStride, source, filter) => {
+    assert(source[0] === 0xa0 || source[0] === 0xa1);
+    const version = source[0] & 0x0f;
+
+    const maxBlockElements = Math.min((0x2000 / byteStride) & ~0x000f, 0x100);
+
+    const deltas = new Uint8Array(maxBlockElements * byteStride);
+
+    const tailSize = version === 0 ? byteStride : byteStride + byteStride / 4;
+    const tailDataOffs = source.length - tailSize;
+    const tempData = source.slice(tailDataOffs, tailDataOffs + byteStride);
+    const channels = version === 0 ? null : source.slice(tailDataOffs + byteStride, tailDataOffs + tailSize);
+
+    let srcOffs = 1; // Skip header byte
+
+    const headerModes = [
+      [0, 2, 4, 8], // v0
+      [0, 1, 2, 4], // v1, when control is 0
+      [1, 2, 4, 8], // v1, when control is 1
+    ];
+    for (let dstElemBase = 0; dstElemBase < elementCount; dstElemBase += maxBlockElements) {
+      const attrBlockElementCount = Math.min(elementCount - dstElemBase, maxBlockElements);
+      const groupCount = ((attrBlockElementCount + 0x0f) & ~0x0f) >>> 4;
+      const headerByteCount = ((groupCount + 0x03) & ~0x03) >>> 2;
+      const controlBitsOffs = srcOffs;
+      srcOffs += version === 0 ? 0 : byteStride / 4;
+      deltas.fill(0x00);
+      for (let byte = 0; byte < byteStride; byte++) {
+        const deltaBase = byte * attrBlockElementCount;
+        const controlMode = version === 0 ? 0 : (source[controlBitsOffs + (byte >>> 2)] >>> ((byte & 0x03) << 1)) & 0x03;
+
+        if (controlMode === 2) {
+          continue;
+        } else if (controlMode === 3) {
+          deltas.set(source.subarray(srcOffs, srcOffs + attrBlockElementCount), deltaBase);
+          srcOffs += attrBlockElementCount;
+          continue;
+        }
+        const headerBitsOffs = srcOffs;
+        srcOffs += headerByteCount;
+
+        for (let group = 0; group < groupCount; group++) {
+          const mode = (source[headerBitsOffs + (group >>> 2)] >>> ((group & 0x03) << 1)) & 0x03;
+          const modeBits = headerModes[version === 0 ? 0 : controlMode + 1][mode];
+
+          const deltaOffs = deltaBase + (group << 4);
+
+          if (modeBits === 0) {
+          } else if (modeBits === 1) {
+            const srcBase = srcOffs;
+            srcOffs += 0x02;
+            for (let m = 0; m < 0x10; m++) {
+              const shift = m & 0x07;
+              let delta = (source[srcBase + (m >>> 3)] >>> shift) & 0x01;
+              if (delta === 1) delta = source[srcOffs++];
+              deltas[deltaOffs + m] = delta;
+            }
+          } else if (modeBits === 2) {
+            const srcBase = srcOffs;
+            srcOffs += 0x04;
+            for (let m = 0; m < 0x10; m++) {
+              const shift = 6 - ((m & 0x03) << 1);
+              let delta = (source[srcBase + (m >>> 2)] >>> shift) & 0x03;
+              if (delta === 3) delta = source[srcOffs++];
+              deltas[deltaOffs + m] = delta;
+            }
+          } else if (modeBits === 4) {
+            const srcBase = srcOffs;
+            srcOffs += 0x08;
+            for (let m = 0; m < 0x10; m++) {
+              const shift = 4 - ((m & 0x01) << 2);
+              let delta = (source[srcBase + (m >>> 1)] >>> shift) & 0x0f;
+              if (delta === 0xf) delta = source[srcOffs++];
+              deltas[deltaOffs + m] = delta;
+            }
+          } else {
+            deltas.set(source.subarray(srcOffs, srcOffs + 0x10), deltaOffs);
+            srcOffs += 0x10;
+          }
+        }
+      }
+      for (let elem = 0; elem < attrBlockElementCount; elem++) {
+        const dstElem = dstElemBase + elem;
+
+        for (let byteGroup = 0; byteGroup < byteStride; byteGroup += 4) {
+          let channelMode = version === 0 ? 0 : channels[byteGroup >>> 2] & 0x03;
+          assert(channelMode !== 0x03);
+
+          if (channelMode === 0) {
+            for (let byte = byteGroup; byte < byteGroup + 4; byte++) {
+              const delta = dezig(deltas[byte * attrBlockElementCount + elem]);
+              const temp = (tempData[byte] + delta) & 0xff; // wrap around
+
+              const dstOffs = dstElem * byteStride + byte;
+              target[dstOffs] = tempData[byte] = temp;
+            }
+          } else if (channelMode === 1) {
+            for (let byte = byteGroup; byte < byteGroup + 4; byte += 2) {
+              const delta = dezig(deltas[byte * attrBlockElementCount + elem] + (deltas[(byte + 1) * attrBlockElementCount + elem] << 8));
+              let temp = tempData[byte] + (tempData[byte + 1] << 8);
+
+              temp = (temp + delta) & 0xffff; // wrap around
+
+              const dstOffs = dstElem * byteStride + byte;
+              target[dstOffs] = tempData[byte] = temp & 0xff;
+              target[dstOffs + 1] = tempData[byte + 1] = temp >>> 8;
+            }
+          } else if (channelMode === 2) {
+            const byte = byteGroup;
+            const delta =
+              deltas[byte * attrBlockElementCount + elem] +
+              (deltas[(byte + 1) * attrBlockElementCount + elem] << 8) +
+              (deltas[(byte + 2) * attrBlockElementCount + elem] << 16) +
+              (deltas[(byte + 3) * attrBlockElementCount + elem] << 24);
+            let temp = tempData[byte] + (tempData[byte + 1] << 8) + (tempData[byte + 2] << 16) + (tempData[byte + 3] << 24);
+
+            const rot = channels[byteGroup >>> 2] >>> 4;
+            temp = temp ^ ((delta >>> rot) | (delta << (32 - rot))); // rotate and XOR
+
+            const dstOffs = dstElem * byteStride + byte;
+            target[dstOffs] = tempData[byte] = temp & 0xff;
+            target[dstOffs + 1] = tempData[byte + 1] = (temp >>> 8) & 0xff;
+            target[dstOffs + 2] = tempData[byte + 2] = (temp >>> 16) & 0xff;
+            target[dstOffs + 3] = tempData[byte + 3] = temp >>> 24;
+          }
+        }
+      }
+    }
+
+    const tailSizePadded = Math.max(tailSize, version === 0 ? 32 : 24);
+    assert(srcOffs == source.length - tailSizePadded);
+    if (filter === 'OCTAHEDRAL') {
+      assert(byteStride === 4 || byteStride === 8);
+
+      const dst = new (byteStride === 4 ? Int8Array : Int16Array)(target.buffer, target.byteOffset, elementCount * 4);
+      const maxInt = byteStride === 4 ? 127 : 32767;
+
+      for (let i = 0; i < elementCount * 4; i += 4) {
+        let x = dst[i + 0],
+          y = dst[i + 1],
+          one = dst[i + 2];
+        x /= one;
+        y /= one;
+        const z = 1.0 - Math.abs(x) - Math.abs(y);
+        const t = Math.max(-z, 0.0);
+        x -= x >= 0 ? t : -t;
+        y -= y >= 0 ? t : -t;
+        const h = maxInt / Math.sqrt(x * x + y * y + z * z);
+        dst[i + 0] = Math.round(x * h);
+        dst[i + 1] = Math.round(y * h);
+        dst[i + 2] = Math.round(z * h);
+      }
+    } else if (filter === 'QUATERNION') {
+      assert(byteStride === 8);
+
+      const dst = new Int16Array(target.buffer, target.byteOffset, elementCount * 4);
+
+      for (let i = 0; i < elementCount * 4; i += 4) {
+        const inputW = dst[i + 3];
+        const maxComponent = inputW & 0x03;
+        const s = Math.SQRT1_2 / (inputW | 0x03);
+        let x = dst[i + 0] * s;
+        let y = dst[i + 1] * s;
+        let z = dst[i + 2] * s;
+        let w = Math.sqrt(Math.max(0.0, 1.0 - x * x - y * y - z * z));
+        dst[i + ((maxComponent + 1) % 4)] = Math.round(x * 32767);
+        dst[i + ((maxComponent + 2) % 4)] = Math.round(y * 32767);
+        dst[i + ((maxComponent + 3) % 4)] = Math.round(z * 32767);
+        dst[i + ((maxComponent + 0) % 4)] = Math.round(w * 32767);
+      }
+    } else if (filter === 'EXPONENTIAL') {
+      assert((byteStride & 0x03) === 0x00);
+
+      const expBits = new Uint32Array(1);
+      const expFloat = new Float32Array(expBits.buffer);
+
+      const src = new Int32Array(target.buffer, target.byteOffset, elementCount * (byteStride / 4));
+      const dst = new Float32Array(target.buffer, target.byteOffset, elementCount * (byteStride / 4));
+      for (let i = 0; i < elementCount * (byteStride / 4); i++) {
+        const v = src[i];
+        const exp = v >> 24,
+          mantissa = (v << 8) >> 8;
+        expBits[0] = (exp + 127) << 23; // Equivalent to 2**exp
+        dst[i] = expFloat[0] * mantissa;
+      }
+    } else if (filter === 'COLOR') {
+      assert(byteStride === 4 || byteStride === 8);
+
+      const maxInt = (1 << (byteStride * 2)) - 1;
+
+      const data = new (byteStride === 4 ? Uint8Array : Uint16Array)(target.buffer, target.byteOffset, elementCount * 4);
+      const dataSigned = new (byteStride === 4 ? Int8Array : Int16Array)(target.buffer, target.byteOffset, elementCount * 4);
+
+      for (let i = 0; i < elementCount * 4; i += 4) {
+        const y = data[i + 0];
+        const co = dataSigned[i + 1];
+        const cg = dataSigned[i + 2];
+        const alphaInput = data[i + 3];
+        const alphaBit = 31 - Math.clz32(alphaInput);
+        const as = (1 << (alphaBit + 1)) - 1;
+        const r = y + co - cg;
+        const g = y + cg;
+        const b = y - co - cg;
+        let a = alphaInput & (as >> 1);
+        a = (a << 1) | (a & 1);
+        const ss = maxInt / as;
+        data[i + 0] = Math.round(r * ss);
+        data[i + 1] = Math.round(g * ss);
+        data[i + 2] = Math.round(b * ss);
+        data[i + 3] = Math.round(a * ss);
+      }
+    }
+  };
+
+  function readfifo(fifo, n) {
+    return fifo[(fifo.offset - 1 - n) & (fifo.length - 1)];
+  }
+
+  function pushfifo(fifo, n) {
+    const offset = fifo.offset;
+    fifo[offset] = n;
+    fifo.offset = (offset + 1) & (fifo.length - 1);
+  }
+
+  MeshoptDecoder.decodeIndexBuffer = (target, count, byteStride, source) => {
+    assert(source[0] === 0xe1);
+    assert(count % 3 === 0);
+    assert(byteStride === 2 || byteStride === 4);
+
+    let dst;
+    if (byteStride === 2) dst = new Uint16Array(target.buffer);
+    else dst = new Uint32Array(target.buffer);
+
+    const triCount = count / 3;
+
+    let codeOffs = 0x01;
+    let dataOffs = codeOffs + triCount;
+    let codeauxOffs = source.length - 0x10;
+
+    function readLEB128() {
+      let n = 0;
+      for (let i = 0; ; i += 7) {
+        const b = source[dataOffs++];
+        n |= (b & 0x7f) << i;
+
+        if (b < 0x80) return n;
+      }
+    }
+
+    let next = 0,
+      last = 0;
+    const edgefifo = new Uint32Array(32);
+    const vertexfifo = new Uint32Array(16);
+    edgefifo.offset = 0;
+    vertexfifo.offset = 0;
+
+    function decodeIndex(v) {
+      return (last += dezig(v));
+    }
+
+    let dstOffs = 0;
+    for (let i = 0; i < triCount; i++) {
+      const code = source[codeOffs++];
+      const b0 = code >>> 4,
+        b1 = code & 0x0f;
+
+      if (b0 < 0x0f) {
+        const a = readfifo(edgefifo, (b0 << 1) + 0),
+          b = readfifo(edgefifo, (b0 << 1) + 1);
+        let c = -1;
+
+        if (b1 === 0x00) {
+          c = next++;
+          pushfifo(vertexfifo, c);
+        } else if (b1 < 0x0d) {
+          c = readfifo(vertexfifo, b1);
+        } else if (b1 === 0x0d) {
+          c = --last;
+          pushfifo(vertexfifo, c);
+        } else if (b1 === 0x0e) {
+          c = ++last;
+          pushfifo(vertexfifo, c);
+        } else if (b1 === 0x0f) {
+          const v = readLEB128();
+          c = decodeIndex(v);
+          pushfifo(vertexfifo, c);
+        }
+        pushfifo(edgefifo, b);
+        pushfifo(edgefifo, c);
+        pushfifo(edgefifo, c);
+        pushfifo(edgefifo, a);
+
+        dst[dstOffs++] = a;
+        dst[dstOffs++] = b;
+        dst[dstOffs++] = c;
+      } else {
+        let a = -1,
+          b = -1,
+          c = -1;
+
+        if (b1 < 0x0e) {
+          const e = source[codeauxOffs + b1];
+          const z = e >>> 4,
+            w = e & 0x0f;
+
+          a = next++;
+
+          if (z === 0x00) b = next++;
+          else b = readfifo(vertexfifo, z - 1);
+
+          if (w === 0x00) c = next++;
+          else c = readfifo(vertexfifo, w - 1);
+
+          pushfifo(vertexfifo, a);
+          if (z === 0x00) pushfifo(vertexfifo, b);
+          if (w === 0x00) pushfifo(vertexfifo, c);
+        } else {
+          const e = source[dataOffs++];
+          if (e === 0x00) next = 0;
+
+          const z = e >>> 4,
+            w = e & 0x0f;
+
+          if (b1 === 0x0e) a = next++;
+          else a = decodeIndex(readLEB128());
+
+          if (z === 0x00) b = next++;
+          else if (z === 0x0f) b = decodeIndex(readLEB128());
+          else b = readfifo(vertexfifo, z - 1);
+
+          if (w === 0x00) c = next++;
+          else if (w === 0x0f) c = decodeIndex(readLEB128());
+          else c = readfifo(vertexfifo, w - 1);
+
+          pushfifo(vertexfifo, a);
+          if (z === 0x00 || z === 0x0f) pushfifo(vertexfifo, b);
+          if (w === 0x00 || w === 0x0f) pushfifo(vertexfifo, c);
+        }
+
+        pushfifo(edgefifo, a);
+        pushfifo(edgefifo, b);
+        pushfifo(edgefifo, b);
+        pushfifo(edgefifo, c);
+        pushfifo(edgefifo, c);
+        pushfifo(edgefifo, a);
+
+        dst[dstOffs++] = a;
+        dst[dstOffs++] = b;
+        dst[dstOffs++] = c;
+      }
+    }
+  };
+
+  MeshoptDecoder.decodeIndexSequence = (target, count, byteStride, source) => {
+    assert(source[0] === 0xd1);
+    assert(byteStride === 2 || byteStride === 4);
+
+    let dst;
+    if (byteStride === 2) dst = new Uint16Array(target.buffer);
+    else dst = new Uint32Array(target.buffer);
+
+    let dataOffs = 0x01;
+
+    function readLEB128() {
+      let n = 0;
+      for (let i = 0; ; i += 7) {
+        const b = source[dataOffs++];
+        n |= (b & 0x7f) << i;
+
+        if (b < 0x80) return n;
+      }
+    }
+
+    const last = new Uint32Array(2);
+
+    for (let i = 0; i < count; i++) {
+      const v = readLEB128();
+      const b = v & 0x01;
+      const delta = dezig(v >>> 1);
+      dst[i] = last[b] += delta;
+    }
+  };
+
+  MeshoptDecoder.decodeGltfBuffer = (target, count, size, source, mode, filter) => {
+    const table = {
+      ATTRIBUTES: MeshoptDecoder.decodeVertexBuffer,
+      TRIANGLES: MeshoptDecoder.decodeIndexBuffer,
+      INDICES: MeshoptDecoder.decodeIndexSequence,
+    };
+    assert(table[mode] !== undefined);
+    table[mode](target, count, size, source, filter);
+  };
+
+  MeshoptDecoder.decodeGltfBufferAsync = (count, size, source, mode, filter) => {
+    const target = new Uint8Array(count * size);
+    MeshoptDecoder.decodeGltfBuffer(target, count, size, source, mode, filter);
+    return Promise.resolve(target);
+  };
+  return MeshoptDecoder;
+  })()/* /MESHOPT */;
 
   // ------------------------------------------------------------------ GLB reading
   const CT = { 5126: Float32Array, 5121: Uint8Array, 5123: Uint16Array, 5125: Uint32Array, 5122: Int16Array, 5120: Int8Array };
@@ -158,17 +593,42 @@
       else if (type === 0x004e4942) bin = buf.slice(off + 8, off + 8 + len);
       off += 8 + len;
     }
+    // (1.18) compressed buffer views (meshopt): each decoded once, when first read
+    const dec = {};
+    const bytes = (vi) => {
+      const v = json.bufferViews[vi], x = v.extensions && (v.extensions.EXT_meshopt_compression || v.extensions.KHR_meshopt_compression);
+      if (!x) return { buf: bin, off: v.byteOffset || 0, stride: v.byteStride || 0 };
+      if (!dec[vi]) {
+        const out = new Uint8Array(x.count * x.byteStride);
+        (HF.meshopt || MESHOPT).decodeGltfBuffer(out, x.count, x.byteStride, new Uint8Array(bin, x.byteOffset || 0, x.byteLength), x.mode, x.filter || 'NONE');
+        dec[vi] = out;
+      }
+      return { buf: dec[vi].buffer, off: 0, stride: x.mode === 'ATTRIBUTES' ? x.byteStride : 0, len: dec[vi].byteLength };
+    };
     const acc = (i) => {
-      const a = json.accessors[i], v = json.bufferViews[a.bufferView], T = CT[a.componentType], nc = NC[a.type];
-      const base = (v.byteOffset || 0) + (a.byteOffset || 0), st = v.byteStride || 0;
-      if (!st || st === nc * T.BYTES_PER_ELEMENT) return new T(bin, base, a.count * nc);
-      // interleaved vertex data (byteStride, as glTF-Transform writes it): copy each element out into a packed array
-      const out = new T(a.count * nc);
-      for (let k = 0; k < a.count; k++) out.set(new T(bin, base + k * st, nc), k * nc);
+      const a = json.accessors[i], T = CT[a.componentType], nc = NC[a.type];
+      if (a.bufferView === undefined) return new T(a.count * nc);
+      const b = bytes(a.bufferView), base = b.off + (a.byteOffset || 0), st = b.stride, sz = T.BYTES_PER_ELEMENT;
+      if ((!st || st === nc * sz) && base % sz === 0) return new T(b.buf, base, a.count * nc);
+      // interleaved or padded vertex data (byteStride, as glTF-Transform and gltfpack write it), or data not on its
+      // type's boundary: copy each element out into a packed array
+      const out = new T(a.count * nc), step = st || nc * sz, dv = new DataView(b.buf);
+      const rd = { 5126: 'getFloat32', 5121: 'getUint8', 5123: 'getUint16', 5125: 'getUint32', 5122: 'getInt16', 5120: 'getInt8' }[a.componentType];
+      for (let k = 0; k < a.count; k++) for (let c = 0; c < nc; c++) out[k * nc + c] = dv[rd](base + k * step + c * sz, true);
       return out;
     };
-    const view = (i) => { const v = json.bufferViews[i]; return new Uint8Array(bin, v.byteOffset || 0, v.byteLength); };
-    return { json, acc, view };
+    // (1.18) an accessor as plain floats whatever it is stored as (KHR_mesh_quantization: bytes and shorts, normalised
+    // or not), so everything after reads positions, normals and UVs as it always has
+    const UNIT = { 5120: 127, 5121: 255, 5122: 32767, 5123: 65535 };
+    const floats = (i) => {
+      const a = json.accessors[i], r = acc(i);
+      if (a.componentType === 5126) return r;
+      const out = new Float32Array(r.length), u = a.normalized ? UNIT[a.componentType] : 0;
+      if (u) for (let k = 0; k < r.length; k++) out[k] = Math.max(r[k] / u, -1); else out.set(r);
+      return out;
+    };
+    const view = (i) => { const b = bytes(i), v = json.bufferViews[i]; return new Uint8Array(b.buf, b.off, b.len || v.byteLength); };
+    return { json, acc, floats, view };
   }
 
   async function fetchBuf(url) {
@@ -204,6 +664,10 @@
    *   o.axis   0 or 1;  o.lum: the hair's mean linear brightness, its strands are told apart by it (default 0.1)
    *   o.size   the texture's size in pixels (the mipmap level is worked out from it)
    *   o.shine  0..2, how glossy (default 1)
+   *   o.ends   (1.18) true: soft hairline and ragged tips (four more texture reads a pixel: for people seen close)
+   *   o.soft   (1.18) true: alpha to coverage (the hair's edges soft on an antialiased canvas; the built people's by default)
+   *   o.head   (1.18) [x, y, z, radius]: the head's middle and radius in the mesh's rest space: salt and pepper then
+   *            starts at the temples and crown (hfSaltAt) rather than evenly; uniforms.hfHairHead later
    *   o.grey   the texture is grey (forge_morph.py's _g.webp, brightness over the mean, / 1.8): tint it with
    *            material.userData.hfHair.tint (a linear THREE.Color)
    * Works on a MeshStandardMaterial already patched or not; returns it. */
@@ -220,6 +684,22 @@
     uniform vec3 hfHairTint;
     float hfInHair() { vec2 u = HF_UV; return step(hfHairRect.x, u.x) * step(u.x, hfHairRect.z) * step(hfHairRect.y, u.y) * step(u.y, hfHairRect.w); }
     varying vec3 vHfStrand;
+    varying float vHfHairAo;
+    // (1.18) grey that starts where it does on a head: the share of white strands at a place on the head, from the share
+    // asked for (g). hfHairHead: the head's middle (the mesh's rest space) and its radius (0: the same share
+    // everywhere, as before). The temples go first (2 x), then the sides and the crown, the back of the head last
+    // (0.4 x); past 0.6 the rest catches up, and at 1 every strand is white. forge_pack.py's salt() and the designer
+    // use the same sum.
+    uniform vec4 hfHairHead;
+    varying vec3 vHfHairP;
+    float hfSaltAt(float g) {
+      if (hfHairHead.w <= 0.0) return g;
+      vec3 q = (vHfHairP - hfHairHead.xyz) / hfHairHead.w;
+      float t = smoothstep(0.45, 0.85, abs(q.x)) * smoothstep(-0.5, 0.1, q.z) * (1.0 - smoothstep(0.45, 0.9, q.y));
+      float c = smoothstep(0.5, 0.95, q.y) * smoothstep(0.45, -0.25, q.z);
+      float w = 0.4 + 1.6 * max(t, 0.5 * c);
+      return clamp(g * w + max(0.0, g - 0.6) * 1.5, 0.0, 1.0);
+    }
     float hfStrand(vec3 T, vec3 H, float e) { float th = dot(T, H); return pow(max(1.0 - th * th, 0.0), e); }
     vec3 hfHairLight(vec3 L, vec3 col, vec3 N, vec3 V, vec3 T1, vec3 T2, vec3 hc, float gl) {
       vec3 H = normalize(L + V);
@@ -233,21 +713,27 @@
     // salt and pepper's strands across the texture, and how many of them a pixel spans (out here: derivatives need the whole quad)
     float hfAc = (hfHairAxis < 0.5 ? HF_UV.x : HF_UV.y) * 1000.0, hfAl = hfHairAxis < 0.5 ? HF_UV.y : HF_UV.x;
     float hfSw = fwidth(hfAc);
-    if (hfHairGrey > 0.5 && hfInHair() > 0.5) {
-      // grey hair texture: brightness over the hair's mean; darker parts deeper and richer, lighter ones paler (hair's
-      // own scattering), not one colour scaled
-      float k = diffuseColor.r * 1.8;
+    // (1.18) the hair's own shadow: under-layers and roots darker (baked per vertex by forge_pack.py, the preview's hfAo)
+    if (hfInHair() > 0.5) diffuseColor.rgb *= 1.0 - 0.55 * vHfHairAo;
+    if ((hfHairGrey > 0.5 || hfHairSalt > 0.0) && hfInHair() > 0.5) {
       vec3 W = vec3(0.2126, 0.7152, 0.0722);
-      float l = max(dot(hfHairTint, W), 1e-4);
-      vec3 q = pow(max(hfHairTint / l, vec3(1e-4)), vec3(clamp(1.0 + 0.35 * (1.0 - k), 0.75, 1.4)));
-      diffuseColor.rgb = q / max(dot(q, W), 1e-4) * l * k;
+      float k;
+      if (hfHairGrey > 0.5) {
+        // grey hair texture: brightness over the hair's mean; darker parts deeper and richer, lighter ones paler (hair's
+        // own scattering), not one colour scaled
+        k = diffuseColor.r * 1.8;
+        float l = max(dot(hfHairTint, W), 1e-4);
+        vec3 q = pow(max(hfHairTint / l, vec3(1e-4)), vec3(clamp(1.0 + 0.35 * (1.0 - k), 0.75, 1.4)));
+        diffuseColor.rgb = q / max(dot(q, W), 1e-4) * l * k;
+      } else k = dot(diffuseColor.rgb, W) / max(hfHairLum, 1e-3);   // (1.18) hair in its own colours (the built people): the same, over its mean
       if (hfHairSalt > 0.0) {
         // salt and pepper: a share of the strands white, the rest a little duller (forge_pack.py's salt(), the same sum)
         float h = fract(floor(hfAc + 3.0 * sin(hfAl * 23.0)) * 0.1031); h *= h + 33.33; h *= h + h; h = fract(h);
-        diffuseColor.rgb = mix(diffuseColor.rgb, vec3(dot(diffuseColor.rgb, W)), 0.15 * hfHairSalt);
+        float hfSalt = hfSaltAt(hfHairSalt);   // (1.18) more at the temples and crown, with hfHairHead
+        diffuseColor.rgb = mix(diffuseColor.rgb, vec3(dot(diffuseColor.rgb, W)), 0.15 * hfSalt);
         vec3 hfWh = vec3(0.3, 0.29, 0.275) * min(k, 1.5);  // unpigmented hair: silvery, its brightness the strand's own
         // a strand thinner than a pixel: the share of white, evenly (no shimmer as it moves)
-        float hfW = mix(step(h, hfHairSalt), hfHairSalt, smoothstep(0.35, 0.9, hfSw));
+        float hfW = mix(step(h, hfSalt), hfSalt, smoothstep(0.35, 0.9, hfSw));
         diffuseColor.rgb = mix(diffuseColor.rgb, hfWh, hfW);
       }
     }
@@ -255,6 +741,34 @@
   const GLSL_HAIR_ALPHA = `
     { vec2 t = HF_UV * hfTexSize; vec2 dx = dFdx(t), dy = dFdy(t);
       diffuseColor.a *= 1.0 + max(0.0, 0.5 * log2(max(dot(dx, dx), dot(dy, dy)))) * 0.25; }
+  `;
+  /* (1.18) soft hairline and ragged tips, the designer's rule (designer.js HAIR_ENDS, the same sums): each strand across
+   * the texture fades out at its own point along the texture's soft edge, and near a hard edge (the texture a few mm
+   * either way along the strand) strands drop out at their own points, so a hairline or a blunt cut ends in single
+   * strands, not along one line. Eased out once a strand is thinner than a pixel (far people: the texture's own edge,
+   * nothing to shimmer). With alpha to coverage (a canvas with antialiasing) each strand is drawn soft. */
+  const GLSL_HAIR_ENDS = `
+    #ifdef USE_MAP
+    { // the hair's part of the atlas is a small copy of its own texture: strands and millimetres counted in that one
+      float hfRw = max(hfHairAxis < 0.5 ? hfHairRect.z - hfHairRect.x : hfHairRect.w - hfHairRect.y, 0.05);
+      float hfRl = max(hfHairAxis < 0.5 ? hfHairRect.w - hfHairRect.y : hfHairRect.z - hfHairRect.x, 0.05);
+      float hfA = diffuseColor.a, hfS = floor(hfAc * 0.6 / hfRw);
+      vec2 hfO = (hfHairAxis < 0.5 ? vec2(0.0, 1.0) : vec2(1.0, 0.0)) / hfTexSize * hfRl;
+      float hfNear = 1.0 - 0.25 * (texture2D(map, HF_UV + hfO * 6.0).a + texture2D(map, HF_UV - hfO * 6.0).a +
+        texture2D(map, HF_UV + hfO * 16.0).a + texture2D(map, HF_UV - hfO * 16.0).a);
+      float hfK = hfInHair() * (1.0 - smoothstep(0.6, 1.6, hfSw * 0.6 / hfRw));
+      if (hfK > 0.0) {
+        float hfB = hfA;
+        if (hfA < 0.98) {
+          float hfR = fract(sin(hfS * 12.9898) * 43758.5453), hfT = 0.1 + 0.5 * hfR;
+          hfB = smoothstep(hfT - 0.1, hfT + 0.1, hfA);
+        }
+        float hfE = clamp(hfNear, 0.0, 1.0);
+        if (hfE > 0.0) hfB *= smoothstep(-0.05, 0.05, fract(sin(hfS * 78.233) * 43758.5453) - hfE * 0.9);
+        diffuseColor.a = mix(hfA, hfB, hfK);
+      }
+    }
+    #endif
   `;
   const GLSL_HAIR_LIGHT = `
     vec3 hfP = -vViewPosition;
@@ -316,10 +830,16 @@
   const GLSL_HAIR_VPARS = `
     attribute vec3 hfStrand;
     varying vec3 vHfStrand;
+    varying float vHfHairAo;
+    varying vec3 vHfHairP;
   `;
   const GLSL_HAIR_VERTEX = `
     {
       vec3 hfS = hfStrand;
+      vHfHairP = position;
+      // (1.18) how deep in the hair this vertex lies, carried in the strand's length (strands(): 1 open, 0.25 deepest)
+      float hfSl = length(hfS);
+      vHfHairAo = hfSl > 1e-4 ? clamp((1.0 - hfSl) / 0.75, 0.0, 1.0) : 0.0;
       #ifdef HF_CROWD
         hfS = mat3(hfM) * hfS;
       #endif
@@ -362,9 +882,12 @@
       x /= l; y /= l; z /= l;
       for (const i of [i0, i1, i2]) { S[i * 3] += x; S[i * 3 + 1] += y; S[i * 3 + 2] += z; }
     }
+    // (1.18) the hair's own shadow rides in the strand's length (no attribute to spare in a crowd): 1 open hair, 0.25
+    // the deepest; from _CLOTH's second byte (forge_pack.py: 0 open, 255 deepest; people packed before have 0)
+    const C = g.attributes.hfCloth, ao = C && C.itemSize >= 2 ? C.array : null, cs = C ? C.itemSize : 0;
     for (let i = 0; i < n; i++) {
       const l = Math.hypot(S[i * 3], S[i * 3 + 1], S[i * 3 + 2]);
-      if (l) { S[i * 3] /= l; S[i * 3 + 1] /= l; S[i * 3 + 2] /= l; }
+      if (l) { const k = (ao ? 1 - 0.75 * ao[i * cs + 1] / 255 : 1) / l; S[i * 3] *= k; S[i * 3 + 1] *= k; S[i * 3 + 2] *= k; }
     }
     a.needsUpdate = true;
     return g;
@@ -375,6 +898,7 @@
       hfHairRect: { value: new THREE.Vector4().fromArray(o.rect || [0, 0, 1, 1]) },
       hfHairAxis: { value: o.axis || 0 }, hfHairLum: { value: o.lum || 0.1 }, hfHairShine: { value: o.shine === undefined ? 1 : o.shine },
       hfHairGrey: { value: o.grey ? 1 : 0 }, hfHairSalt: { value: +o.salt || 0 }, hfHairTint: { value: new THREE.Color(1, 1, 1) },
+      hfHairHead: { value: new THREE.Vector4().fromArray(o.head || [0, 0, 0, 0]) },
       hfTexSize: { value: o.size || 1024 }, hfLightK: { value: 1 }, hfLegacy: { value: 0 }
     };
     mat.userData.hfHair = { uniforms: U, tint: U.hfHairTint.value };
@@ -394,11 +918,13 @@
       sh.fragmentShader = sh.fragmentShader
         .replace('#include <uv_pars_fragment>', '#include <uv_pars_fragment>\n#define HF_UV ' + uv + '\n' + GLSL_HAIR_PARS)
         .replace('#include <map_fragment>', '#include <map_fragment>\n' + GLSL_HAIR_TINT)
-        .replace('#include <alphatest_fragment>', GLSL_HAIR_ALPHA + '#include <alphatest_fragment>')
+        .replace('#include <alphatest_fragment>', GLSL_HAIR_ALPHA + (o.ends ? GLSL_HAIR_ENDS : '') + '#include <alphatest_fragment>')
         .replace('#include <lights_fragment_end>', '#include <lights_fragment_end>\n' + GLSL_HAIR_LIGHT);
     };
     const key = mat.customProgramCacheKey;
-    mat.customProgramCacheKey = function () { return 'hfHair' + (key ? key.call(this) : ''); };
+    mat.customProgramCacheKey = function () { return 'hfHair' + (o.ends ? 'e' : '') + (key ? key.call(this) : ''); };
+    // (1.18) hair edges drawn soft where the canvas is antialiased (three r127 on; nothing without MSAA)
+    if (o.soft && 'alphaToCoverage' in mat) mat.alphaToCoverage = true;
     mat.needsUpdate = true;
     return mat;
   }
@@ -867,7 +1393,9 @@ vec3 hfFbSheen(vec3 L, vec3 n, vec3 base) {
     const lr = await fetch(base + 'library.json');
     if (!lr.ok) throw new Error('Human Forge: ' + base + 'library.json ' + lr.status);
     const lib = await lr.json();
-    const ag = parseGLB(await fetchBuf(base + (lib.anims && lib.anims.file || 'anims.glb')));
+    // (opts.fetchBuf: a page that already holds the clips' file hands it over, (url) => a promise of its ArrayBuffer or nothing)
+    const agUrl = base + (lib.anims && lib.anims.file || 'anims.glb');
+    const ag = parseGLB(await ((opts.fetchBuf && opts.fetchBuf(agUrl)) || fetchBuf(agUrl)));
     const info = {};
     (lib.anims && lib.anims.clips || []).forEach((c) => { info[c.name] = c; });
     const refHip = lib.anims && (lib.anims.ref_pelvis || lib.anims.ref_hip) || 0.95;
@@ -1302,7 +1830,30 @@ vec3 hfFbSheen(vec3 L, vec3 n, vec3 base) {
       for (const m of MOODS) { if (r < m[0]) { mood = m; break; } r -= m[0]; }
       const ag = ageStyle((lib.people || []).find((x) => x.id === id));
       for (let q = 0; q < 8; q++) out[q] += k * (mood[1][q] + ag[q]);
+      // (1.18) a wide body (bulky gear, a thick coat, a full skirt at the hips) carries the arms further out, so a
+      // swinging or hanging hand clears it instead of passing through
+      out[7] += k * (BULK[id] || 0);
       return out;
+    }
+
+    // (1.18) how much further out a person carries their arms for their width (radians at the shoulder): the trunk and
+    // thighs' half width at the height the hands hang, over the person's height; the cast's middle is 0.116, the
+    // widest tenth from 0.13 (the EMS crews in their gear 0.15): from 0.125 on, what takes the hand that much further out
+    const BULK = {};
+    function bulkOf(g, names) {
+      const P = g.attributes.position.array, Jx = g.attributes.skinIndex.array, Wa = g.attributes.skinWeight.array, n = P.length / 3;
+      const wk = Wa instanceof Uint8Array ? 1 / 255 : Wa instanceof Uint16Array ? 1 / 65535 : 1;
+      const trunk = new Set(['pelvis', 'spine_01', 'spine_02', 'spine_03', 'thigh_l', 'thigh_r'].map((b) => names.indexOf(b)));
+      let H = 0, w = 0;
+      for (let v = 0; v < n; v++) if (P[v * 3 + 1] > H) H = P[v * 3 + 1];
+      for (let v = 0; v < n; v++) {
+        const y = P[v * 3 + 1];
+        if (y < 0.47 * H || y > 0.62 * H) continue;
+        let t = 0;
+        for (let c = 0; c < 4; c++) if (trunk.has(Jx[v * 4 + c])) t += Wa[v * 4 + c] * wk;
+        if (t > 0.6 && Math.abs(P[v * 3]) > w) w = Math.abs(P[v * 3]);
+      }
+      return H > 0 ? Math.min(0.12, Math.max(0, (w / H - 0.125) * H / 0.6)) : 0;
     }
 
     async function texOf(g, i, data) {
@@ -1322,9 +1873,26 @@ vec3 hfFbSheen(vec3 L, vec3 n, vec3 base) {
       J.nodes.filter((n) => n.mesh !== undefined).forEach((n) => {
         const pr = J.meshes[n.mesh].primitives[0], a = pr.attributes;
         const geo = new THREE.BufferGeometry();
-        geo.setAttribute('position', new THREE.BufferAttribute(g.acc(a.POSITION), 3));
-        geo.setAttribute('normal', new THREE.BufferAttribute(g.acc(a.NORMAL), 3));
-        geo.setAttribute('uv', new THREE.BufferAttribute(g.acc(a.TEXCOORD_0), 2));
+        // (1.18) quantized files: positions, normals and UVs back to floats in metres, the node's own scale and offset
+        // (how a packer undoes the quantization) and the texture's transform (KHR_texture_transform) applied here, so
+        // the rest pose reads as it always has (the looseness, the hems, the bake all read these arrays)
+        const P = g.floats(a.POSITION), N = g.floats(a.NORMAL), UV = g.floats(a.TEXCOORD_0);
+        if (n.matrix || n.translation || n.scale || n.rotation) {
+          const m = new THREE.Matrix4();
+          if (n.matrix) m.fromArray(n.matrix);
+          else m.compose(new THREE.Vector3().fromArray(n.translation || [0, 0, 0]), new THREE.Quaternion().fromArray(n.rotation || [0, 0, 0, 1]), new THREE.Vector3().fromArray(n.scale || [1, 1, 1]));
+          const pa = new THREE.BufferAttribute(P, 3), na = new THREE.BufferAttribute(N, 3);
+          pa.applyMatrix4(m); na.applyNormalMatrix(new THREE.Matrix3().getNormalMatrix(m));
+          geo.setAttribute('position', pa); geo.setAttribute('normal', na);
+        } else {
+          geo.setAttribute('position', new THREE.BufferAttribute(P, 3));
+          geo.setAttribute('normal', new THREE.BufferAttribute(N, 3));
+        }
+        if (J.accessors[a.NORMAL].componentType !== 5126) { const na = geo.attributes.normal.array; for (let k = 0; k < na.length; k += 3) { const l = Math.hypot(na[k], na[k + 1], na[k + 2]) || 1; na[k] /= l; na[k + 1] /= l; na[k + 2] /= l; } }
+        const M0 = (J.materials || [])[pr.material || 0], bt = M0 && M0.pbrMetallicRoughness && M0.pbrMetallicRoughness.baseColorTexture;
+        const tt = bt && bt.extensions && bt.extensions.KHR_texture_transform;
+        if (tt) { const o = tt.offset || [0, 0], sc = tt.scale || [1, 1]; for (let k = 0; k < UV.length; k += 2) { UV[k] = UV[k] * sc[0] + o[0]; UV[k + 1] = UV[k + 1] * sc[1] + o[1]; } }
+        geo.setAttribute('uv', new THREE.BufferAttribute(UV, 2));
         geo.setAttribute('skinIndex', new THREE.BufferAttribute(g.acc(a.JOINTS_0), 4));
         geo.setAttribute('skinWeight', new THREE.BufferAttribute(g.acc(a.WEIGHTS_0), 4, true));
         if (a._SKIN !== undefined) geo.setAttribute('hfSkin', new THREE.BufferAttribute(g.acc(a._SKIN), 4, true));  // the ultra tier's skin (1.4)
@@ -1394,19 +1962,22 @@ vec3 hfFbSheen(vec3 L, vec3 n, vec3 base) {
         const g = parseGLB(await fetchBuf(base + id + '.glb'));
         const J = g.json;
         const tex = await texOf(g);
+        const M0 = (J.materials || [])[0], nt = M0 && M0.normalTexture && J.textures[M0.normalTexture.index];
+        const normal = nt && opts.normals !== false ? await texOf(g, nt.extensions && nt.extensions.EXT_texture_webp ? nt.extensions.EXT_texture_webp.source : nt.source, true) : null;
         const skin = J.skins[0];
         const joints = skin.joints.map((n) => J.nodes[n]);
         const parent = {};
         J.nodes.forEach((n, i) => (n.children || []).forEach((c) => { parent[c] = i; }));
         const ibm = g.acc(skin.inverseBindMatrices);
         const lods = meshesOf(g);
+        BULK[id] = bulkOf(lods.lo || lods.md || lods.hi, joints.map((n) => n.name));
         const forge = (J.nodes.find((n) => n.extras && n.extras.forge) || {}).extras;
         if (forge && forge.forge.hair) Object.keys(lods).forEach((k) => strands(THREE, lods[k], forge.forge.hair));
         const meta = lib.people.find((q) => q.id === id) || {};
         // the pelvis' rest height (world y of its head, from its inverse bind matrix): walk clips scale to it
         const pj = skin.joints.findIndex((n) => J.nodes[n].name === 'pelvis');
         const pm = pj >= 0 ? new THREE.Matrix4().fromArray(ibm, pj * 16).invert ? new THREE.Matrix4().fromArray(ibm, pj * 16).invert() : new THREE.Matrix4().getInverse(new THREE.Matrix4().fromArray(ibm, pj * 16)) : null;
-        const t = { id, J, joints, jointIdx: skin.joints, parent, ibm, lods, tex, meta, height: (forge && forge.forge.height) || meta.height || 1.75,
+        const t = { id, J, joints, jointIdx: skin.joints, parent, ibm, lods, tex, normal, meta, height: (forge && forge.forge.height) || meta.height || 1.75,
           hair: forge && forge.forge.hair, fuzz: forge && forge.forge.fuzz };
         // clothes with their fabrics (people built since 1.5): the weaves, once
         t.cloth = Object.keys(lods).some((k) => lods[k].attributes.hfCloth);
@@ -1525,11 +2096,11 @@ vec3 hfFbSheen(vec3 L, vec3 n, vec3 base) {
         arm: ['l', 'r'].map((s) => ({ j: [ix('upperarm_' + s), ix('lowerarm_' + s)], a: wp('upperarm_' + s), b: wp('lowerarm_' + s) })) });
     }
 
-    function material(t, extra, u) {
+    function material(t, extra, u, near) {
       const m = new THREE.MeshStandardMaterial(Object.assign({ map: t.tex, alphaTest: 0.5, side: THREE.DoubleSide, roughness: 0.85, metalness: 0 }, extra || {}));
       // the hair's part of the texture and its strand direction (forge_pack.py, from 1.3): shaded as hair
       const h = u ? u.hair : t.hair;
-      if (h && opts.hair !== false) hair(THREE, m, Object.assign({ size: (u ? u.tex : t.tex).image.width }, h));
+      if (h && opts.hair !== false) hair(THREE, m, Object.assign({ size: (u ? u.tex : t.tex).image.width, ends: !!near && opts.hairEnds !== false, soft: opts.hairSoft !== false }, h));
       return m;
     }
     const OLD_SKINNING = 'skinning' in new THREE.MeshStandardMaterial(); // three before r129 wants skinning: true on the material
@@ -1537,8 +2108,9 @@ vec3 hfFbSheen(vec3 L, vec3 n, vec3 base) {
     // (r128 to r186 alike, tested) reads green along +v, so flip it
     const NORMAL_Y = -1;
     function heroMaterial(t, u) {
+      // (1.18) people packed with a normal map at the ordinary levels (folds, the face's relief) wear it as heroes
       const m = material(t, u ? Object.assign({ map: u.tex }, u.normal ? { normalMap: u.normal, normalScale: new THREE.Vector2(1, NORMAL_Y) } : {},
-        u.rough ? { roughnessMap: u.rough, roughness: 1 } : {}) : null, u);
+        u.rough ? { roughnessMap: u.rough, roughness: 1 } : {}) : t.normal && opts.normals !== false ? { normalMap: t.normal, normalScale: new THREE.Vector2(1, NORMAL_Y) } : null, u, true);
       if (OLD_SKINNING) m.skinning = true;
       if (u && u.micro) skin(THREE, m, Object.assign({ micro: u.micro, tileMm: lib.skin.tile_mm }, u.skin || {}));
       // peach fuzz (1.6): the sheen and rim on every LOD, the hairs themselves on the ultra tier
@@ -1554,6 +2126,88 @@ vec3 hfFbSheen(vec3 L, vec3 n, vec3 base) {
       return m;
     }
 
+    /* (1.18) long hair, heroes: guides. The built people's hair is part of the one mesh, so the guides are read off it:
+       the hair (the hair's part of the texture) hanging below the head's joint, in HG_G sectors round the head; each
+       sector with hair at least 8 cm down gets a guide, a chain of HG_N nodes HG_SEG apart going down from the joint's
+       height, each node where that sector's hair is at that depth (and skinned as the nearest vertex is, so its
+       target follows the head, neck and back as the mesh does). Short hair: no guides, the spring sway as before. */
+    const HG_G = 8, HG_N = 6;   // the nodes 5 to 12 cm apart, by how long the person's hair is
+    function inRect(uv, v, r) { const a = uv[v * 2], b = uv[v * 2 + 1]; return a >= r[0] && a <= r[2] && b >= r[1] && b <= r[3]; }
+    function hairGuides(t, g, hx) {
+      if (t.hg !== undefined) return t.hg;
+      t.hg = null;
+      const hh = hx || t.hair, hr = hh && hh.rect;
+      if (!hr || !g) return null;
+      const R = restOf(t), P = g.attributes.position.array, uv = g.attributes.uv.array, n = P.length / 3;
+      const J = g.attributes.skinIndex.array, Wa = g.attributes.skinWeight.array, wk = Wa instanceof Uint8Array ? 1 / 255 : Wa instanceof Uint16Array ? 1 / 65535 : 1;
+      const hv = [];
+      let cx = 0, cz = 0, nc = 0;
+      for (let v = 0; v < n; v++) if (inRect(uv, v, hr)) { hv.push(v); if (P[v * 3 + 1] > R.head) { cx += P[v * 3]; cz += P[v * 3 + 2]; nc++; } }
+      if (hv.length < 12 || !nc) return null;
+      cx /= nc; cz /= nc;
+      const sec = (v) => Math.min(HG_G - 1, Math.floor((Math.atan2(P[v * 3] - cx, P[v * 3 + 2] - cz) + Math.PI) / (2 * Math.PI) * HG_G));
+      const by = []; for (let q = 0; q < HG_G; q++) by.push([]);
+      hv.forEach((v) => by[sec(v)].push(v));
+      const guides = [];
+      let longest = 0;
+      hv.forEach((v) => { longest = Math.max(longest, R.head - P[v * 3 + 1]); });
+      const HG_SEG = Math.min(0.12, Math.max(0.05, longest / (HG_N - 1)));
+      for (let q = 0; q < HG_G; q++) {
+        const L = by[q]; let len = 0, deep = 0;
+        L.forEach((v) => { const d = R.head - P[v * 3 + 1]; if (d > len) len = d; if (d > 0.05) deep++; });
+        if (len < 0.08 || deep < 3) continue;
+        const nodes = [];
+        for (let k = 0; k < HG_N; k++) {
+          const dk = k * HG_SEG; let x = 0, y = 0, z = 0, c = 0;
+          L.forEach((v) => { if (Math.abs(R.head - P[v * 3 + 1] - dk) < HG_SEG * 0.5) { x += P[v * 3]; y += P[v * 3 + 1]; z += P[v * 3 + 2]; c++; } });
+          const pr = nodes[k - 1];
+          const at = c ? new THREE.Vector3(x / c, R.head - dk, z / c) : pr ? pr.p.clone().setY(R.head - dk) : null;
+          if (!at) { // no hair of this sector at the joint's height (a ponytail's own sector): start over its highest hair
+            let bx = 0, bz = 0, bc = 0; L.forEach((v) => { if (R.head - P[v * 3 + 1] < HG_SEG) { bx += P[v * 3]; bz += P[v * 3 + 2]; bc++; } });
+            if (!bc) L.forEach((v) => { bx += P[v * 3]; bz += P[v * 3 + 2]; bc++; });
+            nodes.push({ p: new THREE.Vector3(bx / bc, R.head, bz / bc), has: false });
+          } else nodes.push({ p: at, has: !!c });
+        }
+        // each node skinned as the sector's vertex nearest it
+        nodes.forEach((nd) => {
+          let best = -1, bd = 1e9;
+          L.forEach((v) => { const d = (P[v * 3] - nd.p.x) ** 2 + (P[v * 3 + 1] - nd.p.y) ** 2 + (P[v * 3 + 2] - nd.p.z) ** 2; if (d < bd) { bd = d; best = v; } });
+          nd.j = [0, 1, 2, 3].map((c) => J[best * 4 + c]); nd.w = [0, 1, 2, 3].map((c) => Wa[best * 4 + c] * wk);
+          const sw = nd.w[0] + nd.w[1] + nd.w[2] + nd.w[3] || 1; nd.w = nd.w.map((x) => x / sw);
+        });
+        let ax = 0, az = 0; L.forEach((v) => { ax += P[v * 3] - cx; az += P[v * 3 + 2] - cz; });
+        guides.push({ az: Math.atan2(ax, az), len, nodes });
+      }
+      if (!guides.length) return null;
+      return (t.hg = { cx, cz, guides, seg: HG_SEG, maps: {} });
+    }
+    // each hair vertex of a level's geometry on the guides: RGBA8 by gl_VertexID (1024 a row): the two guides nearest
+    // round the head, how much of the second, and how far down (0: the head joint's height or above; 1: the last node)
+    function hairMap(t, key, g, hx) {
+      const H = t.hg;
+      if (H.maps[key]) return H.maps[key];
+      const R = restOf(t), hr = (hx || t.hair).rect, P = g.attributes.position.array, uv = g.attributes.uv.array, n = P.length / 3;
+      const rows = Math.max(1, Math.ceil(n / 1024)), data = new Uint8Array(1024 * rows * 4), G = H.guides;
+      const HG_SEG = H.seg;
+      const dAng = (a, b) => { let d = Math.abs(a - b) % (2 * Math.PI); return d > Math.PI ? 2 * Math.PI - d : d; };
+      for (let v = 0; v < n; v++) {
+        if (!inRect(uv, v, hr)) continue;
+        const d = R.head - P[v * 3 + 1];
+        if (d <= 0) continue;
+        const a = Math.atan2(P[v * 3] - H.cx, P[v * 3 + 2] - H.cz);
+        let g0 = -1, g1 = -1, d0 = 9, d1 = 9;
+        for (let q = 0; q < G.length; q++) { const x = dAng(a, G[q].az); if (x < d0) { g1 = g0; d1 = d0; g0 = q; d0 = x; } else if (x < d1) { g1 = q; d1 = x; } }
+        if (d0 > 1.2) continue;                       // no guide on this side of the head: this hair stays put
+        if (g1 < 0 || d1 > 1.2) { g1 = g0; d1 = d0; }
+        // hair longer here than its guide's own hair moves as the guide's end does
+        data[v * 4] = g0; data[v * 4 + 1] = g1; data[v * 4 + 2] = Math.round(255 * (d0 + d1 > 1e-6 ? d0 / (d0 + d1) : 0));
+        data[v * 4 + 3] = Math.max(1, Math.round(255 * Math.min(1, d / (HG_SEG * (HG_N - 1)))));
+      }
+      const tex = new THREE.DataTexture(data, 1024, rows, THREE.RGBAFormat, THREE.UnsignedByteType);
+      tex.magFilter = tex.minFilter = THREE.NearestFilter; tex.generateMipmaps = false; tex.flipY = false; tex.needsUpdate = true;
+      return (H.maps[key] = tex);
+    }
+
     // (1.14) a hero's loose clothes and hair swayed: each vertex by how loose it is (hfLooseH by gl_VertexID, looseOf),
     // the body's spring (hfSwO) or the head's (hair, hfSwH), in the person's own frame, plus a flutter (hfSwF: size,
     // time); never inward through what it covers (the inward part cut by four fifths). WebGL 2 only (gl_VertexID).
@@ -1562,15 +2216,22 @@ vec3 hfFbSheen(vec3 L, vec3 n, vec3 base) {
       mat.onBeforeCompile = function (sh, r) {
         if (prev) prev.call(this, sh, r);
         sh.uniforms.hfLooseH = U.hfLooseH; sh.uniforms.hfSwO = U.hfSwO; sh.uniforms.hfSwH = U.hfSwH; sh.uniforms.hfSwF = U.hfSwF;
+        // (1.18) long hair hung from guides: each hair vertex moved by its two guides' nodes (hfHgT: guide, guide, their
+        // blend, how far down the guide), which the hero simulates (hairStep)
+        const hg = U.hfHg ? 'uniform sampler2D hfHgT; uniform vec3 hfHg[' + HG_G * HG_N + '];\n' +
+          'vec3 hfHgAt(float gi, float s) { float x = s * ' + (HG_N - 1) + '.0; int i0 = int(floor(x)); int i1 = min(i0 + 1, ' + (HG_N - 1) + '); int b = int(gi + 0.5) * ' + HG_N + '; return mix(hfHg[b + i0], hfHg[b + i1], x - float(i0)); }\n' : '';
+        if (U.hfHg) { sh.uniforms.hfHgT = U.hfHgT; sh.uniforms.hfHg = U.hfHg; }
+        const hgAdd = U.hfHg ? '  { vec4 hfGv = texelFetch(hfHgT, ivec2(gl_VertexID % 1024, gl_VertexID / 1024), 0);\n' +
+          '    if (hfGv.a > 0.0) transformed += mix(hfHgAt(hfGv.r * 255.0, hfGv.a), hfHgAt(hfGv.g * 255.0, hfGv.a), hfGv.b); }\n' : '';
         sh.vertexShader = sh.vertexShader
-          .replace('#include <common>', '#include <common>\nuniform sampler2D hfLooseH; uniform vec3 hfSwO; uniform vec3 hfSwH; uniform vec4 hfSwF;')
+          .replace('#include <common>', '#include <common>\nuniform sampler2D hfLooseH; uniform vec3 hfSwO; uniform vec3 hfSwH; uniform vec4 hfSwF;\n' + hg)
           .replace('#include <skinning_vertex>', '#include <skinning_vertex>\n#if __VERSION__ >= 300\n{ vec4 hfLv = texelFetch(hfLooseH, ivec2(gl_VertexID % 1024, gl_VertexID / 1024), 0);\n' +
             '  if (hfLv.x > 0.0) { vec3 hfO = mix(hfSwO, hfSwH, hfLv.y); float hfPh = dot(position, vec3(11.0, 7.0, 5.0));\n' +
             '    hfO += vec3(sin(hfSwF.y * 11.0 + hfPh), 0.0, cos(hfSwF.y * 9.0 + hfPh * 1.3)) * hfSwF.x; hfO *= hfLv.x;\n' +
-            '    vec3 hfN = normalize(objectNormal); float hfI = dot(hfO, hfN); if (hfI < 0.0 && hfLv.y < 0.5) hfO -= 0.8 * hfI * hfN; transformed += hfO; } }\n#endif');
+            '    vec3 hfN = normalize(objectNormal); float hfI = dot(hfO, hfN); if (hfI < 0.0 && hfLv.y < 0.5) hfO -= 0.8 * hfI * hfN; transformed += hfO; } }\n' + hgAdd + '#endif');
       };
       const key = mat.customProgramCacheKey;
-      mat.customProgramCacheKey = function () { return 'hfsw_' + (key ? key.call(this) : ''); };
+      mat.customProgramCacheKey = function () { return 'hfsw_' + (U.hfHg ? 'g' : '') + (key ? key.call(this) : ''); };
       mat.needsUpdate = true;
       return mat;
     }
@@ -1605,6 +2266,11 @@ vec3 hfFbSheen(vec3 L, vec3 n, vec3 base) {
       // (1.14) loose clothes and hair swayed (the runtime's own materials; o.loose false: none)
       if (B.looseOn && !o.material) {
         B.swU = { hfLooseH: { value: null }, hfSwO: { value: new THREE.Vector3() }, hfSwH: { value: new THREE.Vector3() }, hfSwF: { value: new THREE.Vector4() } };
+        // (1.18) long hair on guides (hero(id, { hairSim: false }) or load's: the spring alone, as 1.17)
+        if (o.hairSim !== false && opts.hairSim !== false && hairGuides(t, geos.hi || geos[Object.keys(geos)[0]])) {
+          B.swU.hfHgT = { value: null };
+          B.swU.hfHg = { value: Array.from({ length: HG_G * HG_N }, () => new THREE.Vector3()) };
+        }
         const done = new Set();
         Object.keys(meshes).forEach((k) => { const m = meshes[k].material; if (!done.has(m)) { done.add(m); heroSway(m, B.swU); } });
         // every level's looseness now (once per person), not when the level first changes in play
@@ -1618,6 +2284,7 @@ vec3 hfFbSheen(vec3 L, vec3 n, vec3 base) {
           lod = k;
           Object.keys(meshes).forEach((q) => { meshes[q].visible = q === k; });
           if (B.swU) { const L = looseOf(t, k, null, { shirts: true, geo: geos[k], hair: u && k === 'ultra' ? u.hair : undefined }); B.swU.hfLooseH.value = L.tex; }
+          if (B.swU && B.swU.hfHg) B.swU.hfHgT.value = hairMap(t, k, geos[k], u && k === 'ultra' ? u.hair : undefined);
           return h;
         },
         play(name, p) {
@@ -2992,6 +3659,85 @@ vec3 hfFbSheen(vec3 L, vec3 n, vec3 base) {
         U.hfSwH.value.copy(oh).addScaledVector(W, 0.007 * gust);
         const v = Math.min(4, B.loco ? B.loco.v : B.mv);
         U.hfSwF.value.set(0.0025 * v + 0.0015 * Math.min(ws, 8) * gust, S.t, 0, 0);
+        if (U.hfHg) { hairStep(dt, sc, gust); U.hfSwH.value.set(0, 0, 0); }   // long hair: the guides, not the head's spring
+      }
+      /* (1.18) the hair's guides, simulated: each node a point with its own inertia (Verlet, 60 steps a second, three a
+         frame at most), drawn back to where the mesh's own skinning has it (firmly near the head, loosely at the
+         ends, so the style keeps its shape and the ends swing, lag and settle), weighed down (hair hangs when the
+         person bends), blown by the wind, kept at its length from the node above and out of the head, neck,
+         shoulders and chest (spheres on those joints, none larger than the rest pose leaves room for). What the
+         shader gets is each node's offset from its skinned place, in the person's own frame. */
+      const HG_PULL = [1, 0.5, 0.24, 0.13, 0.085, 0.06];
+      const _hgm = new THREE.Matrix4(), _hgv = new THREE.Vector3(), _hga = new THREE.Vector3();
+      function hairStep(dt, sc, gust) {
+        const H = t.hg, U = B.swU, G = H.guides, sk = r.skeleton;
+        let S = B.hg;
+        if (!S) {
+          // the colliders, once: joints of the rest pose and a radius each (times the person's height over 1.75 m)
+          const k = (t.height || 1.75) / 1.75, cols = [];
+          const add = (name, rad, up) => { const b = bone[name]; if (b) cols.push({ b, r: rad * k, up: (up || 0) * k, c: new THREE.Vector3() }); };
+          add('head', 0.1, 0.095); add('neck_01', 0.062); add('spine_03', 0.15); add('upperarm_l', 0.07); add('upperarm_r', 0.07);
+          S = B.hg = { p: [], q: [], tg: [], len: [], room: [], cols, go: false, acc: 0 };
+          g.updateMatrixWorld(true);
+          const inv = new THREE.Matrix4().copy(g.matrixWorld).invert();
+          cols.forEach((c) => { c.rest = c.b.getWorldPosition(new THREE.Vector3()).applyMatrix4(inv); if (c.up) c.rest.y += c.up; });
+          G.forEach((gd) => gd.nodes.forEach((nd, i) => {
+            S.p.push(new THREE.Vector3()); S.q.push(new THREE.Vector3()); S.tg.push(new THREE.Vector3());
+            S.len.push(i ? nd.p.distanceTo(gd.nodes[i - 1].p) : 0);
+            // how near this node rests to each collider: it is never pushed further out than that
+            S.room.push(cols.map((c) => Math.max(0, Math.min(c.r, nd.p.distanceTo(c.rest) - 0.004))));
+          }));
+          // the head's sphere sits above its joint, along the head's own up
+          S.headUp = cols[0] && cols[0].up ? cols[0].up : 0;
+        }
+        // where the skinning has each node now (world)
+        let ni = 0, far = false;
+        for (let a = 0; a < G.length; a++) {
+          for (let i = 0; i < HG_N; i++, ni++) {
+            const nd = G[a].nodes[i], T = S.tg[ni].set(0, 0, 0);
+            for (let c = 0; c < 4; c++) {
+              if (!nd.w[c]) continue;
+              _hgm.multiplyMatrices(sk.bones[nd.j[c]].matrixWorld, sk.boneInverses[nd.j[c]]);
+              T.addScaledVector(_hgv.copy(nd.p).applyMatrix4(_hgm), nd.w[c]);
+            }
+            if (S.go && S.p[ni].distanceToSquared(T) > 0.36 * sc * sc) far = true;
+          }
+        }
+        if (!S.go || far) { for (let i = 0; i < S.p.length; i++) { S.p[i].copy(S.tg[i]); S.q[i].copy(S.tg[i]); } S.go = true; S.acc = 0; }
+        S.cols.forEach((c) => { c.b.getWorldPosition(c.c); if (c.up) c.c.addScaledVector(_hgv.set(0, 1, 0).transformDirection(c.b.matrixWorld), c.up * sc); });
+        S.acc = Math.min(S.acc + dt, 0.05);
+        const hstep = 1 / 60, hh = hstep * hstep;
+        _hga.copy(WIND).multiplyScalar(1.2 * gust); _hga.y -= 5.5;
+        while (S.acc >= hstep) {
+          S.acc -= hstep;
+          ni = 0;
+          for (let a = 0; a < G.length; a++) {
+            for (let i = 0; i < HG_N; i++, ni++) {
+              const p = S.p[ni], q = S.q[ni], T = S.tg[ni];
+              if (!i) { p.copy(T); q.copy(T); continue; }
+              _hgv.copy(p).sub(q).multiplyScalar(0.93);
+              q.copy(p);
+              p.add(_hgv).addScaledVector(_hga, hh * sc * Math.min(1, i / 3));
+              p.lerp(T, HG_PULL[i]);
+              // its length from the node above
+              const up = S.p[ni - 1], L = S.len[ni] * sc, d = _hgv.copy(p).sub(up), dl = d.length();
+              if (dl > 1e-6) p.copy(up).addScaledVector(d, L / dl);
+              const room = S.room[ni];
+              for (let c = 0; c < S.cols.length; c++) {
+                const rr = room[c] * sc;
+                if (rr <= 0) continue;
+                const cd = _hgv.copy(p).sub(S.cols[c].c), cl = cd.length();
+                if (cl < rr && cl > 1e-6) p.copy(S.cols[c].c).addScaledVector(cd, rr / cl);
+              }
+            }
+          }
+        }
+        // the offsets, in the person's own frame; never further than the hair above could let it go
+        for (let i = 0; i < S.p.length; i++) {
+          const k = i % HG_N, o2 = U.hfHg.value[i].copy(S.p[i]).sub(S.tg[i]), m = 0.75 * k * H.seg * sc;
+          if (o2.length() > m) o2.setLength(m);
+          o2.applyQuaternion(_q1).multiplyScalar(1 / sc);
+        }
       }
       return B;
     }
@@ -3357,6 +4103,7 @@ vec3 hfFbSheen(vec3 L, vec3 n, vec3 base) {
       // forward, raised, arms held out; radians)
       uniform sampler2D hfPer; uniform sampler2D hfLoose; uniform vec3 hfEye; uniform vec4 hfFar; uniform vec4 hfStep;
       uniform vec2 hfFarS; // their own walk: full to x m, none past y
+      uniform float hfCullR;
       float hfW, hfSw, hfSt, hfQ; vec4 hfS0, hfS1;
       // (1.14, 1.16) a hash per person (gl_InstanceID) for the weight shifts and the glances
       uint hfHash(uint x) { x ^= x >> 16u; x *= 0x7feb352du; x ^= x >> 15u; x *= 0x846ca68bu; x ^= x >> 16u; return x; }
@@ -3569,6 +4316,24 @@ vec3 hfFbSheen(vec3 L, vec3 n, vec3 base) {
       #endif
     `;
 
+    /* (1.18) people out of view cost next to nothing: three never culls an InstancedMesh by its instances, so a
+       stadium's crowd was skinned whole in every pass (the view, each shadow map) wherever the camera looked. Here
+       each person is tried against the pass's own camera first thing in the vertex shader (a sphere of hfCullR metres
+       round their middle, wide enough for a lying person, a step aside and the sway) and, outside it, none of the
+       bone texture is read: the vertex is put outside the clip volume and that is all. Works as it is for people the
+       game moves, for perspective and orthographic (shadow) cameras and for VR's off-centre ones.
+       crowd(id, { cull: false }) none, { cull: metres } another radius. */
+    const HF_CULL = `
+  if (hfCullR > 0.0) {
+    float hfCs = length(instanceMatrix[1].xyz);
+    vec4 hfCv = modelViewMatrix * vec4(instanceMatrix[3].xyz + instanceMatrix[1].xyz * 0.9, 1.0);
+    vec4 hfCc = projectionMatrix * hfCv;
+    float hfCp = abs(projectionMatrix[2][3]);   // 1 perspective, 0 orthographic
+    float hfCr = hfCullR * hfCs * length(modelViewMatrix[0].xyz);
+    if (hfCs == 0.0 || hfCv.z > hfCr || abs(hfCc.x) > hfCc.w + hfCr * (abs(projectionMatrix[0][0]) + abs(projectionMatrix[2][0]) + hfCp)
+      || abs(hfCc.y) > hfCc.w + hfCr * (abs(projectionMatrix[1][1]) + abs(projectionMatrix[2][1]) + hfCp)) { gl_Position = vec4(2.0, 2.0, 2.0, 1.0); return; }
+  }
+`;
     function patch(mat, U) {
       const prev = mat.onBeforeCompile;
       mat.onBeforeCompile = function (sh, r) {
@@ -3576,7 +4341,7 @@ vec3 hfFbSheen(vec3 L, vec3 n, vec3 base) {
         sh.uniforms.hfBones = U.hfBones;
         sh.uniforms.hfTime = U.hfTime;
         sh.uniforms.hfRole = U.hfRole;
-        ['hfPer', 'hfLoose', 'hfEye', 'hfFar', 'hfFarS', 'hfStep'].forEach((k) => { sh.uniforms[k] = U[k]; });
+        ['hfPer', 'hfLoose', 'hfEye', 'hfFar', 'hfFarS', 'hfStep', 'hfCullR'].forEach((k) => { sh.uniforms[k] = U[k]; });
         // (1.14) the wind on loose clothes, kept off what they cover (not in shadows: no normal there); the weight shifts
         const l14 = U.sway && U.loose14, nrm = l14 && !this.isMeshDepthMaterial && !this.isMeshDistanceMaterial;
         if (l14) sh.uniforms.hfWind = U.hfWind;
@@ -3585,7 +4350,7 @@ vec3 hfFbSheen(vec3 L, vec3 n, vec3 base) {
         const swayAdd = nrm ? '{ vec3 hfD = hfSway(hfP0, hfLv.xy); float hfI = dot(hfD, objectNormal); if (hfI < 0.0 && hfLv.y < 0.5) hfD -= 0.8 * hfI * objectNormal; transformed += hfD; }' : 'transformed += hfSway(hfP0, hfLv.xy);';
         sh.vertexShader = sh.vertexShader
           .replace('#include <common>', '#include <common>\n#define HF_NB ' + U.nb + '\n#define HF_X ' + U.X + '\n' + (U.sway ? '#define HF_SWAY\n' : '') + pre + GLSL_PARS + GLSL_SKIN)
-          .replace(/void\s+main\s*\(\s*\)\s*\{/, 'void main() {\n  hfInit();\n  hfM = hfMat();')
+          .replace(/void\s+main\s*\(\s*\)\s*\{/, 'void main() {\n' + HF_CULL + '  hfInit();\n  hfM = hfMat();')
           .replace('#include <beginnormal_vertex>', '#include <beginnormal_vertex>\nobjectNormal = normalize(mat3(hfM) * objectNormal);')
           .replace('#include <begin_vertex>', '#include <begin_vertex>\nvec3 hfP0 = transformed;\ntransformed = (hfM * vec4(transformed, 1.0)).xyz;\n' +
             '#ifdef HF_SWAY\nif (hfSw > 0.0) { vec4 hfLv = texelFetch(hfLoose, ivec2(gl_VertexID % 1024, gl_VertexID / 1024), 0); if (hfLv.x > 0.0) ' + swayAdd + ' }\n#endif' +
@@ -3663,7 +4428,8 @@ vec3 hfFbSheen(vec3 L, vec3 n, vec3 base) {
       perTex.magFilter = perTex.minFilter = THREE.NearestFilter; perTex.generateMipmaps = false; perTex.flipY = false; perTex.needsUpdate = true;
       const LO = looseOf(t, lod, B, { shirts: o.loose !== false });
       const U = { hfBones: { value: B.tex }, hfTime: { value: 0 }, hfRole: { value: B.role }, nb: B.nb, X: B.X,
-        hfPer: { value: perTex }, hfLoose: { value: LO.tex }, hfEye: { value: new THREE.Vector3() }, hfFar: { value: new THREE.Vector4() }, hfFarS: { value: new THREE.Vector2() }, hfStep: { value: new THREE.Vector4() } };
+        hfPer: { value: perTex }, hfLoose: { value: LO.tex }, hfEye: { value: new THREE.Vector3() }, hfFar: { value: new THREE.Vector4() }, hfFarS: { value: new THREE.Vector2() }, hfStep: { value: new THREE.Vector4() },
+        hfCullR: { value: o.cull === false ? 0 : +o.cull > 0 ? +o.cull : 2.6 } };   // (1.18) see HF_CULL
       U.sway = o.sway !== false && LO.any; // (1.12) the sway's code only in crowds with something loose
       // (1.14) loose tops and the wind ({ loose: false }: as 1.13); the weight shifts of standers ({ shift: false })
       U.loose14 = o.loose !== false; U.hfWind = { value: WIND };
@@ -4308,6 +5074,9 @@ vec3 hfFbSheen(vec3 L, vec3 n, vec3 base) {
         /* (1.12) the far people's savings (see crowd()'s o.far): read, or set any of adjust, sway, step, fps */
         get far() { return far; },
         set far(f) { setFar(f || {}); },
+        /* (1.18) people out of view skipped in the shader: the radius tried round each person (metres; 0 or false: none) */
+        get cull() { return U.hfCullR.value; },
+        set cull(v) { U.hfCullR.value = v === false ? 0 : v === true ? 2.6 : Math.max(0, +v || 0); },
         time: 0,
         update(dt, camera) {
           U.hfTime.value += dt;
