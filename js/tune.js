@@ -246,6 +246,11 @@ const TUNE=[
   ['isleDebris','Island time','Pieces a storm leaves down to clear',10,'n',0,30,1],
   ['islePay','Island time','Pay for clearing a piece after a storm',25,'usd',0,500,1],
   ['isleFish','Island time','Fishing boats out of the marina on a weekend morning',2,'n',0,2,1],
+  // the season on the land (season.js): 0 shows today's; another day of the year (1 Jan 1 ... 365 Dec 31) to look at
+  ['seasonDay','Island time','The day of the year the trees and grass show (0 today; 1 Jan 1, 105 mid-April, 200 mid-July, 290 mid-October, 340 early December)',0,'n',0,365,1],
+  ['seasonGrass','Island time','How brown the grass goes in winter',0.62,'pct',0,100,5],
+  ['windDay','Island time','The day\'s wind (grass, trees, rain and the square\'s flag follow it; 0 calm)',1,'pct',0,300,5],
+  ['roomLights','Island time','Homes light up room by room through the evening (1 yes, 0 every room at dusk)',1,'n',0,1,1],
   ['nightLight','Day and night','Moonlight and starlight at night',1,'pct',0,400,5],
   // the clouds in 3D (storm.js, Medium graphics and up)
   ['clBase','Weather','Cloud base height',460,'ft',500,6000,50],['clDense','Weather','How thick the clouds are',1,'pct',20,400,5],

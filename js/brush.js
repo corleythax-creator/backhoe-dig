@@ -18,6 +18,8 @@ const brFr=new THREE.Frustum(),brPV=new THREE.Matrix4(),brSp=new THREE.Sphere(),
 const BRUSH_TINT=[[0.55,0.72,0.28],[0.42,0.6,0.25],[0.7,0.7,0.3],[0.95,0.72,0.25],[0.85,0.42,0.18],[0.6,0.66,0.26]];
 // the leaf material swaying from just above the ground, leaning more and fluttering harder than a tree's crown
 const brushMat=treeFolMat(0.08,7,0.05);
+// the undergrowth browns in winter and freshens in spring with the grass (seasonPatch, materials.js)
+{const ob=brushMat.onBeforeCompile;brushMat.onBeforeCompile=function(sh,r){ob.call(this,sh,r);seasonPatch(sh)}}
 const brushIMs=(function(){const out=[];
   // [seed, clumps, radius across, height, card size, needles share]
   for(const [seed,n,R,H,sz,nd] of [[901,22,0.85,0.55,0.55,0],[902,30,0.75,1.05,0.6,0.15],[903,26,0.55,1.6,0.55,0.3]]){

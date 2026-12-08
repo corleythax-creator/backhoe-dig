@@ -209,3 +209,16 @@ function matTexUpdate(){if(!MAT_GL2||!texOn||!gfxDetail)return;
   for(let m=0;m<MAT_MAX;m++)matU.uMatLS.value[m*2]=-1;matU.uMatN.value.fill(-1);
   layers.forEach((m,l)=>{if(typeof m==='number'){matU.uMatLS.value[m*2]=l;const d=matDef(m),n=d.pbr?layers.indexOf(d.id+'_n'):-1;if(n>=0&&matImg[d.id+'_r']&&matImg[d.id+'_r'].complete)matU.uMatN.value[m]=n}});
   const l1=layers.indexOf(MUD_STAGES[0].id),l2=layers.indexOf(MUD_STAGES[1].id);matU.uMudL.value.set(l1>=0&&l2>=0?l1:-1,l2);matLayers=ready}
+// ---------- the real season on the ground (season.js sets the numbers) ----------
+// uSeason: x how dormant the grass is (0 summer green, 1 winter straw), y spring's fresh yellow-green, z morning frost,
+// w snow. seasonPatch puts it in a material's fragment shader just ahead of its emissive step: whatever is green there
+// (the ground's grass, the field clumps, lawns, the undergrowth) turns toward straw or toward spring's green; dirt, rock,
+// roads and anything not green stay as they are
+const SEASON_U={uSeason:{value:new THREE.Vector4(0,0,0,0)}};
+const SEASON_GLSL=`{float sgG=clamp((diffuseColor.g-max(diffuseColor.r,diffuseColor.b))/max(diffuseColor.g,1e-3)*4.0,0.0,1.0);
+  float sgL=dot(diffuseColor.rgb,vec3(0.3,0.59,0.11));
+  diffuseColor.rgb=mix(diffuseColor.rgb,vec3(sgL*1.36,sgL*1.04,sgL*0.58),sgG*uSeason.x);
+  diffuseColor.rgb=mix(diffuseColor.rgb,diffuseColor.rgb*vec3(1.1,1.12,0.74),sgG*uSeason.y);}
+`;
+function seasonPatch(sh){Object.assign(sh.uniforms,SEASON_U);
+  sh.fragmentShader='uniform vec4 uSeason;\n'+sh.fragmentShader.replace('#include <emissivemap_fragment>',SEASON_GLSL+'#include <emissivemap_fragment>')}

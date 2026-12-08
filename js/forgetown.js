@@ -146,7 +146,7 @@ function bfLtPack(LS,LG){const out=[],gd=LG&&LG.dim!=null?Math.max(0,Math.min(2,
   for(const l of LS||[]){const st=bfLtState(l,LG),p=l.position,k=Math.sqrt((+l.lumens>0?+l.lumens:800)/800)*(l.dim!=null?Math.max(0,Math.min(1,+l.dim)):1)*gd;
     if(st==='off'||!Array.isArray(p)||p.length<3||!(k>0))continue;const dir=l.type==='spot'&&Array.isArray(l.direction)?new THREE.Vector3().fromArray(l.direction):null;
     out.push({id:l.id,p:new THREE.Vector3(+p[0],+p[1],+p[2]),d:dir&&dir.lengthSq()>1e-6?dir.normalize():null,col:new THREE.Color(l.color||'#ffe2a8'),k,
-      lvl:+l.level||0,r:+l.range>0?+l.range:6,ang:Math.min(1.45,Math.max(0.1,(+l.beam||90)*Math.PI/360)),auto:st==='auto',out:!!l.outdoor})}
+      lvl:+l.level||0,room:l.room||null,r:+l.range>0?+l.range:6,ang:Math.min(1.45,Math.max(0.1,(+l.beam||90)*Math.PI/360)),auto:st==='auto',out:!!l.outdoor})}
   return out}
 // the pool: n real lights in the scene (dark until held), a third of them spotlights. Its size goes by the Graphics
 // setting only, made on the first frame whether the town has come in yet or not: three.js rebuilds every shader when
@@ -173,8 +173,8 @@ function bfLightTick(lamp,ll,dt){bfEnvTick();
     for(const L of bf.lots){const B=L.b;if(!B||!B.g.visible||!B.K.lights.length)continue;any=true;
       if(Math.hypot(cam.x-B.g.position.x,cam.z-B.g.position.z)>far+B.rad)continue;B.g.updateMatrixWorld();
       const it=bf.lib[L.id];if(it&&it.width){v.copy(cam);B.g.worldToLocal(v);if(Math.abs(v.x)<it.width/2&&Math.abs(v.z)<it.length/2&&v.y>-0.5&&v.y<8)
-        for(const l of B.K.lights){const k=l.auto?lamp:1;if(k>fill){fill=k;bfLt.inB=B}}}
-      for(const l of B.K.lights){if(l.auto&&lamp<=0.01)continue;v.copy(l.p).applyMatrix4(B.g.matrixWorld);const d=v.distanceTo(cam);if(d<far)C.push({l,B,L,d,x:v.x,y:v.y,z:v.z})}}
+        for(const l of B.K.lights){const k=l.auto?lamp*bfRoomK(B,l.room):1;if(k>fill){fill=k;bfLt.inB=B}}}
+      for(const l of B.K.lights){if(l.auto&&(lamp<=0.01||bfRoomK(B,l.room)<0.05))continue;v.copy(l.p).applyMatrix4(B.g.matrixWorld);const d=v.distanceTo(cam);if(d<far)C.push({l,B,L,d,x:v.x,y:v.y,z:v.z})}}
     if(!fill)bfLt.inB=null;bfGlPick(cam);bfLt.fill=fill;C.sort((a,b)=>a.d-b.d);bfLt.on=C.length;bfLtPool(bfLtBudget());
     const A=bfLt.all,pick=C.slice(0,A.length),free=[];
     for(const s of A){const i=pick.findIndex(c=>c&&c.l===s.l&&c.B===s.B);if(i<0){s.l=null;free.push(s)}else{s.c=pick[i];pick[i]=null}}
@@ -188,7 +188,7 @@ function bfLightTick(lamp,ll,dt){bfEnvTick();
   // a light comes up over a quarter of a second when it takes one of the pool's, and fades toward the edge of the range
   bfLt.fillK+=(bfLt.fill-bfLt.fillK)*Math.min(1,dt*3);BF_FILL.intensity=bfLt.fillK*(TU.bfLtFill??1)*BF_FILL_I*LI*(1-0.7*inRL.k);
   const g=ll*TU.bfLight*BF_LT_I*LI,f=Math.min(1,dt*4);
-  for(const s of bfLt.all){const l=s.l;if(!l)continue;s.k=Math.min(1,s.k+f);s.o.intensity=g*l.k*(l.auto?lamp:1)*s.k*s.e*(s.o.isSpotLight&&l.d?1.5:1)}
+  for(const s of bfLt.all){const l=s.l;if(!l)continue;s.k=Math.min(1,s.k+f);s.o.intensity=g*l.k*(l.auto?lamp*bfRoomK(s.B,l.room):1)*s.k*s.e*(s.o.isSpotLight&&l.d?1.5:1)}
   bfGlTick(lamp);inRoomTick(dt)}
 // ---------- lit buildings glow (Medium graphics and up: GFX bfLt) ----------
 // The pool's few real lights go to the fixtures nearest the camera, so from the street a shop's room stood dark however
@@ -199,6 +199,9 @@ function bfLightTick(lamp,ll,dt){bfEnvTick();
 // were. Up to 16 buildings within TU.bfGlowFar, nearest first; in the one you are in, the room's own fill takes over.
 // Only how it looks: nothing is saved. Daylight's materials are untouched (it adds light, as a lamp does)
 const BF_GL_N=16,BF_GL_LUX=40;
+// a home's rooms light up one by one (roomlights.js): how lit room r of building B is now (1 where none is kept), and
+// its rooms' glow boxes in place of the whole building's (false when it isn't a home)
+if(typeof bfRoomK==='undefined')var bfRoomK=()=>1,bfRoomBoxes=()=>false;
 // a building kind's glow box and light (building space), kept on the kind; null with no walls or no indoor lights
 function bfGlK(L,B){const K=B.K;if(K.gl!==undefined)return K.gl;K.gl=null;const it=bf.lib[L.id];if(!it||!Array.isArray(it.walls)||!it.walls.length)return null;
   let x0=1e9,x1=-1e9,z0=1e9,z1=-1e9;for(const w of it.walls){x0=Math.min(x0,w[0],w[2]);x1=Math.max(x1,w[0],w[2]);z0=Math.min(z0,w[1],w[3]);z1=Math.max(z1,w[1],w[3])}
@@ -212,12 +215,12 @@ function bfGlK(L,B){const K=B.K;if(K.gl!==undefined)return K.gl;K.gl=null;const 
 // every third of a second: the lit buildings nearest the camera
 function bfGlPick(cam){const G=[],far=TU.bfGlowFar??55;bfLt.gl=G;if(!(gfxCur&&gfxCur.bfLt)||!((TU.bfGlow??1)>0))return;
   for(const L of bf.lots){const B=L.b;if(!B||!B.g.visible||!B.K.lights.length)continue;const d=Math.hypot(cam.x-B.g.position.x,cam.z-B.g.position.z)-B.rad;
-    if(d>far)continue;const q=bfGlK(L,B);if(q)G.push({B,q,d})}
+    if(d>far)continue;if(bfRoomBoxes(L,B,d,G))continue;const q=bfGlK(L,B);if(q)G.push({B,q,d})}
   G.sort((a,b)=>a.d-b.d);G.length=Math.min(G.length,BF_GL_N)}
 // each frame: their boxes and light, fading out toward the edge of the range
 function bfGlTick(lamp){const U=LM_U,far=TU.bfGlowFar??55,gk=(TU.bfGlow??1)*BF_FILL_I*LI;let n=0;
   for(const e of bfLt.gl){const q=e.q,B=e.B,p=B.g.position;
-    const s=Math.min(2,q.a*lamp+q.o)*gk*(B===bfLt.inB?1-bfLt.fillK:1)*Math.max(0,Math.min(1,(far-e.d)/10));if(!(s>1e-3))continue;
+    const s=Math.min(2,q.a*lamp*(q.room?bfRoomK(B,q.room):1)+q.o)*gk*(B===bfLt.inB?1-bfLt.fillK:1)*Math.max(0,Math.min(1,(far-e.d)/10));if(!(s>1e-3))continue;
     const f=B.g.rotation.y,c=Math.cos(f),sn=Math.sin(f);U.uGlA.value[n].set(p.x+q.mx*c+q.mz*sn,p.z-q.mx*sn+q.mz*c,c,sn);
     U.uGlB.value[n].set(q.hx,q.hz,p.y+q.y0,p.y+q.y1);U.uGlC.value[n].set(q.col.r*s,q.col.g*s,q.col.b*s,0);n++}
   U.uGlN.value=n}
