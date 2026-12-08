@@ -203,7 +203,7 @@ function dnTick(dt){
   for(const m of dnHalos){m.visible=lamp>0.01;m.material.color.copy(m.userData.col).multiplyScalar(lamp*Math.min(1.5,ll))}
   dnPools.visible=lamp>0.01;dnPoolMat.color.setHex(0xffd9a0).multiplyScalar(0.45*lamp*ll);
   // the lights placed from the editor or on foot (props.js)
-  propLampTick(lamp,ll,dt);
+  propLampTick(lamp,ll,dt);if(typeof beamTick==='function')beamTick(lamp,ll,dt);if(typeof stBakeTick==='function')stBakeTick(dt);
   // the lights of the town's buildings from Building Forge (forgetown.js)
   if(typeof bfLightTick==='function')bfLightTick(lamp,ll,dt);
   const head=1-ss(-4,4,h);if(head>0.01)dnHeadPlace();
