@@ -699,13 +699,16 @@ const warmNear={done:false,seen:new WeakSet(),L:null,t0:0};
 function warmNearOne(o){const zero=[];o.traverse(m=>{if(m.isInstancedMesh&&m.count===0){zero.push(m);m.count=1}});
   try{warmDraw(o,true)}finally{for(const m of zero)m.count=0}o.traverse(m=>{if(m.isMesh||m.isPoints||m.isLine)warmNear.seen.add(m)})}
 function warmNearTick(){const N=warmNear;if(LOADP.done||N.done||vrOn()||edOn)return;
+  // (started as soon as the first shader pass is through, while the town is still coming in, v576: after the far world
+  // it was 4 to 5 s of the 35 s the owner's v573 and v575 loads took)
+  {const L=warmLater,W=warmAll;if(!N.pre&&W&&W.c1&&(W.pend===0||warmCover())&&L.list&&!L.done){N.pre=1;const G=L.list.slice(L.i).filter(g=>g&&g.parent);
+      if(G.length){N.busy=true;N.b0=performance.now();const root={isObject3D:true,name:'island machines, '+G.length,traverseVisible(){},traverse(cb){for(const g of G)g.traverse(cb)}},end=()=>{N.busy=false;L.done=true};gpuWarm(root).then(end,end)}
+      else L.done=true}}
   if(!N.L){const W=warmAll;if(!W||!warmCover()||typeof warmFar==='object'&&!warmFar.done)return;
     // (the island machines first, warmLater: the shader passes leave them out, yet they were drawn here like the rest,
     // their shaders built in that draw one after another: the 8 and 3.3 s first draws of the parked twins and a heavy
     // machine in the owner's v564 load. Built in the background first, all together, then drawn)
-    const L=warmLater;if(!N.pre&&L.list&&!L.done){N.pre=1;const G=L.list.slice(L.i).filter(g=>g&&g.parent);
-      if(G.length){N.busy=true;N.b0=performance.now();const root={isObject3D:true,name:'island machines, '+G.length,traverseVisible(){},traverse(cb){for(const g of G)g.traverse(cb)}},end=()=>{N.busy=false;L.done=true};gpuWarm(root).then(end,end)}
-      else L.done=true}
+    {const L=warmLater;if(!N.pre&&L.list&&!L.done)return}
     if(N.busy){if(performance.now()-N.b0<20000)return;N.busy=false}
     N.L=[];N.t0=performance.now();
     for(const o of scene.children){if(o.isLight||o.isCamera)continue;let fresh=false;o.traverse(m=>{if((m.isMesh||m.isPoints||m.isLine)&&!N.seen.has(m))fresh=true});if(fresh)N.L.push(o)}
