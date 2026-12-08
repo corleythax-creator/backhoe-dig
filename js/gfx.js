@@ -55,7 +55,8 @@ GFX.low.extraLt=false;GFX.med.extraLt=GFX.high.extraLt=true;
 GFX.low.propLt=GFX.med.propLt=false;GFX.high.propLt=true;
 // ltOne: one set of shaders for the lamps, the lamps-lit one, day and night (ltTick below). High and Ultra
 GFX.low.ltOne=GFX.med.ltOne=false;GFX.high.ltOne=true;
-// propLtN how many of them (up to 8), propLtSh how many of the nearest cast shadows (people, cars, posts in the pool)
+// propLtN how many of them (up to 8), propLtSh how many of the nearest cast shadows (people, cars, posts in the pool;
+// idea 88: High's starts off until a PC load report shows the extra light kind costs no stall, Graphics Street lamp shadows)
 GFX.low.propLtN=GFX.med.propLtN=GFX.high.propLtN=4;GFX.low.propLtSh=GFX.med.propLtSh=GFX.high.propLtSh=0;
 // the headlights' shadows (daynight.js dnHeadGfx): the side of their shadow map in pixels, 0 for none
 GFX.low.headSh=GFX.med.headSh=GFX.high.headSh=0;
@@ -340,6 +341,7 @@ const GFX_ROWS=[
   {id:'bfMain',label:'Town from Building Forge',hint:'The town\'s shops, Town Hall, hotel, library, brewery, store and waterfront as designed in Daylight House Studio, with their rooms, furniture and stairs. Off shows the game\'s older stand-ins (lighter for a slow phone).',opts:onOff},
   {id:'bfHomes',label:'Town houses from Building Forge',hint:'The neighbourhoods\' houses as designed in Daylight House Studio. The heaviest part of the town; off shows the game\'s older stand-ins.',opts:onOff},
   {id:'inLight',label:'Room lighting',hint:'Inside a building, light bounces round the room off its walls, floor and ceiling, its steel, glass and polished tops reflect it, and daylight comes in only through its windows and doors. For strong graphics cards.',opts:onOff},
+  {id:'propLtSh',label:'Street lamp shadows',hint:'The street lamp nearest you (or the two nearest) casts real shadows: you, people, cars and railings across the sidewalk. Ultra has two. Switching it on or off makes the graphics card rebuild its shaders once, which can take a minute.',opts:[[0,'Off'],[1,'Nearest'],[2,'Two nearest']]},
   {id:'inSh',label:'Lamp shadows',hint:'The lamps and ceiling lights nearest you cast shadows, so walls and furniture block their light. For strong graphics cards.',opts:onOff},
   {id:'bfLt',label:'Building lights',hint:'After dark, real light from the lamps and ceiling lights of the Building Forge buildings nearest you (2 on Medium, 4 on High, 6 on Ultra unless the Tuning says otherwise; each costs every pixel a little). Off leaves the fixtures glowing only.',opts:onOff},
   {id:'turf',label:'Town lawns',hint:'Grass blades, clover, weeds and fallen leaves on the town\'s lawns. Thicker costs triangles.',opts:[[0,'Off'],[0.35,'Sparse'],[0.65,'Some'],[1,'Full']]},
