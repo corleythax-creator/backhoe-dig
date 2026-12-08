@@ -1072,21 +1072,45 @@ function tfDraw(dt){const M=tf.M,o3=tf.o,cx=camera.position.x,cz=camera.position
   // parked car of its kind into one instanced mesh per material (tfParkInst): a few draw calls for them all
   // a part too small on screen to see is left out, as the Graphics setting's tiny far detail does for everything else
   // (gfxCull, gfx.js); the paint is one mesh per kind, metallic or solid, each car's colour carried per copy
-  const PI=tfParkInst();
+  const PI=tfParkInst(),SL={};
   for(const k in PI)for(const im of PI[k].all)im.count=0;
   for(const c of tf.parked){const d2=(c.x-cx)**2+(c.z-cz)**2,hi=d2<TF_CAR_HI*TF_CAR_HI;c.g.visible=hi&&tf.parkedOn;
+    if(!hi&&d2<=400*400&&tf.parkedOn&&PI[c.k])(SL[c.k]||(SL[c.k]=[])).push(c);
     if(hi||d2>400*400||!tf.parkedOn||!tfSeen(c.x,c.z,4)||!PI[c.k])continue;const K=PI[c.k],y=c.y+0.8;
     for(const im of K.base)if(gfxSees(c.x,y,c.z,im.r))im.setMatrixAt(im.count++,c.g.matrix);
     if(K.pm&&gfxSees(c.x,y,c.z,K.pm.r)){const mt=c.paint.metalness>0.3;let P=K.paint.get(mt);if(!P){P=tfParkIM(K,K.pm,tfCarPaintBase(c.paint));K.paint.set(mt,P)}P.setColorAt(P.count,c.paint.color);P.setMatrixAt(P.count++,c.g.matrix)}}
-  for(const k in PI)for(const im of PI[k].all){im.visible=im.count>0;if(im.count){im.instanceMatrix.needsUpdate=true;if(im.instanceColor)im.instanceColor.needsUpdate=true}}}
+  for(const k in PI)for(const im of PI[k].all){im.visible=im.count>0;if(im.count){im.instanceMatrix.needsUpdate=true;if(im.instanceColor)im.instanceColor.needsUpdate=true}}
+  tfParkShadowFill(SL)}
 // the parked cars' paint for their light models: white, so each copy's own colour shows (setColorAt)
 function tfCarPaintBase(m){const b=m.clone();b.color.set(0xffffff);b.userData.snP=0;return typeof snPatch==='function'?snPatch(b,1):b}
 // the parked cars' light models as instanced meshes, one set per kind (built once the parked cars are)
 function tfParkInst(){if(tf.pkI)return tf.pkI;if(!tf.parked.length)return {};const n={};for(const c of tf.parked)n[c.k]=(n[c.k]||0)+1;tf.pkI={};
   for(const k in n){const lo=tf.cars[k].gs.children[1],K=tf.pkI[k]={cap:n[k],base:[],all:[],paint:new Map(),pm:null};
-    for(const m of lo.children){m.r=m.geometry.boundingSphere.radius;if(m.userData.paint){K.pm=m;continue}K.base.push(tfParkIM(K,m,m.material))}}
+    for(const m of lo.children){m.r=m.geometry.boundingSphere.radius;if(m.userData.paint){K.pm=m;continue}K.base.push(tfParkIM(K,m,m.material))}
+    tfParkShadow(K,lo)}
   return tf.pkI}
-function tfParkIM(K,m,mat){const im=new THREE.InstancedMesh(m.geometry,mat,K.cap);im.count=0;im.frustumCulled=false;im.castShadow=m.castShadow;im.receiveShadow=true;im.visible=false;
+// The light parked cars' shadows (v585). Each kind's seven or so parts cast by themselves, and their copies are listed
+// again every frame from what is in view, so the kept shadow (shadowproxy.js shc) took every part for a moving thing:
+// about 86 shadow draws a frame on Main Street, a tenth of all the frame's draws. Now the parts cast nothing and each
+// kind has one shadow-only mesh (its casting parts joined, positions only; shpExtra switches it on for the shadow pass
+// alone) holding every light parked car of the kind, in view or not, listed again only when that set changes (a car
+// going to or from its detailed model, cars moved or hidden): it stands still, so it is kept with the rest of the
+// still world, and a car just out of view keeps its shadow
+function tfParkShadow(K,lo){const L=lo.children.filter(m=>m.castShadow&&m.geometry.attributes.position);K.sh=null;K.shSig='';if(!L.length||typeof shpExtra==='undefined')return;
+  let nv=0,ni=0;for(const m of L){const g=m.geometry;nv+=g.attributes.position.count;ni+=g.index?g.index.count:g.attributes.position.count}
+  const P=new Float32Array(nv*3),I=nv>65535?new Uint32Array(ni):new Uint16Array(ni),v=new THREE.Vector3();let o=0,q=0;
+  for(const m of L){const g=m.geometry,p=g.attributes.position,ix=g.index;m.updateMatrix();
+    for(let i=0;i<p.count;i++){v.fromBufferAttribute(p,i).applyMatrix4(m.matrix);P[(o+i)*3]=v.x;P[(o+i)*3+1]=v.y;P[(o+i)*3+2]=v.z}
+    if(ix)for(let i=0;i<ix.count;i++)I[q++]=o+ix.getX(i);else for(let i=0;i<p.count;i++)I[q++]=o+i;o+=p.count}
+  const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.BufferAttribute(P,3));g.setIndex(new THREE.BufferAttribute(I,1));g.computeBoundingSphere();
+  const side=L.some(m=>m.material.side===THREE.DoubleSide)?THREE.DoubleSide:L[0].material.side;
+  const im=new THREE.InstancedMesh(g,shpMat(side),K.cap);im.count=0;im.frustumCulled=false;im.castShadow=true;im.visible=false;im.userData.shProxy=true;scene.add(im);shpExtra.push(im);K.sh=im;
+  for(const b of K.all)b.castShadow=false;for(const m of L)m.userData.shCast=1}
+// once a frame, after the parked cars are sorted near and far: which cars each kind's shadow mesh holds (L: by kind)
+function tfParkShadowFill(L){const PI=tf.pkI;if(!PI)return;
+  for(const k in PI){const K=PI[k],im=K.sh;if(!im)continue;const A=L[k]||[];let sig=A.length+':';for(const c of A){const e=c.g.matrix.elements;sig+=c.id!=null?c.id+',':'';sig+=(e[12]*8|0)+'_'+(e[14]*8|0)+'_'+(e[0]*64|0)+';'}
+    if(sig===K.shSig)continue;K.shSig=sig;let n=0;for(const c of A)im.setMatrixAt(n++,c.g.matrix);im.count=n;im.instanceMatrix.needsUpdate=true}}
+function tfParkIM(K,m,mat){const im=new THREE.InstancedMesh(m.geometry,mat,K.cap);im.count=0;im.frustumCulled=false;im.castShadow=K.sh?false:m.castShadow;im.receiveShadow=true;im.visible=false;
   im.instanceMatrix.setUsage(THREE.DynamicDrawUsage);im.r=m.geometry.boundingSphere.radius;scene.add(im);K.all.push(im);return im}
 // ---------- run over ----------
 // whatever machine he is driving: going faster than TU.runKill it knocks anyone it touches flying (counted in tf.runs),

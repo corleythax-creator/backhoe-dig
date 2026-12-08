@@ -67,7 +67,9 @@ function shadowProxyTick(){sunNearTick();sunFarTick();
       T.far.userData.n=k;T.far.instanceMatrix.needsUpdate=true}}
 }
 // the shadow-only meshes take part in the shadow pass and nothing else
-{const draw=renderer.shadowMap.render;const all=()=>shpGroups.map(G=>G.proxy).filter(Boolean).concat(shpTrees.map(T=>T.near),shpTrees.map(T=>T.far));
+// (shpExtra: other files' shadow-only meshes, switched on for the pass the same way: the parked cars', townfolk.js)
+const shpExtra=[];
+{const draw=renderer.shadowMap.render;const all=()=>shpGroups.map(G=>G.proxy).filter(Boolean).concat(shpTrees.map(T=>T.near),shpTrees.map(T=>T.far),shpExtra);
   renderer.shadowMap.render=function(){const P=all();for(const p of P)p.visible=true;try{draw.apply(this,arguments)}finally{for(const p of P)p.visible=false}}}
 // ---------- the still world's shadow, kept (shc) ----------
 // The sun's near map drew every caster every frame: in town about 540 draws, most of them buildings, lamps, benches and
