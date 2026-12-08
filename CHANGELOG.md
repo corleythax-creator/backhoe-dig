@@ -4,6 +4,7 @@ Every version of Corley's Island, newest first, grouped by the day it went live 
 
 ## Monday, December 7, 2026
 
+- **v578** (11:48 PM) Auto resolution now measures the graphics card's own time in play: over 15.6 ms a frame it steps down a notch, and it climbs only when the card would stay under 13.5 ms. Before it sat at 2x with the card at its limit and dropped frames in town. The tour report times each screen effect on its own.
 - **v577** (11:44 PM) Loading: the island machines' shaders are built while the town's buildings come in instead of after them, and the buildings follow each other a little closer behind the cover.
 - **v576** (11:40 PM) Graphics item 88: a Street lamp shadows row (Off, Nearest, Two nearest) so High can have the nearest street lamps cast real shadows; it starts Off on High until a PC load report shows the extra light kind costs no stall (Ultra keeps two).
 - **v575** (11:30 PM) The resolution steps and the Graphics guard no longer count the time the page is hidden or covered (nor the 6 s after): a few hidden loads had stepped a saved High down to Low.
