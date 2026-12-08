@@ -151,7 +151,12 @@ function postWarm(){if(!postOn())return;if(!postRT){const v=new THREE.Vector2();
 function warmCompile(o,sc,other){if(postOn()&&!postRT){const v=new THREE.Vector2();renderer.getDrawingBufferSize(v);postSize(Math.max(1,v.x),Math.max(1,v.y))}
   const t=renderer.getRenderTarget(),pt=postOn()&&postRT;if(pt)renderer.setRenderTarget(postRT);
   ltHide(!!other===ltSl.night);
-  try{return renderer.compileAsync?renderer.compileAsync(o,camera,sc):(renderer.compile(o,camera,sc),null)}finally{ltShow();if(pt)renderer.setRenderTarget(t)}}
+  try{return renderer.compileAsync?shBusyOf(renderer.compileAsync(o,camera,sc)):(renderer.compile(o,camera,sc),null)}finally{ltShow();if(pt)renderer.setRenderTarget(t)}}
+// how long the graphics card's shader building has been going without a break (shBusy.t0, while n > 0) and the longest
+// single wait so far: the loading cover says so when it runs long (start.js: Chrome building its kept shaders again
+// after an update or a crash is the 2 to 3 minute load, not a new fault), and the load report carries it
+const shBusy={n:0,t0:0,max:0};
+function shBusyOf(p){if(!p||!p.then)return p;const t=performance.now(),S=shBusy;if(!S.n++)S.t0=t;const e=()=>{S.n--;S.max=Math.max(S.max,performance.now()-t)};p.then(e,e);return p}
 // draws the frame: straight to the screen, or through the effects
 // shadows drawn every shEvery frames (the Graphics setting; Low's 2 halves the shadow pass, a phone's second biggest
 // cost after the scene itself); in between, the last shadow picture is used where it was drawn, so shadows stay put on

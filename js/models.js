@@ -111,7 +111,7 @@ function mdlScreenDraw(){const g=mdlScr.getContext('2d'),W=320,H=224;g.fillStyle
 // the model files are meshopt-compressed (tools/squeeze.mjs), so every loader made from it gets the meshopt decoder
 function mdlLoaderReady(cb){if(THREE.GLTFLoader){cb();return}
   Promise.all([import(MDL_LOADER),import('three/addons/libs/meshopt_decoder.module.js')]).then(([m,d])=>{
-    THREE.GLTFLoader=class extends m.GLTFLoader{constructor(a){super(a);this.setMeshoptDecoder(d.MeshoptDecoder)}};cb()},()=>{mdl.loading=mdl.trLoading=false})}
+    THREE.GLTFLoader=class extends m.GLTFLoader{constructor(a){super(a);this.setMeshoptDecoder(d.MeshoptDecoder);if(typeof ktxGlbPlug==='function')this.register(ktxGlbPlug)}};cb()},()=>{mdl.loading=mdl.trLoading=false})}
 function mdlLoadEx(){if(mdl.ex||mdl.loading)return;mdl.loading=true;
   mdlLoaderReady(()=>new THREE.GLTFLoader().load('models/excavator.glb',gl=>{mdl.loading=false;mdl.ex=gl.scene;if(mdl.want)mdlExOn(true)},undefined,()=>{mdl.loading=false}))}
 // the excavator's part groups, by the model's node names

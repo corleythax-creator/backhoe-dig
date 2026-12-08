@@ -1,7 +1,7 @@
 // Corley's Island build-time tracking, read as data by build.html and the master dashboard. Add a version entry when one ships.
 window.EFFORT = {
  "project": "Corley's Island",
- "updated": "2026-12-08T00:44:00Z",
+ "updated": "2026-12-08T01:04:00Z",
  "rateUsd": 100,
  "method": {
   "dh": "Developer hours without AI: what one experienced three.js developer would need to build each version's features by hand, judged feature by feature.",
@@ -270,9 +270,9 @@ window.EFFORT = {
   },
   {
    "d": "2026-12-07",
-   "dh": 51,
-   "act": 1,
-   "versions": 7
+   "dh": 56,
+   "act": 1.5,
+   "versions": 9
   }
  ],
  "extra": [
@@ -5196,6 +5196,24 @@ window.EFFORT = {
    "tris": 5681766,
    "chars": 3105246,
    "what": "The sand at the lake's edge stays dark and wet where the waves run up; fallen leaves gather under the trees and in Main Street's gutters through the fall and are swept away, storms leave grit in the gutters for a few days, and after rain the worker's footprints and tyre tracks show dark on paving and roads until they dry."
+  },
+  {
+   "v": 547,
+   "asked": "2026-12-07T17:41:00-06:00",
+   "live": "2026-12-07T18:59:20-06:00",
+   "dh": 3,
+   "tris": 5669848,
+   "chars": 3114044,
+   "what": "Loading: when the cover lifts a line says how long the load took, against the last one, and what the longest wait was; the cover says when Chrome is rebuilding the shaders it keeps (the 2 to 3 minute load after an update or a crash) and the load report carries it; the train cars' pictures stay packed on the graphics card (tools/ktx_models.mjs, models/tex: 106 MB to about 13 MB)"
+  },
+  {
+   "v": 548,
+   "asked": "2026-12-07T17:41:00-06:00",
+   "live": "2026-12-07T19:04:40-06:00",
+   "dh": 2,
+   "tris": 5680595,
+   "chars": 3114273,
+   "what": "Loading: on High and Ultra every shadow shader was built twice behind the cover, the second for a lamps-dark set those levels never draw with (they keep the lamps-lit set all day). Only the one is built now: 227 shaders in place of 238, the townsfolk's heavy one among them, which matters most when Chrome is rebuilding its shaders"
   }
  ]
 };

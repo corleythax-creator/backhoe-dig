@@ -26,6 +26,20 @@ function texInto(t,url,mgr,ok,bad,pre){mgr=mgr||THREE.DefaultLoadingManager;mgr.
     t.image=im;t.needsUpdate=true}),undefined,e=>{if(bad)bad(e);mgr.itemError(url);mgr.itemEnd(url)});
   if(!KTX_ON||!KTX_RE.test(url)){jpg();return t}
   ktxReady().then(L=>L.loadAsync(url.slice(0,-4)+'.ktx2')).then(k=>set(()=>ktxFill(t,k)),jpg);return t}
+// the pictures inside model files (tools/ktx_models.mjs: models/tex/<key>.ktx2 and models/tex/index.json, for the
+// models that tool names: the train's cars). A model's own picture was unpacked to full size on the graphics card (a
+// train car's 2048 x 1024 one is 11 MB there, ten of them); one the index lists is taken from models/tex in its place,
+// packed, and anything else, or any failure, is the file's own as before. ktxKey says which picture it is from its
+// bytes in the file (the length in base 36, "_", FNV-1a 32 in hex: the same sum in the tool). ktxGlbPlug is handed
+// to the game's glTF loader (models.js mdlLoaderReady), which asks it for each picture before reading it itself
+function ktxKey(buf){const u=new Uint8Array(buf);let h=0x811c9dc5;for(let i=0;i<u.length;i++){h^=u[i];h=Math.imul(h,0x01000193)}return u.length.toString(36)+'_'+(h>>>0).toString(16).padStart(8,'0')}
+const ktxGlb={idx:null,got:new Map(),n:0};
+function ktxGlbIndex(){return ktxGlb.idx||(ktxGlb.idx=fetch('models/tex/index.json').then(r=>r.ok?r.json():null).then(j=>j&&j.format==='island-model-tex/1'&&j.tex||{}).catch(()=>({})))}
+function ktxGlbPlug(parser){return {name:'island_packed',loadTexture(i){const d=parser.json.textures[i];if(!KTX_ON||d.extensions||d.source===undefined)return null;
+  const src=parser.json.images[d.source];if(!src||src.bufferView===undefined)return null;const own=()=>parser.loadTextureImage(i,d.source,parser.textureLoader);
+  return Promise.all([ktxGlbIndex(),parser.getDependency('bufferView',src.bufferView)]).then(([T,buf])=>{const k=ktxKey(buf);if(!T[k])return own();
+    return parser.loadTextureImage(i,d.source,{load(url,ok,pr,no){let p=ktxGlb.got.get(k);if(!p){p=ktxReady().then(L=>L.loadAsync('models/tex/'+k+'.ktx2'));ktxGlb.got.set(k,p)}
+      p.then(t=>{ktxGlb.n++;ok(t.clone())},()=>parser.textureLoader.load(url,bm=>{const t=new THREE.Texture(bm);t.needsUpdate=true;ok(t)},undefined,no))}})},own)}}}
 if(KTX_ON){const load0=THREE.TextureLoader.prototype.load;
   THREE.TextureLoader.prototype.load=function(url,onLoad,onProgress,onError){
     if(typeof url!=='string'||!KTX_RE.test(url))return load0.apply(this,arguments);
