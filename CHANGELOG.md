@@ -4,6 +4,9 @@ Every version of Corley's Island, newest first, grouped by the day it went live 
 
 ## Monday, December 7, 2026
 
+- **v561** (9:36 PM) The air has a temperature: chimneys smoke and houses breathe vapour on cold days, kitchens steam, and you see breath below freezing
+- **v560** (9:25 PM) The tour report counts triangles by kind of thing (view and shadows) and names every slow frame in play by its cause; a new Graphics option, Sharp at lower resolution (off until turned on), draws the world with about half the pixels and rebuilds the full picture from the last frames
+- **v559** (9:21 PM) Town lamps, lit shop fronts, neon and headlights lay light on the ground (no real lights); wet paving mirrors the street; fine grain on walls and paving up close; furniture and rooms fade in instead of popping
 - **v558** (9:09 PM) The loading screen shows a picture of your last view, a new version's files download behind the game so the update opens from the device, and the readers and first lists are fetched with the page instead of when the scripts ask
 - **v557** (9:06 PM) Holiday decorations go up and come down on the real dates: Christmas tree, lights and wreaths; Halloween pumpkins, corn and a scarecrow; July 4 flags and bunting
 - **v556** (8:59 PM) Signs are painted at full size only when you are near (140 MB less picture memory), the worker's, the scanned props' and the cars' own pictures are packed (71 MB less), and every release now checks shader kinds, picture memory and start-up time against limits

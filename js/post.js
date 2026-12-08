@@ -108,13 +108,15 @@ function postPass(mat,target){postTri.material=mat;renderer.setRenderTarget(targ
 // the off-screen pictures, made or remade at the drawing size; the scene's is multisampled like the screen and holds
 // the tone-mapped colours still linear (postSize marks the target so three.js tone maps into it, as it does the screen), in half floats where the GPU can draw
 // them so dark colours don't band; the last pass turns them into screen colours
-function postSize(w,h){if(postRT&&postRT.width===w&&postRT.height===h)return;
+function postSize(w,h){const up=TAA.on&&TAA.up<1?TAA.up:1,sw=Math.max(1,Math.round(w*up)),sh=Math.max(1,Math.round(h*up));
+  if(postRT&&postRT.width===sw&&postRT.height===sh&&postFullW===w&&postFullH===h)return;postFullW=w;postFullH=h;
   for(const t of [postRT,postAO,postAOB,...postBl,...postDf])if(t)t.dispose();if(postRT)postRT.depthTexture.dispose();
   const ty=renderer.extensions.has('EXT_color_buffer_float')?THREE.HalfFloatType:THREE.UnsignedByteType;
-  postRT=new THREE.WebGLRenderTarget(w,h,{samples:4,type:ty});
+  // (v557, TAA.up) the scene's own picture may be smaller than the screen's: Steady edges builds the full-size one from it
+  postRT=new THREE.WebGLRenderTarget(sw,sh,{samples:4,type:ty});
   // the picture is tone mapped as it is drawn, as on screen (three.js does that only for the screen and the headset)
   postRT.isXRRenderTarget=true;postRT.texture.colorSpace=THREE.LinearSRGBColorSpace;
-  postRT.depthTexture=new THREE.DepthTexture(w,h);
+  postRT.depthTexture=new THREE.DepthTexture(sw,sh);
   const o={depthBuffer:false,type:ty};postAO=new THREE.WebGLRenderTarget(w>>1,h>>1,o);postAOB=new THREE.WebGLRenderTarget(w>>1,h>>1,o);
   postBl=[];for(let i=1;i<=5;i++)postBl.push(new THREE.WebGLRenderTarget(Math.max(1,w>>i),Math.max(1,h>>i),o));
   postDf=[new THREE.WebGLRenderTarget(Math.max(1,w>>1),Math.max(1,h>>1),o),new THREE.WebGLRenderTarget(Math.max(1,w>>2),Math.max(1,h>>2),o)]}
@@ -123,7 +125,8 @@ function postSize(w,h){if(postRT&&postRT.width===w&&postRT.height===h)return;
 // (beach-simulator's taa.js): leaves, wires, fences and far glints stop crawling. Anything that moved or came into view is
 // held to the colours round it in the new picture (variance clipping). The history is kept as plain colour, so it is the
 // picture every later pass reads (postCol); blending is done tone-compressed so one bright pixel can't trail
-const TAA={on:false,f:0,valid:false,h:[],prev:new THREE.Matrix4(),p0:new THREE.Matrix4(),pi0:new THREE.Matrix4(),jit:false};
+let postFullW=0,postFullH=0;
+const TAA={on:false,up:1,sg:1,f:0,valid:false,h:[],prev:new THREE.Matrix4(),p0:new THREE.Matrix4(),pi0:new THREE.Matrix4(),jit:false};
 const TAA_JIT=[];for(let i=1;i<=8;i++){const h=b=>{let f=1,r=0,n=i;while(n>0){f/=b;r+=f*(n%b);n=Math.floor(n/b)}return r};TAA_JIT.push([h(2)-0.5,h(3)-0.5])}
 const taaMat=postMat('uniform sampler2D tCur,tDepth,tHist;uniform mat4 uInvCur,uPrev;uniform vec2 uTexel;uniform float uValid;varying vec2 vUv;\n'+
   'vec3 fx(vec3 c){return (any(isnan(c))||any(isinf(c)))?vec3(0.0):clamp(c,vec3(0.0),vec3(60000.0));}\n'+
@@ -149,18 +152,37 @@ const taaMat=postMat('uniform sampler2D tCur,tDepth,tHist;uniform mat4 uInvCur,u
   ' float keep=mix(0.9,0.75,clamp(length((pu-vUv)/uTexel)/12.0,0.0,1.0));\n'+
   ' gl_FragColor=vec4(itm(clamp(mix(c,rgb(h),keep),vec3(0.0),vec3(0.996))),1.0);}',
   {tCur:{value:null},tDepth:{value:null},tHist:{value:null},uInvCur:{value:new THREE.Matrix4()},uPrev:{value:new THREE.Matrix4()},uTexel:{value:new THREE.Vector2(1,1)},uValid:{value:0}});
-// gfx.js: on or off (the history let go when off)
-function taaGfx(on){TAA.on=!!on;TAA.valid=false;if(!on){for(const t of TAA.h)t.dispose();TAA.h=[]}}
+// Sharp at a lower resolution (v557, item 69 of the second list; Graphics up, off unless turned on): the scene is drawn
+// with fewer pixels (TAA.up of the screen's each way: 0.75 is 56% of them, 0.67 is 45%) and Steady edges builds the
+// screen-size picture: each frame's nudged samples land between the screen's pixels in a different place, so over a
+// few frames every screen pixel gets samples of its own. A screen pixel takes the new frame's nearest sample, more of
+// it the nearer that sample's centre lies to the pixel's own, and the history (kept at the screen's size) the rest
+const taaUpMat=postMat('uniform sampler2D tCur,tDepth,tHist;uniform mat4 uInvCur,uPrev;uniform vec2 uTexel,uLo,uJit;uniform float uValid;varying vec2 vUv;\n'+
+  taaMat.fragmentShader.slice(taaMat.fragmentShader.indexOf('vec3 fx('),taaMat.fragmentShader.indexOf('void main()'))+
+  'void main(){vec2 pl=vUv*uLo-uJit;ivec2 s=ivec2(uLo+0.5)-1,p=clamp(ivec2(floor(pl)),ivec2(0),s);vec2 dc=pl-(vec2(p)+0.5);\n'+
+  ' vec3 c0=fx(texelFetch(tCur,p,0).rgb),c=tm(c0),m1=vec3(0.0),m2=vec3(0.0);float dn=1.0;\n'+
+  ' for(int j=-1;j<=1;j++)for(int i=-1;i<=1;i++){ivec2 q=clamp(p+ivec2(i,j),ivec2(0),s);vec3 y=ycc(tm(fx(texelFetch(tCur,q,0).rgb)));m1+=y;m2+=y*y;\n'+
+  '  if(abs(i)+abs(j)<=1)dn=min(dn,texelFetch(tDepth,q,0).r);}\n'+
+  ' m1/=9.0;m2/=9.0;vec3 sg=sqrt(max(m2-m1*m1,vec3(0.0)));\n'+
+  ' vec4 w=uInvCur*vec4(vUv*2.0-1.0,dn*2.0-1.0,1.0);w/=w.w;vec4 pp=uPrev*w;vec2 pu=pp.xy/pp.w*0.5+0.5;\n'+
+  ' if(uValid<0.5||pp.w<=0.0||any(lessThan(pu,vec2(0.0)))||any(greaterThan(pu,vec2(1.0)))){gl_FragColor=vec4(fx(texture2D(tCur,vUv-uJit/uLo).rgb),1.0);return;}\n'+
+  ' vec3 h=ycc(histAt(pu)),lo=m1-1.25*sg,hi=m1+1.25*sg,ct=0.5*(lo+hi),ex=max(0.5*(hi-lo),vec3(1e-5)),d=h-ct,a=abs(d/ex);\n'+
+  ' float mx=max(a.x,max(a.y,a.z));if(mx>1.0)h=ct+d/mx;\n'+
+  ' float mv=clamp(length((pu-vUv)/uTexel)/12.0,0.0,1.0),take=mix(0.1,0.25,mv)*mix(0.3,1.4,exp(-4.0*dot(dc,dc)));\n'+
+  ' gl_FragColor=vec4(itm(clamp(mix(rgb(h),c,take),vec3(0.0),vec3(0.996))),1.0);}',
+  {tCur:{value:null},tDepth:{value:null},tHist:{value:null},uInvCur:{value:new THREE.Matrix4()},uPrev:{value:new THREE.Matrix4()},uTexel:{value:new THREE.Vector2(1,1)},uLo:{value:new THREE.Vector2(1,1)},uJit:{value:new THREE.Vector2()},uValid:{value:0}});
+// gfx.js: on or off (the history let go when off); up, the scene's size against the screen's (1: the same)
+function taaGfx(on,up){up=up>0&&up<1?up:1;if(up<1)on=true;if(TAA.up!==up){TAA.up=up;postFullW=0}TAA.on=!!on;TAA.valid=false;if(!on){for(const t of TAA.h)t.dispose();TAA.h=[]}}
 // before the scene is drawn: shift the projection by this frame's sub-pixel offset
 function taaJitter(W,H){if(!TAA.on)return;const [jx,jy]=TAA_JIT[TAA.f%8],P=camera.projectionMatrix;TAA.p0.copy(P);TAA.pi0.copy(camera.projectionMatrixInverse);
-  P.elements[8]+=2*jx/W;P.elements[9]+=2*jy/H;camera.projectionMatrixInverse.copy(P).invert();TAA.jit=true}
+  P.elements[8]+=2*jx/W;P.elements[9]+=2*jy/H;TAA.jx=jx;TAA.jy=jy;camera.projectionMatrixInverse.copy(P).invert();TAA.jit=true}
 // after: the new picture blended into the history; gives the texture the later passes read
-function taaResolve(){if(!TAA.on)return postRT.texture;const W=postRT.width,H=postRT.height;
+function taaResolve(){if(!TAA.on)return postRT.texture;const upS=TAA.up<1,W=upS?postFullW:postRT.width,H=upS?postFullH:postRT.height,taaM=upS?taaUpMat:taaMat;
   if(!TAA.h.length||TAA.h[0].width!==W||TAA.h[0].height!==H){for(const t of TAA.h)t.dispose();
     TAA.h=[0,1].map(()=>{const t=new THREE.WebGLRenderTarget(W,H,{depthBuffer:false,type:postRT.texture.type});t.texture.colorSpace=THREE.LinearSRGBColorSpace;return t});TAA.valid=false}
-  const src=TAA.h[TAA.f&1],dst=TAA.h[(TAA.f+1)&1],u=taaMat.uniforms;
+  const src=TAA.h[TAA.f&1],dst=TAA.h[(TAA.f+1)&1],u=taaM.uniforms;if(upS){u.uLo.value.set(postRT.width,postRT.height);u.uJit.value.set((TAA.jx||0)*TAA.sg,(TAA.jy||0)*TAA.sg)}
   u.tCur.value=postRT.texture;u.tDepth.value=postRT.depthTexture;u.tHist.value=src.texture;u.uValid.value=TAA.valid?1:0;u.uTexel.value.set(1/W,1/H);
-  u.uInvCur.value.multiplyMatrices(camera.matrixWorld,camera.projectionMatrixInverse);u.uPrev.value.copy(TAA.prev);postPass(taaMat,dst);
+  u.uInvCur.value.multiplyMatrices(camera.matrixWorld,camera.projectionMatrixInverse);u.uPrev.value.copy(TAA.prev);postPass(taaM,dst);
   if(TAA.jit){camera.projectionMatrix.copy(TAA.p0);camera.projectionMatrixInverse.copy(TAA.pi0);TAA.jit=false}
   TAA.prev.multiplyMatrices(camera.projectionMatrix,camera.matrixWorldInverse);TAA.valid=true;TAA.f++;return dst.texture}
 // light in the air (idea 32, Graphics shafts, Ultra): with the sun low and in view, light streaming past trees, roofs
@@ -187,7 +209,7 @@ const pudSsrMat=postMat('#include <packing>\nuniform sampler2D tSrc,tDepth;unifo
   'void main(){float d=texture2D(tDepth,vUv).x;gl_FragColor=vec4(texture2D(tSrc,vUv).rgb,d>=1.0?60000.0:-perspectiveDepthToViewZ(d,uNear,uFar));}',
   {tSrc:{value:null},tDepth:{value:null},uNear:{value:0.1},uFar:{value:1000}});
 // (and the lake's reflections of its shores, lake.js lkTrace, while Graphics lkRef is on and the camera is within 2 km of the lake)
-function pudSsrTick(){const pud=pudLvl>0.001&&gfxCur.wmFine,lk=lkRefOn&&lkMat.defines.LAKE_Q>1&&camera.position.y-WATER<600,on=pud||lk;pudSsrU.uSsr.value.x=pud&&pudSsrRT?1:0;pudSsrU.uSsr.value.y=lk&&pudSsrRT?1:0;
+function pudSsrTick(){const pud=(pudLvl>0.001||wetAll>0.05&&(TU.wetRef??1)>0)&&gfxCur.wmFine,lk=lkRefOn&&lkMat.defines.LAKE_Q>1&&camera.position.y-WATER<600,on=pud||lk;pudSsrU.uSsr.value.x=pud&&pudSsrRT?1:0;pudSsrU.uSsr.value.y=lk&&pudSsrRT?1:0;pudSsrU.uSsr.value.z=TU.wetRef??1;
   if(!on){if(pudSsrRT){pudSsrRT.dispose();pudSsrRT=null}return}
   const w=postRT.width>>1,h=postRT.height>>1;if(!pudSsrRT||pudSsrRT.width!==w||pudSsrRT.height!==h){if(pudSsrRT)pudSsrRT.dispose();
     pudSsrRT=new THREE.WebGLRenderTarget(w,h,{depthBuffer:false,type:renderer.extensions.has('EXT_color_buffer_float')?THREE.HalfFloatType:THREE.FloatType})}
@@ -239,8 +261,8 @@ function postRender(){shadowCadence();ultraTick();hazeTick();bounceTick();clVolR
   // the effects' own few draws don't count toward the frame's triangles and draws (fps counter, speed test)
   const ar=renderer.info.autoReset;renderer.info.autoReset=false;
   postCol=taaResolve();pudSsrTick();
-  const W=postRT.width,H=postRT.height,ty=Math.tan(camera.fov*Math.PI/360)/camera.zoom;
-  if(POST.ao){const u=postAOMat.uniforms;u.tDepth.value=postRT.depthTexture;u.uTexel.value.set(1/W,1/H);u.uTan.value.set(ty*camera.aspect,ty);
+  const W=postFullW,H=postFullH,ty=Math.tan(camera.fov*Math.PI/360)/camera.zoom;
+  if(POST.ao){const u=postAOMat.uniforms;u.tDepth.value=postRT.depthTexture;u.uTexel.value.set(1/postRT.width,1/postRT.height);u.uTan.value.set(ty*camera.aspect,ty);
     u.uNear.value=camera.near;u.uFar.value=camera.far;u.uR.value=TU.fxAoR;u.tScene.value=postCol;u.uAo.value=TU.fxAo;
     // the contact shadows by the sun's share of the light (as ultraTick weighs it), toward it as the camera sees it
     const sk=Math.min(1,sun.intensity/(1.6*LI))*Math.min(1,Math.max(0,LIGHT_DIR.y*2.5));
