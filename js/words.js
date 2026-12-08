@@ -200,6 +200,7 @@ const WORDS=[
   ['tpNoRoom','Other','No room there. Pick an open spot on land.'],['tpLake','Other','That is the lake. Pick a spot on land.'],
   ['tpDone','Other','Teleported {ft} ft {how}.','{ft}: distance; {how}: on foot, in the dump truck…'],
   ['startBrew','Other','Starting at the town marina, by the boat dock.'],
+  ['startBack','Other','Back where you left off: {place}.'],
   ['startIsl','Other','Starting on {island}, {how}.','{island}: the lakeside town, the Family Island, Dexter\'s or Jessica\'s Island; {how}: on foot, in the excavator…'],
   ['gfx','Other','Graphics: {name}','{name}: Low, Medium, High'],
   ['petCat','Other','She shuts her eyes, leans into your hand and purrs.'],['petCatBtn','Other','Pet the cat','The Get in button by the cat in Jessica\'s library'],
