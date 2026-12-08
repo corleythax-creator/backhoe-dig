@@ -4,6 +4,7 @@ Every version of Corley's Island, newest first, grouped by the day it went live 
 
 ## Tuesday, December 8, 2026
 
+- **v585** (3:51 AM) The far parked cars' shadows were about 80 draws every frame on Main Street (each kind's parts apart, never kept with the still world's shadow); each kind now has one shadow-only mesh that is kept
 - **v584** (2:12 AM) The dig site's water surface took 15 to 25 ms to rebuild four times a second in the rain (about 50 slow frames a tour on the PC): its normals now come straight from the grid, it is rebuilt every 3 s when you are far from it, and the run-off has a frame to itself
 - **v583** (1:53 AM) A snowfall lies for days and melts off slowly (faster toward spring and in rain); snow on the buildings' roofs and sills and on the cars; plough piles along Main Street's curbs
 - **v582** (1:22 AM) The umbrellas and the road spray, which first show when it rains, are drawn once behind the loading cover (the first rain on Main Street stalled the PC for 1.6 and 3 s in two tours of three)
