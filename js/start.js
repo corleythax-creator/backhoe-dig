@@ -79,7 +79,7 @@ function loadStep(bad){if(LOADP.done)return;if(bad){loadEnd();return}const jsN=d
   // the last step, once all of that is done (LOADP.rest, when): the street's reflection takes its first picture
   // (forgetown.js stProbeDraw, six frames), so what it draws for the first time is drawn behind the cover; 15 s at most
   if(rest&&!LOADP.rest)LOADP.rest=now;
-  const done=rest&&(typeof stProbeWait!=='function'||!stProbeWait()||now-LOADP.rest>15000)||now>LOADP.cap*1000||LOADP.err&&now-LOADP.errT>4000;
+  const done=rest&&(!(typeof stProbeWait==='function'&&stProbeWait())&&!(typeof stBakeWait==='function'&&stBakeWait())||now-LOADP.rest>15000)||now>LOADP.cap*1000||LOADP.err&&now-LOADP.errT>4000;
   const p=done?100:Math.min(99,45*js+30*a*(game?1:.8)+25*w);LOADP.shown=done?100:Math.max(LOADP.shown,LOADP.shown+(p-LOADP.shown)*.35);// counts up smoothly, never back
   const pct=Math.floor(LOADP.shown),L=document.getElementById('startLoad');
   document.getElementById('startLoadPct').textContent=pct+'%';document.getElementById('startLoadFill').style.width=LOADP.shown+'%';L.setAttribute('aria-valuenow',pct);

@@ -4,6 +4,7 @@ Every version of Corley's Island, newest first, grouped by the day it went live 
 
 ## Tuesday, December 8, 2026
 
+- **v580** (12:30 AM) The street's still reflection is made behind the loading cover instead of when you first near Main Street (a 4 s freeze on the PC's tour), and the dig site's water step is spread over several frames (93 slow frames in the rain)
 - **v579** (12:07 AM) On foot the rain's roof map is drawn again only after you have moved 5 ft or 0.4 s have passed, not 20 times a second: the rain tour had 270 more draws a frame in town and the main thread at its limit.
 
 ## Monday, December 7, 2026
