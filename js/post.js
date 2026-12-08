@@ -264,6 +264,8 @@ let shFrameN=0;
 function shNoMap(){if(!renderer.shadowMap.enabled)return false;for(const l of [sun,typeof sunFar!=='undefined'?sunFar:null,typeof dnHead!=='undefined'?dnHead:null])if(l&&l.castShadow&&!l.shadow.map)return true;return false}
 function shadowCadence(){if(shNoMap())renderer.shadowMap.needsUpdate=true;const n=renderer.xr.isPresenting?1:gfxCur.shEvery||1;renderer.shadowMap.autoUpdate=n<=1;
   if(n>1&&++shFrameN>=n){shFrameN=0;renderer.shadowMap.needsUpdate=true}}
+// the tour test's card timer (tourtest.js): where one screen effect ends and the next begins
+function postCut(p){if(typeof tour!=='undefined'&&tour.gq&&tour.gq.fr)tourGpuCut(p)}
 function postRender(){shadowCadence();ultraTick();hazeTick();bounceTick();clVolRender();if(!postOn()){pudSsrU.uSsr.value.x=pudSsrU.uSsr.value.y=0;renderer.render(scene,camera);aeTick();return}
   renderer.getDrawingBufferSize(postSz);postSize(postSz.x,postSz.y);
   // the puddles' reflections (rain.js) read the picture as it was last frame (they can't read the one being drawn)
@@ -271,8 +273,9 @@ function postRender(){shadowCadence();ultraTick();hazeTick();bounceTick();clVolR
   taaJitter(postRT.width,postRT.height);renderer.setRenderTarget(postRT);renderer.render(scene,camera);
   // the effects' own few draws don't count toward the frame's triangles and draws (fps counter, speed test)
   const ar=renderer.info.autoReset;renderer.info.autoReset=false;
-  postCol=taaResolve();pudSsrTick();
+  postCol=taaResolve();postCut('reflections copy');pudSsrTick();
   const W=postFullW,H=postFullH,ty=Math.tan(camera.fov*Math.PI/360)/camera.zoom;
+  postCut('soft shade');
   if(POST.ao){const u=postAOMat.uniforms;u.tDepth.value=postRT.depthTexture;u.uTexel.value.set(1/postRT.width,1/postRT.height);u.uTan.value.set(ty*camera.aspect,ty);
     u.uNear.value=camera.near;u.uFar.value=camera.far;u.uR.value=TU.fxAoR;u.tScene.value=postCol;u.uAo.value=TU.fxAo;
     // the contact shadows by the sun's share of the light (as ultraTick weighs it), toward it as the camera sees it
@@ -281,6 +284,7 @@ function postRender(){shadowCadence();ultraTick();hazeTick();bounceTick();clVolR
     postPass(postAOMat,postAO);
     const b=postAOBlur.uniforms;b.tAO.value=postAO.texture;b.tDepth.value=postRT.depthTexture;b.uTexel.value.set(1/postAO.width,1/postAO.height);
     b.uNear.value=camera.near;b.uFar.value=camera.far;postPass(postAOBlur,postAOB)}
+  postCut('glow');
   if(POST.bloom){const br=postBright.uniforms;br.tSrc.value=postCol;br.uTexel.value.set(1/W,1/H);br.uThr.value=Math.pow(Math.min(TU.fxBloomThr,0.99),2.2);postPass(postBright,postBl[0]);
     for(let i=1;i<postBl.length;i++){const s=postBl[i-1];postDown.uniforms.tSrc.value=s.texture;postDown.uniforms.uTexel.value.set(1/s.width,1/s.height);postPass(postDown,postBl[i])}
     const ac=renderer.autoClear;renderer.autoClear=false;
@@ -289,6 +293,7 @@ function postRender(){shadowCadence();ultraTick();hazeTick();bounceTick();clVolR
       q.uCol.value.copy(sun.color).multiplyScalar(0.55*shk);q.uK.value=1;q.uAsp.value=W/H;postPass(postShaft,postBl[0])}
     renderer.autoClear=ac}
   // the far blur's half and quarter size copies (with the grade)
+  postCut('final picture');
   const dof=typeof photoOn!=='undefined'&&photoOn?PH.blur:POST.grade?TU.fxDof:0;
   if(dof>0){let s=postRT,sx=postCol;for(const t of postDf){postDown.uniforms.tSrc.value=sx;postDown.uniforms.uTexel.value.set(1/s.width,1/s.height);postPass(postDown,t);s=t;sx=t.texture}}
   const u=postOut.uniforms;u.tScene.value=postCol;u.tAO.value=POST.ao?postAOB.texture:postWhite;u.tBloom.value=POST.bloom?postBl[0].texture:postBlack;

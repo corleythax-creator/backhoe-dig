@@ -31,6 +31,19 @@ function exOver(v,dt){const a=Math.random()*6.283,x=mid.x+Math.cos(a)*0.5,z=mid.
   st.spillT=0.5;for(let n=0;n<Math.min(3,Math.ceil(v*200));n++)spawn(mid,0.7)}
 let memTick=0,memOver=false,prTry=null,prNoHelp=0;
 const tabSeen={t:0};
+// (v576) the graphics card's own time for a frame, in play (a WebGL timer query round the frame's drawing, read back a few
+// frames later; ms is its running mean): the auto resolution steers by it. The frame rate alone can't tell a card with
+// room to spare from one at its limit, both show 60: the owner's v573 tour sat at 2x with the card at 16 to 18 ms a frame
+// (16.7 is all there is at 60 Hz), so every busy view dropped frames, 590 of them. The tour test (its own queries) and
+// the Profiler's recording feed or replace it while they run: only one such query can be open at a time
+const gpuT={ms:0,n:0,free:[],busy:[],hiN:0};
+function gpuTAdd(ms){gpuT.ms=gpuT.n?gpuT.ms+(ms-gpuT.ms)*0.06:ms;gpuT.n++}
+{let gl=null,ext=null;try{gl=renderer.getContext();ext=gl.getExtension&&typeof gl.createQuery==='function'?gl.getExtension('EXT_disjoint_timer_query_webgl2'):null}catch(e){ext=null}
+  if(ext){const pr0=postRender;postRender=function(){const T=gpuT;let q=null;
+    try{while(T.busy.length){const b=T.busy[0];if(!gl.getQueryParameter(b,gl.QUERY_RESULT_AVAILABLE))break;T.busy.shift();if(!gl.getParameter(ext.GPU_DISJOINT_EXT))gpuTAdd(gl.getQueryParameter(b,gl.QUERY_RESULT)/1e6);T.free.push(b)}
+      const other=typeof tour!=='undefined'&&tour.on&&tour.gq||typeof PF!=='undefined'&&PF.on||renderer.xr.isPresenting;
+      if(!other&&T.busy.length<4){q=T.free.pop()||gl.createQuery();gl.beginQuery(ext.TIME_ELAPSED_EXT,q)}}catch(e){q=null}
+    try{return pr0.apply(this,arguments)}finally{if(q){try{gl.endQuery(ext.TIME_ELAPSED_EXT);T.busy.push(q)}catch(e){}}}}}}
 function frame(now){
   // frame cap (Graphics panel): skip this display refresh if the last frame was too recent
   if(gfxCur.fps&&!bench.on&&!vrOn()&&now-last<900/gfxCur.fps)return;
@@ -343,7 +356,11 @@ function frame(now){
     if(prTry){if(!play)prTry=null;else if(++prTry.n>1){prTry.s+=f;if(prTry.n>=7){const a=prTry.s/6;
       if(a<prTry.f0*1.08){const p1=pr;pr=prTry.p0;viewDirty=true;prNoHelp=now+90000;lowN=0;if(LOADP.done)pfMark('Resolution put back',performance.now(),`${p1}x to ${pr}x: ${a.toFixed(0)} fps at the lower one against ${prTry.f0} before, so the graphics card is not what holds the frame`)}prTry=null}}}
     if(play&&gfxCur.auto&&!prTry&&now>prNoHelp&&pr>Math.min(PR_MIN,maxPR)&&f<(pr>1?48:30)){if(++lowN>=(f<20?2:3)){const p0=pr;pr=Math.max(Math.min(PR_MIN,maxPR),f>=30?1:0,pr-(f<20?0.5:0.25));viewDirty=true;lowN=0;prHold=now+30000;if(pr<p0)prTry={p0,f0:f,n:0,s:0};if(LOADP.done)pfMark('Resolution changed',performance.now(),`${p0}x to ${pr}x at ${f} fps`)}}else lowN=0;
-    if(!bench.on&&!vrOn()&&gfxCur.auto&&f>=58&&pr<maxPR&&now>prHold){if(++hiN>=8){const p0=pr;pr=Math.min(maxPR,pr+0.25);viewDirty=true;hiN=0;if(LOADP.done)pfMark('Resolution changed',performance.now(),`${p0}x to ${pr}x at ${f} fps`)}}else hiN=0;
+    // (v576) by the card's time where it is measured: over 15.6 ms for 3 s above 1x, a step down (it has no room left at 60 Hz);
+    // and a step up only when the card would still be under 13.5 ms with the extra pixels
+    const gms=gpuT.n>60?gpuT.ms:0;
+    if(play&&gfxCur.auto&&!prTry&&gms>15.6&&pr>1&&pr>Math.min(PR_MIN,maxPR)){if(++gpuT.hiN>=3){const p0=pr;pr=Math.max(1,pr-0.25);viewDirty=true;gpuT.hiN=0;gpuT.n=0;hiN=0;prHold=now+30000;if(LOADP.done)pfMark('Resolution changed',performance.now(),`${p0}x to ${pr}x: the graphics card took ${gms.toFixed(1)} ms a frame`)}}else gpuT.hiN=0;
+    if(!bench.on&&!vrOn()&&gfxCur.auto&&f>=58&&pr<maxPR&&now>prHold&&(!gms||gms*Math.pow((pr+0.25)/pr,2)<13.5)){if(++hiN>=8){const p0=pr;pr=Math.min(maxPR,pr+0.25);viewDirty=true;hiN=0;if(LOADP.done)pfMark('Resolution changed',performance.now(),`${p0}x to ${pr}x at ${f} fps`)}}else hiN=0;
     // graphics guard: still slow at the lowest resolution (under 40 fps on Ultra, under 26 on the others), or under 15
     // at any resolution, and the setting steps down one level (gfx.js): after about 15 s, about 8 s under 20 fps and
     // about 4 s under 15, so an unplayable picture never lasts

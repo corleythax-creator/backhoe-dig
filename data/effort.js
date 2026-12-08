@@ -1,7 +1,7 @@
 // Corley's Island build-time tracking, read as data by build.html and the master dashboard. Add a version entry when one ships.
 window.EFFORT = {
  "project": "Corley's Island",
- "updated": "2026-12-08T05:44:00Z",
+ "updated": "2026-12-08T05:48:00Z",
  "rateUsd": 100,
  "method": {
   "dh": "Developer hours without AI: what one experienced three.js developer would need to build each version's features by hand, judged feature by feature.",
@@ -270,9 +270,9 @@ window.EFFORT = {
   },
   {
    "d": "2026-12-07",
-   "dh": 160,
+   "dh": 162,
    "act": 6,
-   "versions": 38
+   "versions": 39
   }
  ],
  "extra": [
@@ -5475,6 +5475,15 @@ window.EFFORT = {
    "tris": 6311658,
    "chars": 3267886,
    "what": "Loading: the island machines' shaders are built while the town's buildings come in instead of after them, and the buildings follow each other a little closer behind the cover."
+  },
+  {
+   "v": 578,
+   "asked": "2026-12-07T23:40:00-06:00",
+   "live": "2026-12-07T23:48:36-06:00",
+   "dh": 2,
+   "tris": 6075429,
+   "chars": 3269887,
+   "what": "Auto resolution now measures the graphics card's own time in play: over 15.6 ms a frame it steps down a notch, and it climbs only when the card would stay under 13.5 ms. Before it sat at 2x with the card at its limit and dropped frames in town. The tour report times each screen effect on its own."
   }
  ]
 };
