@@ -1,7 +1,7 @@
 // Corley's Island build-time tracking, read as data by build.html and the master dashboard. Add a version entry when one ships.
 window.EFFORT = {
  "project": "Corley's Island",
- "updated": "2026-12-08T01:17:00Z",
+ "updated": "2026-12-08T01:25:00Z",
  "rateUsd": 100,
  "method": {
   "dh": "Developer hours without AI: what one experienced three.js developer would need to build each version's features by hand, judged feature by feature.",
@@ -270,9 +270,9 @@ window.EFFORT = {
   },
   {
    "d": "2026-12-07",
-   "dh": 62,
+   "dh": 62.5,
    "act": 1.5,
-   "versions": 10
+   "versions": 11
   }
  ],
  "extra": [
@@ -5223,6 +5223,15 @@ window.EFFORT = {
    "tris": 5678060,
    "chars": 3128628,
    "what": "Machines wash clean in rain, in the lake and with a Hose down action; gulls over the marina, crows on the wires, songbirds under the trees"
+  },
+  {
+   "v": 550,
+   "asked": "2026-12-07T19:10:00-06:00",
+   "live": "2026-12-07T19:25:18-06:00",
+   "dh": 0.5,
+   "tris": 5688281,
+   "chars": 3129698,
+   "what": "A first visit downloads the rest of the town's building files two at a time while the nearest are built, instead of one by one (devices that already keep the game load as before)"
   }
  ]
 };
