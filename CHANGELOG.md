@@ -4,6 +4,7 @@ Every version of Corley's Island, newest first, grouped by the day it went live 
 
 ## Monday, December 7, 2026
 
+- **v550** (7:25 PM) A first visit downloads the rest of the town's building files two at a time while the nearest are built, instead of one by one (devices that already keep the game load as before)
 - **v549** (7:17 PM) Machines wash clean in rain, in the lake and with a Hose down action; gulls over the marina, crows on the wires, songbirds under the trees
 - **v548** (7:04 PM) Loading: on High and Ultra every shadow shader was built twice behind the cover, the second for a lamps-dark set those levels never draw with (they keep the lamps-lit set all day). Only the one is built now: 227 shaders in place of 238, the townsfolk's heavy one among them, which matters most when Chrome is rebuilding its shaders
 - **v547** (6:59 PM) Loading: when the cover lifts a line says how long the load took, against the last one, and what the longest wait was; the cover says when Chrome is rebuilding the shaders it keeps (the 2 to 3 minute load after an update or a crash) and the load report carries it; the train cars' pictures stay packed on the graphics card (tools/ktx_models.mjs, models/tex: 106 MB to about 13 MB)
