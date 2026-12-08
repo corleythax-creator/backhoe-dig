@@ -1,7 +1,7 @@
 // Corley's Island build-time tracking, read as data by build.html and the master dashboard. Add a version entry when one ships.
 window.EFFORT = {
  "project": "Corley's Island",
- "updated": "2026-12-08T03:09:00Z",
+ "updated": "2026-12-08T03:21:00Z",
  "rateUsd": 100,
  "method": {
   "dh": "Developer hours without AI: what one experienced three.js developer would need to build each version's features by hand, judged feature by feature.",
@@ -270,9 +270,9 @@ window.EFFORT = {
   },
   {
    "d": "2026-12-07",
-   "dh": 97,
+   "dh": 111,
    "act": 3.5,
-   "versions": 19
+   "versions": 20
   }
  ],
  "extra": [
@@ -5304,6 +5304,15 @@ window.EFFORT = {
    "tris": 5685543,
    "chars": 3163741,
    "what": "The loading screen shows a picture of your last view, a new version's files download behind the game so the update opens from the device, and the readers and first lists are fetched with the page instead of when the scripts ask"
+  },
+  {
+   "v": 559,
+   "asked": "2026-12-07T19:30:00-06:00",
+   "live": "2026-12-07T21:21:22-06:00",
+   "dh": 14,
+   "tris": 6272101,
+   "chars": 3193039,
+   "what": "Town lamps, lit shop fronts, neon and headlights lay light on the ground (no real lights); wet paving mirrors the street; fine grain on walls and paving up close; furniture and rooms fade in instead of popping"
   }
  ]
 };
