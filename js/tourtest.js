@@ -201,8 +201,8 @@ function tourStart(fp,opt){
         postRender=function(){const G=tour.gq;G.fr=null;if(tour.on&&G.busy.length<24){G.fr={leg:tour.leg,n:0,got:0,sum:0,p:{},closed:false,bad:false};tourGpuCut('other')}
           try{return pr.apply(this,arguments)}finally{if(G.fr){tourGpuCut(null);G.fr.closed=true;G.fr=null}}};
         sm.render=function(lights){const G=tour.gq,on=!!(G&&G.fr&&lights&&lights.length&&(sm.autoUpdate||sm.needsUpdate)),was=on?G.part:'';if(on)tourGpuCut('shadows');
-          try{return sr.apply(this,arguments)}finally{if(on)tourGpuCut(was==='effects'?'effects':'view')}};
-        taaResolve=function(){if(tour.gq&&tour.gq.fr)tourGpuCut('effects');return tr.apply(this,arguments)}}}catch(e){tour.gq=null}
+          try{return sr.apply(this,arguments)}finally{if(on)tourGpuCut(was==='other'||was==='shadows'?'view':was)}};
+        taaResolve=function(){if(tour.gq&&tour.gq.fr)tourGpuCut('steady edges');return tr.apply(this,arguments)}}}catch(e){tour.gq=null}
     // the game's frame, timed: how long the main thread spends on it (frame() sets last to now when it runs)
     renderer.setAnimationLoop(now=>{const t=performance.now();frame(now);if(last===now){tour.cpu=performance.now()-t;tourSample(now)}})}}
 
@@ -315,12 +315,14 @@ function tourStep(dt){if(!tour.on)return;tour.t+=dt;tour.pt+=dt;tour.dt=dt;SL.x=
 function tourLap(){const m=renderer.info.memory;tour.laps.push({t:tour.t,heap:performance.memory?performance.memory.usedJSHeapSize:0,geo:m.geometries,tex:m.textures})}
 
 // the graphics card's times that are back: each to its leg (none while the card's clock jumped: disjoint)
+// (v576) the parts of a frame's time on the card, in the order shown: the screen effects each on their own (post.js postCut)
+const TOUR_GP=['shadows','view','steady edges','reflections copy','soft shade','glow','final picture','other'];
 function tourGpuCut(part){const G=tour.gq;if(!G||!G.fr)return;const {gl,ext}=G;if(G.q){gl.endQuery(ext.TIME_ELAPSED_EXT);G.busy.push({q:G.q,fr:G.fr,part:G.part});G.fr.n++;G.q=null}
   if(part){G.q=G.free.pop()||gl.createQuery();G.part=part;gl.beginQuery(ext.TIME_ELAPSED_EXT,G.q)}}
 function tourGpuPoll(){const G=tour.gq;if(!G)return;const {gl,ext}=G;let dis=false;try{dis=gl.getParameter(ext.GPU_DISJOINT_EXT)}catch(e){}
   while(G.busy.length){const b=G.busy[0];if(!gl.getQueryParameter(b.q,gl.QUERY_RESULT_AVAILABLE))break;G.busy.shift();const F=b.fr;F.got++;
     if(dis)F.bad=true;else{const ms=gl.getQueryParameter(b.q,gl.QUERY_RESULT)/1e6;F.sum+=ms;F.p[b.part]=(F.p[b.part]||0)+ms}G.free.push(b.q);
-    if(F.closed&&F.got===F.n&&!F.bad){const L=tour.legs[F.leg];if(L){L.gpu.push(F.sum);const P=L.gp||(L.gp={n:0,p:{}});P.n++;for(const k in F.p)P.p[k]=(P.p[k]||0)+F.p[k]}}}}
+    if(F.closed&&F.got===F.n&&!F.bad){if(typeof gpuTAdd==='function')gpuTAdd(F.sum);const L=tour.legs[F.leg];if(L){L.gpu.push(F.sum);const P=L.gp||(L.gp={n:0,p:{}});P.n++;for(const k in F.p)P.p[k]=(P.p[k]||0)+F.p[k]}}}}
 // after each drawn frame (the timed loop in tourStart): the frame's time, the main thread's and the graphics card's
 // share of it, what the main thread spent it on, and where the player was
 // Where the triangles go (v556, item 64 of the second list): every 2 s of a leg one frame is drawn with each draw's
@@ -399,7 +401,7 @@ function tourResults(){
   const q=(a,f)=>a.length?a[Math.min(a.length-1,Math.floor(a.length*f))]:0,cls=f=>f>=55?'fps-good':f>=30?'fps-mid':'fps-bad',srt=a=>a.slice().sort((x,y)=>x-y);
   const rows=Object.values(tour.legs).filter(L=>L.k>0).map(L=>{const ft=srt(L.ft),tot=ft.reduce((a,b)=>a+b,0),med=q(ft,0.5),cpu=srt(L.cpu),gpu=srt(L.gpu||[]);
     const stut=L.ft.filter(f=>f>TOUR_STUT&&f>2*med).length,sys=Object.entries(L.sys||{}).map(([n,ms])=>[BHT_TIMED[n]||n,ms/L.k]).sort((a,b)=>b[1]-a[1]).slice(0,4);
-    return {name:L.name,n:ft.length,avg:ft.length/tot,low:1/q(ft,0.99),worst:ft[ft.length-1]*1000,med:med*1000,stut,cpu:q(cpu,0.5),cpu95:q(cpu,0.95),gpu:gpu.length?q(gpu,0.5):null,gpu95:gpu.length?q(gpu,0.95):null,gp:L.gp&&L.gp.n?Object.fromEntries(['shadows','view','effects','other'].filter(k=>L.gp.p[k]).map(k=>[k,L.gp.p[k]/L.gp.n])):null,
+    return {name:L.name,n:ft.length,avg:ft.length/tot,low:1/q(ft,0.99),worst:ft[ft.length-1]*1000,med:med*1000,stut,cpu:q(cpu,0.5),cpu95:q(cpu,0.95),gpu:gpu.length?q(gpu,0.5):null,gpu95:gpu.length?q(gpu,0.95):null,gp:L.gp&&L.gp.n?Object.fromEntries(TOUR_GP.filter(k=>L.gp.p[k]).map(k=>[k,L.gp.p[k]/L.gp.n])):null,
       tris:L.tris/L.k,calls:L.calls/L.k,stuck:L.stuck,sys,tk:L.tk&&L.tk.n?L.tk:null,slowN:L.slowN||0}});
   rows.forEach(r=>{r.busy=Math.max(r.cpu,r.gpu||0);r.use=r.med?r.busy/r.med:0});
   const all=[].concat(...Object.values(tour.legs).map(L=>L.ft)),tot=all.reduce((a,b)=>a+b,0),avg=all.length?all.length/tot:0,allS=srt(all);
