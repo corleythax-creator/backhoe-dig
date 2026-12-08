@@ -202,7 +202,7 @@ function tfForgeCrowd(B,id){B.fg=1;const F=tf.F,pm0=performance.now();tf.fgBusy=
 // built ahead, wherever the camera is (from the first frames, behind the start card): every character's look and, on
 // High and Ultra, their crowd, one at a time a quarter second apart, so none is built on the frame someone first walks
 // into view (each crowd bakes its clips in one go, the stutter coming into town and round the brewery's many faces)
-// (v547) each crowd's phones are a draw of their own (every person's, shrunk to nothing in the hand of whoever has
+// (Dec 8) each crowd's phones are a draw of their own (every person's, shrunk to nothing in the hand of whoever has
 // none out: Human Forge's hfPh, held now and held before), drawn whether or not anyone had a phone: 18 draws on Main
 // Street. A crowd with no phone out or being put away is not drawn (looked at five times a second, in play only)
 const tfPh=[];

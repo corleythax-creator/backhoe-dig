@@ -200,7 +200,7 @@ function hose(fa,fb,sag,rad){
 function updateHoses(){
   for(const h of hoses){
     h.fa(hA);h.fb(hE);
-    // (v547) a hose is two or three inches thick and its points are the world's own, so it was never left out of a
+    // (Dec 8) a hose is two or three inches thick and its points are the world's own, so it was never left out of a
     // frame: fourteen draws and their shadows from anywhere on the map, Main Street included. Past 400 ft from the
     // camera (under a pixel wide) it is not drawn; while the game loads all are, so their shader is built then
     h.m.visible=!LOADP.done||Math.hypot(camera.position.x-hA.x,camera.position.z-hA.z)<HOSE_FAR;

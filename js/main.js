@@ -330,7 +330,7 @@ function frame(now){
     // picture being better than a slow one; twice as fast under 20); step back up only after a long steady run, and
     // never within 30 s of a step down. Only in play: the start card's warm-up frames don't count
     const play=!bench.on&&!vrOn()&&help.hidden&&!loadHold();
-    // (v547) a step down that did not help is taken back. Fewer pixels only help when the graphics card is what the
+    // (Dec 8) a step down that did not help is taken back. Fewer pixels only help when the graphics card is what the
     // frame waits on; in town the owner's PC waits on the game's own code (the tour's main thread time), and there the
     // steps down (1.69x to 1.19x within two minutes of loading, v536) cost sharpness for nothing. Three seconds after a
     // step the frame rate is set against what it was: under 8% better, the resolution goes back and stays for 90 s
@@ -344,7 +344,7 @@ function frame(now){
     // about 4 s under 15, so an unplayable picture never lasts
     if(play&&!edOn&&!navigator.webdriver&&GFX_DOWN[gfxKey]&&f<(gfxKey==='ultra'?40:26)&&(pr<=PR_MIN+0.01||f<15||now<prNoHelp)){ultraLowN+=f<15?4:f<20?2:1;if(ultraLowN>=30)ultraGuard(f)}else ultraLowN=0;
     $('#resVal').textContent=pr.toFixed(2).replace(/0$/,'')+'x';
-    // (v547) graphics memory on the meter, from what the game has asked the card to hold (core.js gpuMem): amber past
+    // (Dec 8) graphics memory on the meter, from what the game has asked the card to hold (core.js gpuMem): amber past
     // four fifths of the budget (Tuning memBudget, MB; 0 no budget), red over it, and once over, a line in the load report
     if((memTick=(memTick+1)%6)===0){const m=gpuMem(),mb=(m.textures+m.geometry+m.targets+m.screen)/1048576,bud=TU.memBudget||0;let e=$('#memVal');
       if(!e){e=document.createElement('b');e.id='memVal';$('#resVal').parentNode.append(' · ',e)}

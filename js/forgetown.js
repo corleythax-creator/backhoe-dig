@@ -513,12 +513,12 @@ function bfInstSync(id){const K=bf.kinds[id]&&bf.kinds[id].K;if(!K)return;let I=
   const on=bf.lots.filter(L=>L.id===id&&L.b&&L.b.g.visible),cap=Math.max(on.length,bf.lots.filter(L=>L.id===id).length,1);
   if(I&&I.cap<cap){for(const m of I.ms.concat(I.vs)){scene.remove(m);m.dispose()}I=null}
   if(!I){I=bf.inst[id]={cap,ms:K.stat.filter(x=>!x.inside).map(x=>{const m=new THREE.InstancedMesh(x.geo,x.mat,cap);m.castShadow=m.receiveShadow=true;m.name='bf:'+id;m.count=0;if(!x.mat.transparent)m.layers.enable(RAIN_LAYER);scene.add(m);return m})};
-    // (v547, bfShellView below) and the same shells again for the game's own view, holding only the buildings in view
+    // (Dec 8, bfShellView below) and the same shells again for the game's own view, holding only the buildings in view
     I.vs=I.ms.map(f=>{const m=new THREE.InstancedMesh(f.geometry,f.material,cap);m.castShadow=false;m.receiveShadow=true;m.frustumCulled=false;m.name='bfv:'+id;m.count=0;m.visible=false;scene.add(m);return m});
     I.r=0;for(const x of K.stat)if(!x.inside){if(!x.geo.boundingSphere)x.geo.computeBoundingSphere();const b=x.geo.boundingSphere;I.r=Math.max(I.r,b.center.length()+b.radius)}}
   I.on=on;I.sig='';
   for(const m of I.ms){on.forEach((L,i)=>{L.b.g.updateMatrixWorld();m.setMatrixAt(i,L.b.g.matrixWorld)});m.count=on.length;m.visible=on.length>0;m.instanceMatrix.needsUpdate=true;if(on.length)m.computeBoundingSphere()}}
-// Only the buildings in view (v547, TU.bfCull). An instanced mesh is drawn whole or not at all, so one house of a kind
+// Only the buildings in view (Dec 8, TU.bfCull). An instanced mesh is drawn whole or not at all, so one house of a kind
 // in view drew all of them: from Main Street the suburbs' 17 Cape Cods and 14 colonials behind you, about 550,000
 // triangles of shells a frame, and every material of a kind with none of its buildings in view. For the game's own
 // camera (gfx.js's render: not the editor, VR, reflections, the rain's cover or a room's picture, which draw the full
