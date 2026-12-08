@@ -150,5 +150,21 @@ function subWoods(trees){let sd=91;const rnd=()=>{sd=(sd*16807)%2147483647;retur
   let nb=0;for(let g=0;g<5000&&nb<400;g++){const x=-260+rnd()*520,z=592+rnd()*180,d=dens(x,z);if(d<0.25||d>0.9||rnd()>0.5)continue;if(!free(x,z,1.2))continue;
     nb++;const r=0.5+rnd()*0.7;T.geo(new THREE.IcosahedronGeometry(r,1),[0x2f5a2a,0x3d6b2f,0x4a6a30,0x55703a][(rnd()*4)|0],x,baseHeight(x,z)+r*0.6,z,rnd()*6)}
   famAdd(T);return trees}
-// build it all: the streets, the houses on their lots, the woods; then their windows
-(function(){subPave();const trees=subLots();treeGroup('suburbs',subWoods(trees));SUBK.add();rmWinsBuild()})();
+// ---------- worn roads (idea 82) ----------
+// The side streets and the cross street wear as real ones do, in the weathering decals Main Street already has
+// (mainland.js MAIN_GRIME, drawn on Medium graphics and up): oil and grime dripped down the middle of each lane, cracks
+// sealed with tar, open cracks and older patches toward the edges, oil spots where cars stand at the curb, tyre
+// scuffs at the four-way stop. From a fixed seed, so every device has the same; the road paint is already worn
+// (mainland.js wornPaint) and the manhole covers are Main Street's
+function subRoadWear(){let sd=41;const rnd=()=>{sd=(sd*16807)%2147483647;return sd/2147483647};const R=SUB.RW/2;
+  const along=(x0,z0,x1,z1,lanes)=>{const alongZ=x0===x1,a=Math.min(alongZ?z0:x0,alongZ?z1:x1),b=Math.max(alongZ?z0:x0,alongZ?z1:x1),c=alongZ?x0:z0,
+      P=(t,o)=>alongZ?[c+o,t]:[t,c+o],r=alongZ?0:Math.PI/2;
+    for(const o of lanes)for(let t=a+3+rnd()*6;t<b-3;t+=6+rnd()*10){const [x,z]=P(t,o+(rnd()-0.5)*0.3);mainGrimeFloor(x,z,0.55+rnd()*0.3,2.2+rnd()*1.4,r+(rnd()-0.5)*0.06,8,0.046)}
+    for(let t=a+2+rnd()*8;t<b-2;t+=6+rnd()*12){const [x,z]=P(t,(rnd()-0.5)*R*1.4);mainGrimeFloor(x,z,1.4+rnd()*1.4,1.4+rnd()*1.2,rnd()*6.3,7,0.047)}
+    for(let t=a+4+rnd()*8;t<b-4;t+=8+rnd()*14){const s=rnd()<0.5?-1:1,[x,z]=P(t,s*(R-0.8)),k=rnd();mainGrimeFloor(x,z,1.2+rnd()*1.4,1+rnd()*1.2,rnd()*6.3,k<0.4?3:k<0.65?2:k<0.85?4:6,0.046)}};
+  for(const [x0,z0,x1,z1] of SUB_STREETS)along(x0,z0,x1,z1,[-1.4,1.4]);
+  along(-130,MST.cz,-9,MST.cz,[-1.75,1.75]);along(9,MST.cz,130,MST.cz,[-1.75,1.75]);
+  for(const s of [-1,1])mainGrimeFloor(s*8.5,MST.cz-s*1.75,1.6,2.4,Math.PI/2,9,0.048);
+  if(typeof mainGrimeAdd==='function')mainGrimeAdd()}
+// build it all: the streets, the houses on their lots, the woods; then their windows; then the streets' wear
+(function(){subPave();const trees=subLots();treeGroup('suburbs',subWoods(trees));SUBK.add();rmWinsBuild();subRoadWear()})();

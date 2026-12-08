@@ -76,6 +76,7 @@ const postUp=postMat('uniform sampler2D tSrc;uniform vec2 uTexel;varying vec2 vU
 // the most), its glow added, turned into screen colours, then the grade (a gentle S curve, warm
 // light and cool shade, saturation, vignette) on the colours as shown, and a little dither against banding
 const postOut=postMat('#include <packing>\nuniform sampler2D tScene,tAO,tBloom,tDepth,tDf0,tDf1;uniform vec2 uTexel;uniform float uBloom,uGI,uCon,uSat,uVig,uGrade,uSharp,uDof,uWarm,uNear,uFar,uAA;varying vec2 vUv;\n'+POST_HASH+
+  'uniform mat4 uMPI,uMCW;uniform vec4 uMist;uniform vec3 uMistC,uMistS;\nfloat mH(vec2 p){return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453);}\nfloat mN(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.0-2.0*f);return mix(mix(mH(i),mH(i+vec2(1,0)),f.x),mix(mH(i+vec2(0,1)),mH(i+1.0),f.x),f.y);}\n'+
   'float aaL(vec3 c){return sqrt(max(dot(c,vec3(0.299,0.587,0.114)),0.0));}\n'+
   'float oZ(vec2 uv){return -perspectiveDepthToViewZ(texture2D(tDepth,uv).x,uNear,uFar);}\n'+
   'void main(){vec3 c=texture2D(tScene,vUv).rgb;\n'+
@@ -93,6 +94,15 @@ const postOut=postMat('#include <packing>\nuniform sampler2D tScene,tAO,tBloom,t
   '  float s=clamp((oZ(vUv)-(3.0*f+30.0))/(4.0*f+120.0),0.0,1.0)*uDof;\n'+
   '  c=mix(c,mix(texture2D(tDf0,vUv).rgb,texture2D(tDf1,vUv).rgb,smoothstep(0.4,1.0,s)),smoothstep(0.0,0.4,s));}\n'+
   ' vec4 o=texture2D(tAO,vUv);c=c*o.a+o.rgb*uGI*c/(0.35+1.6*dot(c,vec3(0.2126,0.7152,0.0722)));c+=texture2D(tBloom,vUv).rgb*uBloom;c=clamp(c,0.0,1.0);\n'+
+  // morning mist (idea 80, mistTick): a layer of mist thickest at the lake's level and thinning upward (uMist: the
+  // water's height, how thick, how fast it thins in m, on), as much as the view's ray passes through it on its way to
+  // what it meets (to 3 km for the sky), in drifting banks (noise where the ray comes down into it), lit by the low sun
+  // brighter toward it (uMistS: the sun's way)
+  ' if(uMist.w>0.0){float dd=texture2D(tDepth,vUv).x;vec4 vp=uMPI*vec4(vUv*2.0-1.0,dd*2.0-1.0,1.0);vp/=vp.w;vec3 cp=uMCW[3].xyz,rd=(uMCW*vec4(vp.xyz,1.0)).xyz-cp;float L=length(rd);\n'+
+  '  if(dd>=1.0||L>3000.0){rd*=3000.0/L;L=3000.0;}float H=uMist.z,y0=cp.y-uMist.x,y1=y0+rd.y,e0=exp(-max(y0,-1.0)/H),e1=exp(-max(y1,-1.0)/H);\n'+
+  '  float od=abs(y1-y0)>0.02?H*(e0-e1)/(y1-y0)*L:e0*L;float tt=clamp((y0-H)/max(0.001,y0-y1),0.0,1.0);vec2 np=(cp.xz+rd.xz*tt)*0.008+uMist.w*vec2(0.9,0.35);\n'+
+  '  float n=0.25+0.75*smoothstep(0.3,0.75,0.65*mN(np)+0.35*mN(np*2.9+3.7));float T=exp(-od*uMist.y*n);vec3 dn=rd/L;\n'+
+  '  c=mix(uMistC*(1.0+1.2*pow(max(dot(dn,uMistS),0.0),6.0)),c,T);}\n'+
   ' c=mix(c*12.92,1.055*pow(c,vec3(1.0/2.4))-0.055,step(vec3(0.0031308),c));\n'+
   ' if(uGrade>0.5){c=mix(c,c*c*(3.0-2.0*c),uCon);float l=dot(c,vec3(0.2126,0.7152,0.0722));\n'+
   '  c*=mix(vec3(1.0),mix(vec3(0.95,0.985,1.07),vec3(1.05,1.0,0.92),smoothstep(0.15,0.75,l)),uWarm);\n'+
@@ -100,7 +110,8 @@ const postOut=postMat('#include <packing>\nuniform sampler2D tScene,tAO,tBloom,t
   '  vec2 q=vUv-0.5;c*=1.0-uVig*smoothstep(0.1,0.8,dot(q,q)*2.0);}\n'+
   ' gl_FragColor=vec4(c+(pHash(gl_FragCoord.xy)-0.5)/255.0,1.0);}',
   {tScene:{value:null},tAO:{value:null},tBloom:{value:null},tDepth:{value:null},tDf0:{value:null},tDf1:{value:null},uTexel:{value:new THREE.Vector2()},
-   uBloom:{value:0},uGI:{value:0},uCon:{value:0},uSat:{value:1},uVig:{value:0},uGrade:{value:0},uSharp:{value:0},uAA:{value:0},uDof:{value:0},uWarm:{value:0},uNear:{value:0.05},uFar:{value:2400}});
+   uBloom:{value:0},uGI:{value:0},uCon:{value:0},uSat:{value:1},uVig:{value:0},uGrade:{value:0},uSharp:{value:0},uAA:{value:0},uDof:{value:0},uWarm:{value:0},uNear:{value:0.05},uFar:{value:2400},
+   uMPI:{value:new THREE.Matrix4()},uMCW:{value:new THREE.Matrix4()},uMist:{value:new THREE.Vector4(0,0,8,0)},uMistC:{value:new THREE.Color()},uMistS:{value:new THREE.Vector3(0,1,0)}});
 // a blank for the shade or glow when that effect is off
 const postWhite=new THREE.DataTexture(new Uint8Array([255,255,255,255]),1,1),postBlack=new THREE.DataTexture(new Uint8Array([0,0,0,255]),1,1);
 postWhite.needsUpdate=postBlack.needsUpdate=true;
@@ -278,10 +289,10 @@ function postRender(){shadowCadence();ultraTick();hazeTick();bounceTick();clVolR
       q.uCol.value.copy(sun.color).multiplyScalar(0.55*shk);q.uK.value=1;q.uAsp.value=W/H;postPass(postShaft,postBl[0])}
     renderer.autoClear=ac}
   // the far blur's half and quarter size copies (with the grade)
-  const dof=POST.grade?TU.fxDof:0;
+  const dof=typeof photoOn!=='undefined'&&photoOn?PH.blur:POST.grade?TU.fxDof:0;
   if(dof>0){let s=postRT,sx=postCol;for(const t of postDf){postDown.uniforms.tSrc.value=sx;postDown.uniforms.uTexel.value.set(1/s.width,1/s.height);postPass(postDown,t);s=t;sx=t.texture}}
   const u=postOut.uniforms;u.tScene.value=postCol;u.tAO.value=POST.ao?postAOB.texture:postWhite;u.tBloom.value=POST.bloom?postBl[0].texture:postBlack;
-  u.tDepth.value=postRT.depthTexture;u.tDf0.value=postDf[0].texture;u.tDf1.value=postDf[1].texture;u.uTexel.value.set(1/W,1/H);u.uNear.value=camera.near;u.uFar.value=camera.far;
+  u.tDepth.value=postRT.depthTexture;mistTick(u);u.tDf0.value=postDf[0].texture;u.tDf1.value=postDf[1].texture;u.uTexel.value.set(1/W,1/H);u.uNear.value=camera.near;u.uFar.value=camera.far;
   u.uGI.value=POST.ao?TU.fxBounce:0;u.uBloom.value=POST.bloom?TU.fxBloom:0;u.uGrade.value=POST.grade?1:0;postTod();u.uCon.value=TU.fxCon*postTodK.con;u.uSat.value=1+(TU.fxSat-1)*postTodK.sat+postTodK.satAdd;u.uVig.value=TU.fxVig;
   u.uSharp.value=POST.grade?TU.fxSharp:0;u.uAA.value=POST.aa&&!TAA.on?TU.fxAA:0;u.uDof.value=dof;u.uWarm.value=TU.fxWarm*postTodK.warm;
   aeMeasure();postPass(postOut,null);renderer.info.autoReset=ar;aeTick()}
@@ -325,6 +336,25 @@ function ultraTick(){
   groundWetU.value=ULTRA.wetG?TU.ultraWetGround:0;
   if(ULTRA.pcss){const c=sun.shadow.camera,q=TU.ultraShSoft*(c.far-c.near)/(2*c.right);sun.shadow.radius=1000+Math.min(q,0.5)*1e4}}
 
+// ---------- morning mist (idea 80) ----------
+// On a cool, still morning mist lies over the lake and the low ground round it, thickest at the water and thinning
+// within a few yards up, so the hills stand out of it and the town's low streets are softened; it comes as the sky
+// lightens, is at its thickest round sunrise and burns off as the sun climbs past about 12 degrees. Whether a morning
+// has it is rolled from the island's calendar day (isle.js isleR: likelier in spring and autumn, seldom in high
+// summer), never in wind past a light breeze (wind.js windNow) or in rain. Drawn in the last screen pass (postOut) from
+// the depth, so it costs one branch when there is none and adds no shader to anything else. Tuning mist (0 never)
+const MIST={no:-1,day:0,k:0,col:new THREE.Color()};
+function mistTick(u){let k=0;const c=typeof isleCal==='function'?isleCal():null;
+  if(c&&(TU.mist??1)>0&&!edOn&&!bench.on){if(c.no!==MIST.no){MIST.no=c.no;const odds=[0.35,0.35,0.5,0.55,0.45,0.25,0.2,0.3,0.55,0.6,0.5,0.4][c.m-1];
+      MIST.day=isleR(c.no,24)<odds?0.55+0.45*isleR(c.no,25):0}
+    const el=dn.el,w=typeof windNow==='function'?windNow():2;
+    k=MIST.day*(TU.mist??1)*ss(-7,-1,el)*(1-ss(5,13,el))*(dnMin(dn.t)<720?1:0)*(1-ss(1.8,4,w))*(1-ss(0.03,0.2,weather.r))}
+  MIST.k+=(k-MIST.k)*0.02;const M=u.uMist.value;
+  if(MIST.k<0.005){M.w=0;return}
+  M.set(WATER,0.009*MIST.k,6+4*MIST.k,(M.w+0.00004)%100+0.0001);u.uMPI.value.copy(camera.projectionMatrixInverse);u.uMCW.value.copy(camera.matrixWorld);
+  // its colour: the haze's, lifted, and warmed where the low sun lights it
+  MIST.col.copy(scene.fog.color).multiplyScalar(1.08).lerp(sun.color,0.15*ss(-2,4,dn.el));u.uMistC.value.copy(MIST.col);
+  u.uMistS.value.copy(SUN_DIR).multiplyScalar(ss(-3,3,dn.el));u.uMistS.value.y=Math.max(0,u.uMistS.value.y)}
 // ---------- the haze's sun and the light thrown back up off the ground (every Graphics level) ----------
 // the haze (core.js HZ_U) takes the sun's light toward the sun, as the sky's glow does round it, fading out as the sun
 // goes down and under cloud (skySunVis). By day its colour round the horizon follows the sky's just above the horizon
