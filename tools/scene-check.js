@@ -4,6 +4,7 @@
 //          counted with no saved site or map, the way earlier entries were
 //   chars  size in bytes of index.html, css/game.css and js/*.js (what the build log calls chars)
 //   loadMs the page's load; townMs from then until every Building Forge building is in (ms)
+//   programs, plainMB, packedMB, codeMs   the load guard's numbers (release.py checks them against data/load-guard.json)
 // Run from the repo root:  NODE_PATH=$(npm root -g) node tools/scene-check.js
 // Needs Playwright and a Chromium (the cloud sessions have both; elsewhere: npm i -g playwright && npx playwright install chromium).
 // Software rendering is slow (a frame can take a second or two), so the script waits rather than counting frames.
@@ -39,8 +40,11 @@ server.listen(0,async()=>{const port=server.address().port,errs=[];
     const t1=Date.now();await p.waitForFunction(()=>typeof bf==='undefined'||(bf.ready&&bf.done!==false),null,{timeout:TOWN_MIN*60000,polling:1000}).catch(()=>errs.push('the town was not all in after '+TOWN_MIN+' minutes'));const townMs=Date.now()-t1+5000;
     const r=await p.evaluate(()=>{let tris=0;scene.traverse(o=>{if(!o.isMesh||o.userData.shProxy)return;for(let q=o;q;q=q.parent)if(!q.visible)return;
       const g=o.geometry;let t=(g.index?g.index.count:g.attributes.position.count)/3;if(o.isInstancedMesh)t*=o.count;tris+=t});
-      const E=window.EFFORT,v=E&&E.versions[E.versions.length-1];return {tris:Math.round(tris),version:v&&v.v}});
+      const E=window.EFFORT,v=E&&E.versions[E.versions.length-1];
+      // the load guard's numbers (data/load-guard.json, release.py): shader kinds built so far, picture memory, and how long the game's scripts took to run
+      const M=typeof loadMem==='function'&&loadMem()||{},S=typeof PF_BOOT==='object'&&PF_BOOT.steps||{};
+      return {tris:Math.round(tris),version:v&&v.v,programs:renderer.info.programs?renderer.info.programs.length:0,plainMB:M.plainMB||0,packedMB:M.packedMB||0,codeMs:Math.round(S.code||0)}});
     let chars=0;for(const f of ['index.html','css/game.css',...fs.readdirSync(path.join(root,'js')).filter(f=>f.endsWith('.js')).map(f=>'js/'+f)])chars+=fs.statSync(path.join(root,f)).size;
-    console.log(JSON.stringify({buildLogVersion:r.version,tris:r.tris,chars,loadMs,townMs,errors:errs},null,1));
+    console.log(JSON.stringify({buildLogVersion:r.version,tris:r.tris,chars,loadMs,townMs,programs:r.programs,plainMB:r.plainMB,packedMB:r.packedMB,codeMs:r.codeMs,errors:errs},null,1));
     process.exitCode=errs.length?1:0}
   finally{await b.close();server.close()}});

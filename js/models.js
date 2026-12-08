@@ -398,7 +398,7 @@ function mdlHvFar(){if(!mdl.hvOn)return;const cp=camera.position;
   for(const h of hvs){if(!h.mdl||!h.mdl.length)continue;const d=h.g.getWorldPosition(_mdlV).distanceTo(cp),far=h.far?d>MDL_FAR-20:d>MDL_FAR;if(far===!!h.far)continue;h.far=far;
     for(const g of Object.values(mdlHvParts(h)))if(g)for(const c of g.children)if((c.isMesh||c.userData.simple)&&c!==h.heap&&c!==h.hheap)c.visible=c.name.startsWith('mdl_')?!far:far;
     for(const r of h.rams||[])r.ga.visible=r.gb.visible=!far}}
-function mdlTick(dt){if(mdl.want&&(mdl.kitT=(mdl.kitT||0)-dt)<=0){mdl.kitT=1;mdlKitLoad();mdlKitFar();mdlHvFar()}if(!!mdl.othersOn!==mdl.want)mdlOthersOn(mdl.want);if(mdl.kitOn!==mdl.want||mdl.kitDirty)mdlKitOn(mdl.want);
+function mdlTick(dt){if((mdl.sgT=(mdl.sgT||0)-dt)<=0){mdl.sgT=0.5;if(typeof famSignTick==='function')famSignTick()}if(mdl.want&&(mdl.kitT=(mdl.kitT||0)-dt)<=0){mdl.kitT=1;mdlKitLoad();mdlKitFar();mdlHvFar()}if(!!mdl.othersOn!==mdl.want)mdlOthersOn(mdl.want);if(mdl.kitOn!==mdl.want||mdl.kitDirty)mdlKitOn(mdl.want);
   if(mdl.spotsOn!==mdl.want||mdl.spotsDirty)mdlSpotsOn(mdl.want);else if(mdl.want)mdlPropsSync();if(mdl.lit)mdlLitTick();if(mdl.hvOn!==mdl.want||mdl.want&&hvs.some(h=>MDL_HV.includes(h.k)&&!h.mdl&&mdl.hv[h.k]))mdlHvOn(mdl.want);if(!mdl.on)return;mdlScrT+=dt;if(mdlScrT>5){mdlScrT=0;mdlScreenDraw()}}
 // ---------- the trench box, and the quick coupler with its thumb, hammer and auger (tools/models/tbox.js and
 // attach.js). trenchbox.js and coupler.js load before this file, so they are registered here; the crane chain stays
