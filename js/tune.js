@@ -218,6 +218,7 @@ const TUNE=[
   ['ultraSky','Ultra','Sky lighting: how much the sky as it is colours the shade and reflections',1,'pct',0,200,5],
   ['ultraShSoft','Ultra','Soft sun shadows: blur per foot a shadow falls from what casts it',0.03,'pct',0,10,0.5],
   ['ultraDrops','Ultra','Rain on machines: how many beads and runs of water',1,'pct',0,300,5],
+  ['lakeRef','Ultra','Shores in the lake: how strongly the lake mirrors the cliffs, islands and town (High and Ultra)',1,'pct',0,100,5],
   ['ultraWetGround','Ultra','Wet ground shine: how strongly soaked dirt and mud mirror the sky',1,'pct',0,300,5],
   // light and haze (core.js, post.js): the far shadows' redraw, the haze toward the sun and low down, the ground's bounce
   ['csmEvery','Light and haze','Far shadows: drawn again every this many frames while you stand or walk straight (more is faster, but far-off moving things\' shadows lag; a turn or a long walk draws them at once)',20,'n',1,120,1],
