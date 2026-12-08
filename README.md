@@ -232,7 +232,7 @@ A skin is JSON: `{v:1, t, L:{all|phone|big:{vars, el:{selector:{hide, x, y, sc, 
   | Key | What | File |
   | --- | --- | --- |
   | `bhd_site` | Dug and dumped ground (`H − H0` per changed vertex), dirt colour, mud, groundwater, mud tiles, wet soil and weather, how wet dug ground got before it dried; where the dig grid sits (`go`) and the dug tiles stored outside it (`ts`, compact form `f:2`, `tileEnc`/`tileDec` in `js/digtiles.js`). If the browser's storage is full the grid is written in the same compact form (`dc`, `d` left empty), and if that still won't fit the player is told (`saveFull`) | `js/save.js` |
-  | `bhd_rigs` | Excavator, truck and load, trench box, skid steer, dirt bike, boats, heavy machines, the backhoe's hoe, outriggers, seat and loads (`bh`), blocks, worker; the pickups' beds, things set down, what the worker carries, the store's stock and what was bought (`pk`, `js/pickup.js`) | `js/save.js` |
+  | `bhd_rigs` | Where you left off (`wk`: the spot and floor or the machine you sat in, which way you looked, the camera and mode: the game opens there, `startBack` in `js/controls.js`; only a device with no save starts at the marina; `?resume` does it on a test address), excavator, truck and load, trench box, skid steer, dirt bike, boats, heavy machines, the backhoe's hoe, outriggers, seat and loads (`bh`), blocks, worker; the pickups' beds, things set down, what the worker carries, the store's stock and what was bought (`pk`, `js/pickup.js`) | `js/save.js` |
   | `bhd_lawn` | Mowing and regrowth | `js/mower.js` |
   | `bhd_map` | Map editor edits: heights, paint, assets, roads | `js/terrain.js`, `js/editor.js` |
   | `bhd_stats` | Player stats (☰ → Stats): totals, and how many times each lawn cell has been cut | `js/stats.js` |

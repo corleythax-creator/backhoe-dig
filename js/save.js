@@ -64,7 +64,7 @@ function sitePick(o,keys){const r={};for(const k of keys){const v=o[k];r[k]=Arra
 function rigSave(){if(window.syncHold)return;site.rigT=performance.now();site.rigSig=rigSig();const now=performance.now();
   const S0=sitePick(st,ST_KEYS);S0.el=st.startT?Math.round(((st.done?st.doneT:now)-st.startT)/1000):0;
   try{localStorage.setItem(RIG_KEY,JSON.stringify({v:1,home:1,tw:twSave(),t:Date.now(),st:S0,tr:sitePick(tr,TR_KEYS),
-    tb:sitePick(TB,['x','z','y','ty','yaw','hooked','seated']),cp:cplSave(),gn:gunSave(),tn:townSave(),sk:sitePick(sk,SK_KEYS),cd:typeof crSave==='function'?crSave():null,bt:boats.map(b=>[+b.x.toFixed(3),+b.z.toFixed(3),+b.yaw.toFixed(4)]),bk:[+bk.x.toFixed(3),+bk.z.toFixed(3),+bk.yaw.toFixed(4)],hv:hvs.map(h=>[h.x,h.z,h.yaw,h.ty,h.a,h.c,h.rip].map(v=>+v.toFixed(4))),bh:bhSave(),wk:Object.assign(sitePick(wk,['x','z','yaw']),{in:wk.inside,gn:gun.eq?1:0,tm:[trim.on?1:0,+trim.line.toFixed(4),+trim.spool.toFixed(3)]}),pk:pbSave(),
+    tb:sitePick(TB,['x','z','y','ty','yaw','hooked','seated']),cp:cplSave(),gn:gunSave(),tn:townSave(),sk:sitePick(sk,SK_KEYS),cd:typeof crSave==='function'?crSave():null,bt:boats.map(b=>[+b.x.toFixed(3),+b.z.toFixed(3),+b.yaw.toFixed(4)]),bk:[+bk.x.toFixed(3),+bk.z.toFixed(3),+bk.yaw.toFixed(4)],hv:hvs.map(h=>[h.x,h.z,h.yaw,h.ty,h.a,h.c,h.rip].map(v=>+v.toFixed(4))),bh:bhSave(),wk:Object.assign(sitePick(wk,['x','z','yaw','y']),{vw:+wk.view.toFixed(3),pt:+fpl.pitch.toFixed(3),cm:camMode,cf:camFree?1:0,md:mode,in:wk.inside,gn:gun.eq?1:0,tm:[trim.on?1:0,+trim.line.toFixed(4),+trim.spool.toFixed(3)]}),pk:pbSave(),
     blocks:blocks.map(b=>({x:b.x,z:b.z,y:+b.y.toFixed(4),w:b.w,d:b.d,h:b.h,m:b.m,c:b.c.map(x=>+x.toFixed(3))}))}))}catch(e){}}
 function rigLoad(){let d=null;try{d=JSON.parse(localStorage.getItem(RIG_KEY))}catch(e){}
   if(!d||d.v!==1)return;const ok=v=>typeof v==='number'?isFinite(v):typeof v==='boolean'||Array.isArray(v)&&v.every(isFinite);
@@ -86,7 +86,9 @@ function rigLoad(){let d=null;try{d=JSON.parse(localStorage.getItem(RIG_KEY))}ca
     Object.assign(sk,{x:SK_START.x,z:SK_START.z,yaw:SK_START.yaw,stuck:0});sk.y=surfAt(sk.x,sk.z);skidPose();
     if(TB.hooked){TB.hooked=false;chain.visible=false;TB.ty=boxRest();TB.y=Math.max(TB.y,TB.ty);boxMask()}}
   else twLoad(d.tw);
-  if(d.wk&&[d.wk.x,d.wk.z,d.wk.yaw].every(isFinite)){trimLoad(d.wk.tm);gunEquip(false,1);Object.assign(wk,{x:d.wk.x,z:d.wk.z,yaw:d.wk.yaw,view:d.wk.yaw});wk.y=wkFloor(wk.x,wk.z,0,1e9);wk.inside=['ex','truck','mow','skid','bike',...boats.map((b,i)=>'boat'+i),...hvs.map((h,i)=>'hv'+i)].includes(d.wk.in)&&home?d.wk.in:null;if(wk.inside&&WK_RIDES[wk.inside].pick)WK_RIDES[wk.inside].pick()}
+  if(d.wk&&[d.wk.x,d.wk.z,d.wk.yaw].every(isFinite)){trimLoad(d.wk.tm);gunEquip(false,1);Object.assign(wk,{x:d.wk.x,z:d.wk.z,yaw:d.wk.yaw,view:d.wk.yaw});wk.y=wkFloor(wk.x,wk.z,0,1e9);wk.inside=['ex','truck','mow','skid','bike',...boats.map((b,i)=>'boat'+i),...hvs.map((h,i)=>'hv'+i)].includes(d.wk.in)&&home?d.wk.in:null;if(wk.inside&&WK_RIDES[wk.inside].pick)WK_RIDES[wk.inside].pick()
+    // where to open the game (startBack, controls.js): the spot and floor, the seat, the view and the camera
+    site.back={x:d.wk.x,z:d.wk.z,y:d.wk.y,yaw:d.wk.yaw,vw:d.wk.vw,pt:d.wk.pt,cm:d.wk.cm,cf:d.wk.cf,md:d.wk.md,in:wk.inside}}
   if(home&&Array.isArray(d.bk)&&d.bk.length===3&&d.bk.every(isFinite)){Object.assign(bk,{x:d.bk[0],z:d.bk[1],yaw:d.bk[2],v:0,vy:0,air:false});bk.y=surfAt(bk.x,bk.z);bikePose()}
   // Dexter's heavy machines (heavy.js): where each is, the semi's trailer and the blade or arms and bucket
   if(home&&Array.isArray(d.hv))d.hv.forEach((p,i)=>{const h=hvs[i];if(h&&Array.isArray(p)&&p.length>=6&&p.every(isFinite)){
@@ -109,9 +111,12 @@ function siteTick(){if(bench.on)return;const now=performance.now();
   if(now-site.rigT>2000){const s=rigSig();if(s!==site.rigSig){site.rigSig=s;rigSave()}else site.rigT=now}}
 // on the way out: the rigs only if they moved (or the trench clock runs), so an idle device doesn't look changed to the
 // sync and reload the other one; a map edit still waiting to save goes first
-function siteSaveAll(){if(bench.on)return;try{if(ed.savePend)edSave()}catch(e){}siteSave();if(rigSig()!==site.rigSig||st.startT&&!st.done)rigSave()}
+function siteSaveAll(){if(bench.on)return;try{if(ed.savePend)edSave()}catch(e){}siteSave();const vw=viewSig();if(rigSig()!==site.rigSig||st.startT&&!st.done||vw!==site.vw){site.vw=vw;rigSave()}
+  try{if(typeof dnSave==='function'&&!(typeof tour==='object'&&tour.on)&&!(typeof REAL==='object'&&REAL.on)&&!document.body.classList.contains('photo'))dnSave()}catch(e){}}
+// which way he looks and through which camera: saved on the way out only (never by itself every 2 s)
+function viewSig(){return [Math.round(wk.view*20),Math.round(fpl.pitch*20),camMode,camFree?1:0,mode,wk.inside||''].join()}
 addEventListener('pagehide',siteSaveAll);
 document.addEventListener('visibilitychange',()=>{if(document.hidden)siteSaveAll()});
-siteLoad();rigLoad();
+siteLoad();rigLoad();site.vw=viewSig();
 // back from a game at the Family Island's pavilion (famPlay, family.js): straight back on foot beside the table, no start card
 try{const g=sessionStorage.getItem('bhd_table');if(g){sessionStorage.removeItem('bhd_table');if(!wk.inside){startIn('walk');toast(say('fromTable',{game:g}),'',2800)}}}catch(e){}
