@@ -650,7 +650,9 @@ function bfBuild(L,K,item){const it=bf.lib[L.id],face=L.turn*Math.PI/180,c=Math.
   // where smoke and steam come out (smoke.js): its chimneys' tops, and over its roof a little back of the middle
   {L.chim=K.items.filter(P=>P.kind==='chimney').map(P=>[X(P.box[0],P.box[1]),Z(P.box[0],P.box[1]),y0+P.box[5]]);
     const bb=it.bind_box,cx=bb?(bb.min[0]+bb.max[0])/2:0,cz=bb?(bb.min[2]+bb.max[2])/2-(bb.max[2]-bb.min[2])*0.08:0;
-    L.roof=[X(cx,cz),Z(cx,cz),y0+(bb?bb.max[1]:it.height||6)]}
+    L.roof=[X(cx,cz),Z(cx,cz),y0+(bb?bb.max[1]:it.height||6)]
+    // a view inside, from just in from the front door looking to the back (realism.js's indoor view)
+    if(bb){const mx=(bb.min[0]+bb.max[0])/2,z1=bb.max[2]-1.6,z0=bb.min[2]+1;L.inV=[X(mx,z1),Z(mx,z1),X(mx,z0),Z(mx,z0),fy(0)]}}
   // its shell (walls, roof, windows) is drawn with every other building of its kind (bfInstSync); its insides, door
   // leaves and furniture are its own, each shown only near (bfTick)
   const g=new THREE.Group();g.position.set(ox,y0,oz);g.rotation.y=face;const furn=new THREE.Group(),ins=new THREE.Group(),lvs=new THREE.Group(),shE=new THREE.Group(),shI=new THREE.Group();g.add(furn,ins,lvs,shE,shI);

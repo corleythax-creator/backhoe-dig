@@ -12,7 +12,7 @@ img{width:100%;max-width:520px;aspect-ratio:16/9;object-fit:cover;display:block;
 .cap{font-size:12px;color:#a9a59b;margin-top:3px}.cap a{color:#c9a24a}.none{color:#7d7a72;font-size:13px;padding:40px 0}
 </style></head><body>
 <header><h1>Corley's Island · <b>realism check</b></h1>
-<p>The game shoots the same ten views at the end of every island tour test (js/realism.js). Each row puts a real photograph of that kind of place beside the newest set and the one before it. <span id="st">Loading…</span></p></header>
+<p>The game shoots the same fourteen views (night, rain, winter and indoors added at idea 100) at the end of every island tour test (js/realism.js). Each row puts a real photograph of that kind of place beside the newest set and the one before it. <span id="st">Loading…</span></p></header>
 <table><thead><tr><th>View</th><th>Real photograph</th><th id="h1">Newest</th><th id="h2">Before</th></tr></thead><tbody id="rows"></tbody></table>
 <script>
 // [view id, name, Wikimedia Commons file (shown through Special:FilePath, credited and linked)]
@@ -26,7 +26,11 @@ const VIEWS=[
   ['bridge','The bridge','Bridge over Lake Fayetteville.jpg'],
   ['hay','The hayfield','Field of hay bales, Fleetwood - DSC06538.JPG'],
   ['gas','Oasis Fuel',"Dhillon's Gas Station and General Store; Milford, VA.jpg"],
-  ['night','A house at night','Aron Wright House at night.jpg']];
+  ['night','A house at night','Aron Wright House at night.jpg'],
+  ['mainnight','Main Street at night','Storefronts at night (Unsplash).jpg'],
+  ['rain','Main Street in the rain','Empty rainy street.jpg'],
+  ['winter','A snowy morning','Tredegar House in the Snow.jpg'],
+  ['indoor','Inside the café',"Fiore's Cafe interior, Ocala.jpg"]];
 const URL0='https://wcrsomethkjlfhhuurmh.supabase.co',KEY='sb_publishable_CmmhyRA-D2HdL37h445BIQ_0O3GEpMP';
 const GFX={low:'Low',med:'Medium',high:'High',ultra:'Ultra',quest:'Headset',work:'Work'};
 const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
