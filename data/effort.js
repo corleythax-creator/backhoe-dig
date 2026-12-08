@@ -1,7 +1,7 @@
 // Corley's Island build-time tracking, read as data by build.html and the master dashboard. Add a version entry when one ships.
 window.EFFORT = {
  "project": "Corley's Island",
- "updated": "2026-12-08T07:22:00Z",
+ "updated": "2026-12-08T07:53:00Z",
  "rateUsd": 100,
  "method": {
   "dh": "Developer hours without AI: what one experienced three.js developer would need to build each version's features by hand, judged feature by feature.",
@@ -276,9 +276,9 @@ window.EFFORT = {
   },
   {
    "d": "2026-12-08",
-   "dh": 10,
-   "act": 1.5,
-   "versions": 4
+   "dh": 14,
+   "act": 2,
+   "versions": 5
   }
  ],
  "extra": [
@@ -5526,6 +5526,15 @@ window.EFFORT = {
    "tris": 5869736,
    "chars": 3284190,
    "what": "The umbrellas and the road spray, which first show when it rains, are drawn once behind the loading cover (the first rain on Main Street stalled the PC for 1.6 and 3 s in two tours of three)"
+  },
+  {
+   "v": 583,
+   "asked": "2026-12-07T20:40:00-06:00",
+   "live": "2026-12-08T01:53:57-06:00",
+   "dh": 4,
+   "tris": 5817730,
+   "chars": 3290987,
+   "what": "A snowfall lies for days and melts off slowly (faster toward spring and in rain); snow on the buildings' roofs and sills and on the cars; plough piles along Main Street's curbs"
   }
  ]
 };
