@@ -41,3 +41,15 @@ self.addEventListener('fetch',e=>{const req=e.request;if(req.method!=='GET'||req
     return}
   // three.js and its add-ons at an exact version never change
   if(u.hostname==='cdn.jsdelivr.net'&&/@\d/.test(u.pathname))e.respondWith(kept(req,req.url,false).catch(()=>fetch(req)))});
+// A newer version found while the game is open (controls.js verCheck): its files are fetched now, behind the game, so
+// the update's next start opens from the device instead of downloading then. Only files this device already keeps an
+// older copy of (what it has used), one at a time; the list in use and the kept copies of the running version are left
+// alone (the next page load prunes them). Tells the page how many it fetched.
+self.addEventListener('message',e=>{if(!e.data||e.data.t!=='ahead')return;const src=e.source;
+  e.waitUntil((async()=>{let n=0,b=0;try{const r=await fetch(BASE+'data/files.json',{cache:'no-store'});if(!r.ok)return;const j=await r.json();if(!j||!j.f)return;
+      const c=await caches.open(FILES),have=new Map();for(const q of await c.keys()){const u=new URL(q.url);if(u.origin===self.location.origin)have.set(u.pathname,(have.get(u.pathname)||'')+' '+u.searchParams.get('h'))}
+      for(const rel in j.f){const u=new URL(BASE+rel.split('/').map(encodeURIComponent).join('/'),self.location.origin),old=have.get(u.pathname),h=j.f[rel];
+        if(!old||old.split(' ').includes(h))continue;
+        try{const g=await fetch(u.href,{cache:'reload'});if(g.ok&&g.status===200){const k=g.clone();b+=+(g.headers.get('content-length')||0);await c.put(u.origin+u.pathname+'?h='+h,k);n++}}catch(x){}}}
+    catch(x){}
+    try{if(src)src.postMessage({t:'ahead',n,b})}catch(x){}})())});

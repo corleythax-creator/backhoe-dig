@@ -1,7 +1,7 @@
 // Corley's Island build-time tracking, read as data by build.html and the master dashboard. Add a version entry when one ships.
 window.EFFORT = {
  "project": "Corley's Island",
- "updated": "2026-12-08T02:59:00Z",
+ "updated": "2026-12-08T03:09:00Z",
  "rateUsd": 100,
  "method": {
   "dh": "Developer hours without AI: what one experienced three.js developer would need to build each version's features by hand, judged feature by feature.",
@@ -270,9 +270,9 @@ window.EFFORT = {
   },
   {
    "d": "2026-12-07",
-   "dh": 89.5,
-   "act": 3,
-   "versions": 17
+   "dh": 97,
+   "act": 3.5,
+   "versions": 19
   }
  ],
  "extra": [
@@ -5286,6 +5286,24 @@ window.EFFORT = {
    "tris": 5680605,
    "chars": 3159659,
    "what": "Signs are painted at full size only when you are near (140 MB less picture memory), the worker's, the scanned props' and the cars' own pictures are packed (71 MB less), and every release now checks shader kinds, picture memory and start-up time against limits"
+  },
+  {
+   "v": 557,
+   "asked": "2026-12-07T20:40:00-06:00",
+   "live": "2026-12-07T21:06:18-06:00",
+   "dh": 5,
+   "tris": 6273240,
+   "chars": 3171537,
+   "what": "Holiday decorations go up and come down on the real dates: Christmas tree, lights and wreaths; Halloween pumpkins, corn and a scarecrow; July 4 flags and bunting"
+  },
+  {
+   "v": 558,
+   "asked": "2026-12-07T20:31:00-06:00",
+   "live": "2026-12-07T21:09:54-06:00",
+   "dh": 2.5,
+   "tris": 5685543,
+   "chars": 3163741,
+   "what": "The loading screen shows a picture of your last view, a new version's files download behind the game so the update opens from the device, and the readers and first lists are fetched with the page instead of when the scripts ask"
   }
  ]
 };
