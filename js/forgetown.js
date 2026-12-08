@@ -212,7 +212,7 @@ function bfLightTick(lamp,ll,dt){bfEnvTick();
   bfLt.fillK+=(bfLt.fill-bfLt.fillK)*Math.min(1,dt*3);BF_FILL.intensity=bfLt.fillK*(TU.bfLtFill??1)*BF_FILL_I*LI*(1-0.7*inRL.k);
   const g=ll*TU.bfLight*BF_LT_I*LI,f=Math.min(1,dt*4);
   for(const s of bfLt.all){const l=s.l;if(!l)continue;s.k=Math.min(1,s.k+f);s.o.intensity=g*l.k*(l.auto?lamp*bfRoomK(s.B,l.room):1)*s.k*s.e*(s.o.isSpotLight&&l.d?1.5:1)}
-  bfGlTick(lamp);inRoomTick(dt)}
+  bfGlTick(lamp);inRoomTick(dt);if(typeof frTick==='function')frTick(dt,lamp)}
 // ---------- lit buildings glow (Medium graphics and up: GFX bfLt) ----------
 // The pool's few real lights go to the fixtures nearest the camera, so from the street a shop's room stood dark however
 // many lamps it has. Each building whose lights are on now glows inside (core.js glShade): its floors, inside walls and
@@ -382,7 +382,7 @@ function bfCanon(m,tag){if(!m||!m.isMeshStandardMaterial||TU.bfShare===0)return 
     m.normalScale?[n(m.normalScale.x),n(m.normalScale.y)]:0,n(m.aoMapIntensity),n(m.envMapIntensity),m.envMap&&m.envMap.uuid,JSON.stringify(m.defines||{}),
     JSON.stringify(m.userData),BF_TX.map(q=>m[q]?m[q].uuid:'')]);
   const c=bfCanonM.get(k);if(c)return c;bfCanonM.set(k,m);return m}
-function bfPhong(m){if(!m||!m.isMeshStandardMaterial)return m;if(bfMats.has(m))return bfMats.get(m);lmOn(m);if(typeof cdPatch==='function'&&!(m.metalness>0.5)&&m.roughness>0.35)cdPatch(m);
+function bfPhong(m){if(!m||!m.isMeshStandardMaterial)return m;if(bfMats.has(m))return bfMats.get(m);lmOn(m);if(typeof cdPatch==='function'&&!(m.metalness>0.5)&&m.roughness>0.35)cdPatch(m);if(typeof frPatch==='function')frPatch(m);
   m.envMap=skyEnv;m.envMapIntensity=TU.bfEnv;m.needsUpdate=true;bfMats.set(m,m);return m}
 // the street in the town's glass (gfx.js stProbe, High and Ultra): near the town a 360° picture of the street is taken
 // where you are (at most 6 m up), one of its six sides a frame at 128 px with the grass and undergrowth left out, every
