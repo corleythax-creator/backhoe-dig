@@ -1,0 +1,138 @@
+# Handoff: the Dec 7–8 2026 push (v540 to v587)
+
+Read this before picking up graphics, realism, load or frame-rate work on Corley's Island. It covers the 100-item
+plan the owner approved on Dec 7, what shipped, where each item lives in the code, the PC test setup, the lessons
+that cost real time, and what is still open. CLAUDE.md and the README's file table stay the rules and the map; this
+is the history behind them.
+
+## The plans
+
+- Round one, items 1–50 (at v539): https://claude.ai/artifact/JjozQatvgG4zQiyAwZ1RU2. Load 1–13, frame rate 14–26,
+  graphics 27–38, realism 39–50.
+- Round two, items 51–100 (at v555): https://claude.ai/artifact/WmiQHTRjVrv1q6rn538dCJ. Load 51–63, frame rate
+  64–76, graphics 77–88, realism 89–100.
+- The work was split over four threads, one per group. Each item below gives its version, the file and the
+  names to grep. Tuning keys are in `TUNE` (js/tune.js), Graphics rows in `GFX` and the options list (js/gfx.js).
+
+## Testing on the owner's PC
+
+- The owner's PC (RTX 3070 Ti, Windows, Chrome through Direct3D, ultrawide, High) is the only place that shows real
+  freezes and shader stalls. The cloud's headless Chromium (SwiftShader) shows neither.
+- Runs go through a Remote Control session on the owner's PC ("Corleys-PC"), driven by a separate thread ("Run load
+  and tour test on PC"). Ask the coordinator to relay requests: a thread can't message the runner directly. The owner
+  approved as many runs as needed (Dec 7).
+- The test is the in-game tour: ☰ → Island tour test, or open the game with `?tourtest` (js/tourtest.js). It drives a
+  fixed route with legs, a night leg on Main Street (`TOUR_NIGHTLEG`) and optional rain, then writes a row.
+- Results land in Supabase project `fuel-model` (wcrsomethkjlfhhuurmh), table `island_tour_runs`: kind `load` rows are
+  load reports (cover ms, `steps`, `sum`, `cold`, `shWait`), kind `tour*` rows are tours (`data->>'line'` summary,
+  `rec.legs[]` with calls, tris, GPU parts `gp`, `rec.slow` slow frames named by cause, `rec.tri` triangles by kind).
+- Runs must be hands-off: a runner polling the tab made 134 fake slow frames (row 404 vs 411). A hidden or covered
+  Chrome window slows timers to 1/s and makes loads look 2x longer (row 402).
+- Every frame over 0.2 s in a load and every frame over 33 ms in a tour is named. Read the row before calling a stall
+  fixed. "Outside game code" with no shader count change has twice been many new buffers first drawn in one frame.
+
+## Load (items 1–13, 51–63)
+
+- v542: 1 crowd shadow freeze (main.js `warmShadows` copies side/alphaTest/map so the real depth program is built
+  behind the cover); 3a slow first draws named (`warmWho`); 6 hidden tab keeps loading (start.js background pump).
+- v545 (+ forge-studio v1.191): 2 Daylight building pictures packed as KTX2 (forgetown.js `bfTxPlug`, `bfTxKey`;
+  forge-studio `building/tools/building_tex.mjs`, rerun after any building rebuild). `?bftex=0` turns it off.
+- v547: 9 train pictures packed (tools/ktx_models.mjs), 12 load summary line (`loadSum`, `bhd_loadLast`), 13 the cover
+  says when Chrome is rebuilding shaders.
+- v548: 4/7 High/Ultra build only the lamps-lit shadow set (238 → 227 programs). v550: 11 first visit fetches the
+  town's GLBs ahead (`bfAhead`).
+- v556: 54 Family Island signs small until near (`famSignTick`), 55 worker/scans/cars' pictures packed, 60 load guard
+  (release.py vs data/load-guard.json). v558: 61 early preloads, 59 next version's files fetched in play (`verAhead`,
+  sw.js), 63 the cover shows your last view (`viewShotTick`, `#startLast`). v562: 53 townsfolk pictures packed
+  (tools/ktx_people.mjs, townfolk.js `tfPack`; owner said yes).
+- v569/v571/v577 (from PC load rows 399, 418): island machines' shaders warmed after the first pass, `loadHold` holds
+  for far batches, building gaps shortened behind the cover (`bfGap`, `BF_GAP_LOAD`). PC warm load: 57 s (v536) → 22.8 s
+  (v577, row 418), 0 freezes, 253 shaders.
+- Closed: 5 explained (the quiet stretch was waiting on the town), 8 and 10 low value, 56 measured (unifying materials
+  merges almost nothing), 57 (one script file: defeats the per-file device cache), 62 (lift the cover early: the owner
+  chose a longer load over stutter on Nov 19). Low/Medium build a second lamp set (~400 shaders): normal.
+
+## Frame rate (items 14–26, 64–76) and the PC tour fixes
+
+- v544: 14 tour reports main thread and GPU ms, 25 night leg, 15 `bfJoin` (materials joined by vertex colour),
+  22 `bfSeen` (insides only when a doorway or window is in view). v555: 23 `bfShellView` (only buildings in view),
+  19 hoses far, 26 memory meter, 24 a resolution step that doesn't help is undone (`prTry`).
+- v560: 64 triangles by kind in the tour, 67 slow frames named, 69 Graphics "Sharp at lower resolution" (TAA upscale,
+  Off by default; the owner was asked to try 75%). v570: 75 holiday wreaths packed and culled (props.js `propPk`;
+  give any prop kind with many copies a `pk`). v573: ~60 more tour timings (`TOUR_TIMED`, `TOUR_IN`).
+- From PC tours (details in project memory "frame-rate-pc-tours"): v575 the graphics guard ignores hidden tabs
+  (`tabSeen`); v578 resolution steered by GPU time (`gpuT`); v579 rain roof map redrawn less; v580 street reflection
+  cubes made in the frame slot (`stBakeDraw`) and water steps spread over frames (`wtS`); v582 umbrellas and smoke in
+  `warmList` (first-rain stall gone); v584 water surface normals from heights; v585 parked cars' shadows one mesh per
+  kind (`tfParkShadow`); v586 far parked cars joined (`tfParkJoin`); v587 their first draws staggered.
+- Result (rows 484/487/490, v587): 0 freezes, 59.6–59.9 FPS average, Main Street ~765 draws, main thread 14.4–15.4 ms,
+  16–67 slow frames a tour.
+- Closed: 16, 17, 18, 20, 21 (already in the game or no gain), 65, 66, 71, 72, 74, 76 (measured, not worth it).
+
+## Graphics (items 27–38, 77–88)
+
+- v540: 27 lake mirrors the shore by a screen-space trace (lake.js `lkTrace`), 30 Karis bloom. v543: 31 cloud
+  afterglow, 33 wet film, 34 height blend, 36 specular AA, 37 contact shade, 38 grade by time of day, clouds ported
+  from beach-simulator (storm.js `CL_GEN`). v554: 29 TAA on Ultra, 32 sun shafts and lamp beam cones (Ultra),
+  28 Main Street's baked reflection (forgetown.js `stBake`, tools/bake_street.js: re-bake when Main Street changes).
+- v559: 77 light that lands (js/pools.js, Graphics "Light on the ground", Tuning `lndK`), 78 wet streets mirror the
+  street (rain.js `pudTrace`, Tuning `wetRef`), 87 close-up grain (materials.js `cdPatch`, Graphics "Close-up detail"),
+  81 furniture and insides fade in (forgetown.js `lmOn` `uBfFade`, `bfFadeIn`, Tuning `bfFade`).
+- v564: 82 road wear (mainland.js grime cells 7–9, suburbs.js `subRoadWear`), 86 a sky kind per day (storm.js `clDay`,
+  Tuning `clDay`), 80 morning mist (post.js `mistTick`, Tuning `mist`), 83 photo mode (js/photo.js, F2; Save reads
+  `toDataURL` in the frame just drawn, as the canvas keeps no copy). 85 was already there (room lighting, High).
+- v574: 79 rooms behind far windows (js/farrooms.js `frPatch` on the town's glass, fades in by the fragment's distance
+  from `TU.frNear` 45 m; at night a share lit from roomlights.js; Graphics "Rooms behind far windows", Tuning `frK`).
+- v576: 88 Graphics row "Street lamp shadows" (`propLtSh`, props.js `propSpots`: Off / Nearest / Two nearest). High
+  defaults to Off; Ultra keeps 2. PC test on Nearest (v579, rows 425/426): 85 s load with a shader rebuild, one 4.1 s
+  freeze on Main Street at night outside game code. **Keep High Off** until a second warm load says otherwise.
+
+## Realism (items 39–50, 89–100)
+
+- v541: 39 seasons (js/season.js), 46 room-by-room house lights (js/roomlights.js), 47 wind by day (js/wind.js
+  `DWIND`; dirt.js already owns a global `WIND`). v546: 48 wet sand, 45 leaves and grit (js/litter.js), 44 wet prints
+  and tyre tracks (js/prints.js). v549: 49 washing (js/wash.js), 42 birds (js/birds.js). 43 faces were already there.
+  v551: 40 frost and snow on the ground. v552: 50 realism check (js/realism.js `REAL_VIEWS`, docs/realism.html).
+- v557: 90 holidays (js/holiday.js). v561: 93 chimney smoke, breath and steam (js/smoke.js). v563: 95 small life
+  (js/critters.js). v565: 97 falling leaves (js/leaffall.js). v566: 96 sound by season (ambience.js `ambSeason`).
+  v567: 98 shop hours (roomlights.js `rlBizTick`). v568: 94 the lake follows the weather (lake.js). v581: 99 town cars'
+  lights and spray (js/carlights.js), 91 people dress for the day (js/dress.js, umbrellas), 100 four more realism
+  views. v583: 92 snow that stays (js/snow.js, `snPatch` with a per-material uniform so no shader split).
+- 89 weathering (was 41): done in Daylight's own Age setting and rebuilt on the owner's PC (forge-studio v1.192),
+  since the cloud can't reach tiles.cruisin.cc. A plan redrawn by plan_buildings.mjs drops `age`: set it again.
+
+## Continuity (v572)
+
+- The owner asked "when I log in stuff is where it was". Ground, machines, loads, blocks, lawn, map edits, trees,
+  stats, town memory and gas station days were already saved and synced. v572 opens a device with a saved worker where
+  it left off (controls.js `startBack`, `site.back` from `bhd_rigs` `wk`); only a first visit starts at the marina.
+  `?resume` does it on a test address. Not kept by design: loose clods, townsfolk/train/boat positions (they follow the
+  clock), and the clock itself is per device.
+
+## Still open
+
+- **84** (the nearest people in full detail on High, ~60 MB each): waiting on the owner's yes.
+- **88**: High stays Off until a clean second warm PC load with lamp shadows on.
+- **69**: "Sharp at lower resolution" is Off by default; the owner was asked to try 75% and report.
+- **Snow**: branches, footprints in snow and drifts are not done (v583 covers roofs, cars, lawns and kerb piles).
+- **Frame rate**: Main Street's main thread is still ~15 ms of 16.7 (drawing ~10 ms, ~765 draws). The next real gain
+  needs 200+ fewer draws or less work per draw; merging FX_MESH still things by material (~87 draws) is tangled with
+  fixed.js's editor bookkeeping. ~35 fewer draws did not move the main thread (v585).
+- Row 402 ended with 427 shaders on High (a second set at 64 s): cause unknown; watch the next reports' counts (~253).
+
+## Lessons that cost time
+
+- Anything that first shows mid-play (in some weather, at dusk, built while playing) goes in main.js `warmList` or has
+  its first draws staggered (v582, v587). Many new buffers or shaders in one frame stall the PC for seconds.
+- Anything that draws the scene by itself is called from the frame beside `postRender`, never from a tick (v580's
+  street reflection was a 4 s freeze from dnTick).
+- A define toggled on materials shared by everything makes the PC rebuild its shader cache (~3 min once): batch such
+  changes and warn the owner. Changes limited to a few materials (the glass in v574) cost little.
+- Run release.py with `TOWN_WAIT_MIN=25` here, keep ../forge-studio on origin/main (or its scene check 404s), never
+  edit the working tree while it runs (its `commit -qam` picks edits up), and once it prints "vNNN released" check
+  Vercel `list_deployments` for READY and `pkill -f release.py` (the cloud proxy blocks the site it polls).
+- Headless: one play.js at a time; wait for `bf.lots` and `!loadHold()`; after a big shader rebuild SwiftShader shows a
+  blank frame for 20–60 s; a test camera inside a fade-in distance shows nothing (79 cost an hour that way).
+
+Project memory (claude.ai project) has the long notes: load-items, frame-rate-items, frame-rate-pc-tours,
+realism-items, realism-items-2, continuity, graphics-perf-plan.
