@@ -41,11 +41,30 @@ function rlWant(r,h,n){const s=r.seed;
     if(u>p)continue;const a1=a+(v-0.5)*1.1,b1=b+(rlHash(s+j*17,n)-0.3)*1.6;if(h>=a1&&h<b1)return 1}
   return 0}
 // how lit room id of building B is now (0 to 1); 1 for any room of a building that isn't a home
-function bfRoomK(B,id){if(!B||!B.rlBy||id==null)return 1;const r=B.rlBy.get(id);return r?r.k:1}
+function bfRoomK(B,id){if(B&&!B.rlBy&&B.bizK!=null)return B.bizK;if(!B||!B.rlBy||id==null)return 1;const r=B.rlBy.get(id);return r?r.k:1}
 // three times a second (bfGlPick): a home's lit rooms as glow boxes, true when B is a home
 function bfRoomBoxes(L,B,d,G){if((TU.roomLights??1)<0.5){B.rlBy=null;return false}const R=rlRooms(L,B);if(!R)return false;if(!B.rlBy)B.rlBy=new Map(R.map(r=>[r.id,r]));
   for(const r of R)if(r.box&&(r.k>0.01||r.want))G.push({B,q:r.box,d});return true}
 // every frame: what each home's rooms want now, and their fade
-function roomLightsTick(dt){if(!bf.lots.length)return;if((TU.roomLights??1)<0.5){for(const L of bf.lots)if(L.b)L.b.rlBy=null;return}RL.t-=dt;const h=typeof townHour==='function'?townHour():12;
+function roomLightsTick(dt){if(!bf.lots.length)return;rlBizTick(dt);if((TU.roomLights??1)<0.5){for(const L of bf.lots)if(L.b)L.b.rlBy=null;return}RL.t-=dt;const h=typeof townHour==='function'?townHour():12;
   let n=0;if(typeof isleCal==='function')n=isleCal().no;const step=Math.min(1,dt*2.2),again=RL.t<=0;if(again)RL.t=0.5;
   for(const L of bf.lots){const B=L.b;if(!B)continue;if(B.rl===undefined)rlRooms(L,B);if(!B.rl)continue;if(!B.rlBy)B.rlBy=new Map(B.rl.map(r=>[r.id,r]));for(const r of B.rl){if(again)r.want=rlWant(r,h,n);r.k+=(r.want-r.k)*step;if(Math.abs(r.want-r.k)<0.003)r.k=r.want}}}
+
+// ---------- businesses keep their hours (idea 98) ----------
+// A shop, café or pub with townsfolk of its own (forgetown.js B.gameR, its hours town.js townRoomOpen) is lit inside
+// (its lights, its glow, its Open sign) from when the staff come in, half an hour before it opens, until they leave
+// half an hour after it closes; closed, only a dim night light stays on. Café tables and patio tables near an eatery
+// that is closed are taken in (props.js PROP_AWAY), and the square's are taken in from 11 PM to 6 AM. Only how it
+// looks: nothing is saved, and the map editor always shows every table.
+const RL_TABLES=new Set(['cafe','umbrella']),rlBiz={t:0,key:''};
+function rlBizTick(dt){const h=typeof townHour==='function'?townHour():12,step=Math.min(1,dt*1.5);
+  for(const L of bf.lots){const B=L.b;if(!B||!B.gameR||B.gameR.home||B.rl)continue;const R=B.gameR;
+    if(B.bizW===undefined||(rlBiz.t<=0))B.bizW=(townRoomOpen(R,h+0.5)||townRoomOpen(R,h-0.5))?1:0.1;
+    B.bizK=B.bizK==null?B.bizW:B.bizK+(B.bizW-B.bizK)*step}
+  if((rlBiz.t-=dt)>0)return;rlBiz.t=2;
+  const edit=typeof edOn!=='undefined'&&edOn,away=[];
+  if(!edit&&typeof assets!=='undefined'){const shut=[];for(const L of bf.lots){const B=L.b;if(B&&B.gameR&&B.gameR.kind==='eat'&&B.bizW<0.5)shut.push([B.o.x,B.o.z,(B.rad||8)+6])}
+    const late=h>=23||h<6;
+    for(const a of assets){if(a.hd||!RL_TABLES.has(a.t))continue;let k=late;for(const [x,z,r] of shut)if((a.x-x)**2+(a.z-z)**2<r*r){k=true;break}if(k)away.push(a)}}
+  const key=away.length+':'+away.slice(0,40).map(a=>Math.round(a.x)+','+Math.round(a.z)).join(';');if(key===rlBiz.key)return;rlBiz.key=key;
+  for(const a of assets)PROP_AWAY.delete(a);for(const a of away)PROP_AWAY.add(a);if(typeof propsBuild==='function')propsBuild()}
