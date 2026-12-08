@@ -4,6 +4,7 @@ Every version of Corley's Island, newest first, grouped by the day it went live 
 
 ## Monday, December 7, 2026
 
+- **v552** (7:43 PM) The island tour test ends with ten pictures of fixed views, shown beside real photographs on docs/realism.html
 - **v551** (7:30 PM) Frost on winter mornings and now and then a light snow, rolled per real day, melting by afternoon
 - **v550** (7:25 PM) A first visit downloads the rest of the town's building files two at a time while the nearest are built, instead of one by one (devices that already keep the game load as before)
 - **v549** (7:17 PM) Machines wash clean in rain, in the lake and with a Hose down action; gulls over the marina, crows on the wires, songbirds under the trees
