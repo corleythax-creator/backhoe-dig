@@ -1,7 +1,7 @@
 // Corley's Island build-time tracking, read as data by build.html and the master dashboard. Add a version entry when one ships.
 window.EFFORT = {
  "project": "Corley's Island",
- "updated": "2026-12-08T00:13:00Z",
+ "updated": "2026-12-08T00:37:00Z",
  "rateUsd": 100,
  "method": {
   "dh": "Developer hours without AI: what one experienced three.js developer would need to build each version's features by hand, judged feature by feature.",
@@ -270,9 +270,9 @@ window.EFFORT = {
   },
   {
    "d": "2026-12-07",
-   "dh": 18,
-   "act": 0.5,
-   "versions": 3
+   "dh": 40,
+   "act": 1,
+   "versions": 5
   }
  ],
  "extra": [
@@ -5160,6 +5160,24 @@ window.EFFORT = {
    "tris": 5665581,
    "chars": 3055332,
    "what": "Loading: the townsfolk's shadow shader is built behind the cover the way the shadow pass draws it (it was built for the wrong side and built again in the first frame, a 5 s freeze on Windows); a slow first draw of a near or far thing is named in the load report (file, place, meshes, new shaders, slowest draws); a load in a background tab now runs the far world, the near world and the townsfolk too, so it no longer sits until the 200 s cap"
+  },
+  {
+   "v": 543,
+   "asked": "2026-12-07T20:00:00-06:00",
+   "live": "2026-12-07T18:36:02-06:00",
+   "dh": 14,
+   "tris": 5659817,
+   "chars": 3085561,
+   "what": "Graphics 31, 33, 34, 36, 37, 38 and clouds rebuilt the beach-simulator way: no sparkle on far shiny surfaces, wet road film, ground paint blending by height, time-of-day colour grade, pink cloud tops after sunset, ground patches under cars on Medium"
+  },
+  {
+   "v": 544,
+   "asked": "2026-12-07T17:41:00-06:00",
+   "live": "2026-12-07T18:37:18-06:00",
+   "dh": 8,
+   "tris": 5673788,
+   "chars": 3081682,
+   "what": "The town draws faster: each Daylight building's plain-coloured parts (furniture frames, trim, doors) are joined into one piece with the same colours and shine (Main Street about 750 to 620 draws a frame; a pub's furniture 98 to 38), and a building's furniture and insides are drawn from outside only while one of its windows or doors is in view. The tour test's summary line now gives the main thread's and graphics card's milliseconds and Main Street's draw calls, and its walk back up Main Street is at night to measure the lamps."
   }
  ]
 };

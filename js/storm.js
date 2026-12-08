@@ -7,7 +7,7 @@
 // see CLAUDE.md.
 
 // ---------- the clouds ----------
-const CL_Y=420,CL_S=5200;
+const CL_Y=420,CL_S=5200,clAg=new THREE.Color();
 const STORM_GLSL='float sh(vec2 p){return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453);}\n'+
   'float sn(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.0-2.0*f);return mix(mix(sh(i),sh(i+vec2(1,0)),f.x),mix(sh(i+vec2(0,1)),sh(i+1.0),f.x),f.y);}\n'+
   'float fbm(vec2 p){float s=0.0,a=0.5;for(int i=0;i<5;i++){s+=a*sn(p);p=p*2.03+17.1;a*=0.5;}return s;}\n';
@@ -46,40 +46,60 @@ function* clMakeMap(){const N=512,v=new Float32Array(N*N),hs=(x,y,s)=>{const h=M
   yield;const ix=Array.from(v.keys()).sort((a,b)=>v[a]-v[b]),d=new Uint8Array(N*N);ix.forEach((k,r)=>d[k]=r*255/(N*N-1));
   const t=new THREE.DataTexture(d,N,N,THREE.RedFormat,THREE.UnsignedByteType);
   t.wrapS=t.wrapT=THREE.RepeatWrapping;t.magFilter=t.minFilter=THREE.LinearFilter;t.needsUpdate=true;return t}
-// the billows: a tiling 64-cube of cloudy noise, r the big lumps (smooth noise carved by cells), g the fine detail
-function* clMakeNoise(){const N=64,n=N*N*N,hs=(i,s)=>{const h=Math.sin(i*12.9898+s*78.233)*43758.5453;return h-Math.floor(h)};
-  const wor=function*(g){const out=new Float32Array(n),c=N/g;for(let z=0;z<N;z++){yield;for(let y=0;y<N;y++)for(let x=0;x<N;x++){const fx=(x+0.5)/c,fy=(y+0.5)/c,fz=(z+0.5)/c,
-      ix=Math.floor(fx),iy=Math.floor(fy),iz=Math.floor(fz);let m=9;
-      for(let k=-1;k<=1;k++)for(let j=-1;j<=1;j++)for(let i=-1;i<=1;i++){const cx=ix+i,cy=iy+j,cz=iz+k,id=(((cz%g+g)%g)*g+((cy%g+g)%g))*g+((cx%g+g)%g);
-        const dx=cx+hs(id,g)-fx,dy=cy+hs(id,g+1)-fy,dz=cz+hs(id,g+2)-fz,dd=dx*dx+dy*dy+dz*dz;if(dd<m)m=dd}
-      out[(z*N+y)*N+x]=Math.min(1,Math.sqrt(m))}}return out};
-  const vn=function*(p){const out=new Float32Array(n),c=N/p;for(let z=0;z<N;z++){yield;for(let y=0;y<N;y++)for(let x=0;x<N;x++){const fx=x/c,fy=y/c,fz=z/c,ix=Math.floor(fx),iy=Math.floor(fy),iz=Math.floor(fz);
-      const u=fx-ix,v=fy-iy,w=fz-iz,su=u*u*(3-2*u),sv=v*v*(3-2*v),sw=w*w*(3-2*w),h=(a,b,cc)=>hs((((iz+cc)%p)*p+((iy+b)%p))*p+((ix+a)%p),p*7);
-      out[(z*N+y)*N+x]=((h(0,0,0)*(1-su)+h(1,0,0)*su)*(1-sv)+(h(0,1,0)*(1-su)+h(1,1,0)*su)*sv)*(1-sw)+((h(0,0,1)*(1-su)+h(1,0,1)*su)*(1-sv)+(h(0,1,1)*(1-su)+h(1,1,1)*su)*sv)*sw}}return out};
-  const w4=yield* wor(4),w8=yield* wor(8),w16=yield* wor(16),v4=yield* vn(4),v8=yield* vn(8),v16=yield* vn(16),d=new Uint8Array(n*2);
-  yield;
-  for(let i=0;i<n;i++){const wf=1-(0.625*w4[i]+0.25*w8[i]+0.125*w16[i]),pf=0.55*v4[i]+0.3*v8[i]+0.15*v16[i];
-    // smooth noise carved by the cells: round heaps, not blobs
-    const r=Math.min(1,Math.max(0,wf+(pf-0.5)*0.8));d[i*2]=r*255;d[i*2+1]=(1-(0.6*w8[i]+0.4*w16[i]))*255}
-  const t=new THREE.Data3DTexture(d,N,N,N);t.format=THREE.RGFormat;t.type=THREE.UnsignedByteType;
-  t.wrapS=t.wrapT=t.wrapR=THREE.RepeatWrapping;t.magFilter=t.minFilter=THREE.LinearFilter;t.unpackAlignment=1;t.needsUpdate=true;return t}
-const clU={uWx:CS_U.uCSMap,uNz:{value:null},uCam:{value:new THREE.Vector3()},uPI:{value:new THREE.Matrix4()},uCW:{value:new THREE.Matrix4()},
+// the billows (beach-simulator's cumulus.js, after "The Real-time Volumetric Cloudscapes of Horizon Zero Dawn"): two
+// tiling 3D textures made on the GPU a few slices a frame while loading. Shape (128 cube): r Perlin noise dilated by
+// layered inverted Worley cells (connected, round billows), g b a Worley cells at three sizes; detail (32 cube): finer
+// Worley cells that eat into the edges (cauliflower tops, wisps at the bottom). Replaced the extruded smooth noise
+// that made every heap a bell (owner, Dec 7: "fix the clouds like beach sim")
+const CL_NOISE_GLSL=`
+vec3 h33(vec3 p){p=fract(p*vec3(.1031,.1030,.0973));p+=dot(p,p.yxz+33.33);return fract((p.xxy+p.yxx)*p.zyx);}
+float pnoise(vec3 p,float per){vec3 i=floor(p),f=fract(p),u=f*f*f*(f*(f*6.0-15.0)+10.0);float n[8];
+  for(int k=0;k<8;k++){vec3 o=vec3(float(k&1),float((k>>1)&1),float((k>>2)&1));vec3 g=normalize(h33(mod(i+o,per))*2.0-1.0);n[k]=dot(g,f-o);}
+  return mix(mix(mix(n[0],n[1],u.x),mix(n[2],n[3],u.x),u.y),mix(mix(n[4],n[5],u.x),mix(n[6],n[7],u.x),u.y),u.z);}
+float worley(vec3 p,float per){vec3 i=floor(p),f=fract(p);float d=1.0;
+  for(int z=-1;z<=1;z++)for(int y=-1;y<=1;y++)for(int x=-1;x<=1;x++){vec3 o=vec3(float(x),float(y),float(z));vec3 r=o+h33(mod(i+o,per))-f;d=min(d,dot(r,r));}
+  return 1.0-sqrt(d);}
+float worleyFbm(vec3 p,float fq){return worley(p*fq,fq)*0.625+worley(p*fq*2.0,fq*2.0)*0.25+worley(p*fq*4.0,fq*4.0)*0.125;}
+float perlinFbm(vec3 p,float fq){float s=0.0,a=1.0,w=0.0;for(int o=0;o<7;o++){s+=a*pnoise(p*fq,fq);w+=a;a*=0.5;fq*=2.0;}return s/w;}
+float remap(float v,float lo,float ho,float ln,float hn){return ln+(v-lo)*(hn-ln)/(ho-lo);}
+`;
+const CL_GEN=[`uniform float uZ;varying vec2 vUv;${CL_NOISE_GLSL}
+void main(){vec3 p=vec3(vUv,uZ);float pf=clamp(perlinFbm(p,4.0)*0.5+0.5,0.0,1.0);pf=clamp(remap(pf,0.25,0.75,0.0,1.0),0.0,1.0);
+  float w1=worleyFbm(p,4.0),w2=worleyFbm(p,8.0),w3=worleyFbm(p,16.0);gl_FragColor=vec4(clamp(remap(pf,0.0,1.0,w1,1.0),0.0,1.0),w1,w2,w3);}`,
+  `uniform float uZ;varying vec2 vUv;${CL_NOISE_GLSL}
+void main(){vec3 p=vec3(vUv,uZ);gl_FragColor=vec4(worleyFbm(p,2.0),worleyFbm(p,4.0),worleyFbm(p,8.0),1.0);}`];
+// a 3D noise of n slices, made k slices at a time (yield between); returns its render target
+function* clMake3D(n,frag,k){const rt=new THREE.WebGL3DRenderTarget(n,n,n,{depthBuffer:false}),t=rt.texture;t.format=THREE.RGBAFormat;t.type=THREE.UnsignedByteType;
+  t.wrapS=t.wrapT=t.wrapR=THREE.RepeatWrapping;t.minFilter=t.magFilter=THREE.LinearFilter;t.generateMipmaps=false;
+  const m=new THREE.ShaderMaterial({uniforms:{uZ:{value:0}},depthTest:false,depthWrite:false,
+    vertexShader:'varying vec2 vUv;void main(){vUv=position.xy*0.5+0.5;gl_Position=vec4(position.xy,0.0,1.0);}',fragmentShader:frag});
+  for(let z=0;z<n;z++){if(z%k===0)yield;const was=renderer.getRenderTarget(),xr=renderer.xr.enabled;renderer.xr.enabled=false;
+    clQuad.material=m;m.uniforms.uZ.value=(z+0.5)/n;renderer.setRenderTarget(rt,z);renderer.render(clScene,clCam);renderer.setRenderTarget(was);renderer.xr.enabled=xr}
+  m.dispose();return rt}
+const clU={uWx:CS_U.uCSMap,uShape:{value:null},uDetail:{value:null},uCov:{value:0.1},uCam:{value:new THREE.Vector3()},uPI:{value:new THREE.Matrix4()},uCW:{value:new THREE.Matrix4()},
   uSun:{value:new THREE.Vector3()},uSunC:{value:new THREE.Color()},uAmbT:{value:new THREE.Color()},uAmbB:{value:new THREE.Color()},uFog:{value:new THREE.Color()},
   uOff:{value:new THREE.Vector2()},uOff3:{value:new THREE.Vector3()},uTh:{value:0.8},uW:{value:0.1},uDen:{value:0.02},uFlash:{value:0},uFrame:{value:0},
   uBase:{value:460},uTop:{value:1300},uHaze:{value:5000},uCir:{value:0},uBeam:{value:0},uBow:{value:0},uMid:{value:800},uSlant:{value:new THREE.Vector2()},uWd:{value:new THREE.Vector2(0.8,0.6)}};
 function clVolMat(q){const Q=CL_Q[q];return new THREE.ShaderMaterial({uniforms:clU,depthTest:false,depthWrite:false,
-  defines:{STEPS:Q.n,LSTEPS:Q.l,DET:Q.det,CL_R:CL_R.toFixed(1),CL_MAXD:CL_MAXD.toFixed(1),CL_MAP:CL_MAP.toFixed(1),CL_CIR:'8000.0'},
+  defines:{STEPS:Q.n,LSTEPS:Q.l,DET:Q.det,CL_SH:'1500.0',CL_DE:'220.0',CL_R:CL_R.toFixed(1),CL_MAXD:CL_MAXD.toFixed(1),CL_MAP:CL_MAP.toFixed(1),CL_CIR:'8000.0'},
   vertexShader:'uniform mat4 uPI,uCW;varying vec3 vD;void main(){vec4 v=uPI*vec4(position.xy,1.0,1.0);vD=mat3(uCW)*(v.xyz/v.w);gl_Position=vec4(position.xy,0.0,1.0);}',
-  fragmentShader:'precision highp sampler3D;uniform sampler2D uWx;uniform sampler3D uNz;uniform vec3 uCam,uSun,uSunC,uAmbT,uAmbB,uFog,uOff3;uniform vec2 uOff;\n'+
-    'uniform float uTh,uW,uDen,uFlash,uFrame,uBase,uTop,uHaze,uCir,uBeam,uBow,uMid;uniform vec2 uSlant,uWd;varying vec3 vD;\n'+
-    'float hg(float c,float g){float g2=g*g;return (1.0-g2)/pow(1.0+g2-2.0*g*c,1.5);}\n'+
+  fragmentShader:'precision highp sampler3D;uniform sampler2D uWx;uniform sampler3D uShape,uDetail;uniform vec3 uCam,uSun,uSunC,uAmbT,uAmbB,uFog,uOff3;uniform vec2 uOff;\n'+
+    'uniform float uTh,uW,uDen,uFlash,uFrame,uBase,uTop,uHaze,uCir,uBeam,uBow,uMid,uCov;uniform vec2 uSlant,uWd;varying vec3 vD;\n'+
+    'float hg(float c,float g){float g2=g*g;return (1.0-g2)/pow(max(1.0+g2-2.0*g*c,1e-4),1.5);}\n'+
     'vec2 sph(vec3 o,vec3 d,float r){float b=dot(o,d),c=dot(o,o)-r*r,h=b*b-c;if(h<0.0)return vec2(-1.0);h=sqrt(h);return vec2(-b-h,-b+h);}\n'+
-    // how thick the cloud is at p (per m), h its height through the layer (0 base, 1 top)
-    // a heap is as tall as its cover is deep (a dome over a flat base); the billows eat into its edges, most near the top
-    'float dens(vec3 p,float h,bool det){float c=clamp((texture(uWx,(p.xz+uOff)/CL_MAP).r-uTh)/uW,0.0,1.0);if(c<=0.0||h<0.0||h>1.0)return 0.0;\n'+
-    '  float d=smoothstep(0.0,0.05,h)*smoothstep(0.0,0.25,sqrt(c)*(1.0-0.25*c)-h*0.8);if(d<=0.0)return 0.0;\n'+
-    '  vec2 n=texture(uNz,(p+uOff3)/900.0).rg;float a=(1.0-n.r)*(0.55+0.3*h);d=(d-a)/(1.0-a);\n'+
-    '  if(det&&d>0.0)d-=(1.0-texture(uNz,(p+uOff3*1.6)/420.0).g)*0.5*(1.0-d)*(1.0-0.4*h);return max(d,0.0)*uDen;}\n'+
+    'float remap(float v,float lo,float ho,float ln,float hn){return ln+(v-lo)*(hn-ln)/(ho-lo);}\n'+
+    // (the noise channels come out of the generator squeezed into part of 0..1: each stretched back here)
+    'float nW(float v){return clamp((v-0.3)/0.44,0.0,1.0);}\n'+
+    // how thick the cloud is at p (per m), h its height through the layer (0 base, 1 top): how much cloud each place has
+    // is the cover map (as the shadows on the ground); the 3D billows shape what grows there, a flat base rounded off
+    // toward the top, taller where the cover is deeper, finer billows eating the edges, crisp lobes, wispy bottoms
+    'float dens(vec3 p,float h,bool det){if(h<=0.0||h>=1.0)return 0.0;float cov=clamp((texture(uWx,(p.xz+uOff)/CL_MAP).r-uTh)/uW,0.0,1.0);if(cov<0.02)return 0.0;\n'+
+    '  vec3 q=p+vec3(uWd.x,0.0,uWd.y)*h*150.0;vec4 lf=texture(uShape,(q+uOff3)/CL_SH);\n'+
+    '  float pw=clamp((lf.r-0.62)/0.26,0.0,1.0),wf=nW(lf.g)*0.625+nW(lf.b)*0.25+nW(lf.a)*0.125,shape=clamp(remap(pw,wf-1.0,1.0,0.0,1.0),0.0,1.0);\n'+
+    '  float hb=(h+(lf.g-0.5)*0.22*smoothstep(0.4,0.7,uCov))/(0.3+0.7*cov),hgr=clamp(hb/0.06,0.0,1.0)*clamp(remap(hb,0.25,1.0,1.0,0.0),0.0,1.0);\n'+
+    '  float c=remap(shape*hgr,1.0-cov,1.0,0.0,1.0)*cov;if(c<=0.0)return 0.0;\n'+
+    '  if(det){vec3 hf=texture(uDetail,(q+uOff3*1.7)/CL_DE).rgb;float hd=nW(hf.r)*0.625+nW(hf.g)*0.25+nW(hf.b)*0.125;c=remap(c,mix(hd,1.0-hd,clamp(h*8.0,0.0,1.0))*0.35,1.0,0.0,1.0);}\n'+
+    '  return clamp(c*5.0,0.0,1.0)*(0.7+0.3*c)*mix(0.45,1.0,clamp(h*3.0,0.0,1.0))*uDen;}\n'+
     // a rainbow's colours across its band, x 0 the violet inside edge to 1 the red outside
     'vec3 bowc(float x){float h=(1.0-x)*0.78;return clamp(vec3(abs(h*6.0-3.0)-1.0,2.0-abs(h*6.0-2.0),2.0-abs(h*6.0-4.0)),0.0,1.0)*sin(x*3.14159);}\n'+
     'void main(){vec3 d=normalize(vD),C=vec3(uCam.x,-CL_R,uCam.z),o=uCam-C;float r0=length(o);\n'+
@@ -92,17 +112,18 @@ function clVolMat(q){const Q=CL_Q[q];return new THREE.ShaderMaterial({uniforms:c
     '  float di=max(10.0,dt*0.3);\n'+
     '  for(int i=0;i<STEPS*3;i++){if(t>t1)break;vec3 p=uCam+d*t;float h=(length(p-C)-CL_R-uBase)/(uTop-uBase),s=dens(p,h,DET==1),st=s>0.00005?di:dt;\n'+
     '    if(s>0.00005){float od=0.0,ls=30.0*(0.7+0.6*jit);vec3 q=p;\n'+
-    '      for(int j=0;j<LSTEPS;j++){q+=uSun*ls;od+=dens(q,(length(q-C)-CL_R-uBase)/(uTop-uBase),false)*ls;ls*=1.75;}\n'+
-    // light through the cloud toward the sun, with a softer second lobe for light scattered many times
-    '      float pw=1.0-0.55*exp(-od*1.5);\n'+
-    '      vec3 L=uSunC*(exp(-od)*ph+0.6*exp(-0.22*od)*0.9)*pw+mix(uAmbB,uAmbT,clamp(h*1.4,0.0,1.0));float ts=exp(-s*st);\n'+
-    '      col+=T*L*(1.0-ts);tw+=T*(1.0-ts)*t;ws+=T*(1.0-ts);T*=ts;if(T<0.015)break;}\n'+
+    '      for(int j=0;j<LSTEPS;j++){q+=uSun*ls;od+=dens(q,(length(q-C)-CL_R-uBase)/(uTop-uBase),DET==1&&j<2)*ls;ls*=1.75;}\n'+
+    // light toward the sun scattered once and many times (octaves: weaker, reaching deeper, broader), forward toward
+    // the sun the silver lining; the step is energy-conserving, so edges stay crisp with no banding
+    '      float E=0.0,ka=1.0,kb=1.0,kg=1.0;for(int k=0;k<3;k++){E+=ka*exp(-od*kb)*min(24.0,mix(hg(cs,-0.2*kg),hg(cs,0.86*kg),0.62));ka*=0.5;kb*=0.4;kg*=0.5;}\n'+
+    '      vec3 Sl=(uSunC*E*0.8+mix(uAmbB,uAmbT,clamp(h*1.3,0.0,1.0)))*s;float ts=exp(-s*st);\n'+
+    '      col+=T*(Sl-Sl*ts)/max(s,1e-6);tw+=T*(1.0-ts)*t;ws+=T*(1.0-ts);T*=ts;if(T<0.01)break;}\n'+
     '    t+=st;}}\n'+
     '  float A=1.0-T;if(A>0.002){float md=tw/max(ws,1e-5),fd=1.0-smoothstep(CL_MAXD*0.55,CL_MAXD,md);\n'+
     '    col=mix(col,uFog*A,1.0-exp(-md/uHaze));col+=uFlash*vec3(0.75,0.8,1.0)*A;col*=fd;A*=fd;}else{col=vec3(0.0);A=0.0;}\n'+
     // high thin cloud about 26,000 ft up behind the heaps: streaks drawn out along the wind, in patches
     '  if(uCir>0.001&&d.y>-0.01){float tc=sph(o,d,CL_R+CL_CIR).y;if(tc>0.0){vec2 w=(uCam+d*tc).xz+uOff*1.8,q=vec2(dot(w,uWd),dot(w,vec2(-uWd.y,uWd.x)));\n'+
-    '    float n=texture(uNz,vec3(q.x/16000.0,q.y/3000.0,0.31)).r*0.6+texture(uNz,vec3(q.x/5200.0,q.y/900.0,0.73)).g*0.4,pa=texture(uWx,w/(CL_MAP*4.0)).r;\n'+
+    '    float n=nW(texture(uShape,vec3(q.x/60000.0,0.47,q.y/9000.0)).r)*0.7+nW(texture(uShape,vec3(q.x/20000.0,0.13,q.y/3000.0)).g)*0.3,pa=texture(uWx,w/(CL_MAP*4.0)).r;\n'+
     '    float cc=smoothstep(0.55,0.9,n*0.75+pa*0.45-0.35*(1.0-uCir))*uCir*(1.0-smoothstep(30000.0,60000.0,tc))*smoothstep(-0.01,0.05,d.y);\n'+
     '    vec3 lc=uSunC*(0.5+0.1*hg(cs,0.7))+uAmbT;lc=mix(lc,uFog,1.0-exp(-tc/(uHaze*7.0)));float ca=cc*0.5;col+=(1.0-A)*lc*ca;A+=(1.0-A)*ca;}}\n'+
     // sunbeams: the haze under the clouds lit by the sun between their shadows, out to the cloud base, brightest near the sun
@@ -156,18 +177,23 @@ function clVolRender(){if(!clV.on){clHist.fresh=true;return}const Q=CL_Q[clV.q];
 const clSunC=new THREE.Color();let clGen=null;
 function clVolTick(dt,cv,off){const q=gfxCur.cloudQ|0;let on=q>0&&!renderer.xr.isPresenting&&!!CL_Q[q];
   // built a few ms a frame (it is about 2.7 s of work, a long freeze on a phone); the flat clouds show until it is done
-  if(on&&!clU.uNz.value){if(!clGen)clGen=(function*(){CS_U.uCSMap.value=yield* clMakeMap();clU.uNz.value=yield* clMakeNoise()})();
+  if(on&&!clU.uDetail.value){if(!clGen)clGen=(function*(){CS_U.uCSMap.value=yield* clMakeMap();clU.uShape.value=(yield* clMake3D(128,CL_GEN[0],4)).texture;clU.uDetail.value=(yield* clMake3D(32,CL_GEN[1],8)).texture})();
     const t0=performance.now();let r;do r=clGen.next();while(!r.done&&performance.now()-t0<5);if(!r.done)on=false}
   clV.on=on;clV.q=q;clLay.visible=on;clouds.visible=!on;
   if(!on){CS_U.uCSA.value.w=0;clEnv.visible=false;return}
   // the share of sky covered: a few fair-weather heaps on a dry day, a solid grey deck before a shower
-  const cover=0.06+0.94*Math.pow(cv,1.15),th=1-cover,base=TU.clBase,thick=TU.clDense;
+  const cover=0.06+0.94*Math.pow(cv,1.15),th=1-cover,base=TU.clBase,thick=TU.clDense;clU.uCov.value=cover;
   clU.uTh.value=Math.max(0.0,th-0.04);clU.uW.value=0.22+0.1*cv;clU.uOff.value.copy(off);
   clU.uOff3.value.x=off.x*0.25;clU.uOff3.value.z=off.y*0.25;clU.uOff3.value.y=(clU.uOff3.value.y+dt*1.2)%1e5;
   clU.uBase.value=base-80*ss(0.5,1,cv);clU.uTop.value=base+420+700*ss(0.3,0.9,cv);
   clU.uDen.value=0.03*thick*(1+2.5*ss(0.4,1,cv));clU.uHaze.value=4200*gfxFog*(1-0.55*ss(0.4,1,cv));
   // lit by the sun (or the moon at night) as it reaches the land, rain and all, and by the sky's own colour
   clU.uSun.value.copy(LIGHT_DIR);clSunC.copy(sun.color).multiplyScalar(1.5*sun.intensity/SUN_I);clU.uSunC.value.copy(clSunC);
+  // the afterglow (idea 31): for a while after sunset, and before sunrise, the cloud bases 1,500 ft up still see the sun
+  // from under the horizon when the land no longer does, lit from below in red and orange, strongest a degree or two
+  // after it sets and gone by about 7 degrees down (Tuning clGlow)
+  {const g=(TU.clGlow??1)*ss(-7,-1.5,dn.el)*(1-ss(-1,4,dn.el));
+    if(g>0.001){clU.uSun.value.lerp(SUN_DIR,Math.min(1,g*1.5)).normalize();clU.uSunC.value.add(clAg.setRGB(1.0,0.42,0.26).multiplyScalar(1.3*g*(1-0.6*ss(0.5,1,cv))))}}
   const amb=clU.uAmbT.value.copy(skyU.uTop.value).lerp(skyU.uHor.value,0.35).multiplyScalar(0.85*(1-0.45*ss(0.5,1,cv)));
   amb.lerp(DAY.cloud,0.25*DAY.lum);clU.uAmbB.value.copy(amb).multiplyScalar(0.5);
   clU.uFog.value.copy(scene.fog.color);clU.uFlash.value=cloudMat.uniforms.uFlash.value;

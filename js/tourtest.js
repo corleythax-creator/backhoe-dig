@@ -47,6 +47,9 @@ const TOUR_MOOR=[[60,500],[64,526],[69.3,534.3]],TOUR_TOWN=[[72,550],[72,561],[4
 // the building as it stands (its place comes from Building Forge): the door nearest the start spot, a point 16 ft
 // outside it and one 11 ft inside. No leg where the building is not standing (a Graphics level without the Daylight town)
 const TOUR_BARLEG='On foot: to the bar and inside',TOUR_TOWNLEG='On foot through town: Main Street';
+// (v540) a night leg: the walk back up Main Street (from its far end, TOUR_TOWN's 6th point, to the cross street) is at
+// 10 PM, the clock put back after, so every run measures the town's lamps (light per pixel) without a second run
+const TOUR_NIGHTLEG='On foot through town: Main Street at night';
 function tourBarPts(){try{const L=typeof bf!=='undefined'&&bf.lots.find(l=>l.id===BAR_ID&&l.b&&l.b.g.visible);if(!L)return [];
   const ds=(L.b.doors||[]).map(D=>D.d).filter(d=>d&&isFinite(d.x)&&isFinite(d.z));if(!ds.length)return [];
   const d=ds.reduce((a,b)=>Math.hypot(b.x-72,b.z-560)<Math.hypot(a.x-72,a.z-560)?b:a),cx=L.b.g.position.x,cz=L.b.g.position.z,l=Math.hypot(d.x-cx,d.z-cz)||1,ux=(d.x-cx)/l,uz=(d.z-cz)/l;
@@ -164,7 +167,7 @@ function tourStart(fp,opt){
   Object.assign(tour,{on:true,ph:'start',t:0,pt:0,dt:0,checks:[],legs:{},leg:'',li:0,wi:0,stuckN:0,rec:0,prevNow:0,errs:[],lt:{n:0,ms:0,max:0},barT:0,
     pr:[renderer.getPixelRatio(),renderer.getPixelRatio()],mem0:Object.assign({},renderer.info.memory),progs0:(renderer.info.programs||[]).length,
     heap:performance.memory?[performance.memory.usedJSHeapSize,performance.memory.usedJSHeapSize]:null,
-    cnt:{n:0,under:0,fell:0,sank:0,mute:0,snd:0},path:[],pathT:0,slow:[],loaf:[],laps:[],bat:null,bat0:null,walkM:null,stuckAt:[],hidMs:0,hidAt:0,hidSkip:false,readyT:0,spot:null});
+    cnt:{n:0,under:0,fell:0,sank:0,mute:0,snd:0},path:[],pathT:0,slow:[],loaf:[],laps:[],bat:null,bat0:null,walkM:null,stuckAt:[],hidMs:0,hidAt:0,hidSkip:false,readyT:0,spot:null,nt:null});
   if(opt.rain)setWeather('rain');if(opt.night)dnSet(22*60);
   // the four-wheeler and Dexter's boat back where they live, whatever the player did with them
   tour.atv=hvs.findIndex(h=>h.k==='atv'&&Math.hypot(h.K.x-DEX_X,h.K.z-DEX_Z)<100);const h=hvs[tour.atv];
@@ -269,6 +272,8 @@ function tourStep(dt){if(!tour.on)return;tour.t+=dt;tour.pt+=dt;tour.dt=dt;SL.x=
     if(B&&tour.wi===B.i0+3&&B.in===undefined)B.in=Math.hypot(wk.x-B.p[2][0],wk.z-B.p[2][1])<2.5;
     if(B&&tour.wi===B.i1&&tour.leg===TOUR_BARLEG){const sk=(tour.walkSkip||0)-B.sk;
       tourCheck('Walked to the bar, in at its door and out again',!!B.in&&!sk,`${(tour.pt-B.t).toFixed(0)} s${B.in?'':', did not get inside'}${sk?`, ${sk} point${sk>1?'s':''} out of reach`:''}`);tourLeg(TOUR_TOWNLEG)}
+    if(!tour.opt.night){if(tour.wi===6&&!tour.nt){tour.nt={min:dnMin(dn.t)};dnSet(22*60);tour.hidSkip=true;tourLeg(TOUR_NIGHTLEG)}
+      else if(tour.wi===7&&tour.nt&&!tour.nt.done){tour.nt.done=1;dnSet(tour.nt.min);tour.hidSkip=true;tourLeg(TOUR_TOWNLEG)}}
     if(tour.wi<P.length){const [x,z]=P[tour.wi];if(tourWalkOn(x,z,1.2))tour.wi++}else tourWalkTo(b.x,b.z);
     if(tour.wi>=P.length&&wkNear()==='boat3'){seatToggle();const sk=tour.walkSkip||0;
       tourCheck('Walked through town (promenade, Main Street, the cross street) and back into the boat',mode==='boat'&&!sk,`${tour.pt.toFixed(0)} s on foot${sk?`, ${sk} point${sk>1?'s':''} out of reach: ${(tour.walkMiss||[]).join('; ')}`:''}`);
@@ -369,9 +374,13 @@ function tourResults(){
   // a glance. When the loading cover lifted on this page load, the freezes (frames over BHT_HITCH) and the longest, the
   // 1% low and the average frame rate over the whole run, and the bar leg's own. Kept with the run (rec.line, the
   // shared board's data.line) and shown with the earlier runs like this one on this device
-  const low1=allS.length?1/q(allS,0.99):0,frzMax=hs.reduce((a,x)=>Math.max(a,x.ms||0),0),barR=rows.find(r=>r.name===TOUR_BARLEG),cover=typeof PF_BOOT==='object'&&PF_BOOT.done?PF_BOOT.done/1000:0;
+  const low1=allS.length?1/q(allS,0.99):0,frzMax=hs.reduce((a,x)=>Math.max(a,x.ms||0),0),barR=rows.find(r=>r.name===TOUR_BARLEG),townR=rows.find(r=>r.name===TOUR_TOWNLEG),cover=typeof PF_BOOT==='object'&&PF_BOOT.done?PF_BOOT.done/1000:0;
   const line=`v${ver} · ${gfxName()} · ${w}×${h} · cover ${cover?'lifted at '+cover.toFixed(1)+' s':'not timed'} · ${hs.length} freeze${hs.length===1?'':'s'}${hs.length?' (longest '+(frzMax/1000).toFixed(1)+' s)':''} · 1% low ${low1.toFixed(0)} FPS · average ${avg.toFixed(1)} FPS · `+
-    (barR?`bar leg 1% low ${barR.low.toFixed(0)} FPS, worst frame ${Math.round(barR.worst)} ms`:'no bar leg');
+    (barR?`bar leg 1% low ${barR.low.toFixed(0)} FPS, worst frame ${Math.round(barR.worst)} ms`:'no bar leg')+
+    // (v540) where the time goes, in the line itself: the main thread's and the graphics card's milliseconds a frame
+    // over the run, and Main Street's own with its draw calls (the busiest leg: the figures the frame-rate work is set against)
+    ` · a frame: main thread ${cpuMed.toFixed(1)} ms${gpuMed!==null?', graphics card '+gpuMed.toFixed(1)+' ms':''}`+
+    (townR?` · Main Street: ${townR.avg.toFixed(0)} FPS, main thread ${townR.cpu.toFixed(1)} ms${townR.gpu!==null?', graphics card '+townR.gpu.toFixed(1)+' ms':''}, ${Math.round(townR.calls)} draws`:'');
   const past=tourHist().filter(r=>r.kind===kind&&r.gfx===gfxKey&&r.gpu===gpuN).slice(-6).reverse().map(r=>r.line||`v${r.v} · average ${(+r.avg||0).toFixed(1)} FPS (an older run: freezes not kept)`);
   let sum=`<div class="lbl">Summary line</div><p id="tourLine"><b>${line}</b></p>`+(past.length?`<p id="tourLinePast"><small>Earlier runs like this one, newest first:<br>${past.join('<br>')}</small></p>`:'')+
     `<div class="lbl" style="margin-top:8px">Frame rate over the tour</div><div class="big ${slow?cls(slow.avg):''}">${avg?avg.toFixed(1)+' FPS':'Not measured'}</div>`;
@@ -414,7 +423,7 @@ function tourResults(){
     ...rows.map(r=>`${r.name} | ${r.avg.toFixed(1)} avg FPS | ${r.low.toFixed(0)} 1% low | ${Math.round(r.worst)} ms worst | ${r.stut} stutters | main thread ${r.cpu.toFixed(1)} ms (95% ${r.cpu95.toFixed(1)})${r.gpu!==null?` | GPU ${r.gpu.toFixed(1)} ms (95% ${r.gpu95.toFixed(1)})`:''} | ${Math.round(r.use*100)}% of the frame busy | ${fmtTris(r.tris)} tris | ${Math.round(r.calls)} calls${r.stuck?' | stuck '+r.stuck+'x':''}${r.sys.length?' | '+r.sys.map(([k,ms])=>`${k} ${ms.toFixed(1)}`).join(', '):''}`),
     'Slowest spots:',...spots.map(s=>`${Math.round(s.ft*1000)} ms | ${mapPlace(s.x,s.z)} | ${Math.round(s.x)}, ${Math.round(s.z)} m | ${s.leg}`),
     `Freezes: ${hs.length?hs.length:'none'}`,...hs.slice(0,20).map(bhtHitchTxt),...tour.loaf.slice(0,20).map(f=>'Scripts in a '+loafTxt(f))].join('\n');
-  const rec={t:Date.now(),v:ver,kind,gfx:gfxKey,gpu:gpuN,avg,busy:busyMed,line,cover:+cover.toFixed(1),frz:hs.length,frzMax,low:+low1.toFixed(0),bar:barR?{avg:+barR.avg.toFixed(1),low:+barR.low.toFixed(0),worst:Math.round(barR.worst)}:null,legs:Object.fromEntries(rows.map(r=>[r.name,{avg:+r.avg.toFixed(1),low:+r.low.toFixed(0),busy:+r.busy.toFixed(2),cpu:+r.cpu.toFixed(2),gpu:r.gpu===null?null:+r.gpu.toFixed(2),stut:r.stut}]))};
+  const rec={t:Date.now(),v:ver,kind,gfx:gfxKey,gpu:gpuN,avg,busy:busyMed,line,cover:+cover.toFixed(1),frz:hs.length,frzMax,low:+low1.toFixed(0),bar:barR?{avg:+barR.avg.toFixed(1),low:+barR.low.toFixed(0),worst:Math.round(barR.worst)}:null,legs:Object.fromEntries(rows.map(r=>[r.name,{avg:+r.avg.toFixed(1),low:+r.low.toFixed(0),busy:+r.busy.toFixed(2),cpu:+r.cpu.toFixed(2),gpu:r.gpu===null?null:+r.gpu.toFixed(2),stut:r.stut,calls:Math.round(r.calls),tris:Math.round(r.tris)}]))};
   return {title:`Island tour test${tour.fp?', first person,':''} results`,sum,diag,table,device,text,fpsOk,checksOk:!bad.length&&!tour.errs.length,checks:tour.checks,rows,rec,tour:1}}
 
 // done: the run joins this device's history and the shared board, the results are kept for the reload (digtest.js

@@ -395,7 +395,12 @@ const PUD_FS='float pudM=0.0;vec4 pudR=vec4(0.0);{float pl=uPud.x,up=smoothstep(
   '  normal=normalize(mix(normal,(viewMatrix*vec4(pn,0.0)).xyz,pudM));\n'+
   '  if(uSsr.x>0.0&&pudM>0.01){vec3 vd=normalize(vPudP-cameraPosition);pudR=pudTrace(vPudP+vec3(0.0,0.02,0.0),reflect(vd,pn));pudR.a*=pudM;}\n'+
   '  material.diffuseColor*=1.0-0.25*rim-0.6*pudM;material.diffuseContribution*=1.0-0.25*rim-0.6*pudM;\n'+
-  '  material.roughness=mix(material.roughness,min(material.roughness,0.2),rim);material.roughness=mix(material.roughness,0.05,pudM);}}\n';
+  '  material.roughness=mix(material.roughness,min(material.roughness,0.2),rim);material.roughness=mix(material.roughness,0.05,pudM);}}\n'+
+  // the film of water on wet paving (idea 33): in patches by the same noise, the level parts of the town's asphalt,
+  // concrete and brick go near mirror-smooth and a shade darker while wet (wW, wetPatch), so lamps and lit windows
+  // stretch into long streaks on the road at night and the sky shows in it by day, on every level the puddles are on
+  '{float wf=wW*smoothstep(0.985,0.998,vPudN.y)*smoothstep(0.25,0.6,0.7*pudN(vPudP.xz*0.31+11.3)+0.3*pudN(vPudP.xz*1.3+4.1)+0.2*wW);\n'+
+  ' material.roughness=mix(material.roughness,min(material.roughness,0.09),wf*0.9);material.diffuseColor*=1.0-0.18*wf;material.diffuseContribution*=1.0-0.18*wf;}\n';
 function pudPatch(m){if(m.userData.pudP)return;m.userData.pudP=true;const old=m.onBeforeCompile,key=m.customProgramCacheKey();
   m.onBeforeCompile=function(sh,r){if(old)old.call(this,sh,r);sh.uniforms.uPud=pudU;Object.assign(sh.uniforms,rcU,pudSsrU);
     sh.vertexShader='varying vec3 vPudP,vPudN;\n'+sh.vertexShader.replace('#include <project_vertex>','#include <project_vertex>\nvPudP=(modelMatrix*vec4(transformed,1.0)).xyz;vPudN=normalize(mat3(modelMatrix)*objectNormal);');
