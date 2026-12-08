@@ -1,7 +1,7 @@
 // Corley's Island build-time tracking, read as data by build.html and the master dashboard. Add a version entry when one ships.
 window.EFFORT = {
  "project": "Corley's Island",
- "updated": "2026-12-08T00:59:00Z",
+ "updated": "2026-12-08T01:04:00Z",
  "rateUsd": 100,
  "method": {
   "dh": "Developer hours without AI: what one experienced three.js developer would need to build each version's features by hand, judged feature by feature.",
@@ -270,9 +270,9 @@ window.EFFORT = {
   },
   {
    "d": "2026-12-07",
-   "dh": 54,
-   "act": 1,
-   "versions": 8
+   "dh": 56,
+   "act": 1.5,
+   "versions": 9
   }
  ],
  "extra": [
@@ -5205,6 +5205,15 @@ window.EFFORT = {
    "tris": 5669848,
    "chars": 3114044,
    "what": "Loading: when the cover lifts a line says how long the load took, against the last one, and what the longest wait was; the cover says when Chrome is rebuilding the shaders it keeps (the 2 to 3 minute load after an update or a crash) and the load report carries it; the train cars' pictures stay packed on the graphics card (tools/ktx_models.mjs, models/tex: 106 MB to about 13 MB)"
+  },
+  {
+   "v": 548,
+   "asked": "2026-12-07T17:41:00-06:00",
+   "live": "2026-12-07T19:04:40-06:00",
+   "dh": 2,
+   "tris": 5680595,
+   "chars": 3114273,
+   "what": "Loading: on High and Ultra every shadow shader was built twice behind the cover, the second for a lamps-dark set those levels never draw with (they keep the lamps-lit set all day). Only the one is built now: 227 shaders in place of 238, the townsfolk's heavy one among them, which matters most when Chrome is rebuilding its shaders"
   }
  ]
 };
