@@ -1,7 +1,7 @@
 // Corley's Island build-time tracking, read as data by build.html and the master dashboard. Add a version entry when one ships.
 window.EFFORT = {
  "project": "Corley's Island",
- "updated": "2026-12-08T05:48:00Z",
+ "updated": "2026-12-08T06:07:00Z",
  "rateUsd": 100,
  "method": {
   "dh": "Developer hours without AI: what one experienced three.js developer would need to build each version's features by hand, judged feature by feature.",
@@ -273,6 +273,12 @@ window.EFFORT = {
    "dh": 162,
    "act": 6,
    "versions": 39
+  },
+  {
+   "d": "2026-12-08",
+   "dh": 0.5,
+   "act": 0.5,
+   "versions": 1
   }
  ],
  "extra": [
@@ -5484,6 +5490,15 @@ window.EFFORT = {
    "tris": 6075429,
    "chars": 3269887,
    "what": "Auto resolution now measures the graphics card's own time in play: over 15.6 ms a frame it steps down a notch, and it climbs only when the card would stay under 13.5 ms. Before it sat at 2x with the card at its limit and dropped frames in town. The tour report times each screen effect on its own."
+  },
+  {
+   "v": 579,
+   "asked": "2026-12-07T23:50:00-06:00",
+   "live": "2026-12-08T00:07:03-06:00",
+   "dh": 0.5,
+   "tris": 6174156,
+   "chars": 3271206,
+   "what": "On foot the rain's roof map is drawn again only after you have moved 5 ft or 0.4 s have passed, not 20 times a second: the rain tour had 270 more draws a frame in town and the main thread at its limit."
   }
  ]
 };
