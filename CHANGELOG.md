@@ -4,6 +4,7 @@ Every version of Corley's Island, newest first, grouped by the day it went live 
 
 ## Tuesday, December 8, 2026
 
+- **v587** (7:15 AM) The joined far parked cars are first sent to the graphics card one mesh every third frame instead of all in one frame (a 2.5 s and a 0.6 s stall on the PC's v586 tours)
 - **v586** (6:04 AM) Every far parked car's parts of one material are one mesh for the whole town (they were about 80 instanced draws on Main Street, now 14); same shapes and colours
 - **v585** (3:51 AM) The far parked cars' shadows were about 80 draws every frame on Main Street (each kind's parts apart, never kept with the still world's shadow); each kind now has one shadow-only mesh that is kept
 - **v584** (2:12 AM) The dig site's water surface took 15 to 25 ms to rebuild four times a second in the rain (about 50 slow frames a tour on the PC): its normals now come straight from the grid, it is rebuilt every 3 s when you are far from it, and the run-off has a frame to itself
