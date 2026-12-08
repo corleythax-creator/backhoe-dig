@@ -13,7 +13,10 @@
 import fs from 'fs';import path from 'path';import os from 'os';import {execSync} from 'child_process';
 import {createRequire} from 'module';import {pathToFileURL} from 'url';
 const root=path.resolve(path.dirname(new URL(import.meta.url).pathname),'..'),LIB=path.join(root,'models'),OUT=path.join(LIB,'tex'),VERSION=1;
-const MODELS=/^tr_.+\.glb$/;
+const MODELS=/^(tr_.+|cars|scans|worker)\.glb$/;
+// in these files only the materials the game keeps as they are have their pictures packed (the rest are swapped for
+// the game's own materials by name, and their pictures never reach the card: models.js mdlMatOf, townfolk.js tfCarModel)
+const KEEP={'cars.glb':/^own:/,'scans.glb':/^scan:/};
 let enc=null;
 async function encoder(){if(enc)return enc;const DEPS=path.join(os.homedir(),'.cache/island-ktx');
   if(!fs.existsSync(path.join(DEPS,'node_modules/ktx2-encoder'))){fs.mkdirSync(DEPS,{recursive:true});
@@ -27,7 +30,7 @@ const pics=new Map();
 for(const f of fs.readdirSync(LIB).filter(f=>MODELS.test(f)).sort()){const b=fs.readFileSync(path.join(LIB,f)),jl=b.readUInt32LE(12),j=JSON.parse(b.subarray(20,20+jl).toString('utf8')),bin=20+jl+8;
   const use=(t,role)=>{if(!t)return;const T=j.textures[t.index];if(T.extensions||T.source===undefined||j.images[T.source].bufferView===undefined)return;
     const v=j.bufferViews[j.images[T.source].bufferView],o=bin+(v.byteOffset||0),d=b.subarray(o,o+v.byteLength),k=keyOf(d),p=pics.get(k)||{d,roles:new Set()};p.roles.add(role);pics.set(k,p)};
-  for(const m of j.materials||[]){const p=m.pbrMetallicRoughness||{};use(p.baseColorTexture,'colour');use(m.emissiveTexture,'colour');use(p.metallicRoughnessTexture,'data');use(m.occlusionTexture,'data');use(m.normalTexture,'normal')}}
+  for(const m of j.materials||[]){if(KEEP[f]&&!KEEP[f].test(m.name||''))continue;const p=m.pbrMetallicRoughness||{};use(p.baseColorTexture,'colour');use(m.emissiveTexture,'colour');use(p.metallicRoughnessTexture,'data');use(m.occlusionTexture,'data');use(m.normalTexture,'normal')}}
 fs.mkdirSync(OUT,{recursive:true});
 const IDX=path.join(OUT,'index.json'),old=fs.existsSync(IDX)?JSON.parse(fs.readFileSync(IDX,'utf8')):{},same=old.version===VERSION&&old.tex||{},tex={},log=console.log;let n=0,wb=0,kb=0;
 for(const k of [...pics.keys()].sort()){const p=pics.get(k),role=p.roles.has('normal')?'normal':p.roles.has('colour')?'colour':'data',out=path.join(OUT,k+'.ktx2');
