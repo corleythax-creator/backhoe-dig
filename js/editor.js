@@ -92,7 +92,7 @@ const edFx=a=>typeof fxOf==='function'?fxOf(a):null;
 // Daylight House Studio, where Building Forge's buildings are designed (the Edit in Daylight button)
 const DHS_URL='https://daylight-house-studio.vercel.app/';
 // the Things library: a tile with a picture of each kind, under its category (folds open and shut), and a Find box
-const edKindAll=[...Object.keys(ED_KINDS).map(k=>[k,0]),...Object.keys(PROPS).map(k=>[k,PROPS[k].cat||3])];
+const edKindAll=[...Object.keys(ED_KINDS).map(k=>[k,0]),...Object.keys(PROPS).filter(k=>!PROPS[k].noEd).map(k=>[k,PROPS[k].cat||3])];
 {const shut=new Set();try{for(const c of JSON.parse(localStorage.getItem('bhd_edcats')||'[]'))shut.add(c)}catch(e){}
   $('#edKinds').innerHTML=`<input id="edKindFind" type="search" placeholder="Find a thing" autocomplete="off" aria-label="Find a thing">`+ED_KIND_CATS.map((c,ci)=>{const ks=edKindAll.filter(q=>q[1]===ci);if(!ks.length)return'';
     return `<details class="edcat" data-c="${ci}"${shut.has(ci)?'':' open'}><summary>${c} <small>${ks.length}</small></summary><div class="edtiles">${ks.map(q=>
