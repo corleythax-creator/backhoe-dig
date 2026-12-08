@@ -509,7 +509,9 @@ function warmAllTick(){const W=warmAll;if(!W||bench.on||vrOn())return;const now=
   // while loading, the shaders wait for the pictures (start.js loadPicsIn): a material built before its picture arrives is
   // built again with it (a shader with a picture is another shader), which was nearly half of all the building. Nothing
   // is drawn behind the cover meanwhile (loadHold), so nothing needs them sooner
-  if(!LOADP.done&&typeof loadPicsIn==='function'&&!loadPicsIn()&&now-W.t0<20000)return;
+  // (the town's near buildings, not the whole town, v567: the first pass waited out its 20 s for the rest of the town in
+  // the owner's v564 load, and the rest then added one shader to its 240)
+  if(!LOADP.done&&typeof loadPicsIn==='function'&&!loadPicsIn(1)&&now-W.t0<20000)return;
   // new materials, or the structures' ones whose pictures arrived (that swaps their shaders: brVer, bridges.js)
   if(ms.size>W.mats||brVer!==W.ver){W.mats=Math.max(W.mats||0,ms.size);W.ver=brVer;W.still=0;W.pend++;
     const pm0=performance.now(),pg0=renderer.info.programs.length,pmN=()=>`${ms.size} materials, shaders ${pg0} to ${renderer.info.programs.length}`;
@@ -558,7 +560,9 @@ function ltOtherTick(){const O=ltOther;if(O.busy||bench.on||vrOn()||!warmAll&&!L
 // passes for materials that turn up later) is waited out the same way until the cover lifts
 // (and the lamps' other set: its pass behind the cover was left drawing, and a frame then waited for the whole slice, an
 // 8.5 s freeze in the owner's v439 loading)
-function loadHold(){if(LOADP.done||bench.on||vrOn())return false;const W=warmAll;return !W||!W.mats||W.pend>0||ltOther.busy}
+// (and while a far batch's shaders or the island machines' are being built, v567: the first whole frame behind the cover
+// was drawn the moment the first far batch began building, and waited 10.6 s behind it in the owner's v564 load)
+function loadHold(){if(LOADP.done||bench.on||vrOn())return false;const W=warmAll;return !W||!W.mats||W.pend>0||ltOther.busy||warmFar.busy&&!warmFar.pre&&performance.now()-warmFar.b0<20000||warmNear.busy&&performance.now()-warmNear.b0<20000}
 // the sun's shadow pass draws every caster with a depth material of three.js's own (WebGLShadowMap getDepthMaterial),
 // whose shaders were only built at the first real frame, one after another (about 15 of them: most of the 9 s freeze
 // at the end of loading on Windows). The same materials are made here, set as three.js would set them (picture, cut-out,
@@ -647,7 +651,7 @@ function warmFarHide(cam){const F=warmFar,pr=!!cam.userData.stProbe;if(!F.L||!F.
   for(const e of F.L)if(e[0].visible&&warmFarD(e,c)>WARM_SHOW){e[0].visible=false;gfxHid.push(e[0])}}
 // (owner, Nov 19: the loading cover waits for it, start.js; its batches start once the cover's own shader passes are done,
 // loadHold. Built while you walked round town, every batch coming into view froze the game a second or two on Windows)
-function warmFarTick(){const F=warmFar;if(!F.L&&!F.done&&warmAll)warmFarList();if(F.done||!F.L||F.pre||F.busy&&performance.now()-F.b0<20000||!LOADP.done&&loadHold()||performance.now()<F.t)return;
+function warmFarTick(){const F=warmFar;if(!F.L&&!F.done&&warmAll)warmFarList();if(F.done||!F.L||F.pre||F.busy&&performance.now()-F.b0<20000||!LOADP.done&&!F.busy&&loadHold()||performance.now()<F.t)return;
   // (a batch whose building never reports back is let go after 20 s, and everything is shown 3 minutes after you are in)
   if(LOADP.done&&performance.now()-PF_BOOT.done>180000){pfMark('Far world shown (time up)',performance.now(),F.L.length+' things');F.done=true;F.L=null;return}
   F.L=F.L.filter(e=>e[0].parent);if(!F.L.length){F.done=true;F.L=null;pfMark('Far world all built',performance.now());return}
@@ -691,7 +695,15 @@ const warmNear={done:false,seen:new WeakSet(),L:null,t0:0};
 function warmNearOne(o){const zero=[];o.traverse(m=>{if(m.isInstancedMesh&&m.count===0){zero.push(m);m.count=1}});
   try{warmDraw(o,true)}finally{for(const m of zero)m.count=0}o.traverse(m=>{if(m.isMesh||m.isPoints||m.isLine)warmNear.seen.add(m)})}
 function warmNearTick(){const N=warmNear;if(LOADP.done||N.done||vrOn()||edOn)return;
-  if(!N.L){const W=warmAll;if(!W||!warmCover()||typeof warmFar==='object'&&!warmFar.done)return;N.L=[];N.t0=performance.now();
+  if(!N.L){const W=warmAll;if(!W||!warmCover()||typeof warmFar==='object'&&!warmFar.done)return;
+    // (the island machines first, warmLater: the shader passes leave them out, yet they were drawn here like the rest,
+    // their shaders built in that draw one after another: the 8 and 3.3 s first draws of the parked twins and a heavy
+    // machine in the owner's v564 load. Built in the background first, all together, then drawn)
+    const L=warmLater;if(!N.pre&&L.list&&!L.done){N.pre=1;const G=L.list.slice(L.i).filter(g=>g&&g.parent);
+      if(G.length){N.busy=true;N.b0=performance.now();const root={isObject3D:true,name:'island machines, '+G.length,traverseVisible(){},traverse(cb){for(const g of G)g.traverse(cb)}},end=()=>{N.busy=false;L.done=true};gpuWarm(root).then(end,end)}
+      else L.done=true}
+    if(N.busy){if(performance.now()-N.b0<20000)return;N.busy=false}
+    N.L=[];N.t0=performance.now();
     for(const o of scene.children){if(o.isLight||o.isCamera)continue;let fresh=false;o.traverse(m=>{if((m.isMesh||m.isPoints||m.isLine)&&!N.seen.has(m))fresh=true});if(fresh)N.L.push(o)}
     pfMark('Near world to draw',N.t0,N.L.length+' things')}
   const T=performance.now();while(N.L.length&&performance.now()-T<40){const o=N.L.pop();if(o.parent)try{const t0=performance.now(),w0=warmWho0();warmNearOne(o);const ms=performance.now()-t0;if(ms>150)pfMark('Near thing first drawn',t0,warmWho(o,ms,w0))}catch(e){}}
