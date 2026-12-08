@@ -618,6 +618,10 @@ function bfBuild(L,K,item){const it=bf.lib[L.id],face=L.turn*Math.PI/180,c=Math.
   // its height: on the ground, or on the floor the game's own building stood on (a deck, a raised lot)
   let pt=-1e9;for(const {p} of G.pads){const dx=ox-p.x,dz=oz-p.z,u=dx*p.c-dz*p.s,v=dx*p.s+dz*p.c;if(Math.abs(u)<=p.hx&&Math.abs(v)<=p.hz)pt=Math.max(pt,p.t)}
   const y0=Math.max(rmGroundMax(ox,oz,face,it.width,it.length-1.4)+0.03,pt-f0),fy=i=>y0+(it.levels[i]||it.levels[0]).floorY,nl=it.levels.length;
+  // where smoke and steam come out (smoke.js): its chimneys' tops, and over its roof a little back of the middle
+  {L.chim=K.items.filter(P=>P.kind==='chimney').map(P=>[X(P.box[0],P.box[1]),Z(P.box[0],P.box[1]),y0+P.box[5]]);
+    const bb=it.bind_box,cx=bb?(bb.min[0]+bb.max[0])/2:0,cz=bb?(bb.min[2]+bb.max[2])/2-(bb.max[2]-bb.min[2])*0.08:0;
+    L.roof=[X(cx,cz),Z(cx,cz),y0+(bb?bb.max[1]:it.height||6)]}
   // its shell (walls, roof, windows) is drawn with every other building of its kind (bfInstSync); its insides, door
   // leaves and furniture are its own, each shown only near (bfTick)
   const g=new THREE.Group();g.position.set(ox,y0,oz);g.rotation.y=face;const furn=new THREE.Group(),ins=new THREE.Group(),lvs=new THREE.Group(),shE=new THREE.Group(),shI=new THREE.Group();g.add(furn,ins,lvs,shE,shI);
