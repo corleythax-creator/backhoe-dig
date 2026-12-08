@@ -1,7 +1,7 @@
 // Corley's Island build-time tracking, read as data by build.html and the master dashboard. Add a version entry when one ships.
 window.EFFORT = {
  "project": "Corley's Island",
- "updated": "2026-12-08T04:26:00Z",
+ "updated": "2026-12-08T04:29:00Z",
  "rateUsd": 100,
  "method": {
   "dh": "Developer hours without AI: what one experienced three.js developer would need to build each version's features by hand, judged feature by feature.",
@@ -270,9 +270,9 @@ window.EFFORT = {
   },
   {
    "d": "2026-12-07",
-   "dh": 141.5,
+   "dh": 144.5,
    "act": 4.5,
-   "versions": 29
+   "versions": 30
   }
  ],
  "extra": [
@@ -5394,6 +5394,15 @@ window.EFFORT = {
    "tris": 6300016,
    "chars": 3246521,
    "what": "Glassy at a still dawn, choppy with bigger swells and whitecaps when the wind is up, boats rocking with it, ice along the shore on a hard frost"
+  },
+  {
+   "v": 569,
+   "asked": "2026-12-07T22:16:00-06:00",
+   "live": "2026-12-07T22:29:39-06:00",
+   "dh": 3,
+   "tris": 6162212,
+   "chars": 3246169,
+   "what": "Loading: the island machines' shaders are built in the background before they are first drawn (two freezes of 8 and 3 s behind the cover), no frame is drawn while far-away shaders build (a 10 s wait), and the first shader pass starts once the buildings round you are in instead of waiting 20 s for the whole town."
   }
  ]
 };
