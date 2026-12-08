@@ -1,7 +1,7 @@
 // Corley's Island build-time tracking, read as data by build.html and the master dashboard. Add a version entry when one ships.
 window.EFFORT = {
  "project": "Corley's Island",
- "updated": "2026-12-08T06:07:00Z",
+ "updated": "2026-12-08T06:30:00Z",
  "rateUsd": 100,
  "method": {
   "dh": "Developer hours without AI: what one experienced three.js developer would need to build each version's features by hand, judged feature by feature.",
@@ -276,9 +276,9 @@ window.EFFORT = {
   },
   {
    "d": "2026-12-08",
-   "dh": 0.5,
-   "act": 0.5,
-   "versions": 1
+   "dh": 2.5,
+   "act": 1,
+   "versions": 2
   }
  ],
  "extra": [
@@ -5499,6 +5499,15 @@ window.EFFORT = {
    "tris": 6174156,
    "chars": 3271206,
    "what": "On foot the rain's roof map is drawn again only after you have moved 5 ft or 0.4 s have passed, not 20 times a second: the rain tour had 270 more draws a frame in town and the main thread at its limit."
+  },
+  {
+   "v": 580,
+   "asked": "2026-12-07T22:16:00-06:00",
+   "live": "2026-12-08T00:30:47-06:00",
+   "dh": 2,
+   "tris": 6156337,
+   "chars": 3273899,
+   "what": "The street's still reflection is made behind the loading cover instead of when you first near Main Street (a 4 s freeze on the PC's tour), and the dig site's water step is spread over several frames (93 slow frames in the rain)"
   }
  ]
 };
