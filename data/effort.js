@@ -1,7 +1,7 @@
 // Corley's Island build-time tracking, read as data by build.html and the master dashboard. Add a version entry when one ships.
 window.EFFORT = {
  "project": "Corley's Island",
- "updated": "2026-12-08T18:45:00Z",
+ "updated": "2026-12-08T18:46:00Z",
  "rateUsd": 100,
  "method": {
   "dh": "Developer hours without AI: what one experienced three.js developer would need to build each version's features by hand, judged feature by feature.",
@@ -276,9 +276,9 @@ window.EFFORT = {
   },
   {
    "d": "2026-12-08",
-   "dh": 25,
+   "dh": 25.5,
    "act": 5,
-   "versions": 11
+   "versions": 12
   }
  ],
  "extra": [
@@ -5589,6 +5589,15 @@ window.EFFORT = {
    "tris": 5958455,
    "chars": 3305320,
    "what": "Townsfolk walking in snow within 70 m leave footprints in it, as the worker does"
+  },
+  {
+   "v": 590,
+   "asked": "2026-12-08T12:30:00-06:00",
+   "live": "2026-12-08T12:46:45-06:00",
+   "dh": 0.5,
+   "tris": 5797444,
+   "chars": 3305192,
+   "what": "On High the full-detail townsfolk are fetched and sent to the graphics card only while you stand still by someone, not as you walk past (the PC's v588 tour stuttered 29 times down Main Street loading one after another)"
   }
  ]
 };

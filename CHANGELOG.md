@@ -4,6 +4,7 @@ Every version of Corley's Island, newest first, grouped by the day it went live 
 
 ## Tuesday, December 8, 2026
 
+- **v590** (12:46 PM) On High the full-detail townsfolk are fetched and sent to the graphics card only while you stand still by someone, not as you walk past (the PC's v588 tour stuttered 29 times down Main Street loading one after another)
 - **v589** (12:45 PM) Townsfolk walking in snow within 70 m leave footprints in it, as the worker does
 - **v588** (12:07 PM) Snow lies along branches and on evergreens, takes footprints and tyre tracks, and drifts against buildings' lee walls; High graphics shows the two nearest townsfolk in full detail and draws at 75% sharpened back to full size
 - **v587** (7:15 AM) The joined far parked cars are first sent to the graphics card one mesh every third frame instead of all in one frame (a 2.5 s and a 0.6 s stall on the PC's v586 tours)
