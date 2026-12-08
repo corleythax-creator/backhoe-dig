@@ -4,6 +4,7 @@ Every version of Corley's Island, newest first, grouped by the day it went live 
 
 ## Monday, December 7, 2026
 
+- **v565** (9:59 PM) In October and November leaves flutter down from the leaf trees, drifting with the wind, more in gusts
 - **v564** (9:53 PM) Graphics round two: worn road decals on every street, a sky kind rolled each day (fair, cirrus, towers, overcast lid), morning valley mist in the post pass, and photo mode (F2) with an hour slider, focus blur and Save picture.
 - **v563** (9:50 PM) Fireflies on summer nights, moths round the lamps, dragonflies over the shallows and fish rising at dawn and dusk, by the real season
 - **v562** (9:42 PM) The 32 townsfolk's colour pictures are packed for the graphics card (170 MB less picture memory), checked face by face against the originals

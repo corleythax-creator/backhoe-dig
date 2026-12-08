@@ -1,7 +1,7 @@
 // Corley's Island build-time tracking, read as data by build.html and the master dashboard. Add a version entry when one ships.
 window.EFFORT = {
  "project": "Corley's Island",
- "updated": "2026-12-08T03:53:00Z",
+ "updated": "2026-12-08T03:59:00Z",
  "rateUsd": 100,
  "method": {
   "dh": "Developer hours without AI: what one experienced three.js developer would need to build each version's features by hand, judged feature by feature.",
@@ -270,9 +270,9 @@ window.EFFORT = {
   },
   {
    "d": "2026-12-07",
-   "dh": 133,
+   "dh": 135,
    "act": 4,
-   "versions": 25
+   "versions": 26
   }
  ],
  "extra": [
@@ -5358,6 +5358,15 @@ window.EFFORT = {
    "tris": 6048128,
    "chars": 3227400,
    "what": "Graphics round two: worn road decals on every street, a sky kind rolled each day (fair, cirrus, towers, overcast lid), morning valley mist in the post pass, and photo mode (F2) with an hour slider, focus blur and Save picture."
+  },
+  {
+   "v": 565,
+   "asked": "2026-12-07T20:40:00-06:00",
+   "live": "2026-12-07T21:59:43-06:00",
+   "dh": 2,
+   "tris": 6305264,
+   "chars": 3226658,
+   "what": "In October and November leaves flutter down from the leaf trees, drifting with the wind, more in gusts"
   }
  ]
 };
