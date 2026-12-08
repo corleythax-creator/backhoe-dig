@@ -263,6 +263,7 @@ const TUNE=[
   ['holiday','Island time','Holiday decorations in town: 0 by the real date (Halloween in October, Christmas from Thanksgiving to Jan 6, the Fourth around July 4), 1 show Halloween, 2 Christmas, 3 the Fourth, 4 none',0,'n',0,4,1],
   ['airTemp','Island time','Warmer or colder than the day would be (degrees F): below about 55 F chimneys smoke, below 45 F houses breathe vapour from their roofs, below 40 F you see breath',0,'n',-40,40,1],
   ['critters','Island time','Small life by the season (fireflies, moths at the lamps, dragonflies, fish rising): how many of each, 1 as many as the season brings, 0 none',1,'n',0,3,0.1],
+  ['leafFall','Island time','Leaves falling from the leaf trees in October and November: 1 as many as the day brings, 0 none',1,'n',0,3,0.1],
   ['realShots','Island time','Realism check: ten pictures of the same views at the end of each island tour test, shown beside real photos on docs/realism.html (1 yes, 0 none)',1,'n',0,1,1],
   ['birds','Island time','Birds: gulls over the marina, crows on the wires, songbirds under the trees (1 yes, 0 none)',1,'n',0,1,1],
   ['washRain','Island time','How fast rain washes the machines clean',1,'pct',0,500,5],
