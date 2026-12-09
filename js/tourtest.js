@@ -525,7 +525,10 @@ function tourQuit(){const S=tourSweepGet();if(!tour.on&&!S)return;tour.on=false;
   if(tour.obs)tour.obs.disconnect();if(tour.lo)tour.lo.disconnect();$('#benchBar').innerHTML='ISLAND TOUR TEST STOPPED<small>Putting your site back…</small>';setTimeout(()=>location.reload(),400)}
 $('#benchBar').addEventListener('click',()=>{if(tour.on||tourSweepGet())tourQuit()});
 // the shared board (Supabase, supabase/island_tour.sql; on the Vercel site only, as sync is): every finished run
-function tourPut(r){if(!sync.on)return;const d={line:r.rec.line,sum:{cover:r.rec.cover,frz:r.rec.frz,frzMax:r.rec.frzMax,low:r.rec.low,bar:r.rec.bar,px:renderer.domElement.width+'×'+renderer.domElement.height},legs:r.rec.legs,fails:r.checks.filter(c=>!c.ok).map(c=>c.name),busy:r.rec.busy,text:r.text.slice(0,20000)};
+// (the saved text is cut at 40,000 characters: the freezes, with what was slow in them and the scripts' long frames,
+// are moved up ahead of the legs' tables, which grew in v591 and pushed them off the end of the v593 rows)
+function tourPutText(t){const i=t.lastIndexOf('\nFreezes: '),j=t.indexOf('\nLegs:');return (i>j&&j>0?t.slice(0,j)+t.slice(i)+t.slice(j,i):t).slice(0,40000)}
+function tourPut(r){if(!sync.on)return;const d={line:r.rec.line,sum:{cover:r.rec.cover,frz:r.rec.frz,frzMax:r.rec.frzMax,low:r.rec.low,bar:r.rec.bar,px:renderer.domElement.width+'×'+renderer.domElement.height},legs:r.rec.legs,fails:r.checks.filter(c=>!c.ok).map(c=>c.name),busy:r.rec.busy,text:tourPutText(r.text)};
   syncRpc('island_tour_put',{p_v:+r.rec.v||0,p_device:r.device,p_gfx:gfxKey,p_kind:r.rec.kind,p_fps:+r.rec.avg.toFixed(2),p_data:d},true).catch(()=>{})}
 
 // the graphics sweep: the tour once at each level (Low, Medium, High, Ultra), a reload between, then one table of all
