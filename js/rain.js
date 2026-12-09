@@ -439,8 +439,8 @@ function rcOver(x,z){const px=RC_S/RC_N,i=Math.floor((x-rcCX)/px+RC_N/2),j=Math.
 let rcBusy=0,rcSync=false,rcTok=0,rcLate=0,rcOk=false;
 function rcRead(){const v=rcU.uRC.value,cx=v.x,cz=v.y,top=v.z,now=performance.now();
   if(rcBusy&&now-rcBusy>3000){rcBusy=0;rcTok++;if(!rcOk&&++rcLate>=3)rcSync=true}
-  if(!rcSync&&renderer.readRenderTargetPixelsAsync){if(rcBusy)return;rcBusy=now;const tok=++rcTok;
-    renderer.readRenderTargetPixelsAsync(rcRT,0,0,RC_N,RC_N,rcPix).then(()=>{if(tok===rcTok){rcOk=true;rcLate=0;rcReadDone(cx,cz,top)}},()=>{}).finally(()=>{if(tok===rcTok)rcBusy=0})}
+  if(!rcSync){if(rcBusy)return;rcBusy=now;const tok=++rcTok;
+    glReadAsync(rcRT,0,0,RC_N,RC_N,rcPix).then(()=>{if(tok===rcTok){rcOk=true;rcLate=0;rcReadDone(cx,cz,top)}},()=>{}).finally(()=>{if(tok===rcTok)rcBusy=0})}
   else{renderer.readRenderTargetPixels(rcRT,0,0,RC_N,RC_N,rcPix);rcReadDone(cx,cz,top)}}
 function rcReadDone(cx,cz,top){rcCX=cx;rcCZ=cz;rcTop=top;rcEdges.length=0;
   {const h=mode==='walk'&&!wk.inside?rcOver(wk.x,wk.z)-wk.y:0;rcRoof=h>1.7&&h<9?h:0}

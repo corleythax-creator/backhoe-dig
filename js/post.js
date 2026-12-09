@@ -409,7 +409,7 @@ function bnProbe(){const now=performance.now();if(bnBusy||bnWait||now<bnNext||re
   renderer.shadowMap.autoUpdate=false;scene.background=null;renderer.setRenderTarget(bnRT);
   try{renderer.render(scene,bnCam)}finally{renderer.setRenderTarget(rt);renderer.shadowMap.autoUpdate=au;scene.background=bg}
   bnBusy=true;const k=bnBuf instanceof Uint8Array?1/255:1;
-  renderer.readRenderTargetPixelsAsync(bnRT,0,0,4,4,bnBuf).then(()=>{let r=0,g=0,b=0;
+  glReadAsync(bnRT,0,0,4,4,bnBuf).then(()=>{let r=0,g=0,b=0;
     for(let i=0;i<64;i+=4){r+=bnBuf[i];g+=bnBuf[i+1];b+=bnBuf[i+2]}
     if(isFinite(r+g+b)){bnPr.setRGB(r*k/16,g*k/16,b*k/16);bnHave=true}bnBusy=false}).catch(()=>{bnBusy=false;bnOn=false})}
 function bounceTick(){if(!hemiL0||hemiL0.intensity<=1e-4)return;
@@ -441,7 +441,7 @@ function aeTick(){const now=performance.now(),dt=Math.min(0.25,(now-(aeLast||now
 function aeMeasure(){const now=performance.now();if(!aeOn||aeBusy||now<aeNext)return;aeNext=now+200;
   if(!aeRT)aeRT=new THREE.WebGLRenderTarget(16,9,{depthBuffer:false});
   aeLumMat.uniforms.tSrc.value=postCol||postRT.texture;postPass(aeLumMat,aeRT);aeBusy=true;
-  renderer.readRenderTargetPixelsAsync(aeRT,0,0,16,9,aeBuf).then(()=>{let sum=0,wt=0;
+  glReadAsync(aeRT,0,0,16,9,aeBuf).then(()=>{let sum=0,wt=0;
     for(let y=0;y<9;y++)for(let x=0;x<16;x++){const v=aeBuf[(y*16+x)*4]/255,w=x>=4&&x<12&&y>=2&&y<7?2:1;sum+=w*Math.log(0.002+v*v);wt+=w}
     const G=aeG=Math.exp(sum/wt),up=1+(TU.aeMax-1)*Math.min(1,DAY.lum*1.2);
     aeT=Math.min(up,Math.max(TU.aeMin,exAdapt*Math.pow(TU.aeKey/G,TU.autoExp*0.5)));aeBusy=false}).catch(()=>{aeBusy=false})}

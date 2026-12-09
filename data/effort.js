@@ -1,7 +1,7 @@
 // Corley's Island build-time tracking, read as data by build.html and the master dashboard. Add a version entry when one ships.
 window.EFFORT = {
  "project": "Corley's Island",
- "updated": "2026-12-09T02:01:00Z",
+ "updated": "2026-12-09T02:36:00Z",
  "rateUsd": 100,
  "method": {
   "dh": "Developer hours without AI: what one experienced three.js developer would need to build each version's features by hand, judged feature by feature.",
@@ -276,9 +276,9 @@ window.EFFORT = {
   },
   {
    "d": "2026-12-08",
-   "dh": 28.5,
-   "act": 6,
-   "versions": 14
+   "dh": 30,
+   "act": 6.5,
+   "versions": 15
   }
  ],
  "extra": [
@@ -5616,6 +5616,15 @@ window.EFFORT = {
    "tris": 6097918,
    "chars": 3308000,
    "what": "The tour and load reports' freeze lines also say what the frame before sent to the graphics card (new shaders, pictures, meshes), since a stall from a big upload can land a frame late"
+  },
+  {
+   "v": 593,
+   "asked": "2026-12-08T19:50:00-06:00",
+   "live": "2026-12-08T20:36:27-06:00",
+   "dh": 1.5,
+   "tris": 5812067,
+   "chars": 3309586,
+   "what": "The game's three picture readbacks (ground bounce, eye adjusting, rain drips) ask the graphics card without forcing it to finish: the v592 tour's 6.9 s freeze on Main Street at night was that wait"
   }
  ]
 };
