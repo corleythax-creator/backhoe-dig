@@ -4,6 +4,7 @@ Every version of Corley's Island, newest first, grouped by the day it went live 
 
 ## Tuesday, December 8, 2026
 
+- **v592** (8:01 PM) The tour and load reports' freeze lines also say what the frame before sent to the graphics card (new shaders, pictures, meshes), since a stall from a big upload can land a frame late
 - **v591** (5:46 PM) The island tour test's chase camera turns all the way round every 40 s so each leg is measured looking every way (&still keeps the old fixed view), and the report lists the view's draws by kind
 - **v590** (12:46 PM) On High the full-detail townsfolk are fetched and sent to the graphics card only while you stand still by someone, not as you walk past (the PC's v588 tour stuttered 29 times down Main Street loading one after another)
 - **v589** (12:45 PM) Townsfolk walking in snow within 70 m leave footprints in it, as the worker does
