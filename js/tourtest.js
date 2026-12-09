@@ -210,7 +210,11 @@ function tourStart(fp,opt){
 // (what the report counts as made during the tour, and its long tasks, start here: a tour started as the cover lifts
 // waited above while the world finished loading, and the owner's v590 to v592 evening runs counted that loading as the
 // tour's: 5,000 meshes, 20 to 33 shaders and 100 long tasks that hands-off runs, started a minute later, never showed)
-function tourBegin(){tour.readyT=tour.pt;tour.mem0=Object.assign({},renderer.info.memory);tour.progs0=(renderer.info.programs||[]).length;tour.lt={n:0,ms:0,max:0};tourPlace();orbitYaw=0;orbitPitch=0.32;tour.t=0;tour.pt=0;const P=tour.opt.part;
+function tourBegin(){tour.readyT=tour.pt;tour.mem0=Object.assign({},renderer.info.memory);tour.progs0=(renderer.info.programs||[]).length;tour.lt={n:0,ms:0,max:0};
+  // every shader made once the tour is under way, with its leg and second: one built in play can stall the PC's card
+  // for seconds with no game code running (the v586 and v594 tours' stalls on the ride to the dock had nothing new drawn)
+  tour.newP=[];{const P=renderer.info.programs;if(P&&!P.tourHook){P.tourHook=1;const push=P.push;P.push=function(...a){if(tour.on&&tour.newP)for(const q of a)tour.newP.push(`${tour.leg||'start'} @${Math.round(tour.t)} s: ${q.type||''} ${q.name||''}`.trim());return push.apply(this,a)}}}
+  tourPlace();orbitYaw=0;orbitPitch=0.32;tour.t=0;tour.pt=0;const P=tour.opt.part;
   if(P==='town'){tourGo('tmoor','Tying up at the marina');return}
   if(P==='lake'){tourGo('boat',tour.route[0].n);return}
   tour.ph='start';tourLeg("Starting on Dexter's Island")}
@@ -503,6 +507,7 @@ function tourResults(){
     'Draws in the view by kind (the same frames):',...triRows.map(r=>`${r.name} | ${drawTxt(r.tk)}`),
     slowHead,...slowL.slice(0,14).map(slowTxt),
     'Slowest spots:',...spots.map(s=>`${Math.round(s.ft*1000)} ms | ${mapPlace(s.x,s.z)} | ${Math.round(s.x)}, ${Math.round(s.z)} m | ${s.leg}`),
+    `New shaders in the tour: ${(tour.newP||[]).length?tour.newP.slice(0,30).join(' · '):'none'}`,
     `Freezes: ${hs.length?hs.length:'none'}`,...hs.slice(0,20).map(bhtHitchTxt),...tour.loaf.slice(0,20).map(f=>'Scripts in a '+loafTxt(f))].join('\n');
   const rec={t:Date.now(),v:ver,kind,gfx:gfxKey,gpu:gpuN,avg,busy:busyMed,line,slow:Object.fromEntries(slowL.slice(0,10).map(([k,e])=>[k,[e.n,Math.round(e.ms)]])),tri:townR&&townR.tk?{v:Object.fromEntries(Object.entries(townR.tk.v).map(([k,v])=>[k,Math.round(v/townR.tk.n)])),s:Object.fromEntries(Object.entries(townR.tk.s).map(([k,v])=>[k,Math.round(v/townR.tk.n)]))}:null,cover:+cover.toFixed(1),frz:hs.length,frzMax,low:+low1.toFixed(0),bar:barR?{avg:+barR.avg.toFixed(1),low:+barR.low.toFixed(0),worst:Math.round(barR.worst)}:null,legs:Object.fromEntries(rows.map(r=>[r.name,{avg:+r.avg.toFixed(1),low:+r.low.toFixed(0),busy:+r.busy.toFixed(2),cpu:+r.cpu.toFixed(2),gpu:r.gpu===null?null:+r.gpu.toFixed(2),gp:r.gp?Object.fromEntries(Object.entries(r.gp).map(([k,v])=>[k,+v.toFixed(2)])):null,stut:r.stut,calls:Math.round(r.calls),tris:Math.round(r.tris)}]))};
   return {title:`Island tour test${tour.fp?', first person,':''} results`,sum,diag,table,device,text,fpsOk,checksOk:!bad.length&&!tour.errs.length,checks:tour.checks,rows,rec,tour:1}}
@@ -530,7 +535,7 @@ $('#benchBar').addEventListener('click',()=>{if(tour.on||tourSweepGet())tourQuit
 // the shared board (Supabase, supabase/island_tour.sql; on the Vercel site only, as sync is): every finished run
 // (the saved text is cut at 40,000 characters: the freezes, with what was slow in them and the scripts' long frames,
 // are moved up ahead of the legs' tables, which grew in v591 and pushed them off the end of the v593 rows)
-function tourPutText(t){const i=t.lastIndexOf('\nFreezes: '),j=t.indexOf('\nLegs:');return (i>j&&j>0?t.slice(0,j)+t.slice(i)+t.slice(j,i):t).slice(0,40000)}
+function tourPutText(t){const i=t.lastIndexOf('\nNew shaders in the tour: '),j=t.indexOf('\nLegs:');return (i>j&&j>0?t.slice(0,j)+t.slice(i)+t.slice(j,i):t).slice(0,40000)}
 function tourPut(r){if(!sync.on)return;const d={line:r.rec.line,sum:{cover:r.rec.cover,frz:r.rec.frz,frzMax:r.rec.frzMax,low:r.rec.low,bar:r.rec.bar,px:renderer.domElement.width+'×'+renderer.domElement.height},legs:r.rec.legs,fails:r.checks.filter(c=>!c.ok).map(c=>c.name),busy:r.rec.busy,text:tourPutText(r.text)};
   syncRpc('island_tour_put',{p_v:+r.rec.v||0,p_device:r.device,p_gfx:gfxKey,p_kind:r.rec.kind,p_fps:+r.rec.avg.toFixed(2),p_data:d},true).catch(()=>{})}
 
