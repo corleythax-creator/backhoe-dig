@@ -210,7 +210,7 @@ function tfForgeCrowd(B,id){B.fg=1;const F=tf.F,pm0=performance.now();tf.fgBusy=
   F.f.preload(['island_'+id]).then(([t])=>{pfMark('Townsperson '+id+' loaded',pm0);const pm1=performance.now();tfDieClips(t);tfWalkClips(t);return F.f.crowd('island_'+id,{max:B.cap,clips:F.act?TF_FG_CLIPS.concat(TF_FALL):TF_FG_CLIPS,lod:gfxCur.forge,castShadow:true,receiveShadow:true}).then(c=>{const m=c.object,M=m.material;
     M.roughness=0.86;M.envMap=skyEnv;M.envMapIntensity=0.5;tfSkinLook(M);m.castShadow=!!gfxCur.pbr;m.visible=false;c.stride=F.f.clips.walk.speed*c.type.hip/F.ref;c.runS=(F.f.clips.run||F.f.clips.walk).speed*c.type.hip/F.ref;tfBlendOn(c);c.fdOff=tfFdOff(t);scene.add(m);pfMark('Townsperson '+id+' crowd built',pm1);
       {const ph=m.children.find(o=>/^forge_phones_/.test(o.name));if(ph&&ph.geometry.attributes.hfPh)tfPh.push({ph,m,a:ph.geometry.attributes.hfPh})}
-      return tfPack(m,'island_'+id).then(()=>{if(!LOADP.done)free();return gpuWarm(m)}).then(()=>{B.fg=c;tfFW.q.push(c)})})})
+      return tfPack(m,'island_'+id).then(()=>{if(!LOADP.done)free();return gpuWarm(m)}).then(()=>{B.fg=c})})})
     .catch(e=>{B.fgErr=1;console.warn('townsfolk forge:',id,e)}).finally(free)}
 // built ahead, wherever the camera is (from the first frames, behind the start card): every character's look and, on
 // High and Ultra, their crowd, one at a time a quarter second apart, so none is built on the frame someone first walks
@@ -408,7 +408,7 @@ function tfUhLoad(body,done){const F=tf.F,U=F.uh,id='island_'+body,fin=()=>{if(d
   F.f.hero(id,{ultra:true,autoLod:false,castShadow:!!gfxCur.pbr,receiveShadow:true}).then(h=>{U.busy=0;if(!h.ultra){h.dispose();fin();return}
     if(window.HumanForgeFace)try{HumanForgeFace.rig(THREE,h)}catch(e){console.warn('townsfolk face:',e)}
     h.object.traverse(o=>{if(o.isMesh){const M=o.material;M.envMap=skyEnv;M.envMapIntensity=0.5;tfSkinLook(M);o.castShadow=!!gfxCur.pbr}});h.object.visible=false;scene.add(h.object);(U.types||(U.types={}))[id]=h.type;
-    U.busy=1;return gpuWarm(h.object).then(()=>{U.busy=0;tfUhPool(h);tfFW.q.push({object:h.object});fin()})})
+    U.busy=1;return gpuWarm(h.object).then(()=>{U.busy=0;tfUhPool(h);fin()})})
     .catch(e=>{U.busy=0;fin();console.warn('townsfolk ultra:',id,e)})}
 function tfUhFree(p){const h=p.uh;p.uh=null;h.object.visible=false;tfUhHold(null,h);tfUhReach(null,h);tfUhPool(h)}
 // a close-up going in or out of a shop reaches for the door's handle as it swings open (Human Forge 1.15 h.reach: the
@@ -1027,17 +1027,7 @@ function tfParkedShow(on){if(on===tf.parkedOn)return;tf.parkedOn=on;const ks=Obj
   if(on&&!tf.parked.length){tf.parkedOn=false;return}
   for(const c of tf.parked){c.g.visible=on;const i=SOLIDS.indexOf(c.sol);if(on&&i<0)SOLIDS.push(c.sol);else if(!on&&i>=0)SOLIDS.splice(i,1)}}
 // ---------- each frame ----------
-// A look's crowd drawn once out of sight as soon as it is built (one a frame, a ten-thousandth of its size, never
-// culled), so its geometry and its shader reach the graphics card then, not in the frame someone wearing it first
-// comes into view: on the PC's v591 tour (the camera turning round) the view swinging from the lake to the town at
-// the marina brought ~19 looks in at once, 0.3 to 0.5 M indices of new people in a frame and two new shaders, and the
-// PC froze 6.0 s "outside the game's code" (tfFgFirstOn after tfDraw, undone at the next tick's start). A close-up
-// (tfUhLoad) gets the same once it is in the pool: ~460k indices in one hero, first drawn as you stop by someone
-const tfFW={q:[],cur:null};
-function tfFgFirstOff(){const c=tfFW.cur;if(!c)return;tfFW.cur=null;const o=c.object;o.scale.copy(c._fwS);o.traverse(q=>{if(q._fwC!==undefined){q.frustumCulled=q._fwC;delete q._fwC}});o.visible=false;o.count=0}
-function tfFgFirstOn(){while(tfFW.q.length){const c=tfFW.q.shift(),o=c.object;if(!o||!o.parent||o.visible)continue;
-    c._fwS=o.scale.clone();o.scale.setScalar(1e-4);o.traverse(q=>{q._fwC=q.frustumCulled;q.frustumCulled=false});o.visible=true;o.count=Math.max(1,o.count||0);tfFW.cur=c;return}}
-function tfTick(dt){tfFgFirstOff();tfLookU.value=TU.tfLook??1;if(!tf.q){if(tf.on)tfShow(false);return}tfPrep(dt);
+function tfTick(dt){tfLookU.value=TU.tfLook??1;if(!tf.q){if(tf.on)tfShow(false);return}tfPrep(dt);
   const cx=camera.position.x,cz=camera.position.z,B=TF_BOX,dd=Math.hypot(Math.max(B[0]-cx,0,cx-B[1]),Math.max(B[2]-cz,0,cz-B[3]));
   if(dd>TF_NEAR){if(tf.on)tfShow(false);return}
   if(!tf.load)tfLoad();if(tf.load!==2)return;if(gfxCur.forge&&!(tf.F&&tf.F.st))tfForge();
@@ -1054,7 +1044,7 @@ function tfTick(dt){tfFgFirstOff();tfLookU.value=TU.tfLook??1;if(!tf.q){if(tf.on
   for(const p of tf.people.slice()){if(p.hit)tfHitStep(p,dt);if(p.hurt&&!p.dead)p.hurt+=dt;
     if(p.dead||p.hurt){const t=p.dead||p.hurt;if(p.dead)p.dead+=dt;if(p.fly)tfFly(p,dt);if(t>TU.gunBody&&(!tfSeen(p.x,p.z,1)||t>TU.gunBody*3))tfDrop(p);continue}if(p.cower>0){p.cower=Math.max(0,p.cower-dt);continue}if(p.room){tfRoomStep(p,dt);continue}if(p.go){tfGoStep(p,dt);continue}if(p.bus){stlPedStep(p,dt);continue}if(p.drv||p.cop)continue;if(p.off){roStep(p,dt);continue}tfWalkStep(p,dt);p.y+=(baseHeight(p.x,p.z)+tfLift(p.x,p.z)-p.y)*Math.min(1,dt*8)}
   if(mode==='walk'&&walker.visible){for(const c of tf.drive)wkPushRound(c,[-c.len*0.3,0,c.len*0.3],c.wid/2);for(const p of tf.people)if(!p.inside&&!p.drv&&!p.dead&&!p.hurt)wkPushRound(p,[0],0.22)}
-  tfDraw(dt);tfFgFirstOn();tfChip(dt)}
+  tfDraw(dt);tfChip(dt)}
 function tfShow(on){tf.on=on;for(const k in tf.carM||{})tf.carM[k].visible=false;$('#tfChip').hidden=!on||PHONE;for(const k in tf.M||{}){tf.M[k].m.visible=on;if(tf.M[k].lo)tf.M[k].lo.m.visible=false}for(const k in tf.pkI||{})for(const im of tf.pkI[k].all)im.visible=false;for(const c of tf.drive)c.g.visible=on;tfParkedShow(on);
   if(!on){if(tf.F&&tf.F.uh)tfUhOff();for(const k in tf.M||{}){const c=tf.M[k].fg;if(c&&c.object)c.object.visible=false}for(const c of tf.drive.slice())tfCarDrop(c);for(const p of tf.people.slice())tfDrop(p)}}
 // the breeze (rain.js's rainWind, in gusts, mph) on the townsfolk's loose shirts, skirts and hair (Human Forge 1.14
