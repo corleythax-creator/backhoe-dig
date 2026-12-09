@@ -207,7 +207,10 @@ function tourStart(fp,opt){
     renderer.setAnimationLoop(now=>{const t=performance.now();frame(now);if(last===now){tour.cpu=performance.now()-t;tourSample(now)}})}}
 
 // the run proper: on foot on Dexter's Island
-function tourBegin(){tour.readyT=tour.pt;tourPlace();orbitYaw=0;orbitPitch=0.32;tour.t=0;tour.pt=0;const P=tour.opt.part;
+// (what the report counts as made during the tour, and its long tasks, start here: a tour started as the cover lifts
+// waited above while the world finished loading, and the owner's v590 to v592 evening runs counted that loading as the
+// tour's: 5,000 meshes, 20 to 33 shaders and 100 long tasks that hands-off runs, started a minute later, never showed)
+function tourBegin(){tour.readyT=tour.pt;tour.mem0=Object.assign({},renderer.info.memory);tour.progs0=(renderer.info.programs||[]).length;tour.lt={n:0,ms:0,max:0};tourPlace();orbitYaw=0;orbitPitch=0.32;tour.t=0;tour.pt=0;const P=tour.opt.part;
   if(P==='town'){tourGo('tmoor','Tying up at the marina');return}
   if(P==='lake'){tourGo('boat',tour.route[0].n);return}
   tour.ph='start';tourLeg("Starting on Dexter's Island")}
