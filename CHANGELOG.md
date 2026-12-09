@@ -2,6 +2,10 @@
 
 Every version of Corley's Island, newest first, grouped by the day it went live (Central time). Made from `data/effort.js` by `tools/changelog.py`; don't edit it by hand. [Play any old version](https://corleys-island.vercel.app/versions/) · [Build log with charts](https://corleys-island.vercel.app/build.html)
 
+## Wednesday, December 9, 2026
+
+- **v595** (12:20 AM) The tour report lists every shader made during the tour with its leg and second, and counts meshes, shaders and long tasks from the tour's first leg, not from the click (a tour started as the cover lifts counted the loading)
+
 ## Tuesday, December 8, 2026
 
 - **v594** (11:42 PM) The saved tour report lost its freeze lines off the end since v591 made it longer (cut at 20,000 characters): they are saved ahead of the legs' tables now, and the cut is 40,000
