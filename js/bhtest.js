@@ -189,12 +189,16 @@ function bhtWho(prog){let who=null;scene.traverse(o=>{if(who||!o.material)return
     if(pr&&pr.currentProgram===prog){let n=o,s='';while(n&&!s){s=n.name;n=n.parent}who=(s?s+' ':'')+o.type+(m.color?' #'+m.color.getHexString():'')+(o.visible?'':' (hidden)');return}}});return who}
 function bhtNew(){const ps=renderer.info.programs||[],np=[];for(const p of ps)if(!bht.progs.has(p)){bht.progs.add(p);const w=bhtWho(p);np.push((p.name||String(p.cacheKey||'').split(',')[0])+(w?' for '+w:''))}
   const m=renderer.info.memory,o=bht.mem,r={prog:np,tex:Math.max(0,m.textures-o.textures),geo:Math.max(0,m.geometries-o.geometries)};bht.mem=Object.assign({},m);return r}
-function bhtHitch(ft,part){const sec=bht.sec;bht.sec={};const nw=bhtNew();if(ft<BHT_HITCH&&!bht.logAll)return {sec,nw};
+// (v592) and what the frame before it sent: the graphics card works a frame behind, so a stall from a big upload can
+// land in the next frame, which then shows none of its own (the PC's v591 tour: a 6.0 s freeze with no new shader,
+// picture or mesh in it)
+function bhtHitch(ft,part){const sec=bht.sec;bht.sec={};const nw=bhtNew(),pv=bht.pnw;bht.pnw=nw;if(ft<BHT_HITCH&&!bht.logAll)return {sec,nw};
   const top=Object.keys(sec).filter(n=>sec[n]>=5).sort((a,b)=>sec[b]-sec[a]).slice(0,4).map(n=>[BHT_TIMED[n],Math.round(sec[n])]);
   // (some timed parts run inside others, so this undercounts the time outside them: it errs low)
-  const work=Object.keys(sec).reduce((a,n)=>a+sec[n],0),h={ms:Math.round(ft*1000),part,pass:bht.pass,top,...nw,gpu:Math.max(0,Math.round(ft*1000-work)),own:(sec.bhtPlan||0)>=ft*500};if(ft>=BHT_HITCH)bht.hitches.push(h);if(bht.logAll)(bht.log||(bht.log=[])).push(h);return {sec,nw}}
+  const work=Object.keys(sec).reduce((a,n)=>a+sec[n],0),h={ms:Math.round(ft*1000),part,pass:bht.pass,top,...nw,gpu:Math.max(0,Math.round(ft*1000-work)),own:(sec.bhtPlan||0)>=ft*500,pv:pv&&(pv.prog.length||pv.tex||pv.geo)?{prog:pv.prog.length,tex:pv.tex,geo:pv.geo}:null};if(ft>=BHT_HITCH)bht.hitches.push(h);if(bht.logAll)(bht.log||(bht.log=[])).push(h);return {sec,nw}}
 const bhtHitchTxt=h=>`${(h.ms/1000).toFixed(1)} s${h.pass?' in pass '+h.pass:''}, ${h.part}${h.own?' (the test\'s own setup, not counted)':''}: `+(h.top.length?h.top.map(([n,ms])=>`${n} ${ms} ms`).join(', '):'no timed part stood out')+(h.gpu>=100?`, the browser and graphics card ${h.gpu} ms outside the game's code`:'')+
-  (h.prog.length?`; ${h.prog.length} new shader${h.prog.length>1?'s':''} (${h.prog.join(', ')})`:'')+(h.tex?`; ${h.tex} texture${h.tex>1?'s':''} uploaded`:'')+(h.geo?`; ${h.geo} new mesh${h.geo>1?'es':''}`:'');
+  (h.prog.length?`; ${h.prog.length} new shader${h.prog.length>1?'s':''} (${h.prog.join(', ')})`:'')+(h.tex?`; ${h.tex} texture${h.tex>1?'s':''} uploaded`:'')+(h.geo?`; ${h.geo} new mesh${h.geo>1?'es':''}`:'')+
+  (h.pv?`; the frame before: ${[h.pv.prog?h.pv.prog+' new shader'+(h.pv.prog>1?'s':''):'',h.pv.tex?h.pv.tex+' texture'+(h.pv.tex>1?'s':'')+' uploaded':'',h.pv.geo?h.pv.geo+' new mesh'+(h.pv.geo>1?'es':''):''].filter(Boolean).join(', ')}`:'');
 function bhtSample(dt){bht.camDt=dt;const now=performance.now(),ft=bht.lastNow?(now-bht.lastNow)/1000:0;bht.lastNow=now;
   const k=({in:0,swap:0,ctl:1,reach:2,plunge:3,drag:3,curl:3,out:4,dump:5})[bht.ph],p=bht.parts[k];if(p&&ft)bhtHitch(ft,p.name);if(!ft||!p)return;if(bht.pt>0.2){p.ft.push(ft);p.tris+=renderer.info.render.triangles;p.k++}
   bench.barT-=ft;if(bench.barT<=0){bench.barT=0.2;const M=bhtM(),P=bht.pass?` · pass ${bht.pass} of ${BHT_PASSES}`:'',L=M.load();

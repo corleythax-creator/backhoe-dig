@@ -408,7 +408,7 @@ function tfUhLoad(body,done){const F=tf.F,U=F.uh,id='island_'+body,fin=()=>{if(d
   F.f.hero(id,{ultra:true,autoLod:false,castShadow:!!gfxCur.pbr,receiveShadow:true}).then(h=>{U.busy=0;if(!h.ultra){h.dispose();fin();return}
     if(window.HumanForgeFace)try{HumanForgeFace.rig(THREE,h)}catch(e){console.warn('townsfolk face:',e)}
     h.object.traverse(o=>{if(o.isMesh){const M=o.material;M.envMap=skyEnv;M.envMapIntensity=0.5;tfSkinLook(M);o.castShadow=!!gfxCur.pbr}});h.object.visible=false;scene.add(h.object);(U.types||(U.types={}))[id]=h.type;
-    U.busy=1;return gpuWarm(h.object).then(()=>{U.busy=0;tfUhPool(h);fin()})})
+    U.busy=1;return gpuWarm(h.object).then(()=>{U.busy=0;tfUhPool(h);tfFW.q.push({object:h.object});fin()})})
     .catch(e=>{U.busy=0;fin();console.warn('townsfolk ultra:',id,e)})}
 function tfUhFree(p){const h=p.uh;p.uh=null;h.object.visible=false;tfUhHold(null,h);tfUhReach(null,h);tfUhPool(h)}
 // a close-up going in or out of a shop reaches for the door's handle as it swings open (Human Forge 1.15 h.reach: the
@@ -1031,7 +1031,8 @@ function tfParkedShow(on){if(on===tf.parkedOn)return;tf.parkedOn=on;const ks=Obj
 // culled), so its geometry and its shader reach the graphics card then, not in the frame someone wearing it first
 // comes into view: on the PC's v591 tour (the camera turning round) the view swinging from the lake to the town at
 // the marina brought ~19 looks in at once, 0.3 to 0.5 M indices of new people in a frame and two new shaders, and the
-// PC froze 6.0 s "outside the game's code" (tfFgFirstOn after tfDraw, undone at the next tick's start)
+// PC froze 6.0 s "outside the game's code" (tfFgFirstOn after tfDraw, undone at the next tick's start). A close-up
+// (tfUhLoad) gets the same once it is in the pool: ~460k indices in one hero, first drawn as you stop by someone
 const tfFW={q:[],cur:null};
 function tfFgFirstOff(){const c=tfFW.cur;if(!c)return;tfFW.cur=null;const o=c.object;o.scale.copy(c._fwS);o.traverse(q=>{if(q._fwC!==undefined){q.frustumCulled=q._fwC;delete q._fwC}});o.visible=false;o.count=0}
 function tfFgFirstOn(){while(tfFW.q.length){const c=tfFW.q.shift(),o=c.object;if(!o||!o.parent||o.visible)continue;
