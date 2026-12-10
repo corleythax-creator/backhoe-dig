@@ -1,7 +1,7 @@
 // Corley's Island build-time tracking, read as data by build.html and the master dashboard. Add a version entry when one ships.
 window.EFFORT = {
  "project": "Corley's Island",
- "updated": "2026-12-10T21:16:00Z",
+ "updated": "2026-12-10T22:03:00Z",
  "rateUsd": 100,
  "method": {
   "dh": "Developer hours without AI: what one experienced three.js developer would need to build each version's features by hand, judged feature by feature.",
@@ -288,9 +288,9 @@ window.EFFORT = {
   },
   {
    "d": "2026-12-10",
-   "dh": 3,
-   "act": 0.5,
-   "versions": 1
+   "dh": 17,
+   "act": 1,
+   "versions": 2
   }
  ],
  "extra": [
@@ -5673,6 +5673,15 @@ window.EFFORT = {
    "tris": 5797946,
    "chars": 3316297,
    "what": "The town's shut outside doors are drawn as a few meshes for the whole town instead of three or four per building (glass stays each building's own; Tuning: Town, bfDoorJoin), for fewer draws on Main Street at night. The tour report counts them as Buildings: doors."
+  },
+  {
+   "v": 598,
+   "asked": "2026-12-10T14:19:00-06:00",
+   "live": "2026-12-10T16:03:10-06:00",
+   "dh": 14,
+   "tris": 6039043,
+   "chars": 3360265,
+   "what": "21 town detail items: dressed shop windows, hanging blade signs, sidewalk spill by shop hours, door mats, boxwoods, baskets and banners, street signs, notice board, worn brick and road paint, STOP words and yellow curbs, gutter leaves, stains, weeds, a paper in the wind, upstairs blinds, wet gutters, winter salt, leaf edges"
   }
  ]
 };
