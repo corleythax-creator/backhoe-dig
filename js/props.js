@@ -87,6 +87,10 @@ const PROPS={
   beehive:{n:'Beehives',cat:7,w:1.4,d:0.6,cap:40,solid:1},
   well:{n:'Wishing well',cat:7,w:1.6,d:1.6,cap:20,solid:[0.75,0.75],deep:1},
   bookbox:{n:'Little free library',cat:7,w:0.65,d:0.45,soft:1,cap:40,solid:[0.06,0.06]},
+  // set out on the sidewalk in front of the shops while they are open (shopfront.js, item 117); the editor can place them too
+  produce:{n:'Produce stand',cat:6,w:1.5,d:0.7,cap:40,solid:[0.75,0.35]},
+  flowerbkt:{n:'Flower buckets',cat:7,w:1.1,d:0.5,cap:40,solid:[0.55,0.25]},
+  bookcart:{n:'Book cart',cat:6,w:1.0,d:0.5,cap:40,solid:[0.5,0.25]},
   coop:{n:'Chicken coop',cat:7,w:1.4,d:2.2,cap:10,solid:[0.7,0.5],deep:1},
   // the yard and play
   firepit:{n:'Fire pit',cat:4,w:1.3,d:1.3,cap:40,lamp:['fire',[[0,0.45,0]]]},
@@ -118,7 +122,12 @@ const PROPS={
   bunting:{n:'Bunting (20 ft)',cat:4,w:6.1,d:0.1,cap:120},
   wreath:{n:'Wreath',cat:7,w:0.75,d:0.2,cap:320,noEd:1,pk:45},
   flagfan:{n:'Flag fan bunting',cat:4,w:1.3,d:0.1,cap:240,noEd:1},
-  postflag:{n:'Flag on a bracket',cat:4,w:0.3,d:1.2,cap:240,noEd:1}};
+  postflag:{n:'Flag on a bracket',cat:4,w:0.3,d:1.2,cap:240,noEd:1},
+  // the town's own dressing (shopfront.js: town detail items 115, 120, 122): hung on Main Street's lamps and set by doors
+  hbasket:{n:'Hanging flower basket',cat:7,w:0.5,d:0.9,cap:60,noEd:1},
+  lbanner:{n:'Lamp post banner',cat:4,w:0.1,d:0.7,cap:60,noEd:1},
+  doormat:{n:'Door mat',cat:7,w:0.9,d:0.6,cap:120},
+  notice:{n:'Community notice board',cat:6,w:1.3,d:0.3,cap:20,solid:[0.65,0.12]}};
 // the Things library's groups (the editor's drawer and the block bar's What list)
 const ED_KIND_CATS=['Trees and rocks','Buildings','Fencing','Site gear','Yard','Lights','Road and traffic','Farm and garden','Play','Dock and water'];
 // the string lights' bulbs, hung on a sagging wire between the two poles
@@ -338,6 +347,19 @@ const PROP_MODELS={
     {const [y,z]=at(0.157,0.48);B.box(0.009,0.314,0.36,0x23336e,0,y,z,-th,0,0)}
     for(let r=0;r<3;r++)for(let q=0;q<4;q++){const [y,z]=at(0.05+r*0.1,0.34+q*0.09);B.box(0.012,0.018,0.018,0xf2efe6,0,y,z,-th,0,0)}},
   // fir and boughs in a ring, berries and a red bow at its foot (its middle 16 in up)
+  // a coco-lined wire basket of trailing flowers on an iron arm from the post (the arm along +z)
+  hbasket:B=>{B.box(0.04,0.04,0.62,0x26282a,0,0.42,0.3);B.box(0.02,0.3,0.02,0x26282a,0,0.27,0.58);B.geo(new THREE.SphereGeometry(0.22,10,6,0,6.283,Math.PI/2,Math.PI/2),0x6a4a2c,0,0.1,0.58);
+    B.geo(new THREE.SphereGeometry(0.26,10,6).scale(1,0.55,1),0x3f7a32,0,0.12,0.58);const F=[0xd8304a,0xf0f0ea,0xb04aa0,0xf08a30,0xe86a8a,0x4a6ad8];
+    for(let k=0;k<16;k++){const a=k*0.79,r=0.18+(k%3)*0.04;B.geo(new THREE.SphereGeometry(0.045,6,4),F[k%6],Math.cos(a)*r,0.16-(k%4)*0.07,0.58+Math.sin(a)*r)}
+    for(let k=0;k<7;k++){const a=k*0.9;B.box(0.03,0.32,0.03,0x3f7a32,Math.cos(a)*0.22,-0.08,0.58+Math.sin(a)*0.22)}},
+  // a fabric banner on two short arms off the post, the town's colours with a lake and pine (both faces painted alike)
+  lbanner:B=>{for(const y of [0.5,-0.5])B.box(0.03,0.03,0.42,0x26282a,0,y,0.21);B.box(0.015,1.0,0.36,0x1f3a5f,0,0,0.25);B.box(0.017,0.16,0.36,0xe0c27a,0,0.34,0.25);
+    B.box(0.017,0.22,0.24,0x2f6a8a,0,-0.18,0.25);B.box(0.018,0.3,0.06,0x2f4a3a,0,0.02,0.25);B.box(0.017,0.06,0.36,0xe0c27a,0,-0.44,0.25)},
+  doormat:B=>{B.box(0.9,0.015,0.6,0x3a2e24,0,0.008,0);B.box(0.78,0.017,0.48,0x5a4a38,0,0.009,0)},
+  // a roofed board on two posts with notices pinned up: lost cat, a bake sale, guitar lessons, the fishing derby
+  notice:B=>{for(const x of [-0.6,0.6])B.box(0.09,1.9,0.09,0x5a3a22,x,0.95,0);B.box(1.12,0.8,0.05,0x8a6a44,0,1.4,0);B.box(1.0,0.7,0.02,0xb8925a,0,1.4,0.03);
+    B.gable(1.4,0.36,0.22,0x3a3a3c,0,1.92,0);const P=[0xf4f0e6,0xf2e27a,0xa8d8f0,0xf4c8d8,0xe8e8e0,0xc8f0c0];
+    for(let k=0;k<9;k++)B.box(0.18+(k%3)*0.03,0.22+(k%2)*0.05,0.005,P[k%6],-0.34+(k%3)*0.33+(k%2?0.04:0),1.6-((k/3)|0)*0.22,0.045)},
   wreath:B=>{B.tor(0.3,0.085,0x1f3d24,0,0.4,0,0);for(let k=0;k<18;k++){const a=k*Math.PI/9,c=Math.cos(a),s=Math.sin(a);
       B.ball(0.075,k%2?0x2a4f2e:0x1a3620,c*0.3,0.4+s*0.3,0.04,1.3,0.9,0.7);if(k%3===1)B.ball(0.024,0xc01a20,c*0.36,0.4+s*0.36,0.08)}
     for(const sx of [-1,1]){B.box(0.16,0.09,0.04,0xb3141c,sx*0.08,0.12,0.1,0,0,sx*0.35);B.box(0.045,0.2,0.02,0xb3141c,sx*0.05,0.0,0.09,0,0,sx*0.25)}
@@ -351,6 +373,21 @@ const PROP_MODELS={
   well:B=>{for(let k=0;k<12;k++){const a=k*Math.PI/6;B.box(0.38,0.7,0.2,k%2?0x8a8580:0x7a7570,Math.cos(a)*0.66,0.35,Math.sin(a)*0.66,0,-a+Math.PI/2,0)}
     B.cyl(0.6,0.6,0.02,12,0x24404a,0,0.4,0);for(const x of [-0.75,0.75])B.box(0.1,1.5,0.1,0x7a5a3a,x,1.1,0);B.gable(1.3,1.3,0.5,0x6a3a2a,0,1.82,0,Math.PI/2);
     B.cyl(0.03,0.03,1.6,6,0x5a4030,0,1.4,0,0,0,Math.PI/2);B.box(0.012,0.35,0.012,0x8a7a5a,0,1.22,0);B.cyl(0.1,0.08,0.15,8,0x7a5a3a,0,0.98,0)},
+  // crates of fruit and vegetables on a stepped wooden stand, tipped toward the walk
+  produce:B=>{for(const x of [-0.68,0.68])for(const z of [-0.3,0.3])B.box(0.05,0.62,0.05,0x7a5a3a,x,0.31,z);B.box(1.45,0.03,0.66,0x8a6a44,0,0.62,0);
+    const C=[0xc8302a,0x3f8a2a,0xe8a020,0xd86a1e,0x7a2a5a,0xe0c840];for(let i=0;i<6;i++){const x=-0.48+(i%3)*0.48,z=i<3?-0.14:0.17,y=i<3?0.72:0.86;
+      B.box(0.44,0.16,0.3,0xa8865a,x,y,z,i<3?0.25:0.18,0,0);for(let k=0;k<6;k++)B.geo(new THREE.SphereGeometry(0.045,6,4),C[i%6],x-0.14+(k%3)*0.14,y+0.1,z-0.05+((k/3)|0)*0.1)}
+    B.box(1.45,0.025,0.25,0x6a4a2c,0,0.45,0.05)},
+  // galvanised buckets of cut flowers in two rows, the back row on an upturned crate
+  flowerbkt:B=>{B.box(1.0,0.3,0.24,0x8a6a44,0,0.15,-0.12);const F=[0xd8304a,0xf2d040,0xf0f0ea,0xb04aa0,0xf08a30,0xe86a8a];
+    for(let i=0;i<6;i++){const x=-0.36+(i%3)*0.36,z=i<3?-0.12:0.14,y=i<3?0.3:0;B.cyl(0.13,0.1,0.3,10,0x9aa0a4,x,y+0.15,z);
+      B.cyl(0.006,0.006,0.32,4,0x3f6a2a,x,y+0.42,z);B.geo(new THREE.SphereGeometry(0.16,8,6).scale(1,0.7,1),0x3f7a32,x,y+0.48,z);
+      for(let k=0;k<5;k++){const a=k*1.26+i;B.geo(new THREE.SphereGeometry(0.05,6,4),F[(i+k)%6],x+Math.cos(a)*0.1,y+0.56+(k%2)*0.04,z+Math.sin(a)*0.1)}}},
+  // a low wooden cart of second-hand books, spines up, a price card on a stick
+  bookcart:B=>{for(const x of [-0.42,0.42])for(const z of [-0.18,0.18])B.box(0.04,0.55,0.04,0x5a3a22,x,0.275,z);B.box(0.95,0.18,0.45,0x6a4a2c,0,0.62,0,0.12,0,0);
+    const C=[0x7a2a22,0x1f3a5f,0x2f4a3a,0xb8922a,0x5a2a4a,0xd8d0b8,0x3a2a20];for(let i=0;i<14;i++)B.box(0.05,0.2,0.15,C[i%7],-0.39+i*0.06,0.76,-0.02,0.12,0,0);
+    B.box(0.85,0.03,0.4,0x6a4a2c,0,0.18,0);for(let i=0;i<10;i++)B.box(0.07,0.16,0.18,C[(i*3)%7],-0.36+i*0.08,0.28,0);
+    B.box(0.012,0.3,0.012,0x5a3a22,0.4,0.85,-0.15);B.box(0.16,0.11,0.01,0xf1ead8,0.4,1.02,-0.15)},
   bookbox:B=>{B.box(0.1,1.1,0.1,0x7a5a3a,0,0.55,0);B.box(0.55,0.5,0.4,0xb84a3a,0,1.35,0);B.gable(0.65,0.5,0.2,0x4a4a4e,0,1.6,0);
     B.box(0.45,0.38,0.02,0x9ec4d8,0,1.35,0.2);for(let k=0;k<6;k++)B.box(0.06,0.14,0.12,[0x2f5fa8,0xd8b030,0x3a7a3a,0xc8402a,0x6a4a8a,0xe8e0d0][k],-0.17+k*0.068,1.42,0.12);
     B.box(0.42,0.02,0.3,0x8a5a3a,0,1.34,0.05);B.box(0.36,0.06,0.02,0xf4f0e0,0,1.62,0.2)},
@@ -443,6 +480,8 @@ const PROP_FF={
   chainlink:{f:'ff_fence_chainlink',n:'Chain-link fence (10 ft)',cat:2,sh:'fence',col:0x9a9ea1,w:3.12,d:0.07,h:1.91,solid:[1.56,0.04],run:1,cap:400},
   tempfence:{f:'ff_fence_temporary',n:'Temporary fence panel',cat:2,sh:'fence',col:0xb0b4b8,w:3.87,d:0.79,h:1.99,solid:[1.94,0.39],run:1,cap:400},
   manhole:{f:'ff_manhole_cover',n:'Manhole cover',cat:6,sh:'cyl',col:0x3a3a3a,w:1.07,d:1.07,h:0.03,solid:0,cap:150},
+  boxwood:{f:'ff_boxwood_globe',n:'Boxwood (clipped)',cat:7,sh:'box',col:0x2f5a2a,w:0.91,d:0.91,h:0.91,solid:[0.4,0.4],cap:120},
+  salerack:{f:'ff_clothes_rack',n:'Clothes rack',cat:6,sh:'box',col:0x8a8f94,w:1.22,d:0.61,h:1.52,solid:[0.6,0.27],cap:40},
   storminlet:{f:'ff_storm_inlet',n:'Storm drain inlet',cat:6,sh:'box',col:0x8a8a86,w:1.52,d:1.26,h:0.16,solid:0,cap:150},
   trashslat:{f:'ff_trash_receptacle',n:'Trash receptacle (steel slat)',cat:6,sh:'cyl',col:0x2f3a34,w:0.72,d:0.72,h:1.09,solid:[0.33,0.33],cap:150},
   drinkfount:{f:'ff_drinking_fountain',n:'Drinking fountain',cat:6,sh:'cyl',col:0x5a6268,w:0.59,d:0.78,h:1,solid:[0.28,0.36],cap:150},

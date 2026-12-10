@@ -87,11 +87,13 @@ function isleLitter(){const c=isleCal(),n=Math.round(TU.isleDebris??10),D=[];
   ISLE.st.deb=D;ISLE.dirty=true;return D.length}
 
 // ---------- laying it out ----------
-function isleLay(){const s=gsStage(),hk=typeof holKey==='function'?holKey():'',key=s+':'+ISLE.st.deb.length+':'+hk;if(key===ISLE.built)return;ISLE.built=key;PROP_EXTRA.length=0;
+function isleLay(){const s=gsStage(),hk=typeof holKey==='function'?holKey():'',key=s+':'+ISLE.st.deb.length+':'+hk+':'+(typeof sfKey==='function'?sfKey():'');if(key===ISLE.built)return;ISLE.built=key;PROP_EXTRA.length=0;
   for(const [t,u,v,yaw,a,b,sc] of GS_ITEMS)if(PROPS[t]&&s>=a&&(b==null||s<=b))PROP_EXTRA.push({t,x:GS_X+u,z:GS_Z+v,yaw:yaw||0,s:sc||1,c:0,gs:1});
   for(const [t,x,z,yaw,sc] of ISLE.st.deb)PROP_EXTRA.push({t,x,z,yaw,s:sc,c:0,deb:1});
   // the holiday's decorations (holiday.js)
   if(hk)for(const a of HOL.items)PROP_EXTRA.push(a);
+  // what the shops set out on the sidewalk (shopfront.js)
+  if(typeof sfSpill==='function')for(const a of sfSpill())PROP_EXTRA.push(a);
   propsBuild()}
 
 // ---------- each day ----------

@@ -257,6 +257,7 @@ const TUNE=[
   ['seasonGrass','Island time','How brown the grass goes in winter',0.62,'pct',0,100,5],
   ['windDay','Island time','The day\'s wind (grass, trees, rain and the square\'s flag follow it; 0 calm)',1,'pct',0,300,5],
   ['litter','Island time','Fallen leaves under the trees and in the gutters, and grit after storms (0 none)',1,'pct',0,100,5],
+  ['shopWin','Island time','Window displays behind the shops\' glass on Main Street (0 off)',1,'pct',0,100,100],
   ['prints','Island time','Wet footprints and tyre tracks on hard ground after rain (1 yes, 0 none)',1,'n',0,1,1],
   ['printDry','Island time','How long wet prints and tracks take to dry',120,'s',10,600,5],
   ['printSnow','Island time','How long footprints and tracks in snow last (they go sooner if the snow melts)',900,'s',60,3600,30],
