@@ -4,6 +4,7 @@ Every version of Corley's Island, newest first, grouped by the day it went live 
 
 ## Wednesday, December 9, 2026
 
+- **v596** (8:29 PM) High graphics draws at full resolution again; the 75% default from v588 looked blurry
 - **v595** (12:20 AM) The tour report lists every shader made during the tour with its leg and second, and counts meshes, shaders and long tasks from the tour's first leg, not from the click (a tour started as the cover lifts counted the loading)
 
 ## Tuesday, December 8, 2026

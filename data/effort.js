@@ -1,7 +1,7 @@
 // Corley's Island build-time tracking, read as data by build.html and the master dashboard. Add a version entry when one ships.
 window.EFFORT = {
  "project": "Corley's Island",
- "updated": "2026-12-09T06:20:00Z",
+ "updated": "2026-12-10T02:29:00Z",
  "rateUsd": 100,
  "method": {
   "dh": "Developer hours without AI: what one experienced three.js developer would need to build each version's features by hand, judged feature by feature.",
@@ -282,9 +282,9 @@ window.EFFORT = {
   },
   {
    "d": "2026-12-09",
-   "dh": 0.4,
-   "act": 0.5,
-   "versions": 1
+   "dh": 0.65,
+   "act": 1,
+   "versions": 2
   }
  ],
  "extra": [
@@ -5649,6 +5649,15 @@ window.EFFORT = {
    "tris": 5846626,
    "chars": 3311094,
    "what": "The tour report lists every shader made during the tour with its leg and second, and counts meshes, shaders and long tasks from the tour's first leg, not from the click (a tour started as the cover lifts counted the loading)"
+  },
+  {
+   "v": 596,
+   "asked": "2026-12-10T19:19:00-06:00",
+   "live": "2026-12-09T20:29:56-06:00",
+   "dh": 0.25,
+   "tris": 6037562,
+   "chars": 3311150,
+   "what": "High graphics draws at full resolution again; the 75% default from v588 looked blurry"
   }
  ]
 };
