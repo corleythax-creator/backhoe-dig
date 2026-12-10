@@ -140,3 +140,8 @@ is the history behind them.
 
 Project memory (claude.ai project) has the long notes: load-items, frame-rate-items, frame-rate-pc-tours,
 realism-items, realism-items-2, continuity, graphics-perf-plan.
+
+## Dec 8 evening (v590–v593)
+- Tour camera now turns all the way round every 40 s (`TOUR_SPIN`, `&still` keeps the old fixed view); reports list draws in view by kind.
+- v592 PC tour: 10 freezes. Main Street at night 6.9/1.3/0.6 s were inside three's `probe` (`clientWaitSync` with the flush flag, from `readRenderTargetPixelsAsync`). v593 swaps all three readbacks (ground bounce, auto exposure, rain drips) to `glReadAsync` (core.js: `getSyncParameter`, no flush). Not proven until the next PC tour.
+- Still open: two ~1.95 s "Drawing the frame" freezes on Main Street at night and 3.7 s at the marina (new meshes on first view; 32 shaders built mid-run). A pre-draw of the townsfolk crowds was tried and reverted (it never reached the meshes). Night adds almost no draws over day (1,011 vs 1,027 headless).
