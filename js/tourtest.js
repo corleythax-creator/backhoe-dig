@@ -347,7 +347,7 @@ const TOUR_KINDS={forgetown:'Buildings: other',trees:'Trees',plant:'Trees',turf:
   bridges:'Bridges',props:'Props',interiors:'Older rooms',street:'Street things',streets:'Street things',train:'Train',birds:'Birds',litter:'Litter and leaves',pebbles:'Pebbles',shadowproxy:'Shadow stand-ins'};
 const tourTri={on:false,orig:null,kind:new WeakMap(),lot:null,lotN:-1,v:null,s:null,fx:new Set(),fxN:-1};
 function tourTriKind(o){const T=tourTri;let k=T.kind.get(o);if(k)return k;
-  if(/^bfv?:/.test(o.name))k='Buildings: walls and roofs';else if(T.fx.has(o))k='Still things, merged (town pieces, docks, fences, signs)';
+  if(/^bfv?:/.test(o.name))k='Buildings: walls and roofs';else if(o.name==='bfdoors')k='Buildings: doors';else if(T.fx.has(o))k='Still things, merged (town pieces, docks, fences, signs)';
   else{let src='',role='';for(let q=o;q&&q!==scene;q=q.parent){if(!role&&T.lot.has(q))role=T.lot.get(q);if(q.userData&&q.userData.pfSrc)src=q.userData.pfSrc}k=role||TOUR_KINDS[src]||src||'Other'}
   T.kind.set(o,k);return k}
 function tourTriBegin(){const T=tourTri,R=renderer;if(T.on)return;const lots=typeof bf==='object'&&bf.lots?bf.lots:[],n=lots.filter(L=>L.b).length;

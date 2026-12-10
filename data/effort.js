@@ -1,7 +1,7 @@
 // Corley's Island build-time tracking, read as data by build.html and the master dashboard. Add a version entry when one ships.
 window.EFFORT = {
  "project": "Corley's Island",
- "updated": "2026-12-10T02:29:00Z",
+ "updated": "2026-12-10T21:16:00Z",
  "rateUsd": 100,
  "method": {
   "dh": "Developer hours without AI: what one experienced three.js developer would need to build each version's features by hand, judged feature by feature.",
@@ -285,6 +285,12 @@ window.EFFORT = {
    "dh": 0.65,
    "act": 1,
    "versions": 2
+  },
+  {
+   "d": "2026-12-10",
+   "dh": 3,
+   "act": 0.5,
+   "versions": 1
   }
  ],
  "extra": [
@@ -5658,6 +5664,15 @@ window.EFFORT = {
    "tris": 6037562,
    "chars": 3311150,
    "what": "High graphics draws at full resolution again; the 75% default from v588 looked blurry"
+  },
+  {
+   "v": 597,
+   "asked": "2026-12-10T14:12:00-06:00",
+   "live": "2026-12-10T15:16:37-06:00",
+   "dh": 3,
+   "tris": 5797946,
+   "chars": 3316297,
+   "what": "The town's shut outside doors are drawn as a few meshes for the whole town instead of three or four per building (glass stays each building's own; Tuning: Town, bfDoorJoin), for fewer draws on Main Street at night. The tour report counts them as Buildings: doors."
   }
  ]
 };
