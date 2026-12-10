@@ -98,7 +98,7 @@ GFX.ultra=Object.assign({},GFX.high,{csm:240,csmSh:4096,name:'Ultra',forge:'hi',
 GFX.low.taa=GFX.med.taa=GFX.high.taa=false;GFX.ultra.taa=true;for(const k in GFX)GFX[k].up=1;GFX.low.shafts=GFX.med.shafts=GFX.high.shafts=false;GFX.ultra.shafts=true;GFX.ultra.cull=2;GFX.ultra.headSh=1024;
 // High (owner, Dec 8): the two nearest townsfolk in full detail (item 84), and drawn at 75% and built up to full size from
 // the last frames (item 69, "Sharp at lower resolution"; Steady edges comes on with it)
-GFX.high.fgUltra=2;GFX.high.up=0.75;
+GFX.high.fgUltra=2;// High draws at full resolution again (owner, Dec 10: 75% looked blurry)
 // (their full-detail meshes and pictures are loaded only while you stand still by someone, not as you walk: townfolk.js tfUhPick)
 GFX.high.fgCalm=1;
 // VR through a PC: the eye buffer drawn larger than the headset's own and scaled down (supersampling), for sharper edges
