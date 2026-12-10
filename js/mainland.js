@@ -668,8 +668,30 @@ vec2 stPom(vec2 uv,vec3 V,vec3 L,float dep,out float sh){sh=1.0;if(dep<1e-5||V.z
   return p;}
 `;
 const ST_POM_ON='defined(USE_NORMALMAP_TANGENTSPACE)&&defined(USE_ROUGHNESSMAP)';
+// wear on the paving (102): the colour drifting brick to brick and block to block, the wheel tracks of Main Street's two
+// lanes darker and smoother (worn into the brick), a drip line of oil down each lane's middle, and here and there an
+// asphalt patch over an old utility cut (no relief, rougher). From world position, so every brick street gets the
+// drift and patches and only Main Street the lanes' wear
+const ST_WEAR_V='varying vec3 vStW;\n',ST_WEAR=`varying vec3 vStW;
+float stWh(vec2 p){return fract(sin(dot(p,vec2(12.9898,78.233)))*43758.5453);}
+float stWn(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.0-2.0*f);return mix(mix(stWh(i),stWh(i+vec2(1,0)),f.x),mix(stWh(i+vec2(0,1)),stWh(i+vec2(1,1)),f.x),f.y);}
+`;
 function stPomPatch(sh){sh.uniforms.uStRel=this.userData.relU;
-  sh.fragmentShader=sh.fragmentShader.replace('void main() {',`#if ${ST_POM_ON}\n${ST_POM}#endif\nvoid main() {`)
+  sh.vertexShader=ST_WEAR_V+sh.vertexShader.replace('#include <project_vertex>','#include <project_vertex>\nvStW=(modelMatrix*vec4(transformed,1.0)).xyz;');
+  sh.fragmentShader=sh.fragmentShader.replace('void main() {',`${ST_WEAR}#if ${ST_POM_ON}\n${ST_POM}#endif\nvoid main() {\nfloat stPa=0.0,stTr=0.0;`)
+    .replace('#include <color_fragment>',`#include <color_fragment>
+{vec2 w=vStW.xz;float n1=stWn(w*0.4),n2=stWn(w*1.6+5.0),n3=stWn(w*vec2(4.0,0.35)+11.0);
+  diffuseColor.rgb*=mix(0.88,1.1,n1*0.65+n2*0.35);
+  float ms=step(abs(w.x),4.0)*step(556.0,w.y)*step(w.y,724.5),ax=abs(w.x);
+  stTr=ms*(smoothstep(0.5,0.15,abs(ax-1.2))+smoothstep(0.5,0.15,abs(ax-2.8)))*(0.65+0.35*n2);
+  float oil=ms*smoothstep(0.32,0.0,abs(ax-2.0))*(0.35+0.65*n3);
+  diffuseColor.rgb*=(1.0-0.12*stTr)*(1.0-0.16*oil);
+  vec2 cs=vec2(6.0,9.0),c=floor(w/cs),f=fract(w/cs);float h=stWh(c+3.7),h2=stWh(c+9.1),h3=stWh(c+1.3);
+  vec2 o=vec2(0.05+0.45*h2,0.05+0.5*h3),sz=h2>0.5?vec2(0.9-o.x,0.07+0.05*h3):vec2(0.12+0.25*h3,0.1+0.25*h2);
+  vec2 q=(f-o)*cs,e=sz*cs;float ed=min(min(q.x,e.x-q.x),min(q.y,e.y-q.y)),j=0.03*(stWn(w*7.0)-0.5);
+  stPa=step(0.82,h)*step(-j,ed);
+  if(stPa>0.5){float g=0.14+0.05*stWn(w*3.0)+0.03*stWn(w*19.0);diffuseColor.rgb=vec3(g,g,g*0.97)*(1.0-0.25*smoothstep(0.06,0.0,ed));}}`)
+    .replace('#include <roughnessmap_fragment>','#include <roughnessmap_fragment>\nroughnessFactor=mix(roughnessFactor*(1.0-0.18*stTr),0.92,stPa);')
     .replace('#include <map_fragment>',`#if ${ST_POM_ON}
 float stSh=1.0;vec2 stUv=vNormalMapUv;
 {mat3 sT=getTangentFrame(-vViewPosition,normalize(vNormal),vNormalMapUv);vec3 sL=vec3(0.0,0.0,-1.0);
@@ -683,7 +705,8 @@ stUv=stPom(vNormalMapUv,normalize(vViewPosition)*sT,sL,uStRel*(1.0-smoothstep(25
 #endif
 #include <map_fragment>`)
     .replace('#include <normal_fragment_begin>',`#include <normal_fragment_begin>\n#if ${ST_POM_ON}\n#define vNormalMapUv stUv\n#endif`)
-    .replace('#include <lights_fragment_begin>',`#include <lights_fragment_begin>\n#if ${ST_POM_ON}\nreflectedLight.directDiffuse*=stSh;reflectedLight.directSpecular*=stSh;\n#endif`)}
+    .replace('#include <normal_fragment_maps>','#include <normal_fragment_maps>\nnormal=normalize(mix(normal,nonPerturbedNormal,stPa));')
+    .replace('#include <lights_fragment_begin>',`#include <lights_fragment_begin>\n#if ${ST_POM_ON}\nstSh=mix(stSh,1.0,stPa);reflectedLight.directDiffuse*=stSh;reflectedLight.directSpecular*=stSh;\n#endif`)}
 // a surface's material, made the first time a street uses it, in its mean colour until the library's pictures load
 // (shopLoad); its relief maps load the first time relief is on (shopPbr)
 function stSurfMat(f){const d=ST_SURF[f];if(d.m)return d.m;
@@ -801,9 +824,39 @@ function mstRamp(x,z){for(const r of MST_RAMPS){const a=r.ax==='z'?z:x,d=(r.ax==
 function mstLift(x,z){if(z<MST.z0||z>MST.z1)return 0;const ax=Math.abs(x),C0=MST.cz-MST.cw,C1=MST.cz+MST.cw,WE=MST.x+MST.curb+MST.walk;
   if(ax<MST.x)return MST.lift;if(ax>140)return 0;if(z>=C0&&z<=C1)return MST.lift;if(z<576.5||ax>128)return 0;
   return ax<=WE||z>=C0-3.3&&z<C0||z>C1&&z<=C1+3.3?mstRamp(x,z):0}
+// the curbs, gutters and sidewalks of Main Street and the cross street, lived on (103, 104): a dark water line down
+// each gutter against the curb with a green tinge, tyre scuffs on the curb's edge, the sidewalk's drip line along the
+// curb, blotches where things were spilled and dried, and old chewing gum pressed flat near the shops. From world
+// position, on the two concrete materials (so wherever else they are used, away from these streets, they are as they
+// were); one more shader for each of the two
+const TW_GLSL=`{vec2 w=vTwW.xz;float a=-9.0;
+  if(w.y>556.0&&w.y<724.5&&abs(w.x)<8.5)a=abs(w.x)-4.0;else if(abs(w.y-652.0)<8.0&&abs(w.x)>4.0&&abs(w.x)<140.0)a=abs(w.y-652.0)-3.5;
+  if(a>-0.45){float n1=stWn(w*0.9),n2=stWn(w*3.3+7.0),n3=stWn(w*vec2(0.6,0.6)*4.0+3.0);
+    if(a<0.0){float k=smoothstep(-0.26,-0.03,a)*(0.55+0.45*n1);diffuseColor.rgb*=1.0-0.3*k;diffuseColor.rgb=mix(diffuseColor.rgb,diffuseColor.rgb*vec3(0.86,0.96,0.8),0.6*k*n2);
+      // (135) in rain the gutter runs: a dark wet ribbon against the curb with streaks moving down it toward the drains
+      if(uTw.x>0.02){float al=abs(w.x)<8.5&&w.y>556.0?w.y:w.x,ac=a,fl=stWn(vec2(al*1.3-uTw.y*1.6*sign(sin(al*0.05)+0.3),ac*9.0)),rib=smoothstep(-0.34,-0.08,a)*uTw.x;
+        twRun=rib*(0.6+0.4*fl);diffuseColor.rgb*=1.0-0.35*rib;}}
+    else if(a<0.16){diffuseColor.rgb*=1.0-0.28*smoothstep(0.6,0.85,n2)*smoothstep(0.16,0.05,a);}
+    else{diffuseColor.rgb*=1.0-0.09*smoothstep(0.42,0.17,a);diffuseColor.rgb*=1.0-0.12*smoothstep(0.55,0.8,n1*0.7+n3*0.3);
+      vec2 c=floor(w/0.32),f=fract(w/0.32)-0.5;float h=stWh(c+5.3),r=0.05+0.07*stWh(c+2.1);vec2 o=vec2(stWh(c+8.7),stWh(c+4.4))-0.5;
+      float g=step(0.955-0.05*smoothstep(1.2,1.9,a),h)*smoothstep(r,r*0.6,length(f-o*0.6));diffuseColor.rgb=mix(diffuseColor.rgb,vec3(0.2,0.2,0.21),0.75*g);
+      // (136) winter: road salt dried on the walk, crusty pale blotches with darker tide marks, thickest by the curb
+      if(uTw.z>0.02){float sn=n1*0.55+n2*0.3+n3*0.15,sm=smoothstep(0.5,0.62,sn)*smoothstep(1.7,0.35,a)*uTw.z,tide=smoothstep(0.035,0.0,abs(sn-0.52))*smoothstep(1.7,0.35,a)*uTw.z;
+        diffuseColor.rgb=mix(diffuseColor.rgb,vec3(0.84,0.84,0.82),0.4*sm);diffuseColor.rgb*=1.0-0.12*tide;}}}}`;
+// (135, 136) x how hard it rains on the street (rain.js's wet), y a clock, z how much salt lies on the walks
+const TW_U={uTw:{value:new THREE.Vector4(0,0,0,0)}};
+function twTick(dt){const v=TW_U.uTw.value,r=typeof wetAll==='number'?wetAll:0;v.x=r;v.y=(v.y+dt)%1000;
+  const d=typeof SEASON==='object'&&SEASON.d>=0?SEASON.d:0,ss=typeof seasonSS==='function'?seasonSS:(x,a,b)=>Math.min(1,Math.max(0,(x-a)/(b-a)));
+  // salt goes down with the first snow of December and stays till the March rains wash it off
+  v.z=(d>200?ss(d,335,350):1-ss(d,70,95))*(1-0.6*r)}
+function twPatch(m){if(!m||m.userData.twP)return;m.userData.twP=true;const old=m.onBeforeCompile,k0=m.customProgramCacheKey.bind(m);
+  m.onBeforeCompile=function(sh,r){if(old)old.call(this,sh,r);Object.assign(sh.uniforms,TW_U);
+    sh.vertexShader='varying vec3 vTwW;\n'+sh.vertexShader.replace('#include <project_vertex>','#include <project_vertex>\nvTwW=(modelMatrix*vec4(transformed,1.0)).xyz;');
+    sh.fragmentShader=(sh.fragmentShader.includes('float stWn(')?'varying vec3 vTwW;\n':ST_WEAR.replace('varying vec3 vStW;','varying vec3 vTwW;'))+'uniform vec4 uTw;\n'+sh.fragmentShader.replace('#include <color_fragment>','#include <color_fragment>\nfloat twRun=0.0;\n'+TW_GLSL).replace('#include <roughnessmap_fragment>','#include <roughnessmap_fragment>\nroughnessFactor=mix(roughnessFactor,0.06,twRun);')};
+  m.customProgramCacheKey=()=>k0()+'|tw'}
 function mainStreets(){const K=shopKit(),F=famKit(),G=baseHeight,asph=shopLib('asphalt'),walk=shopLib('concrete_broom'),conc=shopLib('concrete'),
     joint=shopStd(0x6a6862,0,0.95),yel=wornPaint(0xd8b024,0.42),wht=wornPaint(0xe9e7e0,0.45),pad=shopStd(0xd9a91c,0,0.8),
-    X=MST.x,W=X+MST.curb,WE=W+MST.walk,C0=MST.cz-MST.cw,C1=MST.cz+MST.cw,XE=140,WX=128,BZ=576.5;
+    X=MST.x,W=X+MST.curb,WE=W+MST.walk,C0=MST.cz-MST.cw,C1=MST.cz+MST.cw,XE=140,WX=128,BZ=576.5;twPatch(walk);twPatch(conc);
   // a sheet over the ground, lifted lift(x, z) (or a number) above it, cut every step metres
   const sheet=(mat,x0,x1,z0,z1,lift,step)=>{const g=new THREE.PlaneGeometry(x1-x0,z1-z0,Math.max(1,Math.round((x1-x0)/step)),Math.max(1,Math.round((z1-z0)/step)));g.rotateX(-Math.PI/2);
     const p=g.attributes.position;for(let i=0;i<p.count;i++){const x=p.getX(i)+(x0+x1)/2,z=p.getZ(i)+(z0+z1)/2;p.setXYZ(i,x,G(x,z)+(typeof lift==='function'?lift(x,z):lift),z)}K.put(mat,g)};
@@ -847,6 +900,17 @@ function mainStreets(){const K=shopKit(),F=famKit(),G=baseHeight,asph=shopLib('a
   // the mid-block crosswalks, each with a yield line before it in each lane (where cars wait for people crossing)
   for(const z of MST_XW.z){for(let x=-3.6;x<=3.61;x+=0.9)sheet(wht,x-0.22,x+0.22,z-1.5,z+1.5,L,1);sheet(wht,-X+0.4,0,z-2.9,z-2.5,L,1);sheet(wht,0,X-0.4,z+2.5,z+2.9,L,1)}
   for(const x of MST_XW.x){for(let z=C0+0.5;z<=C1-0.49;z+=0.9)sheet(wht,x-1.5,x+1.5,z-0.22,z+0.22,L,1);sheet(wht,x+2.5,x+2.9,C0+0.4,MST.cz,L,1);sheet(wht,x-2.9,x-2.5,MST.cz,C1-0.4,L,1)}
+  // (105) STOP painted on the lane before each stop bar, in block letters the paint crews lay out with a template (a 5 by
+  // 7 grid, each lit cell a strip of the same worn white), read by the driver coming up to it: across the lane to their
+  // right, the tops of the letters furthest off; and the curb painted yellow for the last 25 ft before each corner
+  {const FONT={S:['01111','10000','10000','01110','00001','00001','11110'],T:['11111','00100','00100','00100','00100','00100','00100'],
+      O:['01110','10001','10001','10001','10001','10001','01110'],P:['11110','10001','10001','11110','10000','10000','10000']};
+    const word=(t,cx,cz,fx,fz)=>{const rx=-fz,rz=fx,cw=0.11,ch=0.36,lw=5*cw+0.16,x0=-(t.length*lw-0.16)/2;
+      [...t].forEach((c,i)=>FONT[c].forEach((row,j)=>[...row].forEach((b,k)=>{if(b!=='1')return;const a=x0+i*lw+(k+0.5)*cw,d=(3-j)*ch,x=cx+rx*a+fx*d,z=cz+rz*a+fz*d;
+        if(fx)sheet(wht,x-ch/2,x+ch/2,z-cw/2,z+cw/2,L,1);else sheet(wht,x-cw/2,x+cw/2,z-ch/2,z+ch/2,L,1)})))};
+    word('STOP',-X/2,C0-9.2,0,1);word('STOP',X/2,C1+9.2,0,-1);word('STOP',-13.2,(MST.cz+C1)/2,1,0);word('STOP',13.2,(MST.cz+C0)/2,-1,0);
+    const cy=MST.top+0.006;for(const s of [-1,1]){for(const [z0,z1] of [[C0-9.6,C0-5.05],[C1+5.05,C1+9.6]])sheet(yel,Math.min(s*X,s*(X+MST.curb)),Math.max(s*X,s*(X+MST.curb)),z0,z1,cy,1);
+      for(const t of [-1,1]){const c=t<0?C0:C1,[x0,x1]=s<0?[-17.6,-10]:[10,17.6];sheet(yel,x0,x1,Math.min(c,c+t*MST.curb),Math.max(c,c+t*MST.curb),cy,1)}}}
   // curb inlets: a cast grate in the gutter, the dark mouth in the curb face, the cover behind it with its drains-to-lake medallion
   const inlet=(x,z,ax,o)=>{const g=G(x,z),gx=ax==='z'?x-o*0.24:x,gz=ax==='z'?z:z-o*0.24,ry=ax==='z'?0:Math.PI/2;
     F.box(0.46,0.03,0.92,0x1c1d1e,gx,g+MST.lift+0.012,gz,ry);for(let i=-2;i<=2;i++){const a=i*0.08;F.box(0.03,0.035,0.86,0x4a4946,gx+(ax==='z'?a:0),g+MST.lift+0.02,gz+(ax==='z'?0:a),ry)}

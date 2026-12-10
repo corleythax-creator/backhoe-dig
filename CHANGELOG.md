@@ -4,6 +4,7 @@ Every version of Corley's Island, newest first, grouped by the day it went live 
 
 ## Thursday, December 10, 2026
 
+- **v598** (4:03 PM) 21 town detail items: dressed shop windows, hanging blade signs, sidewalk spill by shop hours, door mats, boxwoods, baskets and banners, street signs, notice board, worn brick and road paint, STOP words and yellow curbs, gutter leaves, stains, weeds, a paper in the wind, upstairs blinds, wet gutters, winter salt, leaf edges
 - **v597** (3:16 PM) The town's shut outside doors are drawn as a few meshes for the whole town instead of three or four per building (glass stays each building's own; Tuning: Town, bfDoorJoin), for fewer draws on Main Street at night. The tour report counts them as Buildings: doors.
 
 ## Wednesday, December 9, 2026

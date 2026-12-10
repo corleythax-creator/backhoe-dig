@@ -263,7 +263,7 @@ function frame(now){
   // flying dirt
   particlesTick(dt);dustTick(dt);grimeTick();pebTick(dt);mtnTick();mdlTick(dt);wkMdlPose();
   // groundwater, the tailgate stream and the dirt sounds
-  digTilesTick(dt);if(!bench.on)waterTick(dt);mudTick(dt);rainTick(dt);if(typeof isleTick==="function")isleTick(dt);if(typeof seasonTick==="function")seasonTick(dt);if(typeof roomLightsTick==="function")roomLightsTick(dt);if(typeof windTick==="function")windTick(dt);if(typeof litterTick==="function")litterTick(dt);if(typeof printsTick==="function")printsTick(dt);if(typeof washTick==="function")washTick(dt);if(typeof birdsTick==="function")birdsTick(dt);if(typeof smkTick==="function")smkTick(dt);if(typeof critTick==="function")critTick(dt);if(typeof leafTick==="function")leafTick(dt);lakeTick(dt);grassTick(dt);jesTick(dt);mainTick(dt);marinaTick(dt);tfTick(dt);if(typeof carLightsTick==="function")carLightsTick(dt);if(typeof dressTick==="function")dressTick(dt);stlTick(dt);talkTick(dt);townTick(dt);barTick(dt);petsTick(dt);brTick(dt);treesTick(dt);plantTick();
+  digTilesTick(dt);if(!bench.on)waterTick(dt);mudTick(dt);rainTick(dt);if(typeof isleTick==="function")isleTick(dt);if(typeof seasonTick==="function")seasonTick(dt);if(typeof roomLightsTick==="function")roomLightsTick(dt);if(typeof windTick==="function")windTick(dt);if(typeof litterTick==="function")litterTick(dt);if(typeof sfTick==="function")sfTick(dt);if(typeof twTick==="function")twTick(dt);if(typeof sfPaperTick==="function")sfPaperTick(dt);if(typeof printsTick==="function")printsTick(dt);if(typeof washTick==="function")washTick(dt);if(typeof birdsTick==="function")birdsTick(dt);if(typeof smkTick==="function")smkTick(dt);if(typeof critTick==="function")critTick(dt);if(typeof leafTick==="function")leafTick(dt);lakeTick(dt);grassTick(dt);jesTick(dt);mainTick(dt);marinaTick(dt);tfTick(dt);if(typeof carLightsTick==="function")carLightsTick(dt);if(typeof dressTick==="function")dressTick(dt);stlTick(dt);talkTick(dt);townTick(dt);barTick(dt);petsTick(dt);brTick(dt);treesTick(dt);plantTick();
   pourStream(streams[1],tr.pourP,hAt(tr.pourP.x,tr.pourP.z),tr.pourRate,tr.loadC,now/1000);
   dirtSndTick(dt);
   // bucket load visual
@@ -387,6 +387,8 @@ function warmList(){const l=[...streams.map(s=>s.m),loadMesh,heap,pInst,packMesh
   if(typeof dressCanIM!=='undefined')l.push(dressCanIM);if(typeof smkPts!=='undefined')l.push(smkPts);
   // the prints (wet or in snow, prints.js) and the snow's piles and drifts (snow.js) first show in rain or snow too
   if(typeof prMesh==='function')l.push(PR.mesh||(PR.mesh=prMesh()));if(typeof snowPileIM!=='undefined')l.push(snowPileIM,snowDriftIM);
+  // the gutter's paper and weeds (shopfront.js) show only near town
+  if(typeof SFP!=='undefined'&&SFP.im)l.push(SFP.im);if(typeof SF!=='undefined'&&SF.weeds)l.push(...SF.weeds);
   l.push(shMesh);for(const k of CLODS)l.push(k.mesh);for(const h of hvs){l.push(h.heap,h.hheap)}return l.filter(Boolean)}
 function warmPre(){if(warmN<=0||bench.on)return null;warmN--;const keep=[];
   for(const o of warmList()){keep.push([o,o.visible,o.count,o.isPoints?o.geometry.drawRange.count:0]);o.visible=true;if(o.isInstancedMesh)o.count=Math.max(1,o.count);if(o.isPoints)o.geometry.setDrawRange(0,Math.max(1,o.geometry.drawRange.count))}

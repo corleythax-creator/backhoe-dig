@@ -66,5 +66,6 @@ function rlBizTick(dt){const h=typeof townHour==='function'?townHour():12,step=M
   if(!edit&&typeof assets!=='undefined'){const shut=[];for(const L of bf.lots){const B=L.b;if(B&&B.gameR&&B.gameR.kind==='eat'&&B.bizW<0.5)shut.push([B.o.x,B.o.z,(B.rad||8)+6])}
     const late=h>=23||h<6;
     for(const a of assets){if(a.hd||!RL_TABLES.has(a.t))continue;let k=late;for(const [x,z,r] of shut)if((a.x-x)**2+(a.z-z)**2<r*r){k=true;break}if(k)away.push(a)}}
+  if(!edit&&typeof sfAway==='function')sfAway(away);
   const key=away.length+':'+away.slice(0,40).map(a=>Math.round(a.x)+','+Math.round(a.z)).join(';');if(key===rlBiz.key)return;rlBiz.key=key;
   for(const a of assets)PROP_AWAY.delete(a);for(const a of away)PROP_AWAY.add(a);if(typeof propsBuild==='function')propsBuild()}

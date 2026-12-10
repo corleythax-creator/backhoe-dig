@@ -60,7 +60,9 @@ function snowPiles(k){const im=snowPileIM;if(k<0.25){if(im.visible){im.visible=f
   im.count=n;im.visible=n>0;im.instanceMatrix.needsUpdate=true}
 // the trees' bark and leaves (trees.js treeMats; the undergrowth keeps its own season look, brush.js): snow along the
 // tops of the branches and on the needles, their own uniform so the same shaders serve with and without it
-for(const k of ['bark','birch','pbark','fol'])if(typeof treeMats!=='undefined'&&treeMats[k])snPatch(treeMats[k],2);
+// (125) the leaf cards take it only where they face up (k 1): at k 2 every card's sunny side caught a fleck, and a crown
+// still in leaf read from the street as white specks; the branches keep k 2
+for(const k of ['bark','birch','pbark','fol'])if(typeof treeMats!=='undefined'&&treeMats[k])snPatch(treeMats[k],k==='fol'?1:2);
 // drifts: one long low bank along the lee side of each building's footprint (SOLIDS foot:1, the side facing the way the
 // day's wind blows to, DWIND), deepest at the wall and tapering out, broken where a door is (RM_DOORS) and left off where
 // the ground in front is a plough's road (roadAmt). Drawn with the piles' material (one shader); built again when the
