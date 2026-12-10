@@ -291,7 +291,7 @@ const TUNE=[
   ['frK','Day and night','Rooms behind far windows: how strongly they show (0 off)',1,'pct',0,100,5],['frNear','Day and night','…they fade in from this far from a building (its real furnished rooms are drawn within 100 ft)',45,'ft',0,300,10],
   ['bfFade','Day and night','Building Forge buildings: furniture and rooms fade in as you come near instead of popping (0 off)',1,'pct',0,100,100],
   ['bfEnv','Day and night','Building Forge buildings: how much sky light their materials take (more reads lighter and shinier, as in Daylight House Studio)',0.8,'pct',0,300,5],
-  ['bfIn','Town','Town buildings from Building Forge: their insides (floors, inside walls) drawn within (0 always)',60,'ft',0,800,10],['bfDoor','Town','…and their doors drawn within (0 always)',150,'ft',0,1500,25],
+  ['bfIn','Town','Town buildings from Building Forge: their insides (floors, inside walls) drawn within (0 always)',60,'ft',0,800,10],['bfDoor','Town','…and their doors drawn within (0 always)',150,'ft',0,1500,25],['bfDoorJoin','Town','The town\'s shut outside doors drawn as a few meshes for the whole town (1 yes, 0 each building its own)',1,'n',0,1,1],
   ['bfLight','Day and night','Building lights: how bright the lamps and ceiling lights in the town\'s buildings shine',1,'pct',0,400,5],
   ['bfGlow','Day and night','Lit buildings: the warm glow that fills a building whose lights are on, seen from the street too (Medium graphics and up)',1,'pct',0,400,5],
   ['bfGlowFar','Day and night','Lit buildings: glow in the ones within',55,'ft',50,3000,50],

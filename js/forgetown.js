@@ -560,7 +560,50 @@ function bfTick(dt){const ri=TU.bfIn||0,rd=TU.bfDoor||0;camera.updateMatrixWorld
     for(const D of B.doors){const a=D.d.a;if(a)open=true;if(a===D.a)continue;D.a=a;for(const l of D.leaves)l.o.quaternion.copy(l.q).multiply(bf.qa.setFromAxisAngle(bf.ay,l.swing*BF_OPEN*a))}
     // the leaves: shut, the building's merged (bfPack shutE, shutI); while a door swings, each leaf by itself. An inside
     // door's leaf shows with the insides (TU.bfIn), an outside door's within TU.bfDoor
-    B.lvs.visible=open&&lv;B.shE.visible=!open&&lv;B.shI.visible=!open&&ins;if(open&&B.lvIn!==ins){B.lvIn=ins;for(const o of B.lvI)o.visible=ins}}}
+    B.lvs.visible=open&&lv;B.shE.visible=!open&&lv;B.shI.visible=!open&&ins;B.djOn=!open&&lv;if(open&&B.lvIn!==ins){B.lvIn=ins;for(const o of B.lvI)o.visible=ins}}
+  bfDoorJoinFill()}
+// The town's shut outside doors joined (Dec 10). Each building drew its shut doors by itself, a mesh a material: on the
+// PC's v596 tour they were the largest group of draws on Main Street at night (121 of 813), where the main thread, not
+// the card, sets the frame rate (16 to 18 ms). A shut door stands still and the buildings' door parts look alike (the
+// joined vertex-colour part, the frames, the handles), so every building's parts of one look (bfDjKey: the same
+// material, or one equal in every number that draws it) are one mesh for the whole town, in the world's space, as the
+// far parked cars are (townfolk.js tfParkJoin): which buildings a mesh shows is its index list, written again only
+// when a building's doors start or stop being drawn shut (B.djOn above: a door swinging, the doors' distance) or it
+// is hidden. The glass stays each building's own (see-through things are sorted a mesh at a time). Built again when a
+// building arrives, moves or goes, once that has stood for half a second; until then each building draws its own.
+// TU.bfDoorJoin 0: off
+function bfDjKey(m){const M=m.material,g=m.geometry;if(Array.isArray(M)||M.transparent||!g.index||!g.attributes.position)return '';
+  return Object.keys(g.attributes).sort().join(',')+'|'+[M.type,M.color?M.color.getHex():0,M.roughness,M.metalness,M.side,M.map?M.map.uuid:0,M.normalMap?M.normalMap.uuid:0,M.roughnessMap?M.roughnessMap.uuid:0,M.metalnessMap?M.metalnessMap.uuid:0,M.aoMap?M.aoMap.uuid:0,M.vertexColors?1:0,
+    M.emissive?M.emissive.getHex():0,M.emissiveMap?M.emissiveMap.uuid:0,M.emissiveIntensity,M.alphaTest,M.opacity,M.envMapIntensity,M.flatShading?1:0,M.customProgramCacheKey?M.customProgramCacheKey():''].join('/')}
+function bfDoorJoinOff(){const J=bf.dj;if(!J)return;for(const m of J.own)m.visible=true;for(const E of J.E){scene.remove(E.m);E.m.geometry.dispose()}bf.dj=null}
+function bfDoorJoin(sig){bfDoorJoinOff();const J=bf.dj={sig,ls:-1,E:[],own:[],up:0,upT:0},by=new Map(),v=new THREE.Vector3(),nm=new THREE.Matrix3();
+  for(const L of bf.lots){const B=L.b;if(!B||!B.shE)continue;B.g.updateMatrixWorld(true);
+    for(const m of B.shE.children){const k=bfDjKey(m);if(!k)continue;let E=by.get(k);if(!E){E={mat:m.material,L:[],nv:0,ni:0};by.set(k,E)}E.L.push({B,m});E.nv+=m.geometry.attributes.position.count;E.ni+=m.geometry.index.count}}
+  for(const E of by.values()){if(E.L.length<2)continue;J.E.push(E);const g0=E.L[0].m.geometry,A={};for(const k in g0.attributes)A[k]=new Float32Array(E.nv*g0.attributes[k].itemSize);
+    const I=E.full=new Uint32Array(E.ni);let o=0,q=0;
+    for(const e of E.L){const g=e.m.geometry,n=g.attributes.position.count,ix=g.index,M=e.m.matrixWorld;nm.getNormalMatrix(M);
+      for(const k in A){const S=g.attributes[k],z=S.itemSize,D=A[k];
+        for(let i=0;i<n;i++){const a=(o+i)*z;
+          if(k==='position'){v.fromBufferAttribute(S,i).applyMatrix4(M);D[a]=v.x;D[a+1]=v.y;D[a+2]=v.z}
+          else if(k==='normal'){v.fromBufferAttribute(S,i).applyMatrix3(nm).normalize();D[a]=v.x;D[a+1]=v.y;D[a+2]=v.z}
+          else{D[a]=S.getX(i);if(z>1)D[a+1]=S.getY(i);if(z>2)D[a+2]=S.getZ(i);if(z>3)D[a+3]=S.getW(i)}}}
+      e.i0=q;e.n=ix.count;for(let i=0;i<ix.count;i++)I[q++]=ix.getX(i)+o;o+=n;J.own.push(e.m)}
+    const g=new THREE.BufferGeometry();for(const k in A)g.setAttribute(k,new THREE.BufferAttribute(A[k],g0.attributes[k].itemSize));
+    const ix=new THREE.BufferAttribute(new Uint32Array(E.ni),1);ix.setUsage(THREE.DynamicDrawUsage);g.setIndex(ix);g.setDrawRange(0,0);g.computeBoundingSphere();
+    const m=E.m=new THREE.Mesh(g,E.mat);m.name='bfdoors';m.castShadow=m.receiveShadow=true;m.visible=false;m.matrixAutoUpdate=false;scene.add(m)}
+  return J}
+// once a frame, from bfTick
+function bfDoorJoinFill(){if(TU.bfDoorJoin===0){if(bf.dj)bfDoorJoinOff();return}let sig=0,ls=0,i=0;
+  for(const L of bf.lots){const B=L.b;if(!B||!B.shE)continue;i++;const g=B.g,p=g.position;sig+=(p.x*3.1+p.z*1.7+p.y*0.9+g.rotation.y*5.3+1)*i;if(g.visible&&B.djOn)ls+=i*(i+7)+1e6}
+  let J=bf.dj;
+  // (a new town, or one changed: built once it has stood 30 frames, so the buildings arriving one by one behind the
+  // loading cover do not each build it again)
+  if(!J||J.sig!==sig){if(J){bfDoorJoinOff();J=null}if(bf.djSig!==sig){bf.djSig=sig;bf.djN=0}if(++bf.djN<30||!i)return;J=bfDoorJoin(sig)}
+  // (each mesh first drawn by itself, one every third frame: many new buffers in one frame can stall the PC's card)
+  if(J.up<J.E.length&&++J.upT>=3){J.upT=0;const E=J.E[J.up++];E.up=true;E.m.visible=E.k>0;for(const e of E.L)e.m.visible=false}
+  if(J.ls===ls)return;J.ls=ls;
+  for(const E of J.E){const ix=E.m.geometry.index,A=ix.array;let k=0;for(const e of E.L)if(e.B.g.visible&&e.B.djOn&&e.B.g.parent){A.set(E.full.subarray(e.i0,e.i0+e.n),k);k+=e.n}
+    E.k=k;E.m.geometry.setDrawRange(0,k);E.m.visible=k>0&&!!E.up;if(k){ix.clearUpdateRanges();ix.addUpdateRange(0,k);ix.needsUpdate=true}}}
 // Each kind's shell, one draw per material for every building of that kind standing (not hidden in the map editor):
 // an instanced mesh per material, its instances the buildings' places, laid again when one is built, moved or hidden
 function bfInstSync(id){const K=bf.kinds[id]&&bf.kinds[id].K;if(!K)return;let I=bf.inst[id];
