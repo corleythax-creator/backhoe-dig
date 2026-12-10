@@ -2,6 +2,10 @@
 
 Every version of Corley's Island, newest first, grouped by the day it went live (Central time). Made from `data/effort.js` by `tools/changelog.py`; don't edit it by hand. [Play any old version](https://corleys-island.vercel.app/versions/) · [Build log with charts](https://corleys-island.vercel.app/build.html)
 
+## Thursday, December 10, 2026
+
+- **v597** (3:16 PM) The town's shut outside doors are drawn as a few meshes for the whole town instead of three or four per building (glass stays each building's own; Tuning: Town, bfDoorJoin), for fewer draws on Main Street at night. The tour report counts them as Buildings: doors.
+
 ## Wednesday, December 9, 2026
 
 - **v596** (8:29 PM) High graphics draws at full resolution again; the 75% default from v588 looked blurry
