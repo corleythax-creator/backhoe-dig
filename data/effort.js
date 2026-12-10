@@ -1,7 +1,7 @@
 // Corley's Island build-time tracking, read as data by build.html and the master dashboard. Add a version entry when one ships.
 window.EFFORT = {
  "project": "Corley's Island",
- "updated": "2026-12-09T02:36:00Z",
+ "updated": "2026-12-09T06:20:00Z",
  "rateUsd": 100,
  "method": {
   "dh": "Developer hours without AI: what one experienced three.js developer would need to build each version's features by hand, judged feature by feature.",
@@ -276,9 +276,15 @@ window.EFFORT = {
   },
   {
    "d": "2026-12-08",
-   "dh": 30,
-   "act": 6.5,
-   "versions": 15
+   "dh": 30.3,
+   "act": 7,
+   "versions": 16
+  },
+  {
+   "d": "2026-12-09",
+   "dh": 0.4,
+   "act": 0.5,
+   "versions": 1
   }
  ],
  "extra": [
@@ -5625,6 +5631,24 @@ window.EFFORT = {
    "tris": 5812067,
    "chars": 3309586,
    "what": "The game's three picture readbacks (ground bounce, eye adjusting, rain drips) ask the graphics card without forcing it to finish: the v592 tour's 6.9 s freeze on Main Street at night was that wait"
+  },
+  {
+   "v": 594,
+   "asked": "2026-12-08T23:30:00-06:00",
+   "live": "2026-12-08T23:42:27-06:00",
+   "dh": 0.3,
+   "tris": 5849231,
+   "chars": 3309967,
+   "what": "The saved tour report lost its freeze lines off the end since v591 made it longer (cut at 20,000 characters): they are saved ahead of the legs' tables now, and the cut is 40,000"
+  },
+  {
+   "v": 595,
+   "asked": "2026-12-09T00:12:00-06:00",
+   "live": "2026-12-09T00:20:14-06:00",
+   "dh": 0.4,
+   "tris": 5846626,
+   "chars": 3311094,
+   "what": "The tour report lists every shader made during the tour with its leg and second, and counts meshes, shaders and long tasks from the tour's first leg, not from the click (a tour started as the cover lifts counted the loading)"
   }
  ]
 };

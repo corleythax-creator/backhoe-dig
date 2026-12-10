@@ -2,8 +2,13 @@
 
 Every version of Corley's Island, newest first, grouped by the day it went live (Central time). Made from `data/effort.js` by `tools/changelog.py`; don't edit it by hand. [Play any old version](https://corleys-island.vercel.app/versions/) · [Build log with charts](https://corleys-island.vercel.app/build.html)
 
+## Wednesday, December 9, 2026
+
+- **v595** (12:20 AM) The tour report lists every shader made during the tour with its leg and second, and counts meshes, shaders and long tasks from the tour's first leg, not from the click (a tour started as the cover lifts counted the loading)
+
 ## Tuesday, December 8, 2026
 
+- **v594** (11:42 PM) The saved tour report lost its freeze lines off the end since v591 made it longer (cut at 20,000 characters): they are saved ahead of the legs' tables now, and the cut is 40,000
 - **v593** (8:36 PM) The game's three picture readbacks (ground bounce, eye adjusting, rain drips) ask the graphics card without forcing it to finish: the v592 tour's 6.9 s freeze on Main Street at night was that wait
 - **v592** (8:01 PM) The tour and load reports' freeze lines also say what the frame before sent to the graphics card (new shaders, pictures, meshes), since a stall from a big upload can land a frame late
 - **v591** (5:46 PM) The island tour test's chase camera turns all the way round every 40 s so each leg is measured looking every way (&still keeps the old fixed view), and the report lists the view's draws by kind
