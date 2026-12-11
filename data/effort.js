@@ -1,7 +1,7 @@
 // Corley's Island build-time tracking, read as data by build.html and the master dashboard. Add a version entry when one ships.
 window.EFFORT = {
  "project": "Corley's Island",
- "updated": "2026-12-11T02:50:00Z",
+ "updated": "2026-12-11T03:32:00Z",
  "rateUsd": 100,
  "method": {
   "dh": "Developer hours without AI: what one experienced three.js developer would need to build each version's features by hand, judged feature by feature.",
@@ -288,9 +288,9 @@ window.EFFORT = {
   },
   {
    "d": "2026-12-10",
-   "dh": 49,
-   "act": 2.5,
-   "versions": 5
+   "dh": 53,
+   "act": 3,
+   "versions": 6
   }
  ],
  "extra": [
@@ -5709,6 +5709,15 @@ window.EFFORT = {
    "tris": 6276162,
    "chars": 3405452,
    "what": "First of the 100 graphics and speed items (162 on): glare when you look toward a low sun, northern lights on some clear winter nights, the town's glow in the night sky from across the water; still things no longer recomputed every frame (about half the engine's walk over 12,000 objects), the VR panel's 9 MB canvas made only when a headset is used, and the release check now counts Main Street's draws. Load guard passed with --guard-ok: unpacked pictures were already over the limit at v600 (323 MB); packing them is the next batch"
+  },
+  {
+   "v": 602,
+   "asked": "2026-12-10T20:05:00-06:00",
+   "live": "2026-12-10T21:32:02-06:00",
+   "dh": 4,
+   "tris": 6215571,
+   "chars": 3407075,
+   "what": "More of the 100 graphics and speed items: the walker checks only the walls near him instead of all 9,754 every frame, the shader gate's every-frame check is cheaper, the excavator's hoses are skipped when it is far away, and still things are skipped in the walk the frame really uses (v601 had put that in a path the frame does not take). Load guard limits set on purpose: unpacked pictures 330 MB (the town detail work's painted signs and lettering), and a new one, 950 draws a frame on Main Street"
   }
  ]
 };
