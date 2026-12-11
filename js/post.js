@@ -75,7 +75,7 @@ const postUp=postMat('uniform sampler2D tSrc;uniform vec2 uTexel;varying vec2 vU
 // that falls on it times its own: its colour over a guess at how lit it already is, so the shade, where bounce shows, gets
 // the most), its glow added, turned into screen colours, then the grade (a gentle S curve, warm
 // light and cool shade, saturation, vignette) on the colours as shown, and a little dither against banding
-const postOut=postMat('#include <packing>\nuniform sampler2D tScene,tAO,tBloom,tDepth,tDf0,tDf1;uniform vec2 uTexel;uniform float uBloom,uGI,uCon,uSat,uVig,uGrade,uSharp,uDof,uWarm,uNear,uFar,uAA;uniform vec4 uFlare;uniform vec3 uFlareC;varying vec2 vUv;\n'+POST_HASH+
+const postOut=postMat('#include <packing>\nuniform sampler2D tScene,tAO,tBloom,tDepth,tDf0,tDf1;uniform vec2 uTexel;uniform float uBloom,uGI,uCon,uSat,uVig,uGrade,uSharp,uDof,uFoc,uWarm,uNear,uFar,uAA;uniform vec4 uFlare;uniform vec3 uFlareC;varying vec2 vUv;\n'+POST_HASH+
   'uniform mat4 uMPI,uMCW;uniform vec4 uMist;uniform vec3 uMistC,uMistS;\nfloat mH(vec2 p){return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453);}\nfloat mN(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.0-2.0*f);return mix(mix(mH(i),mH(i+vec2(1,0)),f.x),mix(mH(i+vec2(0,1)),mH(i+1.0),f.x),f.y);}\n'+
   'float aaL(vec3 c){return sqrt(max(dot(c,vec3(0.299,0.587,0.114)),0.0));}\n'+
   'float oZ(vec2 uv){return -perspectiveDepthToViewZ(texture2D(tDepth,uv).x,uNear,uFar);}\n'+
@@ -92,6 +92,8 @@ const postOut=postMat('#include <packing>\nuniform sampler2D tScene,tAO,tBloom,t
   '  c=clamp(c+(c-0.25*(n0+n1+n2+n3))*uSharp*(1.0-aaK),min(min(n0,n1),min(n2,min(n3,c))),max(max(n0,n1),max(n2,max(n3,c))));}\n'+
   ' if(uDof>0.0){float f=min(min(oZ(vec2(0.5,0.5)),oZ(vec2(0.45,0.45))),min(min(oZ(vec2(0.55,0.45)),oZ(vec2(0.45,0.55))),oZ(vec2(0.55,0.55))));\n'+
   '  float s=clamp((oZ(vUv)-(3.0*f+30.0))/(4.0*f+120.0),0.0,1.0)*uDof;\n'+
+  // (item 248) photo mode's own focus distance: sharp round uFoc metres, blurred well beyond it and well short of it
+  '  if(uFoc>0.0){float z=oZ(vUv);s=max(clamp((z-(1.5*uFoc+2.0))/(2.5*uFoc+15.0),0.0,1.0),clamp((0.5*uFoc-z)/(0.4*uFoc),0.0,1.0))*uDof;}\n'+
   '  c=mix(c,mix(texture2D(tDf0,vUv).rgb,texture2D(tDf1,vUv).rgb,smoothstep(0.4,1.0,s)),smoothstep(0.0,0.4,s));}\n'+
   ' vec4 o=texture2D(tAO,vUv);c=c*o.a+o.rgb*uGI*c/(0.35+1.6*dot(c,vec3(0.2126,0.7152,0.0722)));c+=texture2D(tBloom,vUv).rgb*uBloom;c=clamp(c,0.0,1.0);\n'+
   // morning mist (idea 80, mistTick): a layer of mist thickest at the lake's level and thinning upward (uMist: the
@@ -115,7 +117,7 @@ const postOut=postMat('#include <packing>\nuniform sampler2D tScene,tAO,tBloom,t
   '  vec2 q=vUv-0.5;c*=1.0-uVig*smoothstep(0.1,0.8,dot(q,q)*2.0);}\n'+
   ' gl_FragColor=vec4(c+(pHash(gl_FragCoord.xy)-0.5)/255.0,1.0);}',
   {uFlare:{value:new THREE.Vector4(0.5,0.5,0,1)},uFlareC:{value:new THREE.Color(1,0.86,0.62)},tScene:{value:null},tAO:{value:null},tBloom:{value:null},tDepth:{value:null},tDf0:{value:null},tDf1:{value:null},uTexel:{value:new THREE.Vector2()},
-   uBloom:{value:0},uGI:{value:0},uCon:{value:0},uSat:{value:1},uVig:{value:0},uGrade:{value:0},uSharp:{value:0},uAA:{value:0},uDof:{value:0},uWarm:{value:0},uNear:{value:0.05},uFar:{value:2400},
+   uBloom:{value:0},uGI:{value:0},uCon:{value:0},uSat:{value:1},uVig:{value:0},uGrade:{value:0},uSharp:{value:0},uAA:{value:0},uDof:{value:0},uFoc:{value:0},uWarm:{value:0},uNear:{value:0.05},uFar:{value:2400},
    uMPI:{value:new THREE.Matrix4()},uMCW:{value:new THREE.Matrix4()},uMist:{value:new THREE.Vector4(0,0,8,0)},uMistC:{value:new THREE.Color()},uMistS:{value:new THREE.Vector3(0,1,0)}});
 // a blank for the shade or glow when that effect is off
 const postWhite=new THREE.DataTexture(new Uint8Array([255,255,255,255]),1,1),postBlack=new THREE.DataTexture(new Uint8Array([0,0,0,255]),1,1);
@@ -304,7 +306,7 @@ function postRender(){shadowCadence();ultraTick();hazeTick();bounceTick();clVolR
   const u=postOut.uniforms;u.tScene.value=postCol;u.tAO.value=POST.ao?postAOB.texture:postWhite;u.tBloom.value=POST.bloom?postBl[0].texture:postBlack;
   u.tDepth.value=postRT.depthTexture;mistTick(u);u.tDf0.value=postDf[0].texture;u.tDf1.value=postDf[1].texture;u.uTexel.value.set(1/W,1/H);u.uNear.value=camera.near;u.uFar.value=camera.far;
   u.uGI.value=POST.ao?TU.fxBounce:0;u.uBloom.value=POST.bloom?TU.fxBloom:0;u.uGrade.value=POST.grade?1:0;postTod();u.uCon.value=TU.fxCon*postTodK.con;u.uSat.value=1+(TU.fxSat-1)*postTodK.sat+postTodK.satAdd;u.uVig.value=TU.fxVig;
-  u.uSharp.value=POST.grade?TU.fxSharp:0;u.uAA.value=POST.aa&&!TAA.on?TU.fxAA:0;u.uDof.value=dof;u.uWarm.value=TU.fxWarm*postTodK.warm;
+  u.uSharp.value=POST.grade?TU.fxSharp:0;u.uAA.value=POST.aa&&!TAA.on?TU.fxAA:0;u.uDof.value=dof;u.uFoc.value=typeof photoOn!=='undefined'&&photoOn?PH.focus:0;u.uWarm.value=TU.fxWarm*postTodK.warm;
   postFlare(u,W/H);
   aeMeasure();postPass(postOut,null);renderer.info.autoReset=ar;aeTick()}
 // the sun's glare (item 212, Tuning fxGlare): where the sun is on the screen and how strong its veil is. Strongest with the

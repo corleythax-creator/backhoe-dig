@@ -64,7 +64,8 @@ renderer.setPixelRatio(pr);
 // just before it draws (applying them after a draw left that frame black, which flashed on phones)
 // a phone short on memory can reset the graphics, which shows black; say so, and keep a count for the speed test
 let glResets=0;try{glResets=+localStorage.getItem('bhd_glresets')||0}catch(e){}
-canvas.addEventListener('webglcontextlost',e=>{e.preventDefault();glResets++;try{localStorage.setItem('bhd_glresets',glResets)}catch(e){}
+let pageGoing=false;
+canvas.addEventListener('webglcontextlost',e=>{if(pageGoing)return;e.preventDefault();glResets++;try{localStorage.setItem('bhd_glresets',glResets)}catch(e){}
   if(typeof toast==='function')toast(say('glReset'),'bad',4500)});
 renderer.shadowMap.enabled=true; renderer.shadowMap.type=THREE.PCFShadowMap;
 // lighting is done in linear space and tone mapped like a camera; colours stay written as the sRGB values they were

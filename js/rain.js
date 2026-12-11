@@ -271,9 +271,16 @@ function rainGfx(n,sp){if(!rainLines||rainLines.userData.n!==n){
 // SUN_I is the noon sun, so rainSunI is how bright the sunlight is now)
 const SKY_R=new THREE.Color(0x8e989f),FOG_FAR=scene.fog.far,SUN_I=sun.intensity,hemiL=scene.children.find(o=>o.isHemisphereLight);
 const skyTint=new THREE.Color(),skyGrey=new THREE.Color();
+const wxCoolSun=new THREE.Color(0.86,0.9,1.0),wxCoolSky=new THREE.Color(0.47,0.53,0.62);let wxClear=0;
 function rainFxTick(dt){dnTick(dt);const r=weather.r,v=Math.max(ss(0,0.6,r),0.75*ss(0.3,1,weather.c));
   scene.background.copy(DAY.bg).lerp(skyGrey.copy(SKY_R).multiplyScalar(DAY.lum),v*0.85);scene.fog.color.copy(scene.background);scene.fog.far=FOG_FAR*gfxFog*DAY.fogK*(1-0.6*v);
   sun.intensity*=1-0.7*v;if(hemiL)hemiL.intensity=DAY.hemiI*LI*(1+0.15*v);
+  // (item 234, Tuning wxLight) under a grey sky the light is flatter and cooler: what sun is left loses its warmth and
+  // the sky's own light, a little stronger, turns blue-grey. After rain the air is washed clear: for about five hours
+  // of the island's day far things stand sharper (the haze up to 30% farther off), fading as the air dries
+  {const k=TU.wxLight??1;if(k>0){sun.color.lerp(wxCoolSun,Math.min(1,0.5*v*k));if(typeof hemiL0==='object'&&hemiL0){hemiL0.color.lerp(wxCoolSky,Math.min(1,0.45*v*k));hemiL0.intensity*=1+0.1*v*k}
+      if(r>0.15)wxClear=Math.min(1,wxClear+dt/45);else if(r<0.03)wxClear=Math.max(0,wxClear-dt*86400/(TU.dayLen||1200)/18000);
+      scene.fog.far*=1+0.3*wxClear*(1-v)*Math.min(1,k)}}
   sky.material.color.copy(skyTint.setRGB(1,1,1).lerp(SKY_R,v*0.75));skySunVis.value=1-v;
   rainSunI.value=sun.intensity/SUN_I;stormTick(dt);
   // the breeze under the rain, in gusts that roll over the island like the grass's (mower.js)
