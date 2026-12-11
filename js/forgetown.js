@@ -472,10 +472,11 @@ function stBakeDraw(){if(!stBk.on||!stBk.info||renderer.xr.isPresenting)return;
 function stBakeWait(){if(stBk.on&&!stBk.busy&&bf.lots&&bf.lots.length)stBakeLoad();return stBk.on&&stBk.info!==false&&!document.hidden&&!renderer.xr.isPresenting&&!!bf.lots&&bf.lots.length>0&&!(stBk.rt[0]&&stBk.rt[1]&&stBk.rt[0].width===skyEnvRT.width&&stBk.rt[1].width===skyEnvRT.width)}
 stBakeGfx(gfxCur.stBake);
 // (item 219, Tuning roofWet) the town's shingle roofs in rain: as everything gets wet (rain.js wetAll, which lingers and
-// dries after the rain) they darken and take a sheen, by their own colour and roughness; no shader changes
+// dries after the rain) they darken, with only a little sheen (v605: at 42% less roughness the PC showed the sky's cloud
+// as a grey splotch across a house roof), by their own colour and roughness; no shader changes
 const bfRoofs=new Map();let bfRoofK=-1;
 function bfRoofTick(){const k=Math.round((typeof wetAllU==='object'?wetAllU.value:0)*Math.min(2,TU.roofWet??1)*50)/50;if(k===bfRoofK)return;bfRoofK=k;
-  for(const [m,b] of bfRoofs){m.roughness=b.r*(1-0.42*Math.min(1,k));m.color.copy(b.c).multiplyScalar(1-0.24*Math.min(1,k))}}
+  for(const [m,b] of bfRoofs){m.roughness=b.r*(1-0.1*Math.min(1,k));m.color.copy(b.c).multiplyScalar(1-0.26*Math.min(1,k))}}
 let bfEnvK=-1;function bfEnvTick(){bfRoofTick();if(TU.bfEnv===bfEnvK)return;bfEnvK=TU.bfEnv;for(const m of bfMats.values()){m.envMapIntensity=bfEnvK;m.userData.envI0=bfEnvK}}
 // Plain parts joined (v540, TU.bfJoin). Three in four of a building's materials carry no picture at all: a colour, a
 // roughness and a metalness (a chair's legs, a shelf, a door's paint, the trim). Each was a draw of its own: a pub's

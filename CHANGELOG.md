@@ -2,6 +2,10 @@
 
 Every version of Corley's Island, newest first, grouped by the day it went live (Central time). Made from `data/effort.js` by `tools/changelog.py`; don't edit it by hand. [Play any old version](https://corleys-island.vercel.app/versions/) · [Build log with charts](https://corleys-island.vercel.app/build.html)
 
+## Friday, December 11, 2026
+
+- **v605** (12:15 AM) Wet shingle roofs in town darken as before but no longer show a grey splotch of reflected sky.
+
 ## Thursday, December 10, 2026
 
 - **v604** (11:33 PM) Photo mode gains a focus distance, a tilt and three film looks. Grey days have flatter, cooler light and the air is clear and sharp for a few hours after rain. Dust drifts in the light indoors, the town's shingle roofs darken and shine when wet, the loading bar is paced by your last load, and reloading hands the graphics memory back at once.
