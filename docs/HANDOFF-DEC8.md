@@ -145,3 +145,10 @@ realism-items, realism-items-2, continuity, graphics-perf-plan.
 - Tour camera now turns all the way round every 40 s (`TOUR_SPIN`, `&still` keeps the old fixed view); reports list draws in view by kind.
 - v592 PC tour: 10 freezes. Main Street at night 6.9/1.3/0.6 s were inside three's `probe` (`clientWaitSync` with the flush flag, from `readRenderTargetPixelsAsync`). v593 swaps all three readbacks (ground bounce, auto exposure, rain drips) to `glReadAsync` (core.js: `getSyncParameter`, no flush). Not proven until the next PC tour.
 - Still open: two ~1.95 s "Drawing the frame" freezes on Main Street at night and 3.7 s at the marina (new meshes on first view; 32 shaders built mid-run). A pre-draw of the townsfolk crowds was tried and reverted (it never reached the meshes). Night adds almost no draws over day (1,011 vs 1,027 headless).
+
+## Dec 10: items 162–261 (100 more, graphics and speed)
+- Plan and build log: https://claude.ai/artifact/YWP7cVik43NdvEmvmmyRg2 (speed 162–191, load and memory 192–211, graphics 212–251, measuring 252–261).
+- 162/163: core.js patches `Object3D.prototype.updateMatrixWorld` (`MW_FAST`, `?mw=0` for three's own): an object is recomposed only when its position, turn, size or matrix differs from what was last composed (`_mw`). Checked equal on 12,000 objects, about half the walk's time. The scene is walked ~1.6 times a frame.
+- 196: vr.js `vrHud.big()` (the panel's canvas is 2 px until a headset is used). 212: post.js `postFlare` (`uFlare`, Tuning `fxGlare`). 215/221: sky shader `uAur`, `uTownG` (core.js; daynight.js sets them; Tuning `aurora`, `townGlow`).
+- 252: scene-check.js `streetDraws` (draws in one frame on Main Street at 2 PM); the load guard checks it once data/load-guard.json has a `streetDraws` limit.
+- Unpacked pictures by size (headless, 60 s after the cover): High's close-up townsperson 64 MB (`body_ultra` colour, relief, roughness at 2,048 px), the shop sign sheet 21 MB, the pistol 16 MB, bridges' painted sets ~40 MB, 32 crowd sheets 43 MB.

@@ -206,7 +206,7 @@ def guard(chk, ok):
         lim = json.load(open(os.path.join(ROOT, 'data', 'load-guard.json'), encoding='utf-8'))['max']
     except (OSError, KeyError, ValueError):
         return
-    names = {'programs': 'shader kinds', 'plainMB': 'MB of unpacked pictures', 'packedMB': 'MB of packed pictures', 'codeMs': 'ms for the start-up scripts'}
+    names = {'programs': 'shader kinds', 'plainMB': 'MB of unpacked pictures', 'packedMB': 'MB of packed pictures', 'codeMs': 'ms for the start-up scripts', 'streetDraws': 'draws a frame on Main Street'}
     over = [f"{chk[k]} {names[k]} (limit {lim[k]})" for k in names if k in lim and chk.get(k, 0) > lim[k]]
     print('load guard: ' + ', '.join(f"{chk.get(k, 0)} {names[k]}" for k in names))
     if over and not ok:

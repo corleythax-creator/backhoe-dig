@@ -23,13 +23,14 @@ const VR_NEAR={walk:0.25,seat:0.1},CAM_NEAR=camera.near;
 function vrNear(n){if(camera.near!==n){camera.near=n;camera.updateProjectionMatrix()}}
 // the dashboard: a canvas on a panel low in front of you, like the gauges on a dash
 // (the canvas is twice the size it is drawn at, for sharp text; as a scene panel it is mipmapped and filtered at a slant)
-const vrHud=(()=>{const c=document.createElement('canvas');c.width=2048;c.height=840;
+// (item 196: the canvas is 2 px until the headset is first used; at full size it held 9 MB on every device)
+const vrHud=(()=>{const c=document.createElement('canvas');c.width=c.height=2;
   const t=new THREE.CanvasTexture(c);t.colorSpace=THREE.SRGBColorSpace;t.anisotropy=renderer.capabilities.getMaxAnisotropy();
   const m=new THREE.Mesh(new THREE.PlaneGeometry(0.5,0.205),new THREE.MeshBasicMaterial({map:t,transparent:true,depthTest:false,depthWrite:false,fog:false,toneMapped:false}));
   m.position.set(0,-0.42,-0.7);m.rotation.x=-0.55;m.renderOrder=20;m.frustumCulled=false;m.visible=false;rig.add(m);
-  const x=c.getContext('2d');x.scale(2,2);return {m,x,t,c}})();
+  const x=c.getContext('2d');return {m,x,t,c,big(){if(c.width===2048)return;c.width=2048;c.height=840;x.setTransform(2,0,0,2,0,0);t.dispose();t.needsUpdate=true}}})();
 const VR_NAMES={dig:'Excavator · Dig',drive:'Excavator · Drive',truck:'Dump truck',mow:'Mower',skid:'Skid steer',walk:'On foot',boat:'Boat',bike:'Dirt bike'};
-function vrDraw(){const x=vrHud.x,W=1024,H=420,txt=s=>$(s).textContent;
+function vrDraw(){vrHud.big();const x=vrHud.x,W=1024,H=420,txt=s=>$(s).textContent;
   const te=$('#toastText'),msg=te.classList.contains('show')?te.textContent:'';
   const rows=mode==='mow'?[txt('#mowVal'),'Lawn '+txt('#lawnVal')]:mode==='truck'?[txt('#haulVal'),'Bed '+txt('#truckVal')]:mode==='skid'?[txt('#tipVal'),'Bucket '+txt('#bucketVal')]:
     mode==='dig'||mode==='drive'?[txt('#tipVal'),'Bucket '+txt('#bucketVal')+' · Trench '+txt('#trenchVal')]:[txt('#trenchVal')?'Trench '+txt('#trenchVal'):'',txt('#gasVal')];
@@ -97,7 +98,7 @@ function vrReset(){vrNear(CAM_NEAR);rig.position.set(0,0,0);rig.rotation.set(0,0
 // ---------- the dashboard as a headset layer ----------
 // The layer sits in the headset's own space, which is the rig's (the headset's poses are in it), so it stays where the
 // panel would be. Its picture is the panel's canvas, sent when it changes.
-function vrQuadMake(s){vr.quad=null;vr.quadOn=false;
+function vrQuadMake(s){vr.quad=null;vr.quadOn=false;vrHud.big();
   try{const b=renderer.xr.getBinding(),sp=renderer.xr.getReferenceSpace();
     if(!b||!b.createQuadLayer||!s.renderState.layers||!s.renderState.layers.length||typeof XRRigidTransform==='undefined')return;
     const m=vrHud.m,q=new THREE.Quaternion().setFromEuler(m.rotation),w=m.geometry.parameters;

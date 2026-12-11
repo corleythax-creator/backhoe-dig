@@ -220,7 +220,7 @@ const TUNE=[
   ['fxBounce','Screen effects','Light bounced off nearby things onto others, taking their colour (Ultra, with Contact shade)',1,'pct',0,300,5],
   ['fxContact','Screen effects','Fine sun shadows where small things touch (Ultra, with Contact shade)',0.55,'pct',0,100,5],['fxContactL','Screen effects','How far those fine shadows reach',0.6,'ft',0.1,3,0.05],
   ['fxWarm','Screen effects','Warm light and cool shade in the colour grade',0.4,'pct',0,100,5],['fxSharp','Screen effects','Sharpening (with the colour grade)',0.35,'pct',0,100,5],['fxAA','Screen effects','Edge smoothing strength',1,'pct',0,100,5],
-  ['fxDof','Screen effects','Far blur, like a camera lens (with the colour grade; 0% = off)',0.5,'pct',0,100,5],
+  ['fxGlare','Screen effects','Glare when you look toward a low sun (0% = off)',1,'pct',0,300,5],['fxDof','Screen effects','Far blur, like a camera lens (with the colour grade; 0% = off)',0.5,'pct',0,100,5],
   // Ultra lighting (post.js): how much the sky colours the shade, how soft the sun's shadows get, the rain on the machines
   ['ultraSky','Ultra','Sky lighting: how much the sky as it is colours the shade and reflections',1,'pct',0,200,5],
   ['ultraShSoft','Ultra','Soft sun shadows: blur per foot a shadow falls from what casts it',0.03,'pct',0,10,0.5],
@@ -280,7 +280,7 @@ const TUNE=[
   // the clouds in 3D (storm.js, Medium graphics and up)
   ['clBase','Weather','Cloud base height',460,'ft',500,6000,50],['clDense','Weather','How thick the clouds are',1,'pct',20,400,5],
   ['clGlow','Clouds','Afterglow: cloud bases lit red and orange from below for a while after sunset and before sunrise',1,'pct',0,200,5],['clShadow','Weather','How dark the cloud shadows on the ground are',0.8,'pct',0,100,5],
-  ['mist','Weather','Morning mist over the lake and low ground on cool still mornings (0 never)',1,'pct',0,300,5],['clCirrus','Weather','High thin cloud',1,'pct',0,200,5],['clDay','Weather','A different sky each day: high thin cloud, summer afternoon towers or a grey lid (0: always the fair sky)',1,'pct',0,100,100],['clBeams','Weather','Sunbeams between the clouds',1,'pct',0,300,5],
+  ['mist','Weather','Morning mist over the lake and low ground on cool still mornings (0 never)',1,'pct',0,300,5],['clCirrus','Weather','High thin cloud',1,'pct',0,200,5],['clDay','Weather','A different sky each day: high thin cloud, summer afternoon towers or a grey lid (0: always the fair sky)',1,'pct',0,100,100],['clBeams','Weather','Sunbeams between the clouds',1,'pct',0,300,5],['aurora','Weather','Northern lights on some clear winter nights (0 never, 200 every dark night)',1,'pct',0,200,100],['townGlow','Weather','The town\'s glow in the night sky from across the water',1,'pct',0,300,10],
   ['clRainbow','Weather','Rainbows after rain',1,'pct',0,200,5],
   ['lampLight','Day and night','Headlights, lamps and lit windows',1,'pct',0,300,5],
   // the lights of the town's buildings from Building Forge (forgetown.js bfLightTick): how bright the real ones are, how

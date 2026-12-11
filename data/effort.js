@@ -1,7 +1,7 @@
 // Corley's Island build-time tracking, read as data by build.html and the master dashboard. Add a version entry when one ships.
 window.EFFORT = {
  "project": "Corley's Island",
- "updated": "2026-12-11T01:53:00Z",
+ "updated": "2026-12-11T02:50:00Z",
  "rateUsd": 100,
  "method": {
   "dh": "Developer hours without AI: what one experienced three.js developer would need to build each version's features by hand, judged feature by feature.",
@@ -288,9 +288,9 @@ window.EFFORT = {
   },
   {
    "d": "2026-12-10",
-   "dh": 42,
-   "act": 2,
-   "versions": 4
+   "dh": 49,
+   "act": 2.5,
+   "versions": 5
   }
  ],
  "extra": [
@@ -5700,6 +5700,15 @@ window.EFFORT = {
    "tris": 6338658,
    "chars": 3399022,
    "what": "The owner's Prompt Forge pictures wired in: the title screen behind the loading cover, the Harbor Light Brewing sign, HUD icons in the Machines list, Fresh dug clay in the map editor's library, photo window displays in the shops (item 137), and the promo on the build page and in link previews. Load guard passed with --guard-ok: unpacked pictures 323 MB, the same as v599 measured on the same machine (not added by this change)"
+  },
+  {
+   "v": 601,
+   "asked": "2026-12-10T20:05:00-06:00",
+   "live": "2026-12-10T20:50:17-06:00",
+   "dh": 7,
+   "tris": 6276162,
+   "chars": 3405452,
+   "what": "First of the 100 graphics and speed items (162 on): glare when you look toward a low sun, northern lights on some clear winter nights, the town's glow in the night sky from across the water; still things no longer recomputed every frame (about half the engine's walk over 12,000 objects), the VR panel's 9 MB canvas made only when a headset is used, and the release check now counts Main Street's draws. Load guard passed with --guard-ok: unpacked pictures were already over the limit at v600 (323 MB); packing them is the next batch"
   }
  ]
 };
