@@ -13,7 +13,7 @@ const FR_MATS=new Set();let frOn=true;
 const FR_VS='#include <project_vertex>\n#ifdef BF_ROOMS\n{vec4 fw=vec4(transformed,1.0);vec3 fn=objectNormal;\n#ifdef USE_INSTANCING\nfw=instanceMatrix*fw;fn=mat3(instanceMatrix)*fn;\n#endif\nvFrW=(modelMatrix*fw).xyz;vFrN=mat3(modelMatrix)*fn;}\n#endif\n';
 // a room behind the glass: the view's ray from the pane into a box per cell of the wall (x along the wall, y up, z in)
 const FR_FS=`#ifdef BF_ROOMS
-{
+{{
 float frD=distance(vFrW,cameraPosition),frK=smoothstep(uFr.x,uFr.y,frD)*uFr.z;vec3 fn=vFrN;fn.y=0.0;
 
  if(frK>0.001&&dot(fn,fn)>0.25){fn=normalize(fn);vec3 rd=normalize(vFrW-cameraPosition);if(dot(fn,rd)>0.0)fn=-fn;
@@ -40,19 +40,26 @@ vec3 h=f+dd*tm;float wd=floor(dot(vFrW,fn)*0.5+0.5);
   // (item 242) far windows flash gold as the sun goes down: a pane that throws the low sun roughly your way (a wide
   // lobe, as old glass is never flat) lights up, the way a far shore's windows do at sunset
   if(uFrSun.w>0.001)outgoingLight+=vec3(1.0,0.7,0.34)*(pow(max(dot(reflect(rd,fn),uFrSun.xyz),0.0),20.0)*uFrSun.w*frK);}}
+ // (item 226) dust and old wipe marks on the glass catch a low sun: a warm veil, streaked where a cloth went, with
+ // specks, on the side the sun strikes and fainter seen from behind it
+ if(uFr.w>0.001){vec3 gn=vFrN;gn.y=0.0;if(dot(gn,gn)>0.25){gn=normalize(gn);float gs=dot(gn,uFrSun.xyz),gv=dot(gn,normalize(vFrW-cameraPosition));
+  float gf=gs*gv<0.0?abs(gs):abs(gs)*0.55;vec2 gq=vec2(dot(vFrW,vec3(-gn.z,0.0,gn.x)),vFrW.y);
+  float gd=0.5+0.5*sin(gq.x*7.0+sin(gq.y*1.3)*2.4)*sin(gq.x*2.31+gq.y*5.7),gg=fract(sin(dot(floor(gq*110.0),vec2(12.9898,78.233)))*43758.5453);
+  float du=gf*uFr.w*(0.3+0.5*gd+0.2*gg*gg);outgoingLight+=vec3(1.0,0.86,0.66)*du;diffuseColor.a=min(1.0,diffuseColor.a+du*0.5);}}
+}
 #endif
 `;
 function frGlass(m){return m&&m.isMeshStandardMaterial&&(m.transmission>0||(m.transparent&&m.opacity<0.9)||/glass|window/i.test(m.name||''))}
 function frPatch(m){if(!frGlass(m)||m.userData.frP)return;m.userData.frP=true;FR_MATS.add(m);const old=m.onBeforeCompile;m.defines=Object.assign({},m.defines);if(frOn)m.defines.BF_ROOMS='';
   m.onBeforeCompile=function(sh,r){if(old)old.call(this,sh,r);Object.assign(sh.uniforms,FR_U);
     sh.vertexShader=sh.vertexShader.replace('void main() {','#ifdef BF_ROOMS\nvarying vec3 vFrW,vFrN;\n#endif\nvoid main() {').replace('#include <project_vertex>',FR_VS);
-    sh.fragmentShader=sh.fragmentShader.replace('void main() {','#ifdef BF_ROOMS\nvarying vec3 vFrW,vFrN;uniform vec4 uFr,uFrLit;uniform vec4 uFrSun;uniform vec3 uFrAmb;\n#endif\nvoid main() {').replace('#include <opaque_fragment>',FR_FS+'#include <opaque_fragment>')};
+    sh.fragmentShader=sh.fragmentShader.replace('void main() {','#ifdef BF_ROOMS\nvarying vec3 vFrW,vFrN;uniform vec4 uFr,uFrLit;uniform vec4 uFrSun;uniform vec3 uFrAmb;\n#endif\nvoid main() {').replace('#include <opaque_fragment>',FR_FS+'#include <opaque_fragment>').replace('#include <normal_fragment_maps>','#include <normal_fragment_maps>\n#ifdef BF_ROOMS\nif(uFrLit.z>0.0001)normal=normalize(normal+uFrLit.z*vec3(sin(vFrW.x*2.3+vFrW.z*2.9+sin(vFrW.y*1.9)*1.7),sin(vFrW.y*3.1+(vFrW.x-vFrW.z)*1.3),0.0));\n#endif')};
   m.needsUpdate=true}
 function frGfx(on){on=on!==false;if(on===frOn)return;frOn=on;for(const m of FR_MATS){if(on)m.defines.BF_ROOMS='';else delete m.defines.BF_ROOMS;m.needsUpdate=true}}
 // twice a second: where they fade in, the light through the windows, and how many rooms are lit now (the town's homes')
 const FR={t:0};
 function frTick(dt,lamp){if(!frOn||!FR_MATS.size)return;FR.t-=dt;if(FR.t>0)return;FR.t=0.5;const U=FR_U,near=TU.frNear??45;
-  U.uFr.value.set(near,near+15,TU.frK??1,0);
+  {const el=typeof dn==='object'?dn.el:40,c=(x,a,b)=>Math.max(0,Math.min(1,(x-a)/(b-a)));U.uFr.value.set(near,near+15,TU.frK??1,0.11*(TU.winDust??1)*c(el,0,4)*(1-c(el,14,28))*(typeof rainSunI==='object'?rainSunI.value:1))}
   {const el=typeof dn==='object'?dn.el:40,k=(TU.winFlash??1)*Math.max(0,Math.min(1,(el+1)/3))*(1-Math.max(0,Math.min(1,(el-7)/8)))*(typeof rainSunI==='object'?rainSunI.value:1);U.uFrSun.value.set(SUN_DIR.x,SUN_DIR.y,SUN_DIR.z,1.6*k)}
   // daylight in a room: the sky's light (hemisphere) and a little of the sun's, a quarter as bright as outside
   const a=U.uFrAmb.value;a.setRGB(0,0,0);if(typeof hemiL0!=='undefined'&&hemiL0)a.copy(hemiL0.color).multiplyScalar(hemiL0.intensity*0.3);
@@ -61,4 +68,4 @@ function frTick(dt,lamp){if(!frOn||!FR_MATS.size)return;FR.t-=dt;if(FR.t>0)retur
   // half the town's windows are homes' (their rooms' own evenings), half shops', offices' and the like (lit dusk to dawn
   // at about three windows in five)
   const l=Math.max(0,Math.min(1,lamp||0)),share=0.5*(n?k/n:0.45)+0.5*0.6*l;
-  U.uFrLit.value.set(share,0.4*l*LI,0,typeof isleCal==='function'?(isleCal().no%97):0)}
+  U.uFrLit.value.set(share,0.4*l*LI,0.018*(TU.winWave??1),typeof isleCal==='function'?(isleCal().no%97):0)}

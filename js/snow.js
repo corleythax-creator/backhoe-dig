@@ -26,7 +26,7 @@ function snowPack(){if(typeof seasonColdDay!=='function')return 0;const d=season
 // snow on what faces up, for a material that has no season patch of its own (Standard and Physical: buildings, cars)
 const SNOW_GLSL=`{if(uSeason.w*uSnK>0.001){vec3 snU=normalize((viewMatrix*vec4(0.0,1.0,0.0,0.0)).xyz);float snUp=clamp(dot(normalize(normal),snU),0.0,1.0);
   vec3 snW=cameraPosition+(-vViewPosition)*mat3(viewMatrix);float snN=0.55*snVN(snW.xz*2.3)+0.45*snVN(snW.xz*0.6+4.1);
-  float snT=step(1.5,uSnK),snS=smoothstep(0.7-0.5*uSeason.w,0.85-0.3*uSeason.w,snN)*min(1.0,uSeason.w*3.0)*smoothstep(mix(0.55,0.12,snT),mix(0.9,0.55,snT),snUp)*min(uSnK,1.0);
+  float snT=step(1.5,uSnK),snS=smoothstep(0.7-0.5*uSeason.w,0.85-0.3*uSeason.w,snN)*smoothstep(0.1,0.38,uSeason.w)*smoothstep(mix(0.55,0.12,snT),mix(0.9,0.55,snT),snUp)*min(uSnK,1.0);
   diffuseColor.rgb=mix(diffuseColor.rgb,vec3(0.9,0.92,0.96),snS*0.92);
   // (item 220) snow sparkles in low sun: here and there a crystal faces you and flashes, changing as you move
   if(uSnSp>0.001){float spD=length(vViewPosition);if(spD<32.0){float spQ=64.0/exp2(floor(log2(max(1.0,spD*0.3))));vec3 spV=normalize(vViewPosition);

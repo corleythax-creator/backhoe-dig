@@ -146,7 +146,7 @@ function trainTick(dt){const M=trnMeshes(),cnt={};for(const k of TRN_TYPES)cnt[k
   if(trn.glbOn!==want){trn.glbOn=want;for(const t of TRN_TYPES){const im=M[t],G=want&&trn.glb[t];[im.geometry,im.material]=G||im.userData.box}}
   trnHazeU.value=clamp(0.42+0.7*(1-scene.fog.far/(760*gfxFog)),0.2,0.97);
   const v=TU.trSpeed,P=Math.max(TU.trEvery,(trn.L+TRN_LMAX)/v+20),t=Date.now()/1000,K=Math.floor(t/P),night=1-dayKU.value;let nl=0,nb=0,nw=0;trn.live=[];
-  const lit=(TU.trLights??1)>0.5&&night>0.05,winK=lit?clamp((Math.abs(Math.hypot(camera.position.x,camera.position.z)-TRN_R)-45)/90,0,1):0;
+  const lit=(TU.trLights??1)>0.5&&night>0.05,winK=lit?clamp((Math.abs(Math.hypot(camera.position.x,camera.position.z)-TRN_R)-6)/25,0,1):0;
   for(const k of trn.runs.keys())if(k<K-1)trn.runs.delete(k);
   for(let k=K-1;k<=K;k++){let R=trn.runs.get(k);if(!R){R={C:trnConsist(k),h:0};trn.runs.set(k,R)}
     const C=R.C,front=(t-k*P)*v*C.vk,dir=k&1;if(front-C.len>trn.L)continue;const sOf=d=>dir?trn.L-d:d;

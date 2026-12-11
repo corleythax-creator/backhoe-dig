@@ -456,7 +456,7 @@ function aeTick(){const now=performance.now(),dt=Math.min(0.25,(now-(aeLast||now
   // (in a room the eye's own rise, rmAdapt, has the brightening; the reading may only bring it down: a white room in
   // daylight with its own light bounced round it, forgetown.js inRL, stood near white at the fixed rise, the café of
   // the owner's v604 tour. Tuning aeIn is how far down it may come, 100% = never)
-  const ok=aeOn&&postOn()&&!edOn&&!(typeof bench!=='undefined'&&bench.on),tgt=!ok?1:rmAdapt===1?aeT:Math.min(1,Math.max(TU.aeIn??0.5,aeRaw));
+  const ok=aeOn&&postOn()&&!edOn&&!(typeof bench!=='undefined'&&bench.on),tgt=!ok?1:rmAdapt===1?aeT:Math.min(1,Math.max(TU.aeIn??0.42,aeRaw));
   exAdapt+=(tgt-exAdapt)*(1-Math.exp(-dt/Math.max(0.05,TU.aeSpeed)));renderer.toneMappingExposure=rmExp0*rmAdapt*exAdapt}
 // with the picture drawn off-screen: take a reading now and then
 function aeMeasure(){const now=performance.now();if(!aeOn||aeBusy||now<aeNext)return;aeNext=now+200;
