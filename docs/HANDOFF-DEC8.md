@@ -183,3 +183,28 @@ realism-items, realism-items-2, continuity, graphics-perf-plan.
   background, no stall. The boat's `Base_047Other02` (Object_14) is built as first drawn although boats.js sends the
   LOD through gpuWarm: cause not known. v606's first PC load was 58 s (shader text changed, so the browser's shader
   cache was rebuilt), the next 47 s.
+
+### v608 (Dec 11): three more of the 100, and what the rest measured at (thread "Finish the last 21 graphics items")
+
+- 222: shore lamps streak the lake at night (lake.js `lkLampTick`, `uLkL` twelve lamps, `uLkG` the ripples' slope spread
+  and the strength; Tuning lakeStreak; High and Ultra, `LAKE_Q>1`). The lamps are the lit lamp heads of props.js
+  `propHalos` whose ground is within 7 m of the water's height with water within 60 m, one a 30 m square (8 found at the
+  marina), the twelve nearest the camera, looked up every 3 s. For each, the chance a ripple is tipped to mirror it to
+  the eye (the slope needed against a Gaussian of the ripples' slopes): no extra reflection trace. Seen headless from
+  the water off the docks at 9:30 PM, on against off. The town's own street lamps stand too high and far back to count.
+- 231: far rain shafts (storm.js `uShaft`, in the cloud shader after the sunbeams: eight samples 900 m to 7 km out, under
+  the cloud base, where the cover map is deepest; Tuning rainShaft). Under a wholly grey sky they do not show (same grey).
+- 195: the shop glass lettering sheet (shopfront.js `sfText`) is painted at a quarter size (0.5 MB, not 11) until the
+  camera is within 110 m of a shop door, back to a quarter past 150 m (`SF.textK`; the lettering only shows within 45 m).
+- The tour's "built as it was first drawn" for the jet ski's `Base_047Other02` was a false reading: tourtest.js looked
+  for `compileAsync` in a call stack, which Chrome cuts at ten frames, and the boat sits deep in groups. It now sets a
+  flag round `renderer.compile`/`compileAsync` (`tour.inC`). Headless the boats' see-through materials hold two shaders
+  each (back and front faces: three draws them in two passes, and its compile builds both), the hull one.
+- Measured, not built: 210 (115 painted canvases, 93 MB, only 0.9 MB of them the same picture twice), 204 (editor.js,
+  tourtest.js, bench.js and fixed.js compile in 6 ms together in V8), 193 (already: `textures/shop_displays.ktx2`, one
+  sheet, the painted stand-in let go when it arrives), 205 (library.json is 4.6 MB but the browser's own cache answers
+  it with a quick check; a kept copy would show a building sent from Daylight one load late), 239 (the ground has the
+  macro map on High; roads not looked at), 224 (tree shadows are kept between frames, `shc`, so they cannot sway
+  without redrawing the shadow map every frame), 235 (machines already wear and gather dirt, models.js `wearPatch`,
+  Tuning machWear; tying it to each machine's hour meter, stats `exTime`, `trTime`, is not done).
+- Still not started: 179, 180 (wait for the door-join PC proof), 186, 187, 189, 191, 197, 198, 199, 201, 214, 250, 259.
