@@ -4,6 +4,7 @@ Every version of Corley's Island, newest first, grouped by the day it went live 
 
 ## Friday, December 11, 2026
 
+- **v606** (1:10 AM) Fixes from the PC tour: gutter leaves lie flat in the gutter (they stood half buried, a dark saw edge), road patches are dark asphalt, shop window displays keep their colours at night, a thin snow lies in white patches and buries the fallen leaves, far bare trees are twig-grey, the café is no longer washed out by day, and the night train's windows glow from the town's side. The tour report now names each new shader and how it was built.
 - **v605** (12:15 AM) Wet shingle roofs in town darken as before but no longer show a grey splotch of reflected sky.
 
 ## Thursday, December 10, 2026

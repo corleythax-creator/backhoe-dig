@@ -1,7 +1,7 @@
 // Corley's Island build-time tracking, read as data by build.html and the master dashboard. Add a version entry when one ships.
 window.EFFORT = {
  "project": "Corley's Island",
- "updated": "2026-12-11T06:15:00Z",
+ "updated": "2026-12-11T07:10:00Z",
  "rateUsd": 100,
  "method": {
   "dh": "Developer hours without AI: what one experienced three.js developer would need to build each version's features by hand, judged feature by feature.",
@@ -294,9 +294,9 @@ window.EFFORT = {
   },
   {
    "d": "2026-12-11",
-   "dh": 0.5,
-   "act": 0.5,
-   "versions": 1
+   "dh": 7.5,
+   "act": 1,
+   "versions": 2
   }
  ],
  "extra": [
@@ -5751,6 +5751,15 @@ window.EFFORT = {
    "tris": 6209529,
    "chars": 3436164,
    "what": "Wet shingle roofs in town darken as before but no longer show a grey splotch of reflected sky."
+  },
+  {
+   "v": 606,
+   "asked": "2026-12-11T00:18:00-06:00",
+   "live": "2026-12-11T01:10:22-06:00",
+   "dh": 7,
+   "tris": 6382694,
+   "chars": 3439656,
+   "what": "Fixes from the PC tour: gutter leaves lie flat in the gutter (they stood half buried, a dark saw edge), road patches are dark asphalt, shop window displays keep their colours at night, a thin snow lies in white patches and buries the fallen leaves, far bare trees are twig-grey, the café is no longer washed out by day, and the night train's windows glow from the town's side. The tour report now names each new shader and how it was built."
   }
  ]
 };
