@@ -4,6 +4,7 @@ Every version of Corley's Island, newest first, grouped by the day it went live 
 
 ## Friday, December 11, 2026
 
+- **v610** (8:14 AM) No change to play: the tour test now says which of the game's three picture read-backs a long wait was in, to track down the rare stall on the ride to Dexter's dock.
 - **v609** (7:19 AM) Lamps on the bridge, the promenade and the streets now streak the lake at night from the town shore, the dark band that stood mid-lake at night is gone, far rain hangs in veils in front of the mountains under a heavy sky, the high clouds no longer show fine stripes, icicles hang from shingle roofs' eaves after a thaw and a freeze, and each Graphics row shows what changing it cost on this device.
 - **v608** (3:28 AM) At night the lamps along the docks and shores are drawn out into long glinting streaks on the lake, and under a broken heavy sky grey veils of far rain hang from the clouds across the water (Tuning: lakeStreak, rainShaft). The lettering on shop glass takes a twentieth of its memory until you are near a shop. The tour report no longer calls a shader built ahead 'built as first drawn' when its thing sits deep in a group (the jet ski).
 - **v607** (2:02 AM) Dust and wipe marks show on window glass in a low sun, old glass bends its reflections a little, and far wires thin out instead of reading thick. From the PC tour: the square road patch is now a rare narrow trench cut, the night train's windows glow from close up too, and a very thin snow no longer leaves lone pale blobs.

@@ -457,7 +457,8 @@ const M=(c,o)=>new THREE.MeshPhongMaterial(Object.assign({color:c,flatShading:tr
 // through Direct3D) that call itself sat 0.6 to 6.9 s on Main Street at night (v592 tour, "probe (three.core.js)"): the
 // flush hands the card everything queued and waits on it. This asks with getSyncParameter instead, which never flushes
 // or waits (the frame's own end sends the work), and gives up after 4 s. Same arguments and promise as three's
-function glReadAsync(rt,x,y,w,h,buf){const gl=renderer.getContext();
+// (the last argument names the read: the wait is a function of that name, so a tour's list of long scripts says which read it was)
+function glReadAsync(rt,x,y,w,h,buf,tag){const gl=renderer.getContext(),nm='read_'+(tag||'picture');
   if(!gl.fenceSync)return renderer.readRenderTargetPixelsAsync(rt,x,y,w,h,buf);
   const was=renderer.getRenderTarget(),pb=gl.createBuffer(),fl=buf instanceof Float32Array;
   renderer.setRenderTarget(rt);gl.bindBuffer(gl.PIXEL_PACK_BUFFER,pb);gl.bufferData(gl.PIXEL_PACK_BUFFER,buf.byteLength,gl.STREAM_READ);
@@ -465,9 +466,9 @@ function glReadAsync(rt,x,y,w,h,buf){const gl=renderer.getContext();
   const sync=gl.fenceSync(gl.SYNC_GPU_COMMANDS_COMPLETE,0),t0=performance.now();
   return new Promise((ok,no)=>{const end=e=>{gl.deleteSync(sync);if(e){gl.deleteBuffer(pb);no(e);return}
       gl.bindBuffer(gl.PIXEL_PACK_BUFFER,pb);gl.getBufferSubData(gl.PIXEL_PACK_BUFFER,0,buf);gl.bindBuffer(gl.PIXEL_PACK_BUFFER,null);gl.deleteBuffer(pb);ok(buf)};
-    const poll=()=>{if(gl.isContextLost())return end(new Error('lost'));
+    const poll={[nm]:()=>{if(gl.isContextLost())return end(new Error('lost'));
       if(gl.getSyncParameter(sync,gl.SYNC_STATUS)===gl.SIGNALED)return end();
-      if(performance.now()-t0>4000)return end(new Error('late'));setTimeout(poll,16)};
+      if(performance.now()-t0>4000)return end(new Error('late'));setTimeout(poll,16)}}[nm];
     setTimeout(poll,16)})}
 
 // still things cost nothing in the engine's every-frame walk (item 162): three.js recomposes each object's matrix from its
