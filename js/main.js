@@ -386,7 +386,7 @@ function warmList(){const l=[...streams.map(s=>s.m),loadMesh,heap,pInst,packMesh
   // once behind the cover. On the PC's v581 tours the first rain on Main Street stalled the card 1.6 and 3.0 s in two runs of three
   if(typeof dressCanIM!=='undefined')l.push(dressCanIM);if(typeof smkPts!=='undefined')l.push(smkPts);
   // the train's night beam and lit windows (item 247) first show when a train passes after dark
-  if(typeof trn==='object'&&trn.beam)l.push(trn.beam,trn.win);
+  if(typeof trn==='object'&&trn.beam)l.push(trn.beam,trn.win);if(typeof dnMote==='object')l.push(dnFF,dnMote);
   // the prints (wet or in snow, prints.js) and the snow's piles and drifts (snow.js) first show in rain or snow too
   if(typeof prMesh==='function')l.push(PR.mesh||(PR.mesh=prMesh()));if(typeof snowPileIM!=='undefined')l.push(snowPileIM,snowDriftIM);
   // the gutter's paper and weeds (shopfront.js) show only near town
@@ -887,4 +887,9 @@ function frameNamed(now){const t=performance.now(),n=PF_BOOT.tl.length;try{frame
   if(ms>=200&&PF_BOOT.tl.length===n&&LOADP.done)try{const A=typeof pfAlways==='object'?pfAlways.acc:{},top=Object.entries(A).filter(e=>e[1]>=5).sort((a,b)=>b[1]-a[1]).slice(0,5).map(e=>(typeof pfName==='function'?pfName(e[0]):e[0])+' '+Math.round(e[1])+' ms').join(', '),c=camera.position;
     pfMark('Slow frame, no part named',t,`${typeof edOn!=='undefined'&&edOn?'map editor open':help.hidden?mode:'start card up'} @${Math.round(c.x)},${Math.round(c.z)} · ${top||'no timed part over 5 ms'} · ${renderer.info.programs.length} shaders, ${renderer.info.memory.geometries} meshes, ${renderer.info.memory.textures} pictures`)}catch(e){}}}
 document.addEventListener('visibilitychange',()=>{tabSeen.t=performance.now()});
+// (item 208) leaving or reloading: once everything has saved (this is the last pagehide listener: main.js is the last
+// script), the graphics card's memory is handed back at once and the engine's kept files let go, rather than waiting for
+// the browser to clear the old page while the new one loads beside it (one reload on the owner's PC began with 4.2 GB
+// held and a 10 s pause). Not when the page is only being set aside to come back to (persisted)
+addEventListener('pagehide',e=>{if(e.persisted)return;pageGoing=true;try{renderer.setAnimationLoop(null);if(THREE.Cache)THREE.Cache.clear();renderer.forceContextLoss()}catch(x){}});
 renderer.setAnimationLoop(frameNamed);

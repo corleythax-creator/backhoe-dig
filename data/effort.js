@@ -1,7 +1,7 @@
 // Corley's Island build-time tracking, read as data by build.html and the master dashboard. Add a version entry when one ships.
 window.EFFORT = {
  "project": "Corley's Island",
- "updated": "2026-12-11T04:40:00Z",
+ "updated": "2026-12-11T05:33:00Z",
  "rateUsd": 100,
  "method": {
   "dh": "Developer hours without AI: what one experienced three.js developer would need to build each version's features by hand, judged feature by feature.",
@@ -288,9 +288,9 @@ window.EFFORT = {
   },
   {
    "d": "2026-12-10",
-   "dh": 64,
-   "act": 3.5,
-   "versions": 7
+   "dh": 71,
+   "act": 4,
+   "versions": 8
   }
  ],
  "extra": [
@@ -5727,6 +5727,15 @@ window.EFFORT = {
    "tris": 6404778,
    "chars": 3427439,
    "what": "Still things that share a material (bridge parts, kerbs, posts, railings) are drawn joined: about 60 fewer draws on Main Street. Low clouds glow over the town at night, snow sparkles in low sun, one street lamp in town stutters, the night train throws a headlight beam and its passenger windows glow, smoke and steam catch the sunset and the lamps, far windows flash gold at sunset, and gusts cross the lake as bands of rougher water. Rain thins when the graphics card runs out of time; Graphics says when the game has lowered the resolution; the tour report lists which kinds gained draws."
+  },
+  {
+   "v": 604,
+   "asked": "2026-12-10T20:05:00-06:00",
+   "live": "2026-12-10T23:33:54-06:00",
+   "dh": 7,
+   "tris": 6230811,
+   "chars": 3436055,
+   "what": "Photo mode gains a focus distance, a tilt and three film looks. Grey days have flatter, cooler light and the air is clear and sharp for a few hours after rain. Dust drifts in the light indoors, the town's shingle roofs darken and shine when wet, the loading bar is paced by your last load, and reloading hands the graphics memory back at once."
   }
  ]
 };

@@ -2,3 +2,5 @@
 versions/
 # the car models' sources: tools/models/cars.js fits them into models/cars.glb
 tools/models/cars_src/
+# the release pictures (tools/street-shots.js): looked at here, not served
+tools/street/

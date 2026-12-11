@@ -389,7 +389,7 @@ function bfCanon(m,tag){if(!m||!m.isMeshStandardMaterial||TU.bfShare===0)return 
     JSON.stringify(m.userData),BF_TX.map(q=>m[q]?m[q].uuid:'')]);
   const c=bfCanonM.get(k);if(c)return c;bfCanonM.set(k,m);return m}
 function bfPhong(m){if(!m||!m.isMeshStandardMaterial)return m;if(bfMats.has(m))return bfMats.get(m);lmOn(m);if(typeof cdPatch==='function'&&!(m.metalness>0.5)&&m.roughness>0.35)cdPatch(m);if(typeof frPatch==='function')frPatch(m);if(typeof snPatch==='function')snPatch(m,0);
-  m.envMap=skyEnv;m.envMapIntensity=TU.bfEnv;m.needsUpdate=true;bfMats.set(m,m);return m}
+  m.envMap=skyEnv;m.envMapIntensity=TU.bfEnv;m.needsUpdate=true;bfMats.set(m,m);if(m.name==='shingle')bfRoofs.set(m,{r:m.roughness,c:m.color.clone()});return m}
 // the street in the town's glass (gfx.js stProbe, High and Ultra): near the town a 360° picture of the street is taken
 // where you are (at most 6 m up), one of its six sides a frame at 128 px with the grass and undergrowth left out, every
 // TU.stEvery s or after you move 15 m, made into an environment (PMREM) and given to the buildings' glass and polished
@@ -471,7 +471,12 @@ function stBakeDraw(){if(!stBk.on||!stBk.info||renderer.xr.isPresenting)return;
     const m=skyEnvBakeS.children[0].material;m.envMap=rt.texture;skyEnvBake();m.envMap=skyEnv;return}}
 function stBakeWait(){if(stBk.on&&!stBk.busy&&bf.lots&&bf.lots.length)stBakeLoad();return stBk.on&&stBk.info!==false&&!document.hidden&&!renderer.xr.isPresenting&&!!bf.lots&&bf.lots.length>0&&!(stBk.rt[0]&&stBk.rt[1]&&stBk.rt[0].width===skyEnvRT.width&&stBk.rt[1].width===skyEnvRT.width)}
 stBakeGfx(gfxCur.stBake);
-let bfEnvK=-1;function bfEnvTick(){if(TU.bfEnv===bfEnvK)return;bfEnvK=TU.bfEnv;for(const m of bfMats.values()){m.envMapIntensity=bfEnvK;m.userData.envI0=bfEnvK}}
+// (item 219, Tuning roofWet) the town's shingle roofs in rain: as everything gets wet (rain.js wetAll, which lingers and
+// dries after the rain) they darken and take a sheen, by their own colour and roughness; no shader changes
+const bfRoofs=new Map();let bfRoofK=-1;
+function bfRoofTick(){const k=Math.round((typeof wetAllU==='object'?wetAllU.value:0)*Math.min(2,TU.roofWet??1)*50)/50;if(k===bfRoofK)return;bfRoofK=k;
+  for(const [m,b] of bfRoofs){m.roughness=b.r*(1-0.42*Math.min(1,k));m.color.copy(b.c).multiplyScalar(1-0.24*Math.min(1,k))}}
+let bfEnvK=-1;function bfEnvTick(){bfRoofTick();if(TU.bfEnv===bfEnvK)return;bfEnvK=TU.bfEnv;for(const m of bfMats.values()){m.envMapIntensity=bfEnvK;m.userData.envI0=bfEnvK}}
 // Plain parts joined (v540, TU.bfJoin). Three in four of a building's materials carry no picture at all: a colour, a
 // roughness and a metalness (a chair's legs, a shelf, a door's paint, the trim). Each was a draw of its own: a pub's
 // furniture alone was 98. Those of one kind (the same place in the building, side, shine class and every other setting)

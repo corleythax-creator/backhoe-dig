@@ -46,6 +46,10 @@ addEventListener('resize',startLay);startLay();
 // counted from core.js and terrain.js with loadCount; up to 75%), then the shaders and texture uploads done behind the
 // cover (warmFrac, main.js; up to 100%), and the structures' pictures (brBusy, bridges.js). It is done when all three are, or after LOADP.cap seconds whatever is left
 const LOADP={js:0,mgr:[],warm:false,done:false,shown:0,cap:200};
+// (item 207) the bar is paced by how the last load on this device really went: the share of its time the scripts, the
+// files, the warm-up and the last pictures each took (kept as bhd_loadPace), so it moves evenly instead of racing to
+// 75% and sitting there. A first visit uses the fixed shares
+try{const q=JSON.parse(localStorage.getItem('bhd_loadPace')||'null');if(Array.isArray(q)&&q.length===4&&q.every(v=>v>=0&&isFinite(v))){const t=q[0]+q[1]+q[2]+q[3];if(t>3000){LOADP.pace=q.map(v=>Math.max(0.04,v/t));LOADP.paceTail=q[3]}}}catch(e){}
 // the page was opened as a test (?tourtest, ?digtest, ?bhtest…): read here, in the page's first script, because each
 // test takes its word out of the address as it starts (so a reload does not run it again), and what asked the address
 // later (controls.js startAuto) then took the page for an ordinary visit: when the loading cover lifted the worker was
@@ -80,7 +84,11 @@ function loadStep(bad){if(LOADP.done)return;if(bad){loadEnd();return}const jsN=d
   // (forgetown.js stProbeDraw, six frames), so what it draws for the first time is drawn behind the cover; 15 s at most
   if(rest&&!LOADP.rest)LOADP.rest=now;
   const done=rest&&(!(typeof stProbeWait==='function'&&stProbeWait())&&!(typeof stBakeWait==='function'&&stBakeWait())||now-LOADP.rest>15000)||now>LOADP.cap*1000||LOADP.err&&now-LOADP.errT>4000;
-  const p=done?100:Math.min(99,45*js+30*a*(game?1:.8)+25*w);LOADP.shown=done?100:Math.max(LOADP.shown,LOADP.shown+(p-LOADP.shown)*.35);// counts up smoothly, never back
+  if(js>=1&&!LOADP.tJ)LOADP.tJ=now;if(LOADP.goal!==undefined&&al>=at&&!LOADP.tA)LOADP.tA=now;
+  let p=45*js+30*a*(game?1:.8)+25*w;
+  if(LOADP.pace){const q=LOADP.pace,t=q[0]+q[1]+q[2]+q[3],tail=LOADP.rest?Math.min(1,(now-LOADP.rest)/Math.max(500,LOADP.paceTail||3000)):0;p=100*(q[0]*js+q[1]*a*(game?1:.8)+q[2]*w+q[3]*tail)/t}
+  if(done&&!bad&&!LOADP.err&&LOADP.tJ&&LOADP.tA&&LOADP.rest&&now<LOADP.cap*1000)try{localStorage.setItem('bhd_loadPace',JSON.stringify([LOADP.tJ,Math.max(0,LOADP.tA-LOADP.tJ),Math.max(0,LOADP.rest-LOADP.tA),Math.max(0,now-LOADP.rest)].map(Math.round)))}catch(e){}
+  p=done?100:Math.min(99,p);LOADP.shown=done?100:Math.max(LOADP.shown,LOADP.shown+(p-LOADP.shown)*.35);// counts up smoothly, never back
   const pct=Math.floor(LOADP.shown),L=document.getElementById('startLoad');
   document.getElementById('startLoadPct').textContent=pct+'%';document.getElementById('startLoadFill').style.width=LOADP.shown+'%';L.setAttribute('aria-valuenow',pct);
   const sec=now>8000?` · ${Math.round(now/1000)} s`:'';

@@ -137,15 +137,31 @@ function dnLightsTick(lamp){const t=timeU.value,dark=0.35+0.65*lamp;
 
 // ---------- fireflies over the land round you on a dry night ----------
 const DN_FF=PHONE?90:200;
+// (the fireflies' shader also draws the dust motes indoors, item 244: colour, blink, drift and size are uniforms, so
+// the two share one shader)
+const DN_FF_VS='attribute vec3 aF;uniform float uT,uPx,uAmp,uSz,uBl;varying float vB;void main(){vec3 p=position+vec3(sin(uT*0.4+aF.z*6.0),0.35*sin(uT*0.7+aF.x),cos(uT*0.33+aF.z*9.0))*uAmp;\n'+
+      'vec4 mv=modelViewMatrix*vec4(p,1.0);vB=mix(0.55+0.45*sin(uT*0.3*aF.y+aF.x),pow(max(0.0,sin(uT*aF.y+aF.x)),6.0),uBl);gl_PointSize=clamp(uSz*uPx/-mv.z,1.0,uSz*0.2143*uPx);gl_Position=projectionMatrix*mv;}',
+  DN_FF_FS='uniform float uA;uniform vec3 uCol;varying float vB;void main(){float d=length(gl_PointCoord-0.5)*2.0;gl_FragColor=vec4(uCol*vB*uA*(1.0-smoothstep(0.2,1.0,d)),1.0);}';
+const dnFFMat=(col,amp,sz,bl)=>new THREE.ShaderMaterial({transparent:true,depthWrite:false,blending:THREE.AdditiveBlending,
+    uniforms:{uT:{value:0},uA:{value:0},uPx:{value:1},uCol:{value:new THREE.Vector3(...col)},uAmp:{value:amp},uSz:{value:sz},uBl:{value:bl}},vertexShader:DN_FF_VS,fragmentShader:DN_FF_FS});
 const dnFF=(function(){const g=new THREE.BufferGeometry(),p=new Float32Array(DN_FF*3).fill(-999),a=new Float32Array(DN_FF*3);
   for(let i=0;i<DN_FF;i++){a[i*3]=Math.random()*6.28;a[i*3+1]=0.6+Math.random()*1.1;a[i*3+2]=Math.random()}
   g.setAttribute('position',new THREE.BufferAttribute(p,3));g.setAttribute('aF',new THREE.BufferAttribute(a,3));
-  const m=new THREE.Points(g,new THREE.ShaderMaterial({transparent:true,depthWrite:false,blending:THREE.AdditiveBlending,
-    uniforms:{uT:{value:0},uA:{value:0},uPx:{value:1}},
-    vertexShader:'attribute vec3 aF;uniform float uT,uPx;varying float vB;void main(){vec3 p=position+vec3(sin(uT*0.4+aF.z*6.0),0.35*sin(uT*0.7+aF.x),cos(uT*0.33+aF.z*9.0))*0.9;\n'+
-      'vec4 mv=modelViewMatrix*vec4(p,1.0);vB=pow(max(0.0,sin(uT*aF.y+aF.x)),6.0);gl_PointSize=clamp(28.0*uPx/-mv.z,1.0,6.0*uPx);gl_Position=projectionMatrix*mv;}',
-    fragmentShader:'uniform float uA;varying float vB;void main(){float d=length(gl_PointCoord-0.5)*2.0;gl_FragColor=vec4(vec3(0.75,1.0,0.3)*vB*uA*(1.0-smoothstep(0.2,1.0,d)),1.0);}'}));
+  const m=new THREE.Points(g,dnFFMat([0.75,1.0,0.3],0.9,28,1));
   m.frustumCulled=false;m.visible=false;scene.add(m);return m})();
+// dust in the light indoors (item 244, Tuning motes): inside a room by day, with the sun out, a few dozen motes drift
+// round you, pale and slow, brighter the stronger the sun. They ride with the camera's room: placed once in a box round
+// where you stand and placed again when you have walked away from it. Only how it looks
+const DN_MOTES=70,dnMote=(function(){const g=new THREE.BufferGeometry(),p=new Float32Array(DN_MOTES*3).fill(-999),a=new Float32Array(DN_MOTES*3);
+  for(let i=0;i<DN_MOTES;i++){a[i*3]=Math.random()*6.28;a[i*3+1]=0.6+Math.random()*1.1;a[i*3+2]=Math.random()}
+  g.setAttribute('position',new THREE.BufferAttribute(p,3));g.setAttribute('aF',new THREE.BufferAttribute(a,3));
+  const m=new THREE.Points(g,dnFFMat([1.0,0.93,0.78],0.22,14,0));m.frustumCulled=false;m.visible=false;m.userData.at=[1e9,0,0];m.userData.k=0;scene.add(m);return m})();
+function dnMoteTick(dt,h){const k=TU.motes??1,c=camera.position,M=dnMote,U=M.material.uniforms;
+  const R=k>0&&h>8&&typeof rmRoomAt==='function'&&!(typeof edOn!=='undefined'&&edOn)?rmRoomAt(c.x,c.z,c.y):null,sunK=typeof skySunVis==='object'?skySunVis.value:1;
+  M.userData.k+=((R?1:0)-M.userData.k)*Math.min(1,dt*1.5);const a=0.3*k*M.userData.k*ss(8,25,h)*(0.25+0.75*sunK);M.visible=a>0.004;if(!M.visible)return;
+  U.uA.value=a;U.uT.value=timeU.value%1000;U.uPx.value=renderer.getPixelRatio();
+  const A=M.userData.at;if(R&&Math.hypot(c.x-A[0],c.z-A[2])+Math.abs(c.y-A[1])>2.2){A[0]=c.x;A[1]=c.y;A[2]=c.z;const P=M.geometry.attributes.position;
+    for(let i=0;i<DN_MOTES;i++)P.setXYZ(i,c.x+(Math.random()-0.5)*9,Math.max(R.y+0.25,Math.min(R.top-0.2,c.y+(Math.random()-0.5)*2.6)),c.z+(Math.random()-0.5)*9);P.needsUpdate=true}}
 let dnFFi=0;
 function dnFFTick(){const P=dnFF.geometry.attributes.position,c=camera.position;
   // a few a frame: any that are far behind move to a new spot round you, over the grass, not the lake
@@ -225,6 +241,7 @@ function dnTick(dt){
   LENS.emissive.setHex(0x554a30).lerp(dnCa.copy(dnWarm).multiplyScalar(1.3*Math.min(1.5,ll)),head);
   // fireflies and night sounds
   const night=(1-ss(-9,-3,h))*(edOn||bench.on?0:1);
+  dnMoteTick(dt,h);
   const ff=night*(1-ss(0.05,0.3,weather.r));dnFF.visible=ff>0.01;if(dnFF.visible){dnFF.material.uniforms.uA.value=ff;dnFF.material.uniforms.uT.value=timeU.value%1000;dnFF.material.uniforms.uPx.value=renderer.getPixelRatio();dnFFTick()}
   dnSndTick(dt,night);
   // the reflections catch the sky again when it has changed enough to see
