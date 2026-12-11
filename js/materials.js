@@ -222,7 +222,7 @@ function matTexUpdate(){if(!MAT_GL2||!texOn||!gfxDetail)return;
 // Standard have). seasonPatch puts it in a material's fragment shader just ahead of its emissive step: whatever is green there
 // (the ground's grass, the field clumps, lawns, the undergrowth) turns toward straw or toward spring's green; dirt, rock,
 // roads and anything not green stay as they are
-const SEASON_U={uSeason:{value:new THREE.Vector4(0,0,0,0)}};
+const SEASON_U={uSeason:{value:new THREE.Vector4(0,0,0,0)},uSnSp:{value:0}};
 const SEASON_GLSL=`{float sgG=clamp((diffuseColor.g-max(diffuseColor.r,diffuseColor.b))/max(diffuseColor.g,1e-3)*4.0,0.0,1.0);
   float sgL=dot(diffuseColor.rgb,vec3(0.3,0.59,0.11));
   diffuseColor.rgb=mix(diffuseColor.rgb,vec3(sgL*1.36,sgL*1.04,sgL*0.58),sgG*uSeason.x);
@@ -235,14 +235,18 @@ const SEASON_GLSL=`{float sgG=clamp((diffuseColor.g-max(diffuseColor.r,diffuseCo
   float sgF=uSeason.z*sgUp*sgUp*(0.6+0.4*sgN);
   diffuseColor.rgb=mix(diffuseColor.rgb,diffuseColor.rgb*0.4+vec3(0.56,0.6,0.66),sgF*0.75);
   float sgS=smoothstep(0.62-0.42*uSeason.w,0.8-0.3*uSeason.w,sgN)*uSeason.w*smoothstep(0.45,0.85,sgUp);
-  diffuseColor.rgb=mix(diffuseColor.rgb,vec3(0.9,0.92,0.96),sgS*0.88);}}
+  diffuseColor.rgb=mix(diffuseColor.rgb,vec3(0.9,0.92,0.96),sgS*0.88);
+  // (item 220) snow sparkles in low sun: here and there a crystal faces you and flashes, changing as you move
+  if(uSnSp>0.001){float spD=length(vViewPosition);if(spD<32.0){float spQ=64.0/exp2(floor(log2(max(1.0,spD*0.3))));vec3 spV=normalize(vViewPosition);
+    float spR=sgH(floor(sgW.xz*spQ)+floor(spV.x*9.0+spV.z*7.0+spV.y*5.0)*17.0);
+    totalEmissiveRadiance+=vec3(1.0,0.96,0.88)*(step(0.993,spR)*sgS*uSnSp*(1.0-smoothstep(10.0,32.0,spD))*2.2);}}}}
 `;
 // smooth value noise (0..1) for the frost and snow patches
 const SEASON_VN=`float sgH(vec2 c){return fract(sin(dot(c,vec2(12.9898,78.233)))*43758.5453);}
 float sgVN(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.0-2.0*f);return mix(mix(sgH(i),sgH(i+vec2(1,0)),f.x),mix(sgH(i+vec2(0,1)),sgH(i+vec2(1,1)),f.x),f.y);}
 `;
 function seasonPatch(sh){Object.assign(sh.uniforms,SEASON_U);
-  sh.fragmentShader='uniform vec4 uSeason;\n'+SEASON_VN+sh.fragmentShader.replace('#include <emissivemap_fragment>',SEASON_GLSL+'#include <emissivemap_fragment>')}
+  sh.fragmentShader='uniform vec4 uSeason;uniform float uSnSp;\n'+SEASON_VN+sh.fragmentShader.replace('#include <emissivemap_fragment>',SEASON_GLSL+'#include <emissivemap_fragment>')}
 // ---------- close-up detail (idea 87, Graphics: Close-up detail) ----------
 // A wall's or the paving's picture is about a hand's width a texel or more, so with your nose to a wall it went soft
 // and flat. Within about 5 ft of the eye the town's walls (the Daylight buildings' textured materials, forgetown.js

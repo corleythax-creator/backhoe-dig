@@ -495,6 +495,11 @@ function tourResults(){
   const loafTxt=f=>`${(f.ms/1000).toFixed(1)} s, ${f.leg}: `+(f.scripts.length?f.scripts.map(sc=>`${sc.n}${sc.f?' ('+sc.f+')':''} ${sc.ms} ms`).join(', '):'no script ran: the browser or graphics card');
   if(hs.length||tour.loaf.length){table+='<tr><th colspan="8">Freezes (slow frames, with what was slow in them)</th></tr>';for(const x of hs.slice(0,12))table+=`<tr><td colspan="8">${bhtHitchTxt(x)}</td></tr>`;
     for(const f of tour.loaf.slice(0,12))table+=`<tr><td colspan="8">Scripts in a ${loafTxt(f)}</td></tr>`}
+  const drNow=townR&&townR.tk&&townR.tk.c?Object.fromEntries(Object.entries(townR.tk.c).map(([k,v])=>[k,Math.round(v/townR.tk.n)])):null,
+    drGain=(()=>{if(!drNow)return 'Draws in town against the last run: not counted';if(!prev||!prev.dr)return 'Draws in town against the last run: no earlier run like this kept its draws';
+      const ks=new Set([...Object.keys(drNow),...Object.keys(prev.dr)]),D=[...ks].map(k=>[k,(drNow[k]||0)-(prev.dr[k]||0)]).filter(e=>Math.abs(e[1])>=3).sort((a,b)=>b[1]-a[1]),
+        tot=Object.values(drNow).reduce((a,b)=>a+b,0)-Object.values(prev.dr).reduce((a,b)=>a+b,0);
+      return `Draws in town against the last run like this (v${prev.v}): ${tot>0?'+':''}${tot} in all`+(D.length?' · '+D.slice(0,8).map(([k,d])=>`${k} ${d>0?'+':''}${d}`).join(' · '):' · no kind changed by 3 or more')})();
   const text=[`Corley's Island tour test (${cond}), game version ${ver}`,`SUMMARY: ${line}`,...(past.length?['Earlier runs like this one, newest first:',...past]:[]),`GPU: ${gpuN}`,`Graphics: ${gfxName()}${PHONE?' (phone)':''}`,`Resolution: ${w}x${h}`,
     `Frame rate: ${avg?avg.toFixed(1)+' FPS average':'not measured'}${slow?`, slowest leg ${slow.name} at ${slow.avg.toFixed(1)}`:''}`,
     `Stutters: ${stut} · freezes over ${BHT_HITCH} s: ${hs.length} · ${verdict}`,
@@ -505,11 +510,13 @@ function tourResults(){
     ...rows.map(r=>`${r.name} | ${r.avg.toFixed(1)} avg FPS | ${r.low.toFixed(0)} 1% low | ${Math.round(r.worst)} ms worst | ${r.stut} stutters | main thread ${r.cpu.toFixed(1)} ms (95% ${r.cpu95.toFixed(1)})${r.gpu!==null?` | GPU ${r.gpu.toFixed(1)} ms (95% ${r.gpu95.toFixed(1)}${gpTxt(r)?'; '+gpTxt(r):''})`:''} | ${Math.round(r.use*100)}% of the frame busy | ${fmtTris(r.tris)} tris | ${Math.round(r.calls)} calls${r.stuck?' | stuck '+r.stuck+'x':''}${r.sys.length?' | '+r.sys.map(([k,ms])=>`${k} ${ms.toFixed(1)}`).join(', '):''}`),
     'Triangles by kind (a frame every 2 s, averaged):',...triRows.map(r=>`${r.name} | view ${triTxt(r.tk)} | shadows ${triTxt(r.tk,1)}`),
     'Draws in the view by kind (the same frames):',...triRows.map(r=>`${r.name} | ${drawTxt(r.tk)}`),
+    // (item 253) the kinds that gained or lost draws in town since the last run like this one
+    drGain,
     slowHead,...slowL.slice(0,14).map(slowTxt),
     'Slowest spots:',...spots.map(s=>`${Math.round(s.ft*1000)} ms | ${mapPlace(s.x,s.z)} | ${Math.round(s.x)}, ${Math.round(s.z)} m | ${s.leg}`),
     `New shaders in the tour: ${(tour.newP||[]).length?tour.newP.slice(0,30).join(' · '):'none'}`,
     `Freezes: ${hs.length?hs.length:'none'}`,...hs.slice(0,20).map(bhtHitchTxt),...tour.loaf.slice(0,20).map(f=>'Scripts in a '+loafTxt(f))].join('\n');
-  const rec={t:Date.now(),v:ver,kind,gfx:gfxKey,gpu:gpuN,avg,busy:busyMed,line,slow:Object.fromEntries(slowL.slice(0,10).map(([k,e])=>[k,[e.n,Math.round(e.ms)]])),tri:townR&&townR.tk?{v:Object.fromEntries(Object.entries(townR.tk.v).map(([k,v])=>[k,Math.round(v/townR.tk.n)])),s:Object.fromEntries(Object.entries(townR.tk.s).map(([k,v])=>[k,Math.round(v/townR.tk.n)]))}:null,cover:+cover.toFixed(1),frz:hs.length,frzMax,low:+low1.toFixed(0),bar:barR?{avg:+barR.avg.toFixed(1),low:+barR.low.toFixed(0),worst:Math.round(barR.worst)}:null,legs:Object.fromEntries(rows.map(r=>[r.name,{avg:+r.avg.toFixed(1),low:+r.low.toFixed(0),busy:+r.busy.toFixed(2),cpu:+r.cpu.toFixed(2),gpu:r.gpu===null?null:+r.gpu.toFixed(2),gp:r.gp?Object.fromEntries(Object.entries(r.gp).map(([k,v])=>[k,+v.toFixed(2)])):null,stut:r.stut,calls:Math.round(r.calls),tris:Math.round(r.tris)}]))};
+  const rec={t:Date.now(),v:ver,kind,gfx:gfxKey,gpu:gpuN,avg,busy:busyMed,line,dr:drNow,slow:Object.fromEntries(slowL.slice(0,10).map(([k,e])=>[k,[e.n,Math.round(e.ms)]])),tri:townR&&townR.tk?{v:Object.fromEntries(Object.entries(townR.tk.v).map(([k,v])=>[k,Math.round(v/townR.tk.n)])),s:Object.fromEntries(Object.entries(townR.tk.s).map(([k,v])=>[k,Math.round(v/townR.tk.n)]))}:null,cover:+cover.toFixed(1),frz:hs.length,frzMax,low:+low1.toFixed(0),bar:barR?{avg:+barR.avg.toFixed(1),low:+barR.low.toFixed(0),worst:Math.round(barR.worst)}:null,legs:Object.fromEntries(rows.map(r=>[r.name,{avg:+r.avg.toFixed(1),low:+r.low.toFixed(0),busy:+r.busy.toFixed(2),cpu:+r.cpu.toFixed(2),gpu:r.gpu===null?null:+r.gpu.toFixed(2),gp:r.gp?Object.fromEntries(Object.entries(r.gp).map(([k,v])=>[k,+v.toFixed(2)])):null,stut:r.stut,calls:Math.round(r.calls),tris:Math.round(r.tris)}]))};
   return {title:`Island tour test${tour.fp?', first person,':''} results`,sum,diag,table,device,text,fpsOk,checksOk:!bad.length&&!tour.errs.length,checks:tour.checks,rows,rec,tour:1}}
 
 // done: the run joins this device's history and the shared board, the results are kept for the reload (digtest.js

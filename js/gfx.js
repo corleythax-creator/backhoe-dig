@@ -407,7 +407,9 @@ function gfxPanelSync(){
 // live numbers while the panel is open, from the frame loop's own counters
 let gfxStatT=0;
 function gfxStats(){if(gfxBox.hidden)return;const i=renderer.info,t=i.render.triangles,f=$('#fpsVal').textContent;
-  $('#gfxStats').innerHTML=`<b>${f}</b> fps · <b>${fmtNum(t)}</b> tris · <b>${i.render.calls}</b> draws · <b>${pr.toFixed(2).replace(/0$/,'')}x</b> res · <b>${i.memory.textures}</b> textures`;
+  $('#gfxStats').innerHTML=`<b>${f}</b> fps · <b>${fmtNum(t)}</b> tris · <b>${i.render.calls}</b> draws · <b>${pr.toFixed(2).replace(/0$/,'')}x</b> res · <b>${i.memory.textures}</b> textures`+
+    // (item 257) say so when the game itself has lowered the resolution to hold the frame rate, and by how much
+    (gfxCur.auto&&typeof maxPR==='number'&&pr<maxPR-0.01?`<br>Resolution lowered from <b>${maxPR.toFixed(2).replace(/0$/,'')}x</b> to <b>${pr.toFixed(2).replace(/0$/,'')}x</b> to hold the frame rate (${Math.round(100*pr*pr/(maxPR*maxPR))}% of the pixels). It goes back up by itself when there is room.`:'');
   // GPU memory, counted from what the game asked the GPU to hold (core.js); the real figure is a little higher
   const m=gpuMem(),mb=b=>(b/1048576).toFixed(b<10485760?1:0),all=m.textures+m.geometry+m.targets+m.screen;
   $('#gfxMem').innerHTML=`GPU memory about <b>${mb(all)} MB</b>: textures <b>${mb(m.textures)}</b> · geometry <b>${mb(m.geometry)}</b> · screen <b>${mb(m.screen)}</b>`+(m.targets?` · depth buffers <b>${mb(m.targets)}</b>`:'')+` MB`}

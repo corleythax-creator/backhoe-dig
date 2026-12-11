@@ -79,11 +79,11 @@ function* clMake3D(n,frag,k){const rt=new THREE.WebGL3DRenderTarget(n,n,n,{depth
 const clU={uWx:CS_U.uCSMap,uShape:{value:null},uDetail:{value:null},uCov:{value:0.1},uCam:{value:new THREE.Vector3()},uPI:{value:new THREE.Matrix4()},uCW:{value:new THREE.Matrix4()},
   uSun:{value:new THREE.Vector3()},uSunC:{value:new THREE.Color()},uAmbT:{value:new THREE.Color()},uAmbB:{value:new THREE.Color()},uFog:{value:new THREE.Color()},
   uOff:{value:new THREE.Vector2()},uOff3:{value:new THREE.Vector3()},uTh:{value:0.8},uW:{value:0.1},uDen:{value:0.02},uFlash:{value:0},uFrame:{value:0},
-  uBase:{value:460},uTop:{value:1300},uHaze:{value:5000},uCir:{value:0},uBeam:{value:0},uBow:{value:0},uMid:{value:800},uSlant:{value:new THREE.Vector2()},uWd:{value:new THREE.Vector2(0.8,0.6)}};
+  uBase:{value:460},uTop:{value:1300},uHaze:{value:5000},uCir:{value:0},uBeam:{value:0},uBow:{value:0},uMid:{value:800},uSlant:{value:new THREE.Vector2()},uTown:{value:new THREE.Vector3(0,600,0)},uWd:{value:new THREE.Vector2(0.8,0.6)}};
 function clVolMat(q){const Q=CL_Q[q];return new THREE.ShaderMaterial({uniforms:clU,depthTest:false,depthWrite:false,
   defines:{STEPS:Q.n,LSTEPS:Q.l,DET:Q.det,CL_SH:'1500.0',CL_DE:'220.0',CL_R:CL_R.toFixed(1),CL_MAXD:CL_MAXD.toFixed(1),CL_MAP:CL_MAP.toFixed(1),CL_CIR:'8000.0'},
   vertexShader:'uniform mat4 uPI,uCW;varying vec3 vD;void main(){vec4 v=uPI*vec4(position.xy,1.0,1.0);vD=mat3(uCW)*(v.xyz/v.w);gl_Position=vec4(position.xy,0.0,1.0);}',
-  fragmentShader:'precision highp sampler3D;uniform sampler2D uWx;uniform sampler3D uShape,uDetail;uniform vec3 uCam,uSun,uSunC,uAmbT,uAmbB,uFog,uOff3;uniform vec2 uOff;\n'+
+  fragmentShader:'precision highp sampler3D;uniform sampler2D uWx;uniform sampler3D uShape,uDetail;uniform vec3 uCam,uSun,uSunC,uAmbT,uAmbB,uFog,uOff3,uTown;uniform vec2 uOff;\n'+
     'uniform float uTh,uW,uDen,uFlash,uFrame,uBase,uTop,uHaze,uCir,uBeam,uBow,uMid,uCov;uniform vec2 uSlant,uWd;varying vec3 vD;\n'+
     'float hg(float c,float g){float g2=g*g;return (1.0-g2)/pow(max(1.0+g2-2.0*g*c,1e-4),1.5);}\n'+
     'vec2 sph(vec3 o,vec3 d,float r){float b=dot(o,d),c=dot(o,o)-r*r,h=b*b-c;if(h<0.0)return vec2(-1.0);h=sqrt(h);return vec2(-b-h,-b+h);}\n'+
@@ -116,7 +116,9 @@ function clVolMat(q){const Q=CL_Q[q];return new THREE.ShaderMaterial({uniforms:c
     // light toward the sun scattered once and many times (octaves: weaker, reaching deeper, broader), forward toward
     // the sun the silver lining; the step is energy-conserving, so edges stay crisp with no banding
     '      float E=0.0,ka=1.0,kb=1.0,kg=1.0;for(int k=0;k<3;k++){E+=ka*exp(-od*kb)*min(24.0,mix(hg(cs,-0.2*kg),hg(cs,0.86*kg),0.62));ka*=0.5;kb*=0.4;kg*=0.5;}\n'+
-    '      vec3 Sl=(uSunC*E*0.8+mix(uAmbB,uAmbT,clamp(h*1.3,0.0,1.0)))*s;float ts=exp(-s*st);\n'+
+    // (item 232) at night the town's lamps light the undersides of low cloud over it: warm, fading up through the cloud
+    // and with distance from the town (uTown: its x and z, and the strength, set in clTick)
+    '      vec3 Sl=(uSunC*E*0.8+mix(uAmbB,uAmbT,clamp(h*1.3,0.0,1.0))+vec3(1.0,0.62,0.3)*(uTown.z*(1.0-clamp(h*1.8,0.0,1.0))*exp(-length(p.xz-uTown.xy)/650.0)))*s;float ts=exp(-s*st);\n'+
     '      col+=T*(Sl-Sl*ts)/max(s,1e-6);tw+=T*(1.0-ts)*t;ws+=T*(1.0-ts);T*=ts;if(T<0.01)break;}\n'+
     '    t+=st;}}\n'+
     '  float A=1.0-T;if(A>0.002){float md=tw/max(ws,1e-5),fd=1.0-smoothstep(CL_MAXD*0.55,CL_MAXD,md);\n'+
@@ -209,6 +211,8 @@ function clVolTick(dt,cv,off){const q=gfxCur.cloudQ|0;let on=q>0&&!renderer.xr.i
   const amb=clU.uAmbT.value.copy(skyU.uTop.value).lerp(skyU.uHor.value,0.35).multiplyScalar(0.85*(1-0.45*ss(0.5,1,cv)));
   amb.lerp(DAY.cloud,0.25*DAY.lum);clU.uAmbB.value.copy(amb).multiplyScalar(0.5);
   clU.uFog.value.copy(scene.fog.color);clU.uFlash.value=cloudMat.uniforms.uFlash.value;
+  // the town's lamps under the cloud (item 232): by night only, dimmer after the shops shut (Tuning clTown)
+  {const hr=typeof townHour==='function'?townHour():0;clU.uTown.value.set(DN_TOWN[0],DN_TOWN[1],0.05*(TU.clTown??1)*skyU.uStars.value*(hr>=23||hr<5?0.6:1))}
   // the shadows: the same cover cast down the sun's slant; softer once the whole sky is grey (the sun is gone then)
   const sy=Math.max(0.12,LIGHT_DIR.y),S=CS_U;S.uCSA.value.set(off.x,off.y,1/CL_MAP,TU.clShadow*ss(-2,8,dn.el)*(1-0.7*ss(0.55,0.95,cv)));
   S.uCSB.value.set(LIGHT_DIR.x/sy,LIGHT_DIR.z/sy,(clU.uBase.value+clU.uTop.value)*0.5-0.15*(clU.uTop.value-clU.uBase.value),clU.uTh.value+0.02);S.uCSW.value=0.16;

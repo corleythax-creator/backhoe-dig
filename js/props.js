@@ -792,7 +792,10 @@ const LAMP_K={
 const propGlow=t=>!!(PROPS[t]&&PROPS[t].lamp&&!LAMP_K[PROPS[t].lamp[0]].col);
 const propLampU={uK:{value:0},uT:{value:0},uH:{value:500}};
 // how bright a lamp is now: steady, a flame's flicker or a flash
-const LAMP_GLSL_K=`float lampK(float fx,vec3 p){return fx<0.5?1.0:fx<1.5?0.82+0.18*sin(uT*11.0+p.x*3.1)*sin(uT*6.7+p.z*5.3):step(0.45,fract(uT*0.9));}`;
+const LAMP_GLSL_K=`float lampK(float fx,vec3 p){return fx<0.5?1.0:fx<1.5?0.82+0.18*sin(uT*11.0+p.x*3.1)*sin(uT*6.7+p.z*5.3):fx<2.5?step(0.45,fract(uT*0.9)):(fract(uT/9.0)<0.28&&fract(sin(floor(uT*17.0)*91.7)*43758.5453)<0.45?0.12:1.0);}`;
+// (item 228) one street lamp in the town is failing (fx 3): every nine seconds it stutters for two or three. Which one
+// is settled by the lamps' places (the lowest hash), so it is the same lamp every visit until the lamps are moved
+const lampFail=t=>t/9%1<0.28&&Math.abs(Math.sin(Math.floor(t*17)*91.7)*43758.5453)%1<0.45?0.12:1;
 const propHaloMat=new THREE.ShaderMaterial({uniforms:Object.assign({map:{value:dnHaloTex}},propLampU),transparent:true,depthWrite:false,blending:THREE.AdditiveBlending,
   vertexShader:`attribute float sz;attribute float fx;attribute vec3 col;uniform float uK,uT,uH;varying vec3 vC;${LAMP_GLSL_K}
     void main(){vec4 mv=modelViewMatrix*vec4(position,1.0);float k=lampK(fx,position),d=-mv.z;vC=col*uK*k*clamp(1.6-d/250.0,0.0,1.0);
@@ -815,12 +818,13 @@ const propSpots=[0,1,2,3,4,5,6,7].map(()=>{const l=new THREE.SpotLight(0xffffff,
 function propLampGfx(on,n,sh){n=n||4;propSpots.forEach((l,i)=>{l.visible=!!on&&i<n;l.castShadow=l.visible&&i<(sh||0)})}
 propLampGfx(gfxCur.propLt,gfxCur.propLtN,gfxCur.propLtSh);
 function propLampsBuild(){const H={p:[],c:[],s:[],f:[]},Q={p:[],c:[],f:[],u:[],i:[]},col=new THREE.Color(),v=new THREE.Vector3(),o=new THREE.Object3D();propLamps.length=0;
-  for(const a of PROP_EXTRA.length?assets.concat(PROP_EXTRA):assets){const P=PROPS[a.t];if(a.hd||!P||!P.lamp)continue;const K=LAMP_K[P.lamp[0]],fx=K.fx||0;
+  let bad=null,badH=2;if((TU.lampFail??1)>0.5)for(const a of PROP_EXTRA.length?assets.concat(PROP_EXTRA):assets){const P=PROPS[a.t];if(a.hd||!P||!P.lamp||P.lamp[0]!=='street'&&P.lamp[0]!=='post'||a.z<TU.townZ)continue;const h=Math.abs(Math.sin(a.x*12.9898+a.z*78.233)*43758.5453)%1;if(h<badH){badH=h;bad=a}}
+  for(const a of PROP_EXTRA.length?assets.concat(PROP_EXTRA):assets){const P=PROPS[a.t];if(a.hd||!P||!P.lamp)continue;const K=LAMP_K[P.lamp[0]],fx=a===bad?3:K.fx||0;
     col.setHex(K.col||LAMP_COLS[(a.c|0)%LAMP_COLS.length]);o.position.set(a.x,propY(a),a.z);o.rotation.set(0,a.yaw,0);o.scale.setScalar(a.s);o.updateMatrix();
     let mx=0,my=0,mz=0;const hs=P.lamp[1];
     for(const h of hs){v.set(h[0],h[1],h[2]).applyMatrix4(o.matrix);H.p.push(v.x,v.y,v.z);H.c.push(col.r,col.g,col.b);H.s.push(K.h*a.s);H.f.push(fx);mx+=v.x/hs.length;my+=v.y/hs.length;mz+=v.z/hs.length}
     const c=Math.cos(a.yaw),s=Math.sin(a.yaw);
-    if(K.ang){const d=v.set(K.aim[0],K.aim[1],K.aim[2]).normalize();propLamps.push({x:mx,y:my,z:mz,dx:d.x*c+d.z*s,dy:d.y,dz:-d.x*s+d.z*c,col:col.getHex(),K})}
+    if(K.ang){const d=v.set(K.aim[0],K.aim[1],K.aim[2]).normalize();propLamps.push({x:mx,y:my,z:mz,dx:d.x*c+d.z*s,dy:d.y,dz:-d.x*s+d.z*c,col:col.getHex(),K,fx})}
     if(!K.r)continue;
     // the pool: a 5 × 5 grid of points laid on the ground (blocks too) round a spot ahead of the lamp
     const rx=K.r*a.s,rz=K.r*K.a*a.s,cx=mx+s*K.f*a.s,cz=mz+c*K.f*a.s,o0=Q.p.length/3,pb=K.pb||1;
@@ -852,7 +856,7 @@ function propLampTick(lamp,ll,dt){const dark=lamp>0.01,on=dark&&propHalos.geomet
       l.position.set(L.x,L.y,L.z);l.target.position.set(L.x+L.dx*5,L.y+L.dy*5,L.z+L.dz*5);l.color.setHex(L.col);l.angle=L.K.ang;l.distance=L.K.dist})}
   const t=timeU.value;
   for(const l of propSpots){const L=l.userData.L;if(!L){l.intensity=0;continue}
-    const f=L.K.fx===1?0.82+0.18*Math.sin(t*11+L.x*3.1)*Math.sin(t*6.7+L.z*5.3):1;l.intensity=L.K.i*2.4*lamp*ll*LI*f}}
+    const f=L.fx===3?lampFail(t):L.K.fx===1?0.82+0.18*Math.sin(t*11+L.x*3.1)*Math.sin(t*6.7+L.z*5.3):1;l.intensity=L.K.i*2.4*lamp*ll*LI*f}}
 
 // ---------- light in the air under lamps (idea 32, Graphics shafts, Ultra) ----------
 // On a damp night (more in rain, Tuning lampBeam) each lamp near the camera shows the cone of its light in the air: one
