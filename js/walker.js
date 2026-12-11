@@ -121,9 +121,16 @@ function wkFloorAlong(ax,az,bx,bz,y){const n=Math.min(16,Math.max(1,Math.ceil(Ma
   for(let i=1;i<=n;i++){const f=wkFloor(ax+(bx-ax)*i/n,az+(bz-az)*i/n,yy,yy+WK_STEP);if(f<-1e8)return [f,1e9];if(yy-f>drop)drop=yy-f;yy=f}
   return [yy,drop]}
 // blocks are walls from a step above the feet to the top of the head; push the body out of them
+// (item 172: only the solids near him are asked, the list kept a quarter second or until he has gone 13 ft or a solid was
+// added or taken, as blkPush does for the machines: all 4,000 were read every frame, 1 ms of a 42 ms headless frame)
+const wkSolN={L:[],n:-1,t:0,x:1e9,z:1e9};
+function wkSolidsNear(){const N=wkSolN,now=performance.now();
+  if(N.n!==SOLIDS.length||now-N.t>250||now<N.t||Math.abs(wk.x-N.x)>4||Math.abs(wk.z-N.z)>4){N.n=SOLIDS.length;N.t=now;N.x=wk.x;N.z=wk.z;N.L.length=0;
+    for(const s of SOLIDS){const e=WK_R+10+(s.sn!==undefined?Math.hypot(s.lx,s.lz):Math.max(s.hx,s.hz)*1.42);if(Math.abs(wk.x-s.x)>e||Math.abs(wk.z-s.z)>e)continue;N.L.push(s)}}
+  return N.L}
 function wkPushBlocks(){let bump=false;
   // (a solid with a height range, y0 to y1, only round the body when it stands in it: one floor's walls in a building)
-  for(const s of SOLIDS){if(s.y1!==undefined&&(wk.y>=s.y1-0.05||wk.y+WK_H<=s.y0))continue;const p=solidOut(s,wk.x,wk.z,WK_R);if(p){wk.x+=p[0];wk.z+=p[1]}}
+  for(const s of wkSolidsNear()){if(s.y1!==undefined&&(wk.y>=s.y1-0.05||wk.y+WK_H<=s.y0))continue;const p=solidOut(s,wk.x,wk.z,WK_R);if(p){wk.x+=p[0];wk.z+=p[1]}}
   for(const b of blocks){if(b.y+b.h<=wk.y+WK_STEP||b.y>=wk.y+WK_H)continue;const hx=b.w/2,hz=b.d/2,dx=wk.x-b.x,dz=wk.z-b.z;
     const nx=dx-clamp(dx,-hx,hx),nz=dz-clamp(dz,-hz,hz),d=Math.hypot(nx,nz);
     if(d>=WK_R)continue;bump=true;

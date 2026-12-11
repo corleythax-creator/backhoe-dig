@@ -1,9 +1,10 @@
 {
- "about": "The load guard's limits (tools/release.py guard, numbers from tools/scene-check.js). A release over one stops. Measured at v556: 231 shader kinds, 381 MB unpacked pictures, 278 MB packed, 6057 ms start-up scripts on the cloud check machine. Raise a limit only on purpose, in the change that needs it. Raised Dec 8 (v588): programs 245 to 252 and plainMB 280 to 300 for High's close-up townsfolk (item 84: their skin shader and full-size pictures), the 75% upscale pass (item 69), and the prints, snow piles and drifts warmed behind the cover (measured 248 and 286 MB).",
+ "about": "The load guard's limits (tools/release.py guard, numbers from tools/scene-check.js). A release over one stops. Measured at v556: 231 shader kinds, 381 MB unpacked pictures, 278 MB packed, 6057 ms start-up scripts on the cloud check machine. Raise a limit only on purpose, in the change that needs it. Raised Dec 8 (v588): programs 245 to 252 and plainMB 280 to 300 for High's close-up townsfolk (item 84: their skin shader and full-size pictures), the 75% upscale pass (item 69), and the prints, snow piles and drifts warmed behind the cover (measured 248 and 286 MB). Raised Dec 10 (v602, item 260): plainMB 300 to 330. The town detail work of v598 to v600 added about 33 MB of painted pictures (shop glass lettering 1024x2048, shop name sheets, marina and bridge signs), measured 319 MB at v601; the biggest single holders are High's close-up townsperson (64 MB) and the 32 crowd sheets (43 MB). streetDraws is new (item 252): draws in one frame standing on Main Street at 2 PM in the release check, 840 at v601; over 950 means something is being drawn piece by piece.",
  "max": {
   "programs": 252,
-  "plainMB": 300,
+  "plainMB": 330,
   "packedMB": 390,
-  "codeMs": 12000
+  "codeMs": 12000,
+  "streetDraws": 950
  }
 }

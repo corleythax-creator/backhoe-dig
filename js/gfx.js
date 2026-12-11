@@ -181,7 +181,8 @@ function gfxAway(cam){if(cam!==camera||edOn||renderer.xr.isPresenting)return;con
 // the whole scene to the lamps-lit shaders, each drawn for the first time there and then, the 15 s freeze of the owner's
 // v484 report; it shows only while some real lamp is lit)
 const ltSl={L:[],t:0,night:false,hold:0,hid:[]};
-function ltTick(now){if(now>=ltSl.t){ltSl.t=now+1000;ltSl.L.length=0;scene.traverse(o=>{if(o.isSpotLight||o.isPointLight)ltSl.L.push(o)})}
+// (where the lamps' set never changes, High and Ultra, the list of lamps is only read by the warm-ups: every 4 s in play)
+function ltTick(now){if(now>=ltSl.t){ltSl.t=now+(gfxCur.ltOne&&typeof LOADP==='object'&&LOADP.done?4000:1000);ltSl.L.length=0;scene.traverse(o=>{if(o.isSpotLight||o.isPointLight)ltSl.L.push(o)})}
   let lit=false;for(const l of ltSl.L)if(l.visible&&l.intensity>0&&!l.userData.flash){lit=true;break}
   // (High and Ultra keep the lamps-lit set the whole visit, gfxCur.ltOne, v492: every switch of set froze the owner's PC
   // for 11 to 15 s with no game code running, v490 and v491 reports, and drawing the other set ahead behind the loading
