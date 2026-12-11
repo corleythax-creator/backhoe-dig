@@ -131,6 +131,7 @@ button.sq{width:34px;padding:0;font-size:var(--t2);letter-spacing:0}
 .kb #ctlMenu button small{margin-left:auto;margin-right:8px}
 .kb #ctlMenu button small+*{margin-left:0}
 #ctlMenu button{position:relative;height:46px;display:flex;align-items:center;gap:12px;padding:0 12px;font:600 var(--t2)/1 var(--f-body);letter-spacing:0;text-transform:none;background:transparent;border:0;border-radius:var(--r);text-align:left}
+#ctlMenu .mi{width:28px;height:28px;flex:none;background:url(../shots/hud-icons.png) 0 0/900% 100% no-repeat}#ctlMenu .mi[data-none]{background:none}
 #ctlMenu svg{width:24px;height:24px;flex:none;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
 #ctlMenu button[aria-pressed="true"]{background:rgba(255,138,31,.16);color:var(--machine);box-shadow:inset 3px 0 0 var(--machine)}
 @media (hover:hover){#ctlMenu button[aria-pressed="false"]:hover{background:var(--glass-hi)}}
@@ -356,7 +357,11 @@ button.sq{width:34px;padding:0;font-size:var(--t2);letter-spacing:0}
 #help #startCard>#startMap{position:relative;flex:1 1 auto;min-height:0;z-index:1;border:0;overflow:hidden;background:#1a4769;cursor:progress}
 #startMap.ready{cursor:crosshair}
 /* the loading cover over the map (js/start.js, LOADP): a percent and a bar, until everything is in and its shaders are built */
-#startLoad{position:absolute;inset:0;z-index:3;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;background:rgba(8,11,14,.72);transition:opacity .4s}
+/* behind it, the title picture (shots/title.jpg, the owner's Prompt Forge title screen, Dec 11): its open sky up top
+   left clear, darkened toward the bottom so the percent and the steps read */
+#startLoad{position:absolute;inset:0;z-index:3;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;
+  background:linear-gradient(rgba(8,11,14,.18),rgba(8,11,14,.42) 45%,rgba(8,11,14,.78)),url(../shots/title.jpg) center 40%/cover no-repeat,#0b0e11;transition:opacity .4s}
+#startLoad #startLoadPct,#startLoad #startLoadWhat,#startLoad #startLoadSteps{text-shadow:0 1px 3px rgba(0,0,0,.8)}
 #startLoad.gone{opacity:0;pointer-events:none}
 #startLoadPct{font:700 64px/1 var(--f-display);color:#f3f5ef;letter-spacing:.02em;font-variant-numeric:tabular-nums}
 #startLoadBar{position:relative;width:min(420px,76%);height:14px;border-radius:var(--r);background:rgba(255,255,255,.14);overflow:hidden}
@@ -365,7 +370,7 @@ button.sq{width:34px;padding:0;font-size:var(--t2);letter-spacing:0}
 #startLoadFill::after{content:"";position:absolute;inset:0;background:linear-gradient(90deg,transparent,rgba(255,255,255,.45),transparent);animation:startLoadShine 1.2s linear infinite}
 @keyframes startLoadShine{from{transform:translateX(-100%)}to{transform:translateX(100%)}}
 #startLoadWhat{font:600 var(--t3)/1.2 var(--f-body);color:#d5dbd2}
-#startLoadSteps{list-style:none;margin:0;padding:8px 12px;width:min(420px,76%);display:grid;gap:4px;border:1px solid rgba(255,255,255,.14);border-radius:var(--r);background:rgba(0,0,0,.25)}
+#startLoadSteps{list-style:none;margin:0;padding:8px 12px;width:min(420px,76%);display:grid;gap:4px;border:1px solid rgba(255,255,255,.14);border-radius:var(--r);background:rgba(0,0,0,.5)}
 #startLoadSteps li{display:flex;gap:10px;font:500 var(--t1)/1.25 var(--f-body);color:#aeb6ab}
 #startLoadSteps li b{flex:1;font-weight:600;color:#d5dbd2}
 #startLoadSteps li span{font-variant-numeric:tabular-nums;text-align:right}
