@@ -213,7 +213,11 @@ function tourStart(fp,opt){
 function tourBegin(){tour.readyT=tour.pt;tour.mem0=Object.assign({},renderer.info.memory);tour.progs0=(renderer.info.programs||[]).length;tour.lt={n:0,ms:0,max:0};
   // every shader made once the tour is under way, with its leg and second: one built in play can stall the PC's card
   // for seconds with no game code running (the v586 and v594 tours' stalls on the ride to the dock had nothing new drawn)
-  tour.newP=[];{const P=renderer.info.programs;if(P&&!P.tourHook){P.tourHook=1;const push=P.push;P.push=function(...a){if(tour.on&&tour.newP)for(const q of a){const L=tour.newP,i=L.length,bg=/compileAsync/.test(new Error().stack||'');L.push(`${tour.leg||'start'} @${Math.round(tour.t)} s: ${q.type||''} ${q.name||''}`.trim()+(bg?' (built ahead, in the background)':' (built as it was first drawn)'));setTimeout(()=>{if(tour.newP===L)L[i]+=tourProgWho(q)},1200)}return push.apply(this,a)}}}
+  tour.newP=[];{const P=renderer.info.programs;if(P&&!P.tourHook){P.tourHook=1;const push=P.push;
+    // (whether a shader is built ahead is known by a flag set round the renderer's own compile calls: the call stack,
+    // read before, is cut off at ten frames, so a thing deep in a group, a boat in its LOD, was told as first drawn)
+    for(const k of ['compile','compileAsync']){const f=renderer[k];if(typeof f==='function')renderer[k]=function(){tour.inC=(tour.inC||0)+1;try{return f.apply(this,arguments)}finally{tour.inC--}}}
+    P.push=function(...a){if(tour.on&&tour.newP)for(const q of a){const L=tour.newP,i=L.length,bg=tour.inC>0;L.push(`${tour.leg||'start'} @${Math.round(tour.t)} s: ${q.type||''} ${q.name||''}`.trim()+(bg?' (built ahead, in the background)':' (built as it was first drawn)'));setTimeout(()=>{if(tour.newP===L)L[i]+=tourProgWho(q)},1200)}return push.apply(this,a)}}}
   tourPlace();orbitYaw=0;orbitPitch=0.32;tour.t=0;tour.pt=0;const P=tour.opt.part;
   if(P==='town'){tourGo('tmoor','Tying up at the marina');return}
   if(P==='lake'){tourGo('boat',tour.route[0].n);return}

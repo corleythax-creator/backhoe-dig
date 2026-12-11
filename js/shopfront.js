@@ -43,7 +43,9 @@ function sfMapBuild(){const W=256,D=new Float32Array(W*4*4);for(const f of sfSho
 // (640 px: 2.2 m), hours on the door's glass (256 px), and an OPEN and a CLOSED card (64 px each); and a table of where
 // each shop's door is (SF.shopT: x, z, out x, out z / half width, side, open), both read by the glass shader
 const SF_HOURS=['','Daily 8 – 6','7 AM – 3 PM','Tue – Sat 10 – 6','Mon – Sat 10 – 6','Mon – Sat 8 – 6','Daily 7 – 8','Mon – Sat 10 – 5','Daily 9 – 9'];
-function sfText(){const L=SF.shops||[],cv=SF.textCv||(SF.textCv=document.createElement('canvas'));cv.width=1024;cv.height=2048;const g=cv.getContext('2d');g.clearRect(0,0,1024,2048);
+// (item 195) the lettering only shows within 45 m of its pane (uSw), so the sheet is kept at a quarter size (half a
+// megabyte for 11) until the camera is within about 350 ft of a shop, and painted whole then (SF.textK, sfTick)
+function sfText(){const L=SF.shops||[],cv=SF.textCv||(SF.textCv=document.createElement('canvas')),K=SF.textK||0.25;cv.width=1024*K;cv.height=2048*K;const g=cv.getContext('2d');g.setTransform(K,0,0,K,0,0);g.clearRect(0,0,1024,2048);
   const T=new Float32Array(64*2*4);
   L.forEach((f,k)=>{if(k>=31||!Number.isFinite(f.fx))return;const y=k*64,M=MAIN_SHOPS[f.i]||[f.name,'','#222','#e8d8a0',1];
     // the name: gold leaf with a dark keyline on most, plain white on the cafés and offices
@@ -61,7 +63,7 @@ function sfText(){const L=SF.shops||[],cv=SF.textCv||(SF.textCv=document.createE
   // row 31: the event weekend's poster for the windows
   {const y=31*64;g.fillStyle='#f4ecd8';g.fillRect(4,y+2,248,60);g.fillStyle='#b3192b';g.fillRect(10,y+8,236,48);g.fillStyle='#fff';g.textAlign='center';
    g.font='800 20px Arial,sans-serif';g.fillText('SIDEWALK SALE',128,y+26);g.font='600 13px Arial,sans-serif';g.fillText('LAKESIDE DAYS · THIS WEEKEND',128,y+46)}
-  if(!SF.text){const t=new THREE.CanvasTexture(cv);t.colorSpace=THREE.SRGBColorSpace;t.anisotropy=8;SF.text=t;SF.U.uSwText.value=t}else SF.text.needsUpdate=true;
+  if(!SF.text){const t=new THREE.CanvasTexture(cv);t.colorSpace=THREE.SRGBColorSpace;t.anisotropy=8;SF.text=t;SF.U.uSwText.value=t}else{if(SF.textW!==cv.width)SF.text.dispose();SF.text.needsUpdate=true}SF.textW=cv.width;
   if(!SF.shopT){const D=new THREE.DataTexture(T,64,2,THREE.RGBAFormat,THREE.FloatType);D.magFilter=D.minFilter=THREE.NearestFilter;SF.shopT=D;SF.U.uSwShop.value=D}else SF.shopT.image.data.set(T);SF.shopT.needsUpdate=true}
 // the eight displays, painted once into one picture: 4 across, 2 down, each 2.4 m wide and 1.8 m tall behind the glass
 function sfAtlas(){const TW=512,TH=384,cv=document.createElement('canvas');cv.width=TW*4;cv.height=TH*2;const g=cv.getContext('2d');let sd=11;
@@ -328,6 +330,8 @@ function sfSpill(){const b=sfBand();return SF.spill.filter(a=>!a.band||(a.band==
 
 // twice a second: the open/shut flags in the table (the displays' light) and what is taken in
 function sfTick(dt){sfFlagTick();if((SF.pt=(SF.pt||0)-dt)<=0){SF.pt=2;sfPatioTick()}if((SF.t-=dt)>0)return;SF.t=0.5;if(typeof bf!=='object'||!bf.lots)return;
+  if(SF.text&&SF.shops){let d=1e9;for(const f of SF.shops)if(Number.isFinite(f.fx))d=Math.min(d,Math.hypot(camera.position.x-f.fx,camera.position.z-f.fz));
+    const k=d<110?1:d>150?0.25:SF.textK||0.25;if(k!==(SF.textK||0.25)){SF.textK=k;sfText()}}
   if(!SF.atlas)sfAtlas();const n0=SF.n;sfShops();
   if(SF.n!==n0||!SF.map){sfMapBuild();sfBlades();SF.relay=2}
   // the sidewalk's things laid again a second after the town stops growing

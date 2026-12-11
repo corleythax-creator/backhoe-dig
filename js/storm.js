@@ -79,12 +79,12 @@ function* clMake3D(n,frag,k){const rt=new THREE.WebGL3DRenderTarget(n,n,n,{depth
 const clU={uWx:CS_U.uCSMap,uShape:{value:null},uDetail:{value:null},uCov:{value:0.1},uCam:{value:new THREE.Vector3()},uPI:{value:new THREE.Matrix4()},uCW:{value:new THREE.Matrix4()},
   uSun:{value:new THREE.Vector3()},uSunC:{value:new THREE.Color()},uAmbT:{value:new THREE.Color()},uAmbB:{value:new THREE.Color()},uFog:{value:new THREE.Color()},
   uOff:{value:new THREE.Vector2()},uOff3:{value:new THREE.Vector3()},uTh:{value:0.8},uW:{value:0.1},uDen:{value:0.02},uFlash:{value:0},uFrame:{value:0},
-  uBase:{value:460},uTop:{value:1300},uHaze:{value:5000},uCir:{value:0},uBeam:{value:0},uBow:{value:0},uMid:{value:800},uSlant:{value:new THREE.Vector2()},uTown:{value:new THREE.Vector3(0,600,0)},uWd:{value:new THREE.Vector2(0.8,0.6)}};
+  uBase:{value:460},uTop:{value:1300},uHaze:{value:5000},uCir:{value:0},uBeam:{value:0},uBow:{value:0},uShaft:{value:0},uMid:{value:800},uSlant:{value:new THREE.Vector2()},uTown:{value:new THREE.Vector3(0,600,0)},uWd:{value:new THREE.Vector2(0.8,0.6)}};
 function clVolMat(q){const Q=CL_Q[q];return new THREE.ShaderMaterial({uniforms:clU,depthTest:false,depthWrite:false,
   defines:{STEPS:Q.n,LSTEPS:Q.l,DET:Q.det,CL_SH:'1500.0',CL_DE:'220.0',CL_R:CL_R.toFixed(1),CL_MAXD:CL_MAXD.toFixed(1),CL_MAP:CL_MAP.toFixed(1),CL_CIR:'8000.0'},
   vertexShader:'uniform mat4 uPI,uCW;varying vec3 vD;void main(){vec4 v=uPI*vec4(position.xy,1.0,1.0);vD=mat3(uCW)*(v.xyz/v.w);gl_Position=vec4(position.xy,0.0,1.0);}',
   fragmentShader:'precision highp sampler3D;uniform sampler2D uWx;uniform sampler3D uShape,uDetail;uniform vec3 uCam,uSun,uSunC,uAmbT,uAmbB,uFog,uOff3,uTown;uniform vec2 uOff;\n'+
-    'uniform float uTh,uW,uDen,uFlash,uFrame,uBase,uTop,uHaze,uCir,uBeam,uBow,uMid,uCov;uniform vec2 uSlant,uWd;varying vec3 vD;\n'+
+    'uniform float uTh,uW,uDen,uFlash,uFrame,uBase,uTop,uHaze,uCir,uBeam,uBow,uMid,uCov,uShaft;uniform vec2 uSlant,uWd;varying vec3 vD;\n'+
     'float hg(float c,float g){float g2=g*g;return (1.0-g2)/pow(max(1.0+g2-2.0*g*c,1e-4),1.5);}\n'+
     'vec2 sph(vec3 o,vec3 d,float r){float b=dot(o,d),c=dot(o,o)-r*r,h=b*b-c;if(h<0.0)return vec2(-1.0);h=sqrt(h);return vec2(-b-h,-b+h);}\n'+
     'float remap(float v,float lo,float ho,float ln,float hn){return ln+(v-lo)*(hn-ln)/(ho-lo);}\n'+
@@ -132,6 +132,14 @@ function clVolMat(q){const Q=CL_Q[q];return new THREE.ShaderMaterial({uniforms:c
     '  if(uBeam>0.001&&d.y>-0.05){float tb=t1>t0?min(t0,3000.0):3000.0,sb=tb/8.0,li=0.0;\n'+
     '    for(int i=0;i<8;i++){vec3 p=uCam+d*(sb*(float(i)+jit));li+=1.0-smoothstep(uTh,uTh+0.1,texture(uWx,(p.xz+uSlant*(uMid-p.y)+uOff)/CL_MAP).r);}\n'+
     '    col+=uSunC*min(8.0,hg(cs,0.7))*0.03*uBeam*(li/8.0-uTh*0.85)*(tb/3000.0)*(1.0-A*0.7);}\n'+
+    // (item 231) rain shafts: under the deepest cover far off, grey veils hanging from the cloud base to the ground,
+    // streaked and leaning with the wind; eight samples along the view between half a mile and four miles out
+    '  if(uShaft>0.001&&d.y>-0.04&&d.y<0.3){float va=0.0;for(int i=0;i<8;i++){vec3 p=uCam+d*(900.0+(float(i)+jit)*800.0);float hb=(uBase-p.y)/uBase;if(hb<0.0)break;\n'+
+    '      vec2 w=p.xz+uOff-uWd*(uBase-p.y)*0.3,wu=(p.xz+uOff)/CL_MAP;const float e=280.0/CL_MAP;\n'+
+    // (the cover read soft, four taps 280 m out, or a shaft takes the cover map's own hard edge)
+    '      float cv=clamp(((texture(uWx,wu+vec2(e,e)).r+texture(uWx,wu+vec2(-e,e)).r+texture(uWx,wu+vec2(e,-e)).r+texture(uWx,wu-vec2(e,e)).r)*0.25-uTh)/uW,0.0,1.0);\n'+
+    '      va+=smoothstep(0.5,1.0,cv)*(0.35+1.3*nW(texture(uShape,vec3(w.x/2600.0,0.37,w.y/2600.0)).g))*smoothstep(0.0,0.3,hb);}\n'+
+    '    va=min(0.45,va*0.1*uShaft);vec3 vc=mix(uFog,uAmbB,0.55)*0.85;col=col*(1.0-va)+vc*va;A+=(1.0-A)*va;}\n'+
     // a rainbow opposite the sun after rain while the sun shines: the bow at 42 degrees, the fainter second bow outside
     // it the other way round, and the sky a little brighter inside
     '  if(uBow>0.001&&d.y>0.0){float ang=degrees(acos(clamp(-cs,-1.0,1.0))),x1=(ang-40.4)/2.2,x2=(53.8-ang)/3.4;vec3 rb=vec3(0.04)*smoothstep(40.6,36.0,ang);\n'+
@@ -211,6 +219,8 @@ function clVolTick(dt,cv,off){const q=gfxCur.cloudQ|0;let on=q>0&&!renderer.xr.i
   const amb=clU.uAmbT.value.copy(skyU.uTop.value).lerp(skyU.uHor.value,0.35).multiplyScalar(0.85*(1-0.45*ss(0.5,1,cv)));
   amb.lerp(DAY.cloud,0.25*DAY.lum);clU.uAmbB.value.copy(amb).multiplyScalar(0.5);
   clU.uFog.value.copy(scene.fog.color);clU.uFlash.value=cloudMat.uniforms.uFlash.value;
+  // far rain shafts (item 231): under a heavy sky, fainter while it pours here (the rain hides them; Tuning rainShaft)
+  clU.uShaft.value=(TU.rainShaft??1)*ss(0.45,0.75,cv)*(1-0.6*ss(0.2,0.8,weather.r));
   // the town's lamps under the cloud (item 232): by night only, dimmer after the shops shut (Tuning clTown)
   {const hr=typeof townHour==='function'?townHour():0;clU.uTown.value.set(DN_TOWN[0],DN_TOWN[1],0.05*(TU.clTown??1)*skyU.uStars.value*(hr>=23||hr<5?0.6:1))}
   // the shadows: the same cover cast down the sun's slant; softer once the whole sky is grey (the sun is gone then)
