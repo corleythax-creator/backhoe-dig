@@ -1,7 +1,7 @@
 // Corley's Island build-time tracking, read as data by build.html and the master dashboard. Add a version entry when one ships.
 window.EFFORT = {
  "project": "Corley's Island",
- "updated": "2026-12-11T09:28:00Z",
+ "updated": "2026-12-11T13:19:00Z",
  "rateUsd": 100,
  "method": {
   "dh": "Developer hours without AI: what one experienced three.js developer would need to build each version's features by hand, judged feature by feature.",
@@ -294,9 +294,9 @@ window.EFFORT = {
   },
   {
    "d": "2026-12-11",
-   "dh": 17.5,
-   "act": 2,
-   "versions": 4
+   "dh": 26.5,
+   "act": 2.5,
+   "versions": 5
   }
  ],
  "extra": [
@@ -5778,6 +5778,15 @@ window.EFFORT = {
    "tris": 6198626,
    "chars": 3446670,
    "what": "At night the lamps along the docks and shores are drawn out into long glinting streaks on the lake, and under a broken heavy sky grey veils of far rain hang from the clouds across the water (Tuning: lakeStreak, rainShaft). The lettering on shop glass takes a twentieth of its memory until you are near a shop. The tour report no longer calls a shader built ahead 'built as first drawn' when its thing sits deep in a group (the jet ski)."
+  },
+  {
+   "v": 609,
+   "asked": "2026-12-10T20:05:00-06:00",
+   "live": "2026-12-11T07:19:59-06:00",
+   "dh": 9,
+   "tris": 6064133,
+   "chars": 3457913,
+   "what": "Lamps on the bridge, the promenade and the streets now streak the lake at night from the town shore, the dark band that stood mid-lake at night is gone, far rain hangs in veils in front of the mountains under a heavy sky, the high clouds no longer show fine stripes, icicles hang from shingle roofs' eaves after a thaw and a freeze, and each Graphics row shows what changing it cost on this device."
   }
  ]
 };

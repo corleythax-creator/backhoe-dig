@@ -380,7 +380,22 @@ const GFX_ROWS=[
 function camFovBase(){return innerWidth<innerHeight?68:58}
 // grass blades are one array in GFX; the panel shows its amount and distance, the fade-out distance follows
 function gfxGet(id){const g=gfxCur;if(id==='tuftA')return g.tuft[0];if(id==='tuftR')return g.tuft[1];if(id==='dirt')return DIRT;return g[id]}
-function gfxPut(id,v){if(id==='dirt'){setDirtLevel(v,true);gfxPanelSync();return}
+// (item 259) what a setting costs on this device, measured: when you change a row, the graphics card's time for a frame
+// (main.js gpuT, where the browser has the timer) is noted just before and again six seconds after, as long as you
+// stood still meanwhile and the resolution did not step by itself; the difference is kept on this device (bhd_gfxCost,
+// the last three changes a row) and shown under the row. Nothing is switched to measure it: only your own changes count
+let gfxCost={};try{gfxCost=JSON.parse(localStorage.getItem('bhd_gfxCost')||'{}')||{}}catch(e){}
+const gfxCostLab=(r,v)=>{if(r.opts){const o=r.opts.find(o=>JSON.stringify(o[0])===JSON.stringify(v));return o?o[1]:String(v)}return r.fmt?r.fmt(v):String(v)};
+function gfxCostNote(id,v0,v1){const r=GFX_ROWS.find(r=>r.id===id);if(!r||typeof gpuT!=='object'||gpuT.n<=60||JSON.stringify(v0)===JSON.stringify(v1))return;
+  const ms0=gpuT.ms,pr0=typeof pr==='number'?pr:0,x=camera.position.x,z=camera.position.z,m0=mode,k=gfxKey;
+  setTimeout(()=>{if(document.hidden||gpuT.n<=60||(typeof pr==='number'?pr:0)!==pr0&&id!=='pr'||mode!==m0||gfxKey!==k||Math.hypot(camera.position.x-x,camera.position.z-z)>3||JSON.stringify(gfxGet(id))!==JSON.stringify(v1))return;
+    const a=gfxCostLab(r,v0),b=gfxCostLab(r,v1),L=(gfxCost[id]||[]).filter(e=>!(e[0]===a&&e[1]===b||e[0]===b&&e[1]===a));L.unshift([a,b,+(gpuT.ms-ms0).toFixed(1),+gpuT.ms.toFixed(1)]);gfxCost[id]=L.slice(0,3);
+    try{localStorage.setItem('bhd_gfxCost',JSON.stringify(gfxCost))}catch(e){}gfxCostShow(id)},6000)}
+function gfxCostShow(id){const row=gfxList.querySelector(`[data-id="${id}"]`),L=gfxCost[id];if(!row)return;let el=row.querySelector('.gcost');
+  if(!L||!L.length){if(el)el.remove();return}
+  if(!el){el=document.createElement('small');el.className='gcost';el.style.cssText='display:block;margin-top:3px;font-weight:600;opacity:.95';row.querySelector('.gl').appendChild(el)}
+  el.textContent='Measured here: '+L.map(e=>`${e[0]} to ${e[1]} ${Math.abs(e[2])<0.15?'made no difference':(e[2]<0?'saved ':'cost ')+Math.abs(e[2]).toFixed(1)+' ms a frame'}`).join(' · ')+` (of the card's ${L[0][3].toFixed(1)} ms)`}
+function gfxPut(id,v){{const v0=gfxGet(id);if(typeof setTimeout==='function')gfxCostNote(id,v0,v)}if(id==='dirt'){setDirtLevel(v,true);gfxPanelSync();return}
   if(id==='tuftA'||id==='tuftR'){const t=gfxCur.tuft.slice(),p=GFX[gfxKey].tuft;if(id==='tuftA')t[0]=v;else{t[1]=v;t[2]=Math.round(v*p[2]/p[1])}gfxSet('tuft',t);return}
   gfxSet(id,v)}
 const gfxBox=$('#gfxBox'),gfxList=$('#gfxList');
@@ -394,6 +409,7 @@ for(const r of GFX_ROWS){
   else{const s=document.createElement('input');s.type='range';s.min=r.min;s.max=r.max;s.step=r.step;s.setAttribute('aria-label',r.label);
     s.oninput=()=>{row.querySelector('output').textContent=r.fmt(+s.value)};s.onchange=()=>gfxPut(r.id,+s.value);row.appendChild(s)}
   gfxList.appendChild(row)}
+for(const id in gfxCost)gfxCostShow(id);
 // the panel shows the settings in effect, marks the ones changed from the preset, and the preset (or Custom)
 function gfxPanelSync(){
   document.querySelectorAll('[data-g]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.g===gfxKey&&!Object.keys(gfxOver).length));

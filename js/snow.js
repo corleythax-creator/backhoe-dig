@@ -99,3 +99,49 @@ function snowDrifts(k,dt){const im=snowDriftIM;if(k<0.2){if(im.visible){im.visib
             o.position.set(x,y,z);o.rotation.set(0,Math.atan2(nx,nz),0);o.scale.set(len,(0.12+0.32*d)*s+0.04,dep);o.updateMatrix();im.setMatrixAt(n++,o.matrix)}}
         a0=g+1.3}}}
   im.count=n;im.visible=n>0;im.instanceMatrix.needsUpdate=true}
+// (item 214) icicles along the eaves: after snow has lain on the roofs through a thaw and the cold comes back, rows of
+// icicles hang from the low edges of the town's pitched roofs. The eaves are read from the Daylight buildings' own
+// shingle roofs (forgetown.js bfRoofs: the roofs that keep their own shingle picture): of their up-facing sloped triangles,
+// each level edge that is its triangle's lowest and that no other such triangle shares. Found once a building
+// (B.ice), in world space; drawn for the buildings within 130 m as one InstancedMesh with the piles' material (one
+// shader), built again when the camera has moved 25 m, the buildings change or the ice grows or melts. How much ice:
+// the snow pack, the air below freezing, and the day's own roll (three winter days in five have had their thaw);
+// longest in clusters along an eave, none on a stretch here and there. Tuning icicles (0 none)
+const ICE_N=2600,ICE={k:-1,t:0,x:1e9,z:1e9,n:0,sig:0,force:0};
+const iceIM=(()=>{const g=new THREE.ConeGeometry(1,1,5,1,true);g.translate(0,-0.5,0);g.rotateX(Math.PI);g.translate(0,-1,0);
+  const im=new THREE.InstancedMesh(g,snowPileIM.material,ICE_N);im.count=0;im.visible=false;im.frustumCulled=false;scene.add(im);return im})();
+function iceEaves(B){const E=[],v=[new THREE.Vector3(),new THREE.Vector3(),new THREE.Vector3()],n=new THREE.Vector3(),a=new THREE.Vector3(),b=new THREE.Vector3();
+  B.g.updateMatrixWorld(true);const seen=new Map(),f=u=>Math.round(u*50);
+  B.g.traverse(m=>{if(!m.isMesh||m.isInstancedMesh||!m.geometry||!bfRoofs.has(m.material))return;
+    const P=m.geometry.attributes.position,I=m.geometry.index;if(!P||!P.array)return;const nt=Math.min(20000,(I?I.count:P.count)/3);
+    for(let t=0;t<nt;t++){for(let q=0;q<3;q++){const i=I?I.getX(t*3+q):t*3+q;v[q].fromBufferAttribute(P,i).applyMatrix4(m.matrixWorld)}
+      // (a roof may be wound either way and drawn two-sided: its slope is read without the sign)
+      n.crossVectors(a.subVectors(v[1],v[0]),b.subVectors(v[2],v[0]));const A=n.length();if(A<0.004)continue;const ny=Math.abs(n.y)/A;if(ny<0.3||ny>0.985)continue;
+      for(let q=0;q<3;q++){const p=v[q],r=v[(q+1)%3],o=v[(q+2)%3],len=Math.hypot(r.x-p.x,r.z-p.z);if(Math.abs(p.y-r.y)>0.03||len<0.5)continue;
+        const k1=f(p.x)+','+f(p.y)+','+f(p.z),k2=f(r.x)+','+f(r.y)+','+f(r.z),key=k1<k2?k1+'|'+k2:k2+'|'+k1,top=Math.max(p.y,r.y);
+        let e=seen.get(key);if(!e){const mx=(p.x+r.x)/2,mz=(p.z+r.z)/2;let ox=mx-o.x,oz=mz-o.z;const ux=(r.x-p.x)/len,uz=(r.z-p.z)/len,d=ox*ux+oz*uz;ox-=d*ux;oz-=d*uz;const h=Math.hypot(ox,oz)||1;
+          seen.set(key,e={x0:p.x,z0:p.z,x1:r.x,z1:r.z,y:(p.y+r.y)/2,nx:ox/h,nz:oz/h,len,lo:0,hi:0})}
+        // (the eave's face rises from it; an edge a face also hangs down from is a ridge or a seam)
+        if(o.y>top+0.005)e.lo=1;else if(o.y<top-0.005)e.hi=1}}});
+  // a roof laid in courses has a low edge on every course: the eave is the one with no course just below and outward
+  const C=[...seen.values()].filter(e=>e.lo&&!e.hi).sort((p,q)=>p.y-q.y).slice(0,4000);
+  for(let i=0;i<C.length&&E.length<400;i++){const e=C[i],mx=(e.x0+e.x1)/2,mz=(e.z0+e.z1)/2;let low=true;
+    for(let j=0;j<i;j++){const g=C[j],dy=e.y-g.y;if(dy>0.7)continue;if(dy<0.01)break;if(g.nx*e.nx+g.nz*e.nz<0.95)continue;
+      const s=(g.x0-mx)*e.nx+(g.z0-mz)*e.nz;if(s<-0.05||s>1)continue;const ux=g.x1-g.x0,uz=g.z1-g.z0,t=((mx-g.x0)*ux+(mz-g.z0)*uz)/(ux*ux+uz*uz);if(t>-0.05&&t<1.05){low=false;break}}
+    if(low)E.push(e)}
+  return E}
+function snowIcicles(s,dt){const im=iceIM;if(typeof bf!=='object'||typeof bfRoofs==='undefined')return;
+  const c=typeof isleCal==='function'?isleCal():null,roll=c&&typeof isleR==='function'?isleR(c.no,31):0.5,T=typeof airTemp==='function'?airTemp():30;
+  let k=ICE.force||(TU.icicles??1)*ss(0.2,0.6,s)*ss(34,27,T)*(roll<0.6?0.45+0.9*roll:0);k=Math.round(Math.min(1.6,k)*10)/10;
+  if(k<=0){if(im.visible){im.visible=false;im.count=0;ICE.k=-1}return}
+  if((ICE.t-=dt||0.5)>0)return;ICE.t=2;const cam=camera.position;let sig=0;for(const L of bf.lots)if(L.b&&L.b.g.visible)sig+=1+Math.round(L.b.g.position.x*3+L.b.g.position.z*7);
+  if(k===ICE.k&&sig===ICE.sig&&Math.hypot(cam.x-ICE.x,cam.z-ICE.z)<25)return;ICE.k=k;ICE.sig=sig;ICE.x=cam.x;ICE.z=cam.z;
+  const o=new THREE.Object3D();let n=0,made=0;
+  for(const L of bf.lots){const B=L.b;if(!B||!B.g.visible)continue;const p=B.g.position;if(Math.hypot(p.x-cam.x,p.z-cam.z)-(B.rad||12)>130)continue;
+    const pk=Math.round(p.x*10)+'/'+Math.round(p.z*10)+'/'+Math.round(B.g.rotation.y*100);
+    if(!B.ice||B.iceK!==pk){if(made>=1){ICE.x=1e9;continue}made++;B.ice=iceEaves(B);B.iceK=pk}
+    for(const e of B.ice){const m=Math.floor(e.len/0.17),hs=Math.sin(e.x0*12.9898+e.z0*78.233)*43758.5453;
+      for(let i=0;i<m&&n<ICE_N;i++){const u=(i+0.5)/m,r=Math.sin((i+1)*91.7+hs)*43758.5453,j=r-Math.floor(r),cl=0.5+0.5*Math.sin(u*e.len*1.9+hs)*Math.sin(u*e.len*0.53+hs*1.7);
+        if(j<0.25||cl<0.18)continue;const len=(0.09+0.55*cl*Math.sqrt(cl)*(0.4+0.6*j))*k;
+        o.position.set(e.x0+(e.x1-e.x0)*u+e.nx*0.05,e.y-0.04,e.z0+(e.z1-e.z0)*u+e.nz*0.05);o.rotation.set(0,j*6,0);o.scale.set(0.012+0.035*len,len,0.012+0.035*len);o.updateMatrix();im.setMatrixAt(n++,o.matrix)}}}
+  im.count=n;im.visible=n>0;im.instanceMatrix.needsUpdate=true;ICE.n=n}

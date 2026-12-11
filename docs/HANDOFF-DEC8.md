@@ -208,3 +208,47 @@ realism-items, realism-items-2, continuity, graphics-perf-plan.
   without redrawing the shadow map every frame), 235 (machines already wear and gather dirt, models.js `wearPatch`,
   Tuning machWear; tying it to each machine's hour meter, stats `exTime`, `trTime`, is not done).
 - Still not started: 179, 180 (wait for the door-join PC proof), 186, 187, 189, 191, 197, 198, 199, 201, 214, 250, 259.
+
+### v609 (Dec 11): the last 13 of the 100, and four things seen on the v608 PC tour (thread "Finish the final 13 graphics items")
+
+- Lamp streaks (222) did not show from the town shore: only low lamps within 60 m of water counted, so the bridge's,
+  the promenade's and the street's never did. lake.js `lkLampTick` now takes `propHalos` and family.js `FAM_LAMPS` at
+  any height with open water within 160 m (one a 20 m square, within 1,200 m, those ahead of the camera first), a
+  narrower ripple spread (`uLkG.x` 0.032 + 0.042 chop) and a fall-off of 110 m (was 30). Seen headless at 9:30 PM from
+  (-120, 520) toward the cable-stayed bridge: five long streaks under its lamps.
+- The "dark trees in the middle of the lake" at night were not trees and not shadows: the lake's screen-space mirror
+  showed the hazy pale mountains, and the dark night sky between their peaks read as a row of black trees. By night
+  what stands more than 380 to 700 m off now drops out of the mirror (`uLkNt` = the stars' strength, Tuning lakeNight;
+  0 puts it back). Day is unchanged.
+- Far rain (231) was hidden: the shafts were in the cloud shader, and the mountains (front range 790 m from the world's
+  middle) cover that band. storm.js now also hangs five rain veils (`veils`, the curtain's own material cloned once,
+  one shader kind) inside the ring of mountains, 380 m or more from the camera, under a sky of cover 0.45 and up,
+  fainter once it rains where you stand. Seen headless at cover 0.8 looking north over the lake.
+- High cloud striping: the cirrus band's lines wander (the weather map bends them), its second layer is turned across
+  the first and it fades out past 16 to 42 km, where the lines packed into fine stripes.
+- 214 icicles: snow.js `snowIcicles` (from season.js `seasonTick`), one InstancedMesh `iceIM` (2,600 five-sided cones,
+  the snow piles' material: no new shader kind; in `warmList`). Eaves are found per building, once (`iceEaves`): the
+  level low edges of the sloped faces of its shingle roofs (`bfRoofs`). They show with snow lying, the air under about
+  34 F and on about six days in ten (`isleR`), longer in clumps; buildings within 130 m. Tuning icicles;
+  `ICE.force=1;ICE.t=0` in the console shows them for a test. What six headless runs taught: only roofs that keep
+  their own shingle picture are in `bfRoofs` (Jessica's cottage and its door hood, the Town Hall, the library: three
+  lots of 81); every other roof is joined into `bfJoined` with the walls, and `userData.inside`/`furn` are set on
+  nearly everything headless, so neither the material nor those flags can pick roofs out there. The cottage's roof is
+  one two-sided sheet of four triangles wound facing down (so the slope is read without its sign, and "outward" is
+  away from the face's third corner). Seen on the cottage: clear on the door hood; on the main eave they hang at the
+  sheet's edge, which is behind the gutter, so only the longer ones show under it. A search for the gutter's lip by
+  the building's vertices found nothing (a long gutter has corners only at its ends) and was taken out. Wants a look
+  on the PC, and a way to reach the joined roofs, before it is called finished.
+- 259: Graphics rows show what a change cost on this device: gfx.js `gfxCostNote` notes the card's time (`gpuT.ms`)
+  before a change the player makes and 6 s after (only if the view stood still and the resolution did not step),
+  keeps the last three per row in `bhd_gfxCost` and `gfxCostShow` writes "Measured here: A to B saved X ms a frame"
+  under the row. Nothing shows until a row has been changed once; headless there is no card timer.
+- 250 was already in the game: Soft sun shadows (`shSoft`, core.js) on High and Ultra.
+- Measured and left (headless High, Main Street): 187 (the far world's ticks are not what a frame inside a shop
+  spends), 186 (no small single thing stood wholly behind a building), 189 (the worker is 18 draws of 1,133 and ten
+  shader kinds: joining needs one material), 191 (the water step has been off the PC's slow-frame lists since v584),
+  201 (all but 32 small townsfolk sheets are already KTX2), 179/180 (about 35 draws; v585 showed that many does not
+  move the main thread and the PC holds 59.6 FPS).
+- Left as the owner's call: 198 (KTX2 pictures keep their bytes after upload: 432 MB of 838 MB of picture data held in
+  JS; dropping them needs a reload of every picture when the browser loses the graphics context), 197 (meshes keep
+  400 MB of vertex data, 173 MB of it the town's, which door joining, icicles and shadow stand-ins read), 199.
