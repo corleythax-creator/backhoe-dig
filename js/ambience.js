@@ -87,3 +87,15 @@ function ambTick(dt,t,quiet){
   if(walking&&ph!==amb.phase){const k=wk.swim?0.5:Math.min(1,0.45+wk.spd/8);if(wk.swim)sndShot('slap',amb.stepG,t,0.9+0.2*Math.random(),0.35*sndVol(sndCfg.fx));else if(wk.ground&&wk.spd>0.25)ambStep(t,k)}
   amb.phase=ph;if(walking&&wk.landT>0.15&&amb.landT<=0.15){ambStep(t,1);ambStep(t+0.05,0.8)}amb.landT=wk.landT;
 }
+// (town detail 158) a shop door's bell: a small brass bell on a spring over the door, struck two or three times as the
+// door swings (townfolk.js tfGoIn/tfExit, timed to when the customer reaches the door), heard within about 80 ft,
+// panned to where it is. Two bright partials and a clapper's tick, made here: no recording
+function ambBell(x,z,delay){if(!snd||!snd.ready||!sndCfg.on||!amb||actx.state!=='running')return;const cx=camera.position.x,cz=camera.position.z,d=Math.hypot(x-cx,z-cz);if(d>25)return;
+  const k=Math.pow(1-d/25,1.6)*sndVol(sndCfg.fx)*0.22,t0=actx.currentTime+Math.max(0,delay||0),out=sndGain(1,snd.dry);let pn=null;
+  if(actx.createStereoPanner){pn=actx.createStereoPanner();const yaw=Math.atan2(x-cx,z-cz),fw=camera.getWorldDirection(ambBellV),fy=Math.atan2(fw.x,fw.z);pn.pan.value=Math.max(-0.9,Math.min(0.9,-Math.sin(yaw-fy)));pn.connect(out)}
+  const dst=pn||out,n=2+(Math.random()<0.5?1:0),f0=2350+Math.random()*300;
+  for(let i=0;i<n;i++){const t=t0+i*(0.11+0.05*Math.random()),a=k*(i?0.55:1);
+    for(const [m,g,dk] of [[1,1,0.9],[2.76,0.45,0.35],[5.4,0.2,0.15]]){const o=actx.createOscillator(),gg=sndGain(0,dst);o.type='sine';o.frequency.value=f0*m;
+      gg.gain.setValueAtTime(0,t);gg.gain.linearRampToValueAtTime(a*g,t+0.003);gg.gain.exponentialRampToValueAtTime(0.0005,t+dk);o.connect(gg);o.start(t);o.stop(t+dk+0.05);o.onended=()=>gg.disconnect()}}
+  setTimeout(()=>{out.disconnect();if(pn)pn.disconnect()},(Math.max(0,delay||0)+2)*1000)}
+const ambBellV=new THREE.Vector3();

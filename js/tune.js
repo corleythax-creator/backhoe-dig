@@ -128,6 +128,7 @@ const TUNE=[
   ['barBuzz','Town','The bar: how much a few beers sway your view',1,'pct',0,200,10],['barBuzzTime','Town','The bar: a beer wears off in',240,'s',30,1200,30],
   // street life (street.js): the town bus and the delivery van, and the town's sounds and night light
   ['stlBusGap','Town','The town bus comes by every',240,'s',60,1800,10],['stlBusWait','Town','Most townsfolk waiting at the bus stop',4,'n',0,8,1],
+  ['dogs','Town','How many of the townsfolk walk a dog (0 none)',2,'n',0,2,1],
   ['stlVanGap','Town','A delivery van pulls up at a shop every',300,'s',60,1800,10],
   ['stlChat','Town','Sound: the chatter along Main Street',0.5,'pct',0,200,5],['stlBell','Town','Sound: shop door bells',0.5,'pct',0,200,5],
   ['stlHiss','Town','Sound: the bus\'s air brakes',0.7,'pct',0,200,5],['stlMarina','Town','Sound: the marina (gulls, rigging, water on the hulls)',0.6,'pct',0,200,5],
@@ -258,6 +259,7 @@ const TUNE=[
   ['windDay','Island time','The day\'s wind (grass, trees, rain and the square\'s flag follow it; 0 calm)',1,'pct',0,300,5],
   ['litter','Island time','Fallen leaves under the trees and in the gutters, and grit after storms (0 none)',1,'pct',0,100,5],
   ['shopWin','Island time','Window displays behind the shops\' glass on Main Street (0 off)',1,'pct',0,100,100],
+  ['shopEvent','Island time','Show the town\'s event weekend (bunting, sale posters) any day (0 only on the event weekends)',0,'n',0,1,1],
   ['prints','Island time','Wet footprints and tyre tracks on hard ground after rain (1 yes, 0 none)',1,'n',0,1,1],
   ['printDry','Island time','How long wet prints and tracks take to dry',120,'s',10,600,5],
   ['printSnow','Island time','How long footprints and tracks in snow last (they go sooner if the snow melts)',900,'s',60,3600,30],

@@ -1,7 +1,7 @@
 // Corley's Island build-time tracking, read as data by build.html and the master dashboard. Add a version entry when one ships.
 window.EFFORT = {
  "project": "Corley's Island",
- "updated": "2026-12-10T22:03:00Z",
+ "updated": "2026-12-11T01:03:00Z",
  "rateUsd": 100,
  "method": {
   "dh": "Developer hours without AI: what one experienced three.js developer would need to build each version's features by hand, judged feature by feature.",
@@ -288,9 +288,9 @@ window.EFFORT = {
   },
   {
    "d": "2026-12-10",
-   "dh": 17,
-   "act": 1,
-   "versions": 2
+   "dh": 39,
+   "act": 1.5,
+   "versions": 3
   }
  ],
  "extra": [
@@ -5682,6 +5682,15 @@ window.EFFORT = {
    "tris": 6039043,
    "chars": 3360265,
    "what": "21 town detail items: dressed shop windows, hanging blade signs, sidewalk spill by shop hours, door mats, boxwoods, baskets and banners, street signs, notice board, worn brick and road paint, STOP words and yellow curbs, gutter leaves, stains, weeds, a paper in the wind, upstairs blinds, wet gutters, winter salt, leaf edges"
+  },
+  {
+   "v": 599,
+   "asked": "2026-12-10T18:06:00-06:00",
+   "live": "2026-12-10T19:03:47-06:00",
+   "dh": 22,
+   "tris": 6207002,
+   "chars": 3396265,
+   "what": "Shop names, hours and OPEN cards on the glass, frost on windows, December garlands, event-weekend bunting, bikes, office flags, café tables that fill at lunch, pigeons, dogs on leads, early deliveries, ice on puddles, wood smoke, trash day, yard life, snowmen, shop bells, reeds and lily pads, fences and gates, reflector posts, far-shore cabins, marina extras"
   }
  ]
 };

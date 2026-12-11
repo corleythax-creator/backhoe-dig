@@ -398,9 +398,16 @@ const PUD_FS='float pudM=0.0;vec4 pudR=vec4(0.0);{float pl=uPud.x,up=smoothstep(
   '  vec3 pn=vec3(0.0,1.0,0.0);if(uPud.z>0.0&&pudM>0.0){float fd=uPud.z*(1.0-smoothstep(12.0,30.0,length(vViewPosition)));\n'+
   '   if(fd>0.0){vec2 g=pudRing(vPudP.xz*1.8,uPud.y)+pudRing(vPudP.xz*1.8+vec2(0.5,0.31),uPud.y+0.37);pn=normalize(vec3(-g.x*0.35*fd,1.0,-g.y*0.35*fd));}}\n'+
   '  normal=normalize(mix(normal,(viewMatrix*vec4(pn,0.0)).xyz,pudM));\n'+
-  '  if(uSsr.x>0.0&&pudM>0.01){vec3 vd=normalize(vPudP-cameraPosition);pudR=pudTrace(vPudP+vec3(0.0,0.02,0.0),reflect(vd,pn),0.0);pudR.a*=pudM;}\n'+
+  '  if(uSsr.x>0.0&&pudM>0.01){vec3 vd=normalize(vPudP-cameraPosition);pudR=pudTrace(vPudP+vec3(0.0,0.02,0.0),reflect(vd,pn),0.0);pudR.a*=pudM*(1.0-0.7*uPud.w);}\n'+
   '  material.diffuseColor*=1.0-0.25*rim-0.6*pudM;material.diffuseContribution*=1.0-0.25*rim-0.6*pudM;\n'+
-  '  material.roughness=mix(material.roughness,min(material.roughness,0.2),rim);material.roughness=mix(material.roughness,0.05,pudM);}}\n'+
+  '  material.roughness=mix(material.roughness,min(material.roughness,0.2),rim);material.roughness=mix(material.roughness,0.05,pudM);\n'+
+  // (160) ice: below freezing a puddle skins over: milky grey-white with air bubbles and cracks, a frosted white rim,
+  // a dull sheen in place of the mirror
+  '  if(uPud.w>0.0&&pudM+rim>0.0){float ck=abs(pudN(vPudP.xz*6.0)-0.5),ck2=abs(pudN(vPudP.xz*15.0+5.3)-0.5),cr=1.0-smoothstep(0.0,0.03,min(ck,ck2*1.6)),\n'+
+  '    bb=smoothstep(0.78,0.86,pudN(vPudP.xz*40.0+1.7)),ice=uPud.w*pudM,ir=uPud.w*smoothstep(0.0,0.6,rim+pudM*(1.0-smoothstep(th+0.02,th+0.06,n)));\n'+
+  '   vec3 ic=vec3(0.52,0.57,0.62)+0.18*bb-0.22*cr;material.diffuseColor=mix(material.diffuseColor,ic,ice*0.75);material.diffuseContribution=mix(material.diffuseContribution,ic,ice*0.75);\n'+
+  '   material.diffuseColor=mix(material.diffuseColor,vec3(0.86,0.89,0.92),ir*0.7);material.diffuseContribution=mix(material.diffuseContribution,vec3(0.86,0.89,0.92),ir*0.7);\n'+
+  '   material.roughness=mix(material.roughness,0.22+0.5*cr,ice);material.roughness=mix(material.roughness,0.85,ir);}}}\n'+
   // the film of water on wet paving (idea 33): in patches by the same noise, the level parts of the town's asphalt,
   // concrete and brick go near mirror-smooth and a shade darker while wet (wW, wetPatch), so lamps and lit windows
   // stretch into long streaks on the road at night and the sky shows in it by day, on every level the puddles are on
@@ -414,11 +421,17 @@ function pudPatch(m){if(m.userData.pudP)return;m.userData.pudP=true;const old=m.
   m.onBeforeCompile=function(sh,r){if(old)old.call(this,sh,r);sh.uniforms.uPud=pudU;Object.assign(sh.uniforms,rcU,pudSsrU);
     sh.vertexShader='varying vec3 vPudP,vPudN;\n'+sh.vertexShader.replace('#include <project_vertex>','#include <project_vertex>\nvPudP=(modelMatrix*vec4(transformed,1.0)).xyz;vPudN=normalize(mat3(modelMatrix)*objectNormal);');
     sh.fragmentShader=PUD_GLSL+sh.fragmentShader.replace('#include <lights_physical_fragment>','#include <lights_physical_fragment>\n'+PUD_FS)
-      .replace('#include <lights_fragment_maps>','#include <lights_fragment_maps>\n#if defined( RE_IndirectSpecular )\nradiance*=1.0+2.0*pudM;radiance=mix(radiance,pudR.rgb*1.6,pudR.a);\n#endif\n')};
+      .replace('#include <lights_fragment_maps>','#include <lights_fragment_maps>\n#if defined( RE_IndirectSpecular )\nradiance*=1.0+2.0*pudM*(1.0-0.6*uPud.w);radiance=mix(radiance,pudR.rgb*1.6,pudR.a);\n#endif\n')};
   m.customProgramCacheKey=()=>key+'|pud';m.needsUpdate=true}
 // every frame (from wetTick): the puddles fill while it rains and drain after; the rings follow how hard it rains
-function pudTick(dt,r){pudLvl=r>0.03?Math.min(1,pudLvl+dt*r/240):Math.max(0,pudLvl-dt*TU.puddleDrain/900);
-  const ring=gfxCur.wmFine?ss(0.03,0.4,r):0;pudU.value.set(pudLvl*pudLvl*(3-2*pudLvl),(pudU.value.y+dt*(ring>0?1:0))%1000,ring,0)}
+// (160) below freezing (smoke.js airTemp) the puddles skin over in a few minutes and stop draining till they thaw;
+// on a frosty morning (season.js's frost) the low spots hold old ice even with no rain since
+let pudIce=0;
+function pudTick(dt,r){const T=typeof airTemp==='function'?airTemp():50,fz=typeof SEASON_U==='object'?SEASON_U.uSeason.value.z:0;
+  pudIce=Math.max(0,Math.min(1,pudIce+(T<31?dt/240:-dt/600)));
+  pudLvl=r>0.03?Math.min(1,pudLvl+dt*r/240):pudIce>0.5?pudLvl:Math.max(0,pudLvl-dt*TU.puddleDrain/900);
+  const ring=gfxCur.wmFine&&pudIce<0.3?ss(0.03,0.4,r):0,lv=Math.max(pudLvl*pudLvl*(3-2*pudLvl),fz>0.05?0.4*Math.min(1,fz*2):0);
+  pudU.value.set(lv,(pudU.value.y+dt*(ring>0?1:0))%1000,ring,lv>pudLvl*pudLvl*(3-2*pudLvl)+0.01?1:pudIce)}
 function wetPatchAll(){scene.traverse(o=>{if(o.isMesh)(Array.isArray(o.material)?o.material:[o.material]).forEach(wetPatch)})}
 function wetTick(dt,r){wetAll=r>0.03?Math.min(1,wetAll+dt*(0.01+0.05*r)):Math.max(0,wetAll-dt/300);wetAllU.value=wetAll;pudTick(dt,r);
   if(wetDropsOn){wetDropU.value=TU.ultraDrops;if(r>0.03)wetDropT.value=(wetDropT.value+dt*(0.4+0.6*r))%1000}}

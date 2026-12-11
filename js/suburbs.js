@@ -118,6 +118,7 @@ function subLots(){const H=famKit(),FN=famKit(),trees=[],conc=shopLib('concrete'
       const h=subHouse(H,hx,hz,f,kind,u),P=(o,s)=>[hx+Math.sin(f)*o+Math.cos(f)*s,hz+Math.cos(f)*o-Math.sin(f)*s];
       // the driveway (to the garage, or beside the house), its car; the front walk; the mailbox; yard trees; a back fence
       const dsd=kind==='ranch'?h.gs:(u*13%1<0.5?1:-1)*(W/2+1.95),edge=D/2+set+SUB.SW+SUB.GS,dEnd=kind==='ranch'?D/2:-D/2+1;
+      (SUB.yard||(SUB.yard=[])).push({hx,hz,f,W,D,set,dsd,edge,u,k});
       {const A=P(dEnd,dsd-1.5),B=P(edge,dsd+1.5);const x0=Math.min(A[0],B[0]),x1=Math.max(A[0],B[0]),z0=Math.min(A[1],B[1]),z1=Math.max(A[1],B[1]);
         subSheet(conc,x0,x1,z0,z1,0.06,1.5);walkPad((x0+x1)/2,(z0+z1)/2,(x1-x0)/2,(z1-z0)/2,0,0,{l:0.06})}
       {const [cx,cz]=P(kind==='ranch'?D/2+3.2:D/2+1.6,dsd);TF_PARKED.push({x:cx,y:baseHeight(cx,cz)+0.06,z:cz,yaw:f+Math.PI})}

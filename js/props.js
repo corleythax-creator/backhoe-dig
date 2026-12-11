@@ -127,7 +127,22 @@ const PROPS={
   hbasket:{n:'Hanging flower basket',cat:7,w:0.5,d:0.9,cap:60,noEd:1},
   lbanner:{n:'Lamp post banner',cat:4,w:0.1,d:0.7,cap:60,noEd:1},
   doormat:{n:'Door mat',cat:7,w:0.9,d:0.6,cap:120},
-  notice:{n:'Community notice board',cat:6,w:1.3,d:0.3,cap:20,solid:[0.65,0.12]}};
+  notice:{n:'Community notice board',cat:6,w:1.3,d:0.3,cap:20,solid:[0.65,0.12]},
+  // (159) a flag pole on a wall bracket, its cloth drawn by shopfront.js with the square flag's moving cloth
+  fbracket:{n:'Flag bracket and pole',cat:4,w:0.3,d:1.2,cap:40,noEd:1},
+  reeds:{n:'Reeds and cattails',cat:7,w:1.2,d:1.2,cap:320,noEd:1},
+  lily:{n:'Lily pads',cat:7,w:1.6,d:1.6,cap:220,noEd:1},
+  refpost:{n:'Reflector post',cat:6,w:0.1,d:0.1,cap:160,noEd:1},
+  milepost:{n:'Mile marker',cat:6,w:0.2,d:0.1,cap:8,noEd:1},
+  coil:{n:'Coil of line',cat:9,w:0.5,d:0.5,cap:40,noEd:1},
+  dockcart:{n:'Dock cart',cat:9,w:0.8,d:1.3,cap:4,noEd:1,solid:[0.4,0.6]},
+  tacklebox:{n:'Bucket and tackle box',cat:9,w:0.8,d:0.4,cap:6,noEd:1},
+  snowman:{n:'Snowman',cat:7,w:0.8,d:0.8,cap:120,noEd:1,solid:[0.3,0.3]},
+  bistro:{n:'Café table and two chairs',cat:4,w:0.6,d:1.5,cap:40,noEd:1,solid:[0.32,0.7]},
+  // (141) a bike on its kickstand (along z), left by a lamp post, the café or the marina; noEd: shopfront.js sets them
+  bike:{n:'Bike',cat:6,w:0.6,d:1.75,cap:40,noEd:1},
+  // (139) December: an evergreen garland with lights strung across Main Street between a pair of lamp posts (its middle at the origin)
+  xgarland:{n:'Garland across the street',cat:5,w:8.8,d:0.4,cap:24,noEd:1,lamp:['bulb',null]}};
 // the Things library's groups (the editor's drawer and the block bar's What list)
 const ED_KIND_CATS=['Trees and rocks','Buildings','Fencing','Site gear','Yard','Lights','Road and traffic','Farm and garden','Play','Dock and water'];
 // the string lights' bulbs, hung on a sagging wire between the two poles
@@ -140,6 +155,9 @@ PROPS.xmaslts.lamp[1]=XMAS_PTS;
 // lights wound round a town tree's trunk from knee height to where it branches
 const TREELT_PTS=[...Array(30)].map((_,k)=>{const t=k/29,a=t*Math.PI*2*6.5;return [Math.cos(a)*0.26,0.45+2.4*t,Math.sin(a)*0.26]});
 PROPS.treelts.lamp[1]=TREELT_PTS;
+// the street garland's curve: 8.8 m between the posts, sagging 0.75 m, and its bulbs along it
+const GAR_Y=x=>-0.75*(1-(x/4.4)**2),GAR_PTS=[...Array(19)].map((_,k)=>{const x=-4.05+k*0.45;return [x,GAR_Y(x)-0.09,0.06*(k%2?1:-1)]});
+PROPS.xgarland.lamp[1]=GAR_PTS;
 // house colours (the walls take them; everything else on the model is tinted slightly with them)
 const PROP_TINT=[[1,1,1],[1,0.93,0.8],[0.82,0.9,1],[0.86,0.96,0.82],[1,0.84,0.78],[0.9,0.88,0.86]];
 const propIMs={};
@@ -355,6 +373,40 @@ const PROP_MODELS={
   // a fabric banner on two short arms off the post, the town's colours with a lake and pine (both faces painted alike)
   lbanner:B=>{for(const y of [0.5,-0.5])B.box(0.03,0.03,0.42,0x26282a,0,y,0.21);B.box(0.015,1.0,0.36,0x1f3a5f,0,0,0.25);B.box(0.017,0.16,0.36,0xe0c27a,0,0.34,0.25);
     B.box(0.017,0.22,0.24,0x2f6a8a,0,-0.18,0.25);B.box(0.018,0.3,0.06,0x2f4a3a,0,0.02,0.25);B.box(0.017,0.06,0.36,0xe0c27a,0,-0.44,0.25)},
+  xgarland:B=>{for(let k=0;k<34;k++){const x=-4.15+k*0.25,y=GAR_Y(x);B.geo(new THREE.DodecahedronGeometry(0.13,0).scale(1.3,0.9,1),k%3?0x24452a:0x2e5634,x,y,(k%2-0.5)*0.03,k*0.7,k*1.3,0)}
+    B.box(0.22,0.2,0.08,0xb3141c,0,GAR_Y(0)-0.05,0.08);for(const s of [-1,1])B.box(0.06,0.32,0.02,0xb3141c,s*0.08,GAR_Y(0)-0.26,0.09,0,0,s*0.3);
+    for(const p of GAR_PTS)B.ball(0.04,[0xfff0c8,0xe8303a,0x3a9a4a,0x4a6ad8,0xf2c040][(Math.round(p[0]*9)%5+5)%5],p[0],p[1],p[2],1,1.4,1)},
+  // a café's sidewalk table: a round marble-look top on a cast pedestal, a bentwood-ish chair each side (along z)
+  // a clump of reeds: tall thin blades leaning out from the root, three cattails with brown heads
+  reeds:B=>{for(let k=0;k<12;k++){const a=k*2.4,r=0.05+0.25*((k*0.618)%1),h=1.1+0.7*((k*0.37)%1),x=Math.sin(a)*r,z=Math.cos(a)*r;B.box(0.018,h,0.006,k%3?0x5f7a3a:0x8a8a52,x,h/2,z,Math.cos(a)*0.18,a,-Math.sin(a)*0.18)}
+    for(let k=0;k<3;k++){const a=k*2.1+0.5,x=Math.sin(a)*0.15,z=Math.cos(a)*0.15,h=1.5+0.2*k;B.cyl(0.006,0.008,h,4,0x6a7a42,x,h/2,z);B.cyl(0.022,0.022,0.2,6,0x5a3a22,x,h-0.12,z)}},
+  // lily pads on the water: round leaves with a notch (a wedge left out), a white flower on one
+  lily:B=>{for(let k=0;k<6;k++){const a=k*2.3,r=0.1+0.55*((k*0.618)%1),x=Math.sin(a)*r,z=Math.cos(a)*r,s=0.11+0.07*((k*0.41)%1);B.geo(new THREE.CircleGeometry(s,12,0.4,5.6),k%2?0x3f6a2a:0x4f7a32,x,0.0,z,-Math.PI/2,a,0)}
+    B.ball(0.04,0xf4f2ec,0.1,0.03,0.1,1,0.6,1);B.ball(0.018,0xe8c840,0.1,0.05,0.1)},
+  // a white post with a reflector near its top
+  refpost:B=>{B.box(0.08,1.15,0.04,0xf2f2ee,0,0.575,0);B.box(0.06,0.14,0.006,0xd89020,0,0.95,0.023);B.box(0.08,0.12,0.04,0x1a1a1a,0,1.08,0)},
+  // a green mile marker on a post
+  milepost:B=>{B.box(0.05,1.2,0.05,0x8a8f94,0,0.6,0);B.box(0.2,0.42,0.02,0x1f6a3a,0,1.25,0.03);B.box(0.16,0.06,0.022,0xf2f2ee,0,1.36,0.03);B.box(0.08,0.14,0.022,0xf2f2ee,0,1.18,0.03)},
+  // a coil of dock line lying on the boards
+  coil:B=>{for(let k=0;k<3;k++)B.tor(0.13+k*0.035,0.014,0xe8e2cc,0,0.015+k*0.004,0);B.box(0.3,0.02,0.03,0xe8e2cc,0.25,0.012,0.05,0,0.4,0)},
+  // a marina dock cart: a grey tub on two big wheels, a handle
+  dockcart:B=>{B.box(0.7,0.45,1.0,0x9a9fa4,0,0.55,0);for(const x of [-0.4,0.4])B.tor(0.25,0.04,0x1a1a1a,x,0.25,0.1,0,Math.PI/2,0);B.box(0.6,0.03,0.03,0xc8ccd0,0,0.95,-0.75);for(const x of [-0.28,0.28])B.box(0.03,0.03,0.3,0xc8ccd0,x,0.85,-0.6,0.5,0,0)},
+  // a white bucket and a green tackle box
+  tacklebox:B=>{B.cyl(0.15,0.12,0.32,12,0xf2f2ee,-0.2,0.16,0);B.tor(0.13,0.006,0x8a8f94,-0.2,0.34,0,0,0,0);B.box(0.4,0.2,0.22,0x2f6a3a,0.2,0.1,0);B.box(0.42,0.04,0.24,0x245a2e,0.2,0.21,0)},
+  // three rolled balls of snow, a carrot, coal eyes and buttons, stick arms, a knitted hat and scarf
+  snowman:B=>{const W=0xf4f6f8;B.ball(0.36,W,0,0.32,0,1,0.88,1);B.ball(0.27,W,0,0.8,0,1,0.92,1);B.ball(0.19,W,0,1.18,0);
+    B.cyl(0.0,0.03,0.16,6,0xe8761c,0,1.19,0.25,Math.PI/2,0,0);for(const x of [-0.07,0.07])B.ball(0.022,0x161616,x,1.25,0.17);for(const y of [0.72,0.84,0.95])B.ball(0.025,0x161616,0,y,0.255);
+    for(const s of [-1,1])B.box(0.025,0.025,0.55,0x5a4030,s*0.42,0.92,0,0,Math.PI/2+s*0.2,s*0.5);B.tor(0.17,0.05,0xb3192b,0,1.03,0);B.box(0.08,0.3,0.03,0xb3192b,0.1,0.9,0.15,0,0,0.15);
+    B.cyl(0.15,0.17,0.16,12,0x1f4a8a,0,1.38,0);B.ball(0.05,0xf0ece4,0,1.48,0)},
+  bistro:B=>{const ir=0x1c1d1f;B.cyl(0.3,0.3,0.025,20,0xe6e2da,0,0.735,0);B.cyl(0.302,0.302,0.008,20,0x9a9690,0,0.718,0);B.cyl(0.028,0.03,0.7,8,ir,0,0.36,0);B.cyl(0.05,0.22,0.03,14,ir,0,0.015,0);
+    for(const sz of [-1,1]){const z=sz*0.56;B.box(0.4,0.035,0.4,0x6a4a30,0,0.45,z);for(const lx of [-0.17,0.17])for(const lz of [-0.17,0.17])B.box(0.025,0.45,0.025,ir,lx,0.225,z+lz);
+      B.box(0.025,0.42,0.025,ir,-0.17,0.66,z+sz*0.18);B.box(0.025,0.42,0.025,ir,0.17,0.66,z+sz*0.18);B.box(0.38,0.05,0.025,0x6a4a30,0,0.84,z+sz*0.19);B.box(0.36,0.03,0.02,0x6a4a30,0,0.66,z+sz*0.19)}},
+  fbracket:B=>{const th=0.61,c=Math.cos(th),s=Math.sin(th);B.box(0.08,0.16,0.04,0x2a2a2a,0,0,0.02);
+    B.cyl(0.012,0.012,1.25,6,0xe8e8e8,0,s*0.62,c*0.62,Math.PI/2-th,0,0);B.ball(0.025,0xd4af37,0,s*1.25,c*1.25)},
+  bike:B=>{const c=B.col!=null?B.col:0x2a5f9a,s=1;for(const z of [-0.52,0.52]){B.tor(0.33,0.02,0x161616,0,0.34,z,0,Math.PI/2,0);B.tor(0.04,0.014,0x8a8a8a,0,0.34,z,0,Math.PI/2,0)}
+    B.box(0.03,0.03,0.6,c,0,0.66,s*0.03);B.box(0.03,0.03,0.66,c,0,0.5,s*0.1,s*-0.6);B.box(0.03,0.48,0.03,c,0,0.52,s*-0.2,s*0.3);
+    B.box(0.03,0.03,0.36,c,0,0.36,s*-0.36);B.box(0.03,0.4,0.03,c,0,0.5,s*0.48,s*-0.3);B.box(0.03,0.36,0.03,c,0,0.5,s*-0.42,s*0.6);
+    B.box(0.1,0.04,0.22,0x111111,0,0.8,s*-0.26);B.box(0.46,0.025,0.025,0x222222,0,0.86,s*0.42);B.box(0.015,0.3,0.015,0x555555,0.1,0.17,-0.05,0,0,0.4)},
   doormat:B=>{B.box(0.9,0.015,0.6,0x3a2e24,0,0.008,0);B.box(0.78,0.017,0.48,0x5a4a38,0,0.009,0)},
   // a roofed board on two posts with notices pinned up: lost cat, a bake sale, guitar lessons, the fishing derby
   notice:B=>{for(const x of [-0.6,0.6])B.box(0.09,1.9,0.09,0x5a3a22,x,0.95,0);B.box(1.12,0.8,0.05,0x8a6a44,0,1.4,0);B.box(1.0,0.7,0.02,0xb8925a,0,1.4,0.03);

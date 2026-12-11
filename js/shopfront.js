@@ -12,7 +12,7 @@
 //   PROP_AWAY when the shop is shut, as the café tables are.
 // Only how it looks: nothing is saved. Graphics: the displays need Rooms behind far windows on (farRooms, off on Low).
 // Game scripts share one global scope and load in index.html order; see CLAUDE.md.
-const SF={shops:null,n:-1,map:null,atlas:null,blades:null,bladeN:0,relay:0,spill:[],t:0,U:{uSw:{value:new THREE.Vector4(30,45,MST.cz,1)},uSwMap:{value:null},uSwAtlas:{value:null}}};
+const SF={shops:null,n:-1,map:null,atlas:null,blades:null,bladeN:0,relay:0,spill:[],t:0,U:{uSw:{value:new THREE.Vector4(30,45,MST.cz,1)},uSwMap:{value:null},uSwAtlas:{value:null},uSwShop:{value:null},uSwText:{value:null},uSw2:{value:new THREE.Vector4(0,0,0,0)}}};
 // a shop's name to what it shows and sets out: display 1 flowers, 2 bakery and café, 3 books, 4 clothes, 5 tools and
 // outdoors, 6 groceries, 7 gifts, toys and sweets, 8 bottles; spill is PROPS kinds set out in front
 const SF_KIND={'Wildflower':[1,['flowerbkt','flowerbkt']],'Lakeside Bakery':[2,['aframe']],'Pine & Anchor':[2,['aframe']],'Main St. Diner':[2,['aframe']],
@@ -35,8 +35,34 @@ function sfShops(){let n=typeof bf==='object'&&bf.lots?bf.lots.length:0;if(n&&ty
   return SF.shops=out}
 function sfMapBuild(){const W=256,D=new Float32Array(W*4*4);for(const f of sfShops()){if(f.row<0||!Number.isFinite(f.y))continue;f.t0=null;const hs=Math.sin(f.fx*12.9898+f.fz*78.233)*43758.5453,hh=0.02+0.98*(hs-Math.floor(hs));
     const c=f.main?f.fz:f.fx,a0=f.main?(c-f.w/2-556)/0.75:(c-f.w/2+140)/1.1,a1=f.main?(c+f.w/2-556)/0.75:(c+f.w/2+140)/1.1;
-    for(let t=Math.max(0,Math.floor(a0));t<=Math.min(W-1,Math.ceil(a1));t++){const o=(f.row*W+t)*4;D[o]=f.kind;D[o+1]=f.y;D[o+2]=1;D[o+3]=hh;f.t0=f.t0??t;f.t1=t}}
+    const slot=SF.shops.indexOf(f),R=f.kind+(slot<31?16*(slot+1):0);for(let t=Math.max(0,Math.floor(a0));t<=Math.min(W-1,Math.ceil(a1));t++){const o=(f.row*W+t)*4;D[o]=R;D[o+1]=f.y;D[o+2]=1;D[o+3]=hh;f.t0=f.t0??t;f.t1=t}}
+  sfText();
   if(SF.map){SF.map.image.data.set(D);SF.map.needsUpdate=true;return}const T=new THREE.DataTexture(D,W,4,THREE.RGBAFormat,THREE.FloatType);T.magFilter=T.minFilter=THREE.NearestFilter;T.needsUpdate=true;SF.map=T;SF.U.uSwMap.value=T}
+// ---------- 138 names, hours and an OPEN card on the glass ----------
+// one picture, a 64 px row a shop (32 shops): its name in gold leaf or white across the window beside the door
+// (640 px: 2.2 m), hours on the door's glass (256 px), and an OPEN and a CLOSED card (64 px each); and a table of where
+// each shop's door is (SF.shopT: x, z, out x, out z / half width, side, open), both read by the glass shader
+const SF_HOURS=['','Daily 8 – 6','7 AM – 3 PM','Tue – Sat 10 – 6','Mon – Sat 10 – 6','Mon – Sat 8 – 6','Daily 7 – 8','Mon – Sat 10 – 5','Daily 9 – 9'];
+function sfText(){const L=SF.shops||[],cv=SF.textCv||(SF.textCv=document.createElement('canvas'));cv.width=1024;cv.height=2048;const g=cv.getContext('2d');g.clearRect(0,0,1024,2048);
+  const T=new Float32Array(64*2*4);
+  L.forEach((f,k)=>{if(k>=31||!Number.isFinite(f.fx))return;const y=k*64,M=MAIN_SHOPS[f.i]||[f.name,'','#222','#e8d8a0',1];
+    // the name: gold leaf with a dark keyline on most, plain white on the cafés and offices
+    const gold=f.kind!==2&&f.kind!==0,face=M[4]?'Georgia,"Times New Roman",serif':'"Helvetica Neue",Arial,sans-serif';let fs=44;g.font=`700 ${fs}px ${face}`;
+    while(g.measureText(f.name).width>600&&fs>20){fs-=2;g.font=`700 ${fs}px ${face}`}
+    g.textAlign='center';g.textBaseline='middle';g.lineJoin='round';g.lineWidth=5;g.strokeStyle=gold?'rgba(40,24,8,0.9)':'rgba(20,20,20,0.55)';g.strokeText(f.name,320,y+34);
+    if(gold){const gr=g.createLinearGradient(0,y+12,0,y+56);gr.addColorStop(0,'#f6e3a0');gr.addColorStop(0.5,'#c8962e');gr.addColorStop(1,'#f0d488');g.fillStyle=gr}else g.fillStyle='#f4f2ec';
+    g.fillText(f.name,320,y+34);
+    // hours on the door
+    g.fillStyle='#f4f2ec';g.font='600 18px "Helvetica Neue",Arial,sans-serif';g.fillText('HOURS',768,y+18);g.font='500 17px "Helvetica Neue",Arial,sans-serif';g.fillText(SF_HOURS[f.kind]||'Mon – Fri 9 – 5',768,y+44);
+    // the cards: red OPEN, grey CLOSED
+    for(const [x,t,c] of [[896,'OPEN','#c8202a'],[960,'CLOSED','#3a3c40']]){g.fillStyle='#f6f4ee';g.fillRect(x+4,y+14,56,36);g.fillStyle=c;g.fillRect(x+7,y+17,50,30);g.fillStyle='#fff';g.font=`800 ${t.length>4?11:15}px Arial,sans-serif`;g.fillText(t,x+32,y+33);
+      g.strokeStyle='#888';g.lineWidth=1;g.beginPath();g.moveTo(x+18,y+14);g.lineTo(x+32,y+2);g.lineTo(x+46,y+14);g.stroke()}
+    const o=k*4;T[o]=f.fx;T[o+1]=f.fz;T[o+2]=f.nx;T[o+3]=f.nz;const q=(64+k)*4;T[q]=f.hw;T[q+1]=f.side;T[q+2]=1});
+  // row 31: the event weekend's poster for the windows
+  {const y=31*64;g.fillStyle='#f4ecd8';g.fillRect(4,y+2,248,60);g.fillStyle='#b3192b';g.fillRect(10,y+8,236,48);g.fillStyle='#fff';g.textAlign='center';
+   g.font='800 20px Arial,sans-serif';g.fillText('SIDEWALK SALE',128,y+26);g.font='600 13px Arial,sans-serif';g.fillText('LAKESIDE DAYS · THIS WEEKEND',128,y+46)}
+  if(!SF.text){const t=new THREE.CanvasTexture(cv);t.colorSpace=THREE.SRGBColorSpace;t.anisotropy=8;SF.text=t;SF.U.uSwText.value=t}else SF.text.needsUpdate=true;
+  if(!SF.shopT){const D=new THREE.DataTexture(T,64,2,THREE.RGBAFormat,THREE.FloatType);D.magFilter=D.minFilter=THREE.NearestFilter;SF.shopT=D;SF.U.uSwShop.value=D}else SF.shopT.image.data.set(T);SF.shopT.needsUpdate=true}
 // the eight displays, painted once into one picture: 4 across, 2 down, each 2.4 m wide and 1.8 m tall behind the glass
 function sfAtlas(){const TW=512,TH=384,cv=document.createElement('canvas');cv.width=TW*4;cv.height=TH*2;const g=cv.getContext('2d');let sd=11;
   const R=()=>{sd=(sd*16807)%2147483647;return sd/2147483647},pick=a=>a[(R()*a.length)|0];
@@ -97,15 +123,42 @@ function sfAtlas(){const TW=512,TH=384,cv=document.createElement('canvas');cv.wi
   const t=new THREE.CanvasTexture(cv);t.colorSpace=THREE.SRGBColorSpace;t.anisotropy=4;SF.atlas=t;SF.U.uSwAtlas.value=t}
 // the display in the glass: the view's ray from the pane to a plane 45 cm behind it, along the ground floor of the
 // two streets' fronts, fading out by 30 to 45 m (farrooms.js's rooms take over further off)
+const SF_N='\nfloat sfH(vec2 c){return fract(sin(dot(c,vec2(12.9898,78.233)))*43758.5453);}\nfloat sfN(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.0-2.0*f);return mix(mix(sfH(i),sfH(i+vec2(1,0)),f.x),mix(sfH(i+vec2(0,1)),sfH(i+vec2(1,1)),f.x),f.y);}\n';
 const SF_FS=`#ifdef BF_ROOMS
 {vec3 sn=vFrN;sn.y=0.0;float sd=distance(vFrW,cameraPosition);
  if(uSw.w>0.5&&sd<uSw.y&&dot(sn,sn)>0.25){sn=normalize(sn);vec3 rd=normalize(vFrW-cameraPosition);if(dot(sn,rd)>0.0)sn=-sn;vec2 tc=vec2(-1.0);
+  // (156) frost on cold mornings (season.js's frost, uSeason.z): feathery crystals over the panes, thicker where the
+  // slow noise is high, gone as the frost lifts
+  if(uSeason.z>0.02){vec2 p2=vec2(dot(vFrW.xz,vec2(sn.z,-sn.x)),vFrW.y);float fn=0.5*sfN(p2*3.0)+0.3*sfN(p2*9.0+3.1)+0.2*sfN(p2*31.0+7.7),
+    cr=abs(fract(dot(p2,vec2(13.0,21.0))+sfN(p2*5.0)*2.0)-0.5),fc=smoothstep(0.62-0.3*uSeason.z,0.8-0.2*uSeason.z,fn+0.12*(1.0-cr*2.0))*uSeason.z;
+   if(fc>0.01){vec3 fl=vec3(0.86,0.9,0.95)*(uFrAmb*2.2+vec3(0.18));float fa=mix(diffuseColor.a,1.0,fc*0.8);outgoingLight=(outgoingLight*diffuseColor.a+fl*fc*0.8)/fa;diffuseColor.a=fa;}}
   if(abs(sn.x)>0.85&&vFrW.z>556.0&&vFrW.z<724.5&&abs(vFrW.x)>5.0&&abs(vFrW.x)<11.0)tc=vec2((vFrW.z-556.0)/0.75+0.5,vFrW.x<0.0?0.5:1.5);
   else if(abs(sn.z)>0.85&&abs(vFrW.z-uSw.z)>5.0&&abs(vFrW.z-uSw.z)<13.0&&abs(vFrW.x)<140.0)tc=vec2((vFrW.x+140.0)/1.1+0.5,vFrW.z<uSw.z?2.5:3.5);
-  if(tc.x>=0.0){vec4 sk=texture2D(uSwMap,tc/vec2(256.0,4.0));float kind=floor(sk.r+0.5),ys=vFrW.y-sk.g;
+  if(tc.x>=0.0){vec4 sk=texture2D(uSwMap,tc/vec2(256.0,4.0));float rr=floor(sk.r+0.5),kind=mod(rr,16.0),slot=floor(rr/16.0)-1.0,ys=vFrW.y-sk.g;
+   // (138) the shop's name across the windows either side of the door, its hours and an OPEN or CLOSED card on the door: painted
+   // on the pane, read the right way from the walk (right = (nz, -nx)), mirrored from inside as real lettering is
+   if(slot>=0.0&&ys>0.8&&ys<2.0){vec4 S0=texture2D(uSwShop,vec2((slot+0.5)/64.0,0.25)),S1=texture2D(uSwShop,vec2((slot+0.5)/64.0,0.75));
+    float ud=dot(vFrW.xz-S0.xy,vec2(S0.w,-S0.z)),nc=S1.x+2.3,du=abs(ud)-nc,row=(slot+0.5)/32.0;vec2 lu=vec2(-1.0);
+    if(abs(du)<1.1&&ys>1.62&&ys<1.84)lu=vec2((du/2.2+0.5)*0.625,(ys-1.62)/0.22);
+    else if(abs(ud)<0.25&&ys>1.3&&ys<1.44)lu=vec2(0.625+(ud/0.5+0.5)*0.25,(ys-1.3)/0.14);
+    else if(uSw2.x>0.5&&kind>0.5&&abs(du-0.55)<0.32&&ys>1.0&&ys<1.16){lu=vec2((du-0.55)/0.64+0.5,(ys-1.0)/0.16)*vec2(0.25,1.0);row=-1.0;}
+    else if(abs(ud)<0.11&&ys>1.04&&ys<1.26)lu=vec2(0.875+(ud/0.22+0.5)*0.0625+(sk.b>0.5?0.0:0.0625),(ys-1.04)/0.22);
+    if(lu.x>=0.0){vec4 tx=texture2D(uSwText,vec2(lu.x,1.0-((row<0.0?31.0:floor(slot))+1.0-lu.y)/32.0));float ta=tx.a*(1.0-smoothstep(uSw.x,uSw.y,sd));
+     if(ta>0.02){vec3 lit=tx.rgb*(uFrAmb*2.4+vec3(0.12)+sk.b*uFrLit.y*vec3(0.5,0.4,0.3));float fa=mix(diffuseColor.a,1.0,ta);outgoingLight=(outgoingLight*diffuseColor.a+lit*ta)/fa;diffuseColor.a=fa;}}}
    // (112) upstairs: blinds pulled down to a different height on each floor of each building, a few left up; drawn on
    // the pane itself (a blind hangs just inside the glass), slats and a bottom rail, lit by the room or the day
    if(sk.a>0.0&&ys>3.2){float k=floor((ys-3.2)/3.1),yy=ys-3.2-3.1*k,hb=fract(sk.a*17.31+k*0.618),drop=hb<0.22?0.0:0.25+1.05*fract(hb*7.3);
+    // (143) on some sills, 30 cm in, a potted plant, and now and then a cat; seen in depth, under any blind
+    {float cz2=max(-dot(rd,sn),0.1);vec3 hq=vFrW+rd*(0.3/cz2);float al=dot(hq.xz,vec2(sn.z,-sn.x)),ce=floor(al/2.9),lx=fract(al/2.9)*2.9-1.45,
+      y2=hq.y-sk.g-3.2-3.1*k,h2=fract(sin(ce*12.9898+sk.a*78.233+k*3.17)*43758.5453),m=0.0;vec3 oc=vec3(0.0);
+     if(h2<0.22){float pot=step(abs(lx),0.085-0.02*(y2-0.95)/0.15)*step(0.95,y2)*step(y2,1.1),
+        lf=step(length(vec2(lx*1.0,(y2-1.26)*1.15))+0.03*sin(atan(y2-1.26,lx)*9.0+h2*40.0),0.2);
+      if(pot>0.5){m=1.0;oc=vec3(0.55,0.3,0.2);}else if(lf>0.5){m=1.0;oc=vec3(0.16,0.3,0.14)*(0.8+0.4*fract(h2*91.0));}}
+     else if(h2>0.94){float bd=step(length(vec2((lx-0.04)/0.18,(y2-1.06)/0.1)),1.0),hd=step(length(vec2(lx+0.15,y2-1.19)),0.07),
+        ea=step(abs(lx+0.15+0.035*sign(lx+0.15)*0.0)-0.0,0.06)*step(1.22,y2)*step(y2,1.29-abs(abs(lx+0.15)-0.035)*1.6),tl=step(abs(y2-0.99-0.04*sin(lx*20.0)),0.02)*step(0.15,lx)*step(lx,0.36);
+      if(bd+hd+ea+tl>0.5){m=1.0;oc=fract(h2*57.0)<0.5?vec3(0.06,0.06,0.07):vec3(0.42,0.3,0.18);}}
+     if(m>0.5){float oa=0.95*(1.0-smoothstep(uSw.x,uSw.y,sd));vec3 lo=oc*(uFrAmb*2.0+vec3(0.04)+uFrLit.y*vec3(1.0,0.8,0.6)*0.3);float fa=mix(diffuseColor.a,1.0,oa);
+      outgoingLight=(outgoingLight*diffuseColor.a+lo*oa)/fa;diffuseColor.a=fa;}}
     if(drop>0.0&&yy>2.15-drop){float sl=0.5+0.5*sin(yy*125.0),rail=smoothstep(0.035,0.0,abs(yy-(2.15-drop)-0.015));vec3 bc=fract(hb*3.7)<0.6?vec3(0.86,0.83,0.74):fract(hb*3.7)<0.85?vec3(0.9,0.9,0.88):vec3(0.32,0.4,0.34);
      bc*=(0.86+0.14*sl)*(1.0-0.5*rail);vec3 lit=bc*(uFrAmb*2.2+vec3(0.05)+uFrLit.y*vec3(1.0,0.8,0.6)*0.6);float ba=0.9*(1.0-smoothstep(uSw.x,uSw.y,sd)),fa=mix(diffuseColor.a,1.0,ba),fr=0.04+0.96*pow(1.0-abs(dot(rd,sn)),5.0);
      outgoingLight=(outgoingLight*diffuseColor.a+lit*(1.0-fr)*ba)/fa;diffuseColor.a=fa;}}
@@ -118,7 +171,8 @@ const SF_FS=`#ifdef BF_ROOMS
 `;
 function swPatch(m){if(!m||m.userData.swP)return;m.userData.swP=true;const old=m.onBeforeCompile;
   m.onBeforeCompile=function(sh,r){if(old)old.call(this,sh,r);if(!sh.fragmentShader.includes('uniform vec4 uFr,uFrLit;'))return;Object.assign(sh.uniforms,SF.U);
-    sh.fragmentShader=sh.fragmentShader.replace('uniform vec4 uFr,uFrLit;','uniform vec4 uFr,uFrLit,uSw;uniform sampler2D uSwMap,uSwAtlas;').replace('#include <opaque_fragment>',SF_FS+'#include <opaque_fragment>')};
+    if(typeof SEASON_U!=='undefined')Object.assign(sh.uniforms,SEASON_U);
+    sh.fragmentShader=sh.fragmentShader.replace('uniform vec4 uFr,uFrLit;','uniform vec4 uFr,uFrLit,uSw,uSw2;uniform sampler2D uSwMap,uSwAtlas,uSwShop,uSwText;'+(sh.fragmentShader.includes('uniform vec4 uSeason;')?'':'uniform vec4 uSeason;')+SF_N).replace('#include <opaque_fragment>',SF_FS+'#include <opaque_fragment>')};
   m.needsUpdate=true}
 // every glass farrooms.js takes (the town's buildings' panes as they load) takes the display too
 {const fr0=frPatch;frPatch=function(m){fr0(m);if(m&&m.userData.frP)swPatch(m)}}
@@ -163,7 +217,11 @@ function sfSpillLay(){const out=[],put=(t,x,z,yaw,o)=>{if(PROPS[t])out.push(Obje
     f.spill.forEach((t,j)=>{if(!PROPS[t])return;const P=PROPS[t],[x,z]=at(f.side*(f.hw+0.5+P.w/2+j*(P.w+0.3)),0.3+P.d/2);put(t,x,z,face+(t==='aframe'?Math.PI/2:0),{sf:f})});
     // (126, 128) clipped boxwoods either side of an office's door, a planter of flowers by a café's
     if(!f.kind&&f.name!=='Laundromat')for(const t of [-1,1])put('boxwood',...at(t*(f.hw+0.65),0.55),0);
-    else if(f.kind===2)put('planter',...at(-f.side*(f.hw+0.9),0.3),face)}
+    else if(f.kind===2)put('planter',...at(-f.side*(f.hw+0.9),0.3),face);
+    // (141) a bike left on its stand by the cafés and the outfitters, March to November
+    if(f.kind===2||f.name==='Bike & Paddle'||f.name==='Ridge Outfitters')put('bike',...at(-f.side*(f.hw+2.4),0.55),face+Math.PI/2,{band:'bike',c:(f.i*7)%6})
+    // (140) a café's two sidewalk tables, spring to autumn, filling up at lunch (sfPatio: people sit at them)
+    if(f.kind===2)for(const a of [3.6,5.2]){const [x,z]=at(-f.side*(f.hw+a),0.62);put('bistro',x,z,face+Math.PI/2,{band:'bike',patio:f})}}
   // (118) street-name signs on two corners of the crossroads, crossing signs at the mid-block crosswalks
   const X=MST.x+MST.curb+0.45,C0=MST.cz-MST.cw-MST.curb-0.45,C1=MST.cz+MST.cw+MST.curb+0.45;
   put('streetsign',X,C0,0);put('streetsign',-X,C1,Math.PI);
@@ -172,16 +230,100 @@ function sfSpillLay(){const out=[],put=(t,x,z,yaw,o)=>{if(PROPS[t])out.push(Obje
   // mid-October a hanging basket of flowers off the other side
   for(const s of [-1,1])for(const z of [584,606,628,672,694,716]){const x=s*4.42,y=baseHeight(x,z)+MST.top;
     put('lbanner',x,z,s>0?-Math.PI/2:Math.PI/2,{hy:y+2.75,band:'banner'});put('hbasket',x,z,(z%4<2)?0:Math.PI,{hy:y+2.85,band:'summer'})}
+  // (141) and a few by the lamp posts, along the curb
+  for(const [x,z] of [[-1,606],[1,628],[-1,694],[1,716]])put('bike',x*(4.42+0.45),z+0.9,0,{band:'bike',c:(z/2|0)%6});
+  // (139) in December a garland with lights across the street between each pair of Main Street's lamps, 3.9 m up
+  for(const z of [584,606,628,672,694,716])put('xgarland',0,z,0,{hy:baseHeight(0,z)+MST.top+3.9,band:'xmas'});
+  // (144) on an event weekend, bunting across the street between the lamps (two runs a span, 4.2 m up)
+  for(const z of [584,606,628,672,694,716])for(const x of [-2.2,2.2])put('bunting',x,z+0.3,0,{hy:baseHeight(x,z)+MST.top+4.2,band:'event',s:1});
+  // (159) a flag on a bracket by the door of each office (the Post Office, the bank and the rest), 2.4 m up
+  for(const f of SF.shops)if(!f.kind&&Number.isFinite(f.fx)&&Number.isFinite(f.y)){const ax=[-f.nz,f.nx],a=f.side*(f.hw+0.4);
+    put('fbracket',f.fx+ax[0]*a+f.nx*0.04,f.fz+ax[1]*a+f.nz*0.04,Math.atan2(f.nx,f.nz),{hy:f.y+2.4,flag:1})}
   // (122) the notice board by the post office
   const po=SF.shops.find(f=>f.name==='Post Office');if(po){const ax=[-po.nz,po.nx];put('notice',po.fx+ax[0]*-po.side*(po.hw+2.4)+po.nx*0.5,po.fz+ax[1]*-po.side*(po.hw+2.4)+po.nz*0.5,Math.atan2(po.nx,po.nz))}
-  SF.spill=out;return out}
+  // the houses' yards (suburbs.js SUB.yard: each house's middle, facing, size, driveway side and curb line)
+  if(typeof SUB==='object'&&SUB.yard)for(const Y of SUB.yard){const {hx,hz,f,W,D,set,dsd,edge,u}=Y,P=(o,s)=>[hx+Math.sin(f)*o+Math.cos(f)*s,hz+Math.cos(f)*o-Math.sin(f)*s],sg=Math.sign(dsd)||1,
+      r=k=>{const x=Math.sin(u*917.3+k*37.1)*43758.5453;return x-Math.floor(x)};
+    // (152) trash day: the bins out at the curb beside the driveway from the evening before, half the streets on
+    // Tuesday, the rest on Thursday
+    {const day=r(1)<0.5?'trashA':'trashB';put('trashcan',...P(edge-0.45,dsd+sg*2.1),f,{band:day});put('recycle',...P(edge-0.45,dsd+sg*2.75),f,{band:day})}
+    // (154) yard life: on the front lawn on the far side from the driveway, by the season: two Adirondack chairs,
+    // a bird bath, a kid's bike left on the grass; a firewood stack by the side of the house in the cold months
+    const lx=D/2+set*0.5,ls=-sg*(W/2-1.2);
+    if(r(2)<0.3){const [ax,az]=P(lx,ls);put('adirondack',ax-Math.cos(f)*0.55,az+Math.sin(f)*0.55,f+0.35,{band:'summer',c:Math.floor(r(3)*4)});put('adirondack',ax+Math.cos(f)*0.55,az-Math.sin(f)*0.55,f-0.35,{band:'summer',c:Math.floor(r(3)*4)})}
+    else if(r(2)<0.45)put('birdbath',...P(lx,ls),0);
+    if(r(4)<0.18)put('bike',...P(lx+1.2,ls+sg*1.8),f+1.2,{band:'bike',c:Math.floor(r(5)*6)});
+    if(r(6)<0.35)put('woodpile',...P(-D/2+1.2,-sg*(W/2+0.45)),f+Math.PI/2,{band:'cold'});
+    // (155) after a snowfall, a snowman in about a third of the front yards
+    if(r(7)<0.35)put('snowman',...P(lx-0.6,ls+sg*0.8),f+(r(8)-0.5),{band:'snow'})}
+  for(const a of sfWorld())out.push(a);
+  SF.spill=out;sfPatio(out);return out}
+// ---------- out of town (147, 148, 150, 151, 153): laid once, from the ground as it is ----------
+const sfHs=(x,z,k)=>{const v=Math.sin(x*12.9898+z*78.233+k*37.719)*43758.5453;return v-Math.floor(v)};
+const sfVn=(x,z)=>{const i=Math.floor(x),j=Math.floor(z),f=x-i,g=z-j,u=f*f*(3-2*f),v=g*g*(3-2*g),h=(a,b)=>sfHs(a,b,9);return (h(i,j)*(1-u)+h(i+1,j)*u)*(1-v)+(h(i,j+1)*(1-u)+h(i+1,j+1)*u)*v};
+function sfWorld(){if(SF.world)return SF.world;const out=[],put=(t,x,z,yaw,o)=>{if(PROPS[t])out.push(Object.assign({t,x,z,yaw:yaw||0,s:1,c:0},o||{}))};
+  const away=(x,z)=>!(x>30&&x<150&&z>470&&z<580)&&!(Math.abs(x)<60&&Math.abs(z)<60);
+  // (148) the lake's shallow edges (ground from 18 in under the water to 4 in over it): reed beds with cattails in
+  // patches, lily pads a little further out in the calm coves, gone from November to April (band 'lily')
+  const RS=[],LS=[];
+  for(let z=-600;z<=1000;z+=2.6)for(let x=-450;x<=450;x+=2.6){const jx=x+(sfHs(x,z,1)-0.5)*2,jz=z+(sfHs(x,z,2)-0.5)*2,g=baseHeight(jx,jz),dw=g-WATER;
+    if(dw<-0.75||dw>0.12||!away(jx,jz))continue;const cl=sfVn(jx*0.045,jz*0.045);if(cl<0.62)continue;
+    if(dw>-0.45&&sfHs(jx,jz,3)<0.75)RS.push([jx,jz]);else if(dw<-0.3&&cl>0.7&&sfHs(jx,jz,6)<0.6)LS.push([jx,jz])}
+  // more places than copies: an even share of them, by a hash (so not all at one end of the lake)
+  const pick=(A,n)=>A.length<=n?A:A.map(q=>[sfHs(q[0],q[1],18),q]).sort((a,b)=>a[0]-b[0]).slice(0,n).map(a=>a[1]);
+  for(const [jx,jz] of pick(RS,PROPS.reeds.cap)){roadAt(jx,jz);if(RD_o>=2)put('reeds',jx,jz,sfHs(jx,jz,4)*6.28,{s:0.75+0.5*sfHs(jx,jz,5)})}
+  for(const [jx,jz] of pick(LS,PROPS.lily.cap))put('lily',jx,jz,sfHs(jx,jz,7)*6.28,{hy:WATER+0.015,band:'lily',s:0.8+0.5*sfHs(jx,jz,8)});
+  // (150) the lane along the hayfield and the trail into the woods: split-rail fence each side, 5 m off the middle,
+  // in runs with gaps, a farm gate in some gaps, now and then a rail panel leaning
+  const lanes=ISLAND_ROADS.filter(r=>r.mid&&r.pts.length>3&&r.pts[0][1]<-300);
+  for(const r of lanes)for(let i=0;i<r.pts.length-1;i++){const [ax,az]=r.pts[i],[bx,bz]=r.pts[i+1],L=Math.hypot(bx-ax,bz-az),ux=(bx-ax)/L,uz=(bz-az)/L,yaw=Math.atan2(ux,uz)+Math.PI/2,P=PROPS.splitrail.w;
+    for(const sd of [-1,1]){let run=0;for(let t=P/2+4;t<L-P/2-4;t+=P){const x=ax+ux*t-uz*sd*5,z=az+uz*t+ux*sd*5,h=sfHs(x,z,11);run++;
+      if(run>8&&h<0.18){run=0;if(h<0.07)put('gate',x,z,yaw,{});continue}
+      if(baseHeight(x,z)<WATER+0.6||PROPS.splitrail.cap<=out.filter(a=>a.t==='splitrail').length)continue;
+      put('splitrail',x,z,yaw+(h>0.95?(h-0.975)*2.4:0),{})}}}
+  // (151) white reflector posts on the outside of the bends of the lanes, Overlook Road and the causeway, 1.5 m off
+  // the edge, and a mile marker at the start of each lane
+  for(const r of ISLAND_ROADS.concat(typeof ROADS!=='undefined'?ROADS:[])){if(r.w<3||r.pts.length<3)continue;
+    for(let i=1;i<r.pts.length-1;i++){const [ax,az]=r.pts[i-1],[bx,bz]=r.pts[i],[cx,cz]=r.pts[i+1],d1=Math.atan2(bx-ax,bz-az),d2=Math.atan2(cx-bx,cz-bz);let tn=d2-d1;tn=Math.atan2(Math.sin(tn),Math.cos(tn));if(Math.abs(tn)<0.25)continue;
+      const o=-Math.sign(tn),off=r.w/2+1.5;for(const [px,pz,dd] of [[ax,az,d1],[bx,bz,d1],[bx,bz,d2],[cx,cz,d2]].map(([qx,qz,d],k)=>k===0?[bx-(bx-ax)*0.35,bz-(bz-az)*0.35,d]:k===3?[bx+(cx-bx)*0.35,bz+(cz-bz)*0.35,d]:k===1?[bx-Math.sin(d1)*3,bz-Math.cos(d1)*3,d1]:[bx+Math.sin(d2)*3,bz+Math.cos(d2)*3,d2])){
+        const x=px+Math.cos(dd)*o*off,z=pz-Math.sin(dd)*o*off;if(baseHeight(x,z)>WATER+0.3)put('refpost',x,z,dd,{})}}}
+  for(const r of lanes){const [ax,az]=r.pts[0],[bx,bz]=r.pts[1],L=Math.hypot(bx-ax,bz-az),d=Math.atan2(bx-ax,bz-az);put('milepost',ax+(bx-ax)/L*12+Math.cos(d)*(r.w/2+1.4),az+(bz-az)/L*12-Math.sin(d)*(r.w/2+1.4),d+Math.PI,{})}
+  // (153) cabins on the far shores: a few small cabins where the ground stands 3-8 ft over the lake a long way out
+  // from town and the island, each with a floating dock in front
+  {const C=[];for(let k=0;k<4000&&C.length<6;k++){const x=-440+sfHs(k,1,12)*880,z=-580+sfHs(k,2,13)*1560,g=baseHeight(x,z);
+      if(g<WATER+1||g>WATER+2.6||Math.hypot(x,z-640)<260||Math.hypot(x,z)<180||Math.hypot(x,z+340)<120||C.some(c=>Math.hypot(c[0]-x,c[1]-z)<90))continue;
+      // which way the water is: the lowest of eight points 14 m out
+      let bw=null,bg=1e9;for(let a=0;a<8;a++){const an=a/8*6.2832,gg=baseHeight(x+Math.sin(an)*14,z+Math.cos(an)*14);if(gg<bg){bg=gg;bw=an}}if(bg>WATER-0.3)continue;
+      roadAt(x,z);if(RD_o<6)continue;const ix=x-Math.sin(bw)*9,iz=z-Math.cos(bw)*9;if(baseHeight(ix,iz)<WATER+1.4)continue;
+      C.push([x,z]);put(sfHs(x,z,14)<0.6?'shed':'house',ix,iz,bw,{c:Math.floor(sfHs(x,z,15)*4),s:sfHs(x,z,14)<0.6?1.6:0.75});
+      for(let t=0;t<=24;t+=6){const dx=x+Math.sin(bw)*(t+2),dz=z+Math.cos(bw)*(t+2);if(baseHeight(dx,dz)<WATER-0.2){put('dockfloat',dx,dz,bw+Math.PI/2,{hy:WATER+0.2});break}}}}
+  // (147) the marina's pier: a coil of line on most cleats (every 6 m along the pier, marina.js), a dock cart at the
+  // gangway's foot and a bucket and tackle box out on two of the fingers
+  if(typeof MAR==='object'){const X=MAR.x,Z0=MAR.z0,Y=MAR.y;for(let t=3;t<MAR.len-2;t+=6)for(const sd of [-1,1])if(sfHs(t,sd,16)<0.7)put('coil',X+sd*1.2,Z0-t+0.28,sfHs(t,sd,17)*6.28,{hy:Y+0.005});
+    put('dockcart',X+0.7,Z0-9.6,0.3,{hy:Y});for(const t of [MAR.fingers[1],MAR.fingers[3]])put('tacklebox',X+1.5+MAR.fl-3.2,Z0-t+0.3,0.4,{hy:Y})}
+  return SF.world=out}
+// (140) the café tables' seats as an outdoor room of the townsfolk (townfolk.js TF_ROOMS, R.grp: they come off the walk,
+// sit, stay a while and go), open over lunch, and only while the tables are out (R.off otherwise: everyone leaves)
+function sfPatio(L){if(typeof TF_ROOMS==='undefined')return;SF.pat=SF.pat||new Map();
+  for(const a of L){if(a.t!=='bistro'||!a.patio)continue;const k=a.patio.name+':'+a.x.toFixed(1);if(SF.pat.has(k))continue;
+    const y=(typeof padAt==='function'&&padAt(a.x,a.z)>-1e8?padAt(a.x,a.z):baseHeight(a.x,a.z)),ex=Math.sin(a.yaw),ez=Math.cos(a.yaw),R={x:a.x,z:a.z,r:2,ground:1,grp:1,hrs:[11,14.5],spots:[],n:0,big:null,patio:1,off:1};
+    for(const sg of [-1,1])R.spots.push({x:a.x+ex*sg*0.56,z:a.z+ez*sg*0.56,y,yaw:a.yaw+(sg>0?Math.PI:0),sit:1});
+    SF.pat.set(k,R);TF_ROOMS.push(R);if(typeof tfEnt==='function'&&typeof tf==='object'&&tf.shopsOk)tfEnt(R)}}
+function sfPatioTick(){if(!SF.pat)return;const on=sfBand().includes('w')&&!(typeof weather==='object'&&weather.r>0.15)&&(typeof airTemp!=='function'||airTemp()>45);
+  for(const R of SF.pat.values())R.off=on?0:1}
 // what is up today: baskets from May to mid-October, banners but while the Christmas wreaths are on the lamps
-function sfBand(){const d=typeof SEASON==='object'&&SEASON.d>=0?SEASON.d:180,h=typeof holNow==='function'?holNow():'';return (d>=121&&d<=288?'s':'')+(h==='xmas'?'':'b')}
+// (144) the town's event weekends: Lakeside Days (the second weekend of June and of August) and the Fall Festival (the
+// first weekend of October), Friday to Sunday; Tuning shopEvent 1 shows one any day
+function sfEvent(){if((TU.shopEvent??0)>0.5)return true;if(typeof isleCal!=='function')return false;const c=isleCal(),n=c.m===6||c.m===8?2:c.m===10?1:0;if(!n)return false;
+  const dow1=((c.dow-(c.d-1))%7+7)%7,sat=1+(6-dow1+7)%7+7*(n-1);return c.d>=sat-1&&c.d<=sat+1}
+function sfBand(){const d=typeof SEASON==='object'&&SEASON.d>=0?SEASON.d:180,h=typeof holNow==='function'?holNow():'',hr=typeof townHour==='function'?townHour():12,
+    dw=typeof townDow==='function'?townDow():3,tr=k=>dw===k&&hr<17||dw===k-1&&hr>=18;
+  return (d>=121&&d<=288?'s':'')+(h==='xmas'?'x':'b')+(sfEvent()?'e':'')+(d>70&&d<330?'w':'')+(tr(2)?'T':'')+(tr(4)?'U':'')+(d<105||d>285?'c':'')+(typeof snowPack==='function'&&snowPack()>0.25?'n':'')+(d>=125&&d<=300?'L':'')}
 function sfKey(){return SF.spill.length+':'+sfBand()}
-function sfSpill(){const b=sfBand();return SF.spill.filter(a=>!a.band||(a.band==='summer'?b.includes('s'):b.includes('b')))}
+function sfSpill(){const b=sfBand();return SF.spill.filter(a=>!a.band||(a.band==='summer'?b.includes('s'):a.band==='xmas'?b.includes('x'):a.band==='event'?b.includes('e'):a.band==='bike'?b.includes('w'):a.band==='trashA'?b.includes('T'):a.band==='trashB'?b.includes('U'):a.band==='cold'?b.includes('c'):a.band==='snow'?b.includes('n'):a.band==='lily'?b.includes('L'):b.includes('b')))}
 
 // twice a second: the open/shut flags in the table (the displays' light) and what is taken in
-function sfTick(dt){if((SF.t-=dt)>0)return;SF.t=0.5;if(typeof bf!=='object'||!bf.lots)return;
+function sfTick(dt){sfFlagTick();if((SF.pt=(SF.pt||0)-dt)<=0){SF.pt=2;sfPatioTick()}if((SF.t-=dt)>0)return;SF.t=0.5;if(typeof bf!=='object'||!bf.lots)return;
   if(!SF.atlas)sfAtlas();const n0=SF.n;sfShops();
   if(SF.n!==n0||!SF.map){sfMapBuild();sfBlades();SF.relay=2}
   // the sidewalk's things laid again a second after the town stops growing
@@ -191,7 +333,7 @@ function sfTick(dt){if((SF.t-=dt)>0)return;SF.t=0.5;if(typeof bf!=='object'||!bf
   for(const f of SF.shops){if(!f.B){const L=bf.lots.find(L=>L.name===f.name&&L.b);if(L)f.B=L.b}if(f.t0==null)continue;const k=f.B&&f.B.bizK!=null?f.B.bizK:1;
     for(let t=f.t0;t<=f.t1;t++){const o=(f.row*W+t)*4+2;if(Math.abs(D[o]-k)>0.02){D[o]=k;ch=true}}}
   if(ch)SF.map.needsUpdate=true;
-  SF.U.uSw.value.w=(TU.shopWin??1)>0?1:0;
+  SF.U.uSw.value.w=(TU.shopWin??1)>0?1:0;SF.U.uSw2.value.x=sfEvent()?1:0;
   // (134) after dark the hanging signs catch the light of the shop fronts (a warm emissive on the one material: no new shader)
   if(SF.blades&&typeof FR_U==='object'){const k=Math.min(1,FR_U.uFrLit.value.y);SF.blades.material.emissive.setRGB(0.16*k,0.12*k,0.07*k)}}
 // shut shops' things taken in (roomlights.js rlBizTick asks; the map editor shows them all)
@@ -246,3 +388,11 @@ function sfPaperTick(dt){if(typeof DWIND!=='object'||typeof MST!=='object')retur
     const x=p.s*(MST.x-0.22-0.04*Math.sin(i+p.z*0.3));sfpO.position.set(x,hAt(x,p.z)+0.012+p.y,p.z);sfpO.rotation.set(Math.sin(p.a)*0.5*Math.min(1,sp),p.r+i,Math.cos(p.a*1.3)*0.3*Math.min(1,sp));
     sfpO.scale.set(p.sx,1,p.sz);sfpO.updateMatrix();SFP.im.setMatrixAt(i,sfpO.matrix)});SFP.im.instanceMatrix.needsUpdate=true}
 document.addEventListener('DOMContentLoaded',()=>{if(!SFP.im)sfPaperMake()});
+// ---------- 159 the flags' cloth ----------
+// each bracket's flag streams the way the wind blows, with the square flag's own material and moving cloth (wind.js),
+// so no new shader: one small draw a flag, made near the camera only (within 60 m: none from far off)
+const SFF={m:[],key:''};
+function sfFlagTick(){const F=typeof DWIND==='object'&&DWIND.flag;if(!F)return;const L=SF.spill.filter(a=>a.flag),key=L.length+':'+(L[0]?L[0].x:0);
+  if(key!==SFF.key){SFF.key=key;for(const m of SFF.m)scene.remove(m);SFF.m=L.map(a=>{const m=new THREE.Mesh(F.geometry,F.material);m.scale.setScalar(0.4);m.frustumCulled=false;
+      const th=0.61,o=a.yaw;m.position.set(a.x+Math.sin(o)*Math.cos(th)*1.18,a.hy+Math.sin(th)*1.18-0.22,a.z+Math.cos(o)*Math.cos(th)*1.18);m.userData.a=a;scene.add(m);return m})}
+  const cx=camera.position.x,cz=camera.position.z;for(const m of SFF.m){m.visible=Math.hypot(m.position.x-cx,m.position.z-cz)<60&&!(m.userData.a.hd);m.rotation.y=F.rotation.y}}

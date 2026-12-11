@@ -41,6 +41,9 @@ function birdsInit(){if(BIRD.on)return;BIRD.on=true;const M=birdMat();
   BIRD.gm=birdMesh(birdGeo(0.5,0.68,blk,grey,wht,[0.9,0.72,0.2]),10,M);
   BIRD.cm=birdMesh(birdGeo(0.44,0.48,[0.03,0.03,0.04],blk,[0.08,0.08,0.09]),8,M);
   BIRD.sm=birdMesh(birdGeo(0.15,0.13,[0.25,0.18,0.12],brn,buff,[0.2,0.18,0.15]),12,M);
+  // (145) pigeons: slate grey with dark wing bars, on the square by the fountain and on Main Street's walks
+  BIRD.pm=birdMesh(birdGeo(0.36,0.66,[0.16,0.17,0.2],[0.42,0.45,0.52],[0.55,0.56,0.62],[0.3,0.28,0.3]),18,M);
+  BIRD.PF=[[SQ.ax+3,SQ.fz-6,7],[-6.2,639,5],[6.2,668,6]].map(([x,z,k],j)=>({x,z,st:'peck',t:0,R:9+j*2,B:Array.from({length:k},(_,i)=>({dx:(Math.random()-0.5)*3,dz:(Math.random()-0.5)*2.4,yaw:Math.random()*6.283,t:Math.random(),ph:j*3+i*1.7}))}));
   // gulls: each its own circle over the marina and the water off it
   const cx=MAR.x,cz=MAR.z0-32;for(let i=0;i<10;i++){const r=12+((i*37)%23),h=7+((i*13)%11);
     BIRD.G.push({cx:cx+((i*29)%30)-15,cz:cz+((i*17)%24)-12,r,h,a:i*1.7,w:(0.18+((i*7)%5)*0.03)*(i%3?1:-1),fl:0,fT:Math.random()*4})}
@@ -64,7 +67,7 @@ function birdTree(x0,z0,rmax,not){let best=null,n=0;for(const gname in treeGroup
     if(Math.random()*(++n)<1)best=a}
   if(!best)return null;const an=Math.random()*6.283,r=1+Math.random()*2.2,x=best.x+Math.cos(an)*r,z=best.z+Math.sin(an)*r;
   if(baseHeight(x,z)<WATER+0.3)return null;roadAt(x,z);if(RD_o<0.5)return null;return [x,z]}
-function birdsTick(dt){if(typeof TU!=='undefined'&&TU.birds===0){if(BIRD.on){BIRD.gm.count=BIRD.cm.count=BIRD.sm.count=0}return}
+function birdsTick(dt){if(typeof TU!=='undefined'&&TU.birds===0){if(BIRD.on){BIRD.gm.count=BIRD.cm.count=BIRD.sm.count=BIRD.pm.count=0}return}
   if(!BIRD.on){if(typeof MAR==='undefined'||typeof treeGroups==='undefined')return;birdsInit()}
   BIRD.t+=dt;BIRD_U.uT.value=BIRD.t;
   const day=ss(0.0,0.12,LIGHT_DIR.y)*(1-ss(0.55,0.9,typeof weather==='object'?weather.r||0:0)),cx=camera.position.x,cz=camera.position.z,[nx,nz,nr]=birdNear();
@@ -102,4 +105,17 @@ function birdsTick(dt){if(typeof TU!=='undefined'&&TU.birds===0){if(BIRD.on){BIR
         y=hAt(b.x,b.z)+0.035+(b.t<0.15?Math.sin(b.t/0.15*Math.PI)*0.04:0)}
       if(b.st==='peck'&&Math.hypot(b.x-cx,b.z-cz)>60)continue;
       birdPut(BIRD.sm,n++,b.x,y,b.z,yaw,b.st==='peck'&&b.t>0.3&&b.t<0.45?0.5:0,0,b.ph,f,beat)}}
-  birdDone(BIRD.sm,n)}
+  birdDone(BIRD.sm,n)
+  // pigeons: a small flock each, walking and pecking; someone within a few steps and they clatter up together, wheel
+  // round over the roofs and come down again once the walk is clear
+  n=0;if(day>0.25&&BIRD.PF)for(const F of BIRD.PF){if(Math.hypot(F.x-cx,F.z-cz)>90)continue;F.t+=dt;const near=Math.hypot(F.x-nx,F.z-nz)<nr+2.5;
+    if(F.st==='peck'&&near){F.st='fly';F.t=0}
+    if(F.st==='fly'&&F.t>9&&!near){F.st='land';F.t=0}F.a=(F.a||0)+dt*0.55;
+    for(const b of F.B){let x,y,z,yaw=b.yaw,f=-1,beat=0,pt=0;const g=hAt(F.x+b.dx,F.z+b.dz);
+      if(F.st==='peck'){b.t+=dt;if(b.t>0.5+(b.ph%0.9)){b.t=0;if(Math.random()<0.5){b.yaw+=(Math.random()-0.5)*1.6;b.dx=Math.max(-2.4,Math.min(2.4,b.dx+Math.sin(b.yaw)*0.12));b.dz=Math.max(-2,Math.min(2,b.dz+Math.cos(b.yaw)*0.12))}}
+        x=F.x+b.dx;z=F.z+b.dz;y=g+0.06+(b.t<0.12?0.02:0);yaw=b.yaw;pt=b.t>0.25&&b.t<0.4?0.45:0}
+      else{const a=F.a+b.ph,up=F.st==='fly'?Math.min(1,F.t/2.5):Math.max(0,1-F.t/3),r=F.R*(0.6+0.4*up)+(b.ph%2);
+        x=F.x+b.dx*(1-up)+Math.cos(a)*r*up;z=F.z+b.dz*(1-up)+Math.sin(a)*r*up;y=g+0.06+up*(7+(b.ph%3))+Math.sin(a*1.7)*0.6*up;yaw=up>0.2?Math.atan2(-Math.sin(a),Math.cos(a)):b.yaw;f=up>0.05?(F.t%3<1.6||F.st==='land'?1:0.1):-1;beat=11;
+        if(F.st==='land'&&F.t>=3){F.st='peck';F.t=0}}
+      birdPut(BIRD.pm,n++,x,y,z,yaw,pt,0,b.ph,f,beat)}}
+  birdDone(BIRD.pm,n)}
