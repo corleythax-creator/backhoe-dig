@@ -1,7 +1,7 @@
 // Corley's Island build-time tracking, read as data by build.html and the master dashboard. Add a version entry when one ships.
 window.EFFORT = {
  "project": "Corley's Island",
- "updated": "2026-12-11T08:02:00Z",
+ "updated": "2026-12-11T09:28:00Z",
  "rateUsd": 100,
  "method": {
   "dh": "Developer hours without AI: what one experienced three.js developer would need to build each version's features by hand, judged feature by feature.",
@@ -294,9 +294,9 @@ window.EFFORT = {
   },
   {
    "d": "2026-12-11",
-   "dh": 11.5,
-   "act": 1.5,
-   "versions": 3
+   "dh": 17.5,
+   "act": 2,
+   "versions": 4
   }
  ],
  "extra": [
@@ -5769,6 +5769,15 @@ window.EFFORT = {
    "tris": 6349265,
    "chars": 3441559,
    "what": "Dust and wipe marks show on window glass in a low sun, old glass bends its reflections a little, and far wires thin out instead of reading thick. From the PC tour: the square road patch is now a rare narrow trench cut, the night train's windows glow from close up too, and a very thin snow no longer leaves lone pale blobs."
+  },
+  {
+   "v": 608,
+   "asked": "2026-12-11T02:26:00-06:00",
+   "live": "2026-12-11T03:28:07-06:00",
+   "dh": 6,
+   "tris": 6198626,
+   "chars": 3446670,
+   "what": "At night the lamps along the docks and shores are drawn out into long glinting streaks on the lake, and under a broken heavy sky grey veils of far rain hang from the clouds across the water (Tuning: lakeStreak, rainShaft). The lettering on shop glass takes a twentieth of its memory until you are near a shop. The tour report no longer calls a shader built ahead 'built as first drawn' when its thing sits deep in a group (the jet ski)."
   }
  ]
 };
