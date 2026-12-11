@@ -1,7 +1,7 @@
 // Corley's Island build-time tracking, read as data by build.html and the master dashboard. Add a version entry when one ships.
 window.EFFORT = {
  "project": "Corley's Island",
- "updated": "2026-12-11T07:10:00Z",
+ "updated": "2026-12-11T08:02:00Z",
  "rateUsd": 100,
  "method": {
   "dh": "Developer hours without AI: what one experienced three.js developer would need to build each version's features by hand, judged feature by feature.",
@@ -294,9 +294,9 @@ window.EFFORT = {
   },
   {
    "d": "2026-12-11",
-   "dh": 7.5,
-   "act": 1,
-   "versions": 2
+   "dh": 11.5,
+   "act": 1.5,
+   "versions": 3
   }
  ],
  "extra": [
@@ -5760,6 +5760,15 @@ window.EFFORT = {
    "tris": 6382694,
    "chars": 3439656,
    "what": "Fixes from the PC tour: gutter leaves lie flat in the gutter (they stood half buried, a dark saw edge), road patches are dark asphalt, shop window displays keep their colours at night, a thin snow lies in white patches and buries the fallen leaves, far bare trees are twig-grey, the café is no longer washed out by day, and the night train's windows glow from the town's side. The tour report now names each new shader and how it was built."
+  },
+  {
+   "v": 607,
+   "asked": "2026-12-11T00:18:00-06:00",
+   "live": "2026-12-11T02:02:30-06:00",
+   "dh": 4,
+   "tris": 6349265,
+   "chars": 3441559,
+   "what": "Dust and wipe marks show on window glass in a low sun, old glass bends its reflections a little, and far wires thin out instead of reading thick. From the PC tour: the square road patch is now a rare narrow trench cut, the night train's windows glow from close up too, and a very thin snow no longer leaves lone pale blobs."
   }
  ]
 };
