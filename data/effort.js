@@ -1,7 +1,7 @@
 // Corley's Island build-time tracking, read as data by build.html and the master dashboard. Add a version entry when one ships.
 window.EFFORT = {
  "project": "Corley's Island",
- "updated": "2026-12-11T13:19:00Z",
+ "updated": "2026-12-11T14:14:00Z",
  "rateUsd": 100,
  "method": {
   "dh": "Developer hours without AI: what one experienced three.js developer would need to build each version's features by hand, judged feature by feature.",
@@ -294,9 +294,9 @@ window.EFFORT = {
   },
   {
    "d": "2026-12-11",
-   "dh": 26.5,
-   "act": 2.5,
-   "versions": 5
+   "dh": 27,
+   "act": 3,
+   "versions": 6
   }
  ],
  "extra": [
@@ -5787,6 +5787,15 @@ window.EFFORT = {
    "tris": 6064133,
    "chars": 3457913,
    "what": "Lamps on the bridge, the promenade and the streets now streak the lake at night from the town shore, the dark band that stood mid-lake at night is gone, far rain hangs in veils in front of the mountains under a heavy sky, the high clouds no longer show fine stripes, icicles hang from shingle roofs' eaves after a thaw and a freeze, and each Graphics row shows what changing it cost on this device."
+  },
+  {
+   "v": 610,
+   "asked": "2026-12-11T07:59:00-06:00",
+   "live": "2026-12-11T08:14:55-06:00",
+   "dh": 0.5,
+   "tris": 6211720,
+   "chars": 3458128,
+   "what": "No change to play: the tour test now says which of the game's three picture read-backs a long wait was in, to track down the rare stall on the ride to Dexter's dock."
   }
  ]
 };
