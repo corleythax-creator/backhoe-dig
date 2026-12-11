@@ -388,7 +388,7 @@ function warmList(){const l=[...streams.map(s=>s.m),loadMesh,heap,pInst,packMesh
   // the train's night beam and lit windows (item 247) first show when a train passes after dark
   if(typeof trn==='object'&&trn.beam)l.push(trn.beam,trn.win);if(typeof dnMote==='object')l.push(dnFF,dnMote);
   // the prints (wet or in snow, prints.js) and the snow's piles and drifts (snow.js) first show in rain or snow too
-  if(typeof prMesh==='function')l.push(PR.mesh||(PR.mesh=prMesh()));if(typeof snowPileIM!=='undefined')l.push(snowPileIM,snowDriftIM);
+  if(typeof prMesh==='function')l.push(PR.mesh||(PR.mesh=prMesh()));if(typeof snowPileIM!=='undefined')l.push(snowPileIM,snowDriftIM);if(typeof iceIM!=='undefined')l.push(iceIM);
   // the gutter's paper and weeds (shopfront.js) show only near town
   if(typeof SFP!=='undefined'&&SFP.im)l.push(SFP.im);if(typeof SF!=='undefined'&&SF.weeds)l.push(...SF.weeds);
   l.push(shMesh);for(const k of CLODS)l.push(k.mesh);for(const h of hvs){l.push(h.heap,h.hheap)}return l.filter(Boolean)}

@@ -46,7 +46,7 @@ function lkBedTick(ms){if(!lkBedJobs.length)return;const until=performance.now()
 const LK_NL=12;let lkRefOn=false;const lkRefU={uLkRef:{value:new THREE.Vector3(0,0.8,1)}};
 const lkU={uTime:timeU,uNrm:{value:lkNrm},uBed:{value:lkBed},uBedBox:{value:new THREE.Vector4(LK_BOX[0],LK_BOX[1],1/LK_BOX[2],1/LK_BOX[3])},
   uChop:{value:1},uRain:{value:0},uSwell:{value:1},uCap:{value:0},uIce:{value:0},uGustB:{value:new THREE.Vector3(0.8,0.6,0)},
-  uLkL:{value:Array.from({length:LK_NL},()=>new THREE.Vector4())},uLkG:{value:new THREE.Vector2(0.06,0)}};
+  uLkL:{value:Array.from({length:LK_NL},()=>new THREE.Vector4())},uLkG:{value:new THREE.Vector2(0.06,0)},uLkNt:{value:0}};
 const lkMat=new THREE.MeshStandardMaterial({color:0xffffff,roughness:0.05,metalness:0,envMap:skyEnv,transparent:true,
   blending:THREE.CustomBlending,blendSrc:THREE.OneFactor,blendDst:THREE.OneMinusSrcAlphaFactor});
 lkMat.defines={LAKE_Q:2,LK_TOP:LK_TOP.toFixed(3)};
@@ -63,7 +63,7 @@ lkMat.onBeforeCompile=sh=>{Object.assign(sh.uniforms,lkU,lkRefU,pudSsrU);
 varying vec3 vWP;varying vec2 vSl;
 float lkD,lkFoam,lkF,lkDist;vec3 lkN;vec4 lkR=vec4(0.0);
 #if LAKE_Q>1
-uniform sampler2D tSsr;uniform mat4 uPrevVP;uniform vec4 uSsr;uniform vec3 uLkRef;uniform vec4 uLkL[12];uniform vec2 uLkG;vec3 lkGl=vec3(0.0);
+uniform sampler2D tSsr;uniform mat4 uPrevVP;uniform vec4 uSsr;uniform vec3 uLkRef;uniform vec4 uLkL[12];uniform vec2 uLkG;uniform float uLkNt;vec3 lkGl=vec3(0.0);
 // a colour as shown (x: ACES filmic, else plain) back to the light that made it, at exposure y
 vec3 lkUntone(vec3 c){if(uLkRef.x<0.5)return c/uLkRef.y;
   vec3 v=mat3(0.643038,0.059269,0.005962,0.311187,0.931436,0.063929,0.045775,0.009295,0.930118)*clamp(c,0.0,0.985);
@@ -75,7 +75,9 @@ vec4 lkTrace(vec3 p,vec3 d){float t=0.0,st=0.4,prev=0.0;
     vec2 uv=c.xy/c.w*0.5+0.5;if(uv.x<0.0||uv.y<0.0||uv.x>1.0||uv.y>1.0)break;float dz=c.w-texture2D(tSsr,uv).a;
     if(dz>0.0&&dz<1.0+t*0.3){float a=prev,b=t;for(int j=0;j<5;j++){float m=0.5*(a+b);vec4 cm=uPrevVP*vec4(p+d*m,1.0);if(cm.w>texture2D(tSsr,cm.xy/cm.w*0.5+0.5).a)b=m;else a=m;}
       vec4 cb=uPrevVP*vec4(p+d*b,1.0);uv=cb.xy/cb.w*0.5+0.5;vec2 e=smoothstep(0.0,0.06,uv)*smoothstep(0.0,0.06,1.0-uv);
-      return vec4(lkUntone(texture2D(tSsr,uv).rgb),e.x*e.y);}}
+      // (v609) by night what stands far off drops out of the mirror: the ranges, pale with haze against a darker sky,
+      // were mirrored with the dark sky between their peaks standing on the lake like a row of black trees
+      return vec4(lkUntone(texture2D(tSsr,uv).rgb),e.x*e.y*(1.0-uLkNt*smoothstep(380.0,700.0,b+lkDist)));}}
   return vec4(0.0);}
 #endif
 vec2 lkS(vec2 p){return texture2D(uNrm,p).xy*2.0-1.0;}
@@ -142,7 +144,7 @@ vec2 lkRain(vec2 p,float t){vec2 s=vec2(0.0);p*=1.6;vec2 c=floor(p);
         float gl=mix(0.25+3.0*gn,1.0,smoothstep(50.0,260.0,lkDist));
         for(int i=0;i<12;i++){if(uLkL[i].w<=0.0)continue;vec3 Lv=uLkL[i].xyz-vWP;float dl=length(Lv);Lv/=dl;vec3 Hh=normalize(Lv+lkV);
           vec2 ds=-Hh.xz/max(Hh.y,0.05)-vSl;float P=exp(-dot(ds,ds)/(2.0*uLkG.x*uLkG.x));
-          lkGl+=vec3(1.0,0.74,0.42)*(uLkL[i].w*P*(0.02+0.98*pow(1.0-max(dot(lkV,Hh),0.0),5.0))*30.0/(30.0+dl));}
+          lkGl+=vec3(1.0,0.74,0.42)*(uLkL[i].w*P*(0.02+0.98*pow(1.0-max(dot(lkV,Hh),0.0),5.0))*1.15*110.0/(110.0+dl));}
         lkGl*=gl*uLkG.y*(1.0-lkFoam)*(1.0-0.8*lkIce);}
       #endif`)
     .replace('#include <roughnessmap_fragment>',`float roughnessFactor=mix(0.04,0.15,smoothstep(15.0,700.0,lkDist))+lkFoam*0.6+lkIce*0.25;`)
@@ -161,16 +163,23 @@ lake.position.y=WATER;lake.receiveShadow=true;lake.renderOrder=-1;scene.add(lake
 // the Graphics setting (gfx.js)
 function lakeRefGfx(on){lkRefOn=!!on}
 function lakeGfx(q){if(lkMat.defines.LAKE_Q!==q){lkMat.defines.LAKE_Q=q;lkMat.needsUpdate=true}}
-// (item 222) the waterside lamps whose light streaks the lake: of the lit lamp heads (props.js propHalos) those standing
-// low by the water, one a 30 m square, the twelve nearest the camera, looked up every 3 s at night (Tuning lakeStreak)
+// (item 222) the lamps whose light streaks the lake: every lit lamp head (props.js propHalos, and the game's own street,
+// bridge, dock and promenade lamps, family.js FAM_LAMPS) with open water within 160 m of it, one a 20 m square; the
+// twelve that count most from where the camera is (near ones, and those ahead of it before those behind), looked up
+// every 3 s at night (Tuning lakeStreak). v609: the bridges' and the town's lamps count too, at any height
 const lkLamp={t:0,n:-1,low:[],k:0};
-function lkLampTick(dt){const U=lkU.uLkL.value,G=lkU.uLkG.value,a=typeof propHalos!=='undefined'&&propHalos.visible&&propHalos.geometry.attributes.position,on=a&&lkMat.defines.LAKE_Q>1&&(TU.lakeStreak??1)>0;
-  lkLamp.k+=((on?1:0)-lkLamp.k)*Math.min(1,dt*0.6);G.set(0.035+0.045*Math.min(2,lkU.uChop.value),lkLamp.k<0.004?0:lkLamp.k*(TU.lakeStreak??1));
+function lkLampTick(dt){const U=lkU.uLkL.value,G=lkU.uLkG.value,a=typeof propHalos!=='undefined'&&propHalos.visible&&propHalos.geometry.attributes.position,
+    fl=typeof dnHalos!=='undefined'&&dnHalos[0]&&dnHalos[0].visible&&typeof FAM_LAMPS!=='undefined'?FAM_LAMPS:null,on=(a||fl)&&lkMat.defines.LAKE_Q>1&&(TU.lakeStreak??1)>0;
+  lkLamp.k+=((on?1:0)-lkLamp.k)*Math.min(1,dt*0.6);G.set(0.032+0.042*Math.min(2,lkU.uChop.value),lkLamp.k<0.004?0:lkLamp.k*(TU.lakeStreak??1));
   if(!on||(lkLamp.t-=dt)>0)return;lkLamp.t=3;
-  if(lkLamp.n!==a.count){lkLamp.n=a.count;const seen=new Set(),L=lkLamp.low=[];
-    for(let i=0;i<a.count;i++){const x=a.getX(i),y=a.getY(i),z=a.getZ(i),k=Math.round(x/30)+':'+Math.round(z/30);if(seen.has(k)||y<WATER+1.2||hAt(x,z)>WATER+7)continue;
-      let wet=false;for(let q=0;q<16&&!wet;q++){const an=q*0.785,r=q<8?28:60;wet=hAt(x+Math.cos(an)*r,z+Math.sin(an)*r)<WATER-0.3}if(!wet)continue;seen.add(k);L.push([x,y,z])}}
-  const c=camera.position,L=lkLamp.low.map(l=>[(l[0]-c.x)**2+(l[2]-c.z)**2,l]).filter(e=>e[0]<810000).sort((p,q)=>p[0]-q[0]);
+  const n=(a?a.count:0)+(fl?fl.length*10007:0);
+  if(lkLamp.n!==n){lkLamp.n=n;const seen=new Set(),L=lkLamp.low=[];
+    const take=(x,y,z)=>{const k=Math.round(x/20)+':'+Math.round(z/20);if(seen.has(k)||y<WATER+1.2)return;
+      let wet=false;for(let q=0;q<32&&!wet;q++){const an=q*0.785,r=[28,60,110,160][q>>3];wet=hAt(x+Math.cos(an)*r,z+Math.sin(an)*r)<WATER-0.3}if(!wet)return;seen.add(k);L.push([x,y,z])};
+    if(a)for(let i=0;i<a.count;i++)take(a.getX(i),a.getY(i),a.getZ(i));
+    if(fl)for(const l of fl)take(l[0],l[1],l[2])}
+  const c=camera.position,e=camera.matrixWorld.elements,fx=-e[8],fz=-e[10];
+  const L=lkLamp.low.map(l=>{const dx=l[0]-c.x,dz=l[2]-c.z,d=dx*dx+dz*dz;const f=(dx*fx+dz*fz)/(Math.sqrt(d)*Math.hypot(fx,fz)+1e-6);return [d*(f<0?400:f<0.45?6:1),l,d]}).filter(e=>e[2]<1440000).sort((p,q)=>p[0]-q[0]);
   for(let i=0;i<LK_NL;i++){const e=L[i];if(e)U[i].set(e[1][0],e[1][1],e[1][2],1);else U[i].w=0}}
 // every frame: more of the bed, and the wind's chop and the rain on the water
 function lakeTick(dt){lkBedTick(4);lkLampTick(dt);
@@ -182,4 +191,5 @@ function lakeTick(dt){lkBedTick(4);lkLampTick(dt);
   lkU.uChop.value+=((0.22+0.13*ws)*(0.85+0.3*g)+0.9*ss(0.1,1,r)-lkU.uChop.value)*e;lkU.uRain.value=ss(0.02,0.6,r);
   {const w=typeof treeWDU==='object'?treeWDU.value:null;lkU.uGustB.value.set(w?w.x:0.8,w?w.y:0.6,(TU.lakeGust??1)*ss(1.5,7,ws)*(1-0.7*ss(0.3,1,r)))}
   lkU.uSwell.value+=(Math.min(1.7,0.45+0.11*ws+0.5*ss(0.3,1,r))-lkU.uSwell.value)*e;lakeSwell=lkU.uSwell.value;
+  lkU.uLkNt.value=(typeof skyU==='object'?skyU.uStars.value:0)*Math.min(1,TU.lakeNight??1);
   lkU.uCap.value=ss(6,11,ws);lkU.uIce.value=ss(34,22,T)*(0.5+0.5*fr)*(TU.lakeIce??1)}

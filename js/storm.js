@@ -125,8 +125,11 @@ function clVolMat(q){const Q=CL_Q[q];return new THREE.ShaderMaterial({uniforms:c
     '    col=mix(col,uFog*A,1.0-exp(-md/uHaze));col+=uFlash*vec3(0.75,0.8,1.0)*A;col*=fd;A*=fd;}else{col=vec3(0.0);A=0.0;}\n'+
     // high thin cloud about 26,000 ft up behind the heaps: streaks drawn out along the wind, in patches
     '  if(uCir>0.001&&d.y>-0.01){float tc=sph(o,d,CL_R+CL_CIR).y;if(tc>0.0){vec2 w=(uCam+d*tc).xz+uOff*1.8,q=vec2(dot(w,uWd),dot(w,vec2(-uWd.y,uWd.x)));\n'+
-    '    float n=nW(texture(uShape,vec3(q.x/60000.0,0.47,q.y/9000.0)).r)*0.7+nW(texture(uShape,vec3(q.x/20000.0,0.13,q.y/3000.0)).g)*0.3,pa=texture(uWx,w/(CL_MAP*4.0)).r;\n'+
-    '    float cc=smoothstep(0.55,0.9,n*0.75+pa*0.45-0.35*(1.0-uCir))*uCir*(1.0-smoothstep(30000.0,60000.0,tc))*smoothstep(-0.01,0.05,d.y);\n'+
+    // (v609) the streaks bent by a slow wander and the finer ones laid a little across the wind, and the far ones
+    // faded sooner: dead straight and repeating every 3 km across the wind, they read from the PC as fine even stripes
+    '    float pa=texture(uWx,w/(CL_MAP*4.0)).r;q.y+=2600.0*(texture(uWx,w/(CL_MAP*1.7)+0.31).r-0.5)+700.0*sin(q.x/5200.0+pa*6.0);vec2 q2=vec2(q.x*0.94+q.y*0.34,q.y*0.94-q.x*0.34);\n'+
+    '    float n=nW(texture(uShape,vec3(q.x/60000.0,0.47,q.y/9000.0)).r)*0.7+nW(texture(uShape,vec3(q2.x/17000.0,0.13+q.x/90000.0,q2.y/4700.0)).g)*0.3;\n'+
+    '    float cc=smoothstep(0.55,0.9,n*0.75+pa*0.45-0.35*(1.0-uCir))*uCir*(1.0-smoothstep(16000.0,42000.0,tc))*smoothstep(-0.01,0.05,d.y);\n'+
     '    vec3 lc=uSunC*(0.5+0.1*hg(cs,0.7))+uAmbT;lc=mix(lc,uFog,1.0-exp(-tc/(uHaze*7.0)));float ca=cc*0.5;col+=(1.0-A)*lc*ca;A+=(1.0-A)*ca;}}\n'+
     // sunbeams: the haze under the clouds lit by the sun between their shadows, out to the cloud base, brightest near the sun
     '  if(uBeam>0.001&&d.y>-0.05){float tb=t1>t0?min(t0,3000.0):3000.0,sb=tb/8.0,li=0.0;\n'+
@@ -263,6 +266,16 @@ const CU_N=6,curtMat=new THREE.ShaderMaterial({transparent:true,depthWrite:false
 const curtains=[];
 for(let i=0;i<CU_N;i++){const g=new THREE.PlaneGeometry(1,1).translate(0,0.5,0);g.setAttribute('aS',new THREE.Float32BufferAttribute(new Array(4).fill(i*1.37),1));
   const m=new THREE.Mesh(g,curtMat);m.frustumCulled=false;m.renderOrder=-0.8;m.visible=false;scene.add(m);curtains.push(m)}
+// (item 231, v609) far rain veils: the same sheets, wider and darker, standing out over the lake inside the ring of the
+// mountains (within 740 m of the map's middle, at least 380 m from the camera), leaning with the wind, so far rain
+// hangs in front of the ranges (the cloud shader's own shafts are drawn at the sky's distance, and the ranges, 790 m
+// out and more, hide them). Their material is the curtains' (one shader), with its own strength and a slate grey
+const VL_N=5,veilMat=curtMat.clone(),veils=[];
+for(let i=0;i<VL_N;i++){const g=new THREE.PlaneGeometry(1,1).translate(0,0.5,0);g.setAttribute('aS',new THREE.Float32BufferAttribute(new Array(4).fill(11+i*2.11),1));
+  const m=new THREE.Mesh(g,veilMat);m.frustumCulled=false;m.renderOrder=-0.85;m.visible=false;scene.add(m);veils.push(m)}
+function veilPlace(m,c,far){let x=0,z=0;for(let t=0;t<8;t++){const a=far?Math.atan2(-STORM_WD.y,-STORM_WD.x)+(Math.random()-0.5)*2.4:Math.random()*Math.PI*2,r=far?560+Math.random()*170:260+Math.random()*470;
+    x=Math.cos(a)*r;z=Math.sin(a)*r;if(Math.hypot(x-c.x,z-c.z)>380)break}
+  m.position.set(x,WATER,z);m.scale.set(300+Math.random()*340,clU.uBase.value+30-WATER,1)}
 function curtPlace(m,c,far){const a=Math.random()*Math.PI*2,d=far?1100+Math.random()*200:500+Math.random()*800,w=180+Math.random()*260;
   m.position.set(c.x+Math.cos(a)*d,WATER,c.z+Math.sin(a)*d);m.scale.set(w,CL_Y+20-WATER,1)}
 
@@ -300,6 +313,11 @@ function stormTick(dt){const c=camera.position,cv=weather.c,r=weather.r,u=cloudM
     m.position.x+=STORM_WD.x*dt*(4+TU.rainWind*3);m.position.z+=STORM_WD.y*dt*(4+TU.rainWind*3);
     const d=Math.hypot(m.position.x-c.x,m.position.z-c.z);if(d>1500||d<350)curtPlace(m,c,true);
     m.rotation.y=Math.atan2(c.x-m.position.x,c.z-m.position.z)}
+  {const va=0.8*(TU.rainShaft??1)*ss(0.45,0.75,cv)*(1-0.6*ss(0.2,0.8,r)),V=veilMat.uniforms;V.uA.value=Math.min(0.9,va);V.uT.value=curtMat.uniforms.uT.value*0.5;V.uFog.value.copy(scene.fog.color).multiplyScalar(0.42);
+    for(const m of veils){const was=m.visible;m.visible=va>0.01;if(!m.visible)continue;if(!was)veilPlace(m,c,false);
+      m.position.x+=STORM_WD.x*dt*(4+TU.rainWind*3);m.position.z+=STORM_WD.y*dt*(4+TU.rainWind*3);
+      if(Math.hypot(m.position.x,m.position.z)>745||Math.hypot(m.position.x-c.x,m.position.z-c.z)<300)veilPlace(m,c,true);
+      m.rotation.set(0,Math.atan2(c.x-m.position.x,c.z-m.position.z),0.1,'YXZ')}}
   // lightning in a hard shower, about every 15 to 60 s
   if(r>0.55&&!bench.on&&(lgT-=dt*r)<=0){lgT=10+Math.random()*30;lightning()}
   lgAge+=dt;let f=0;for(const p of lgPulse){const t=lgAge-p;if(t>=0)f+=Math.exp(-t*22)*(t<0.05?1:0.7)}
