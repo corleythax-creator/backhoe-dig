@@ -471,8 +471,11 @@ function shOk(o,m,add){let s=shGate.ok.get(m);if(!s){if(!add)return false;shGate
 function shGateTick(){const G=shGate;if(!LOADP.done||bench.on||vrOn()||TU.shGate===0)return;const t0=performance.now();
   // (what the loading built for the lamps as they are now is trusted)
   if(!G.seeded){G.seeded=true;scene.traverse(o=>{if(!o.material)return;for(const m of [].concat(o.material)){if(!m)continue;const pr=renderer.properties.get(m);if(pr&&pr.programs&&pr.programs.size)shOk(o,m,true)}});return}
-  const L=[],TX=new Set(),TH=[];scene.traverseVisible(o=>{if(!o.material||G.wait.has(o)||!(o.isMesh||o.isPoints||o.isLine||o.isSprite)||!o.layers.mask)return;
-    const m1=o.material;if(!Array.isArray(m1)){const g=shSig(o,m1);if(o.shM===m1&&o.shS===g)return;if(m1.visible===false)return;if(shTex(o,m1,TX,TH))return;if(shOk(o,m1)){o.shM=m1;o.shS=g}else L.push(o);return}
+  const L=[],TX=new Set(),TH=[];scene.traverseVisible(o=>{const m1=o.material;if(!m1)return;
+    // (item 171: a thing already passed with this material is let by before anything else is asked of it)
+    if(o.shM===m1&&o.shS===shSig(o,m1))return;
+    if(G.wait.has(o)||!(o.isMesh||o.isPoints||o.isLine||o.isSprite)||!o.layers.mask)return;
+    if(!Array.isArray(m1)){const g=shSig(o,m1);if(m1.visible===false)return;if(shTex(o,m1,TX,TH))return;if(shOk(o,m1)){o.shM=m1;o.shS=g}else L.push(o);return}
     for(const m of m1)if(m&&shTex(o,m,TX,TH))return;
     for(const m of m1)if(m&&m.visible!==false&&!shOk(o,m)){L.push(o);break}});
   // (things whose pictures were never sent to the graphics card wait out of the picture while they go, a few a frame

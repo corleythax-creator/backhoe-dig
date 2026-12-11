@@ -42,7 +42,7 @@ const slpU0=THREE.Object3D.prototype.updateMatrixWorld;
 function slpWorld(o,force){if(!o.visible&&!o.userData.shProxy&&!(o.parent&&o.parent.isLOD)){o.matrixWorldNeedsUpdate=true;return}
   // (an object with its own updateMatrixWorld, a camera, runs that for itself and what it holds)
   if(o.updateMatrixWorld!==slpU0&&o!==scene){o.updateMatrixWorld(force);return}
-  if(o.matrixAutoUpdate)o.updateMatrix();
+  if(o.matrixAutoUpdate)mwLocal(o);   // (item 162: recomposed only if it moved, core.js)
   if(o.matrixWorldNeedsUpdate||force){if(o.matrixWorldAutoUpdate===true){if(o.parent===null)o.matrixWorld.copy(o.matrix);else o.matrixWorld.multiplyMatrices(o.parent.matrixWorld,o.matrix)}
     o.matrixWorldNeedsUpdate=false;force=true}
   const c=o.children;for(let i=0,n=c.length;i<n;i++)slpWorld(c[i],force)}

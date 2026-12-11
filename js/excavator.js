@@ -198,6 +198,9 @@ function hose(fa,fb,sag,rad){
   hoses.push({fa,fb,sag,rad:rad||0.032,g,pa,m:hm,e:[NaN,0,0,0,0,0]});
 }
 function updateHoses(){
+  // (item 173: with the whole excavator past the hoses' drawing distance, plus its own reach, none is worked out at all)
+  if(LOADP.done&&Math.hypot(camera.position.x-st.x,camera.position.z-st.z)>HOSE_FAR+14){if(hoses.far)return;hoses.far=true;for(const h of hoses)h.m.visible=false;return}
+  hoses.far=false;
   for(const h of hoses){
     h.fa(hA);h.fb(hE);
     // (Dec 8) a hose is two or three inches thick and its points are the world's own, so it was never left out of a

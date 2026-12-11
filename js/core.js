@@ -473,14 +473,17 @@ function glReadAsync(rt,x,y,w,h,buf){const gl=renderer.getContext();
 // position, turn and size and multiplies it into the world, for every object, at every draw of the scene (9,000 objects
 // and more, nearly all of them never moving). Here an object is recomposed only when one of those numbers, or its matrix
 // (set by hand), differs from what was last composed; the result is the same matrices. ?mw=0 gives three's own walk
-const MW_FAST=!/[?&]mw=0/.test(location.search),MW_OWN=THREE.Object3D.prototype.updateMatrixWorld;
-if(MW_FAST)THREE.Object3D.prototype.updateMatrixWorld=function(force){
-  if(this.matrixAutoUpdate){const p=this.position,q=this.quaternion,s=this.scale,e=this.matrix.elements;let c=this._mw;
-    if(c===undefined)c=this._mw=[NaN,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0];
-    if(c[0]!==p.x||c[1]!==p.y||c[2]!==p.z||c[3]!==q.x||c[4]!==q.y||c[5]!==q.z||c[6]!==q.w||c[7]!==s.x||c[8]!==s.y||c[9]!==s.z||
-       c[10]!==e[0]||c[11]!==e[5]||c[12]!==e[10]||c[13]!==e[12]||c[14]!==e[13]||c[15]!==e[14]){
-      this.updateMatrix();c[0]=p.x;c[1]=p.y;c[2]=p.z;c[3]=q.x;c[4]=q.y;c[5]=q.z;c[6]=q.w;c[7]=s.x;c[8]=s.y;c[9]=s.z;
-      c[10]=e[0];c[11]=e[5];c[12]=e[10];c[13]=e[12];c[14]=e[13];c[15]=e[14]}}
+const MW={on:!/[?&]mw=0/.test(location.search)},MW_OWN=THREE.Object3D.prototype.updateMatrixWorld;
+// (the every-frame walk itself is sleep.js slpWorld, which stops at hidden things; it places each thing through mwLocal too.
+// v601 patched only three's own walk, which the frame does not use: the saving was not in play until v602)
+function mwLocal(o){if(!MW.on){o.updateMatrix();return}const p=o.position,q=o.quaternion,s=o.scale,e=o.matrix.elements;let c=o._mw;
+  if(c===undefined)c=o._mw=[NaN,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0];
+  if(c[0]!==p.x||c[1]!==p.y||c[2]!==p.z||c[3]!==q.x||c[4]!==q.y||c[5]!==q.z||c[6]!==q.w||c[7]!==s.x||c[8]!==s.y||c[9]!==s.z||
+     c[10]!==e[0]||c[11]!==e[5]||c[12]!==e[10]||c[13]!==e[12]||c[14]!==e[13]||c[15]!==e[14]){
+    o.updateMatrix();c[0]=p.x;c[1]=p.y;c[2]=p.z;c[3]=q.x;c[4]=q.y;c[5]=q.z;c[6]=q.w;c[7]=s.x;c[8]=s.y;c[9]=s.z;
+    c[10]=e[0];c[11]=e[5];c[12]=e[10];c[13]=e[12];c[14]=e[13];c[15]=e[14]}}
+THREE.Object3D.prototype.updateMatrixWorld=function(force){
+  if(this.matrixAutoUpdate)mwLocal(this);
   if(this.matrixWorldNeedsUpdate||force){
     if(this.matrixWorldAutoUpdate===true){if(this.parent===null)this.matrixWorld.copy(this.matrix);else this.matrixWorld.multiplyMatrices(this.parent.matrixWorld,this.matrix)}
     this.matrixWorldNeedsUpdate=false;force=true}
