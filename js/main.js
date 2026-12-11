@@ -360,7 +360,7 @@ function frame(now){
     // and a step up only when the card would still be under 13.5 ms with the extra pixels
     const gms=gpuT.n>60?gpuT.ms:0;
     if(play&&gfxCur.auto&&!prTry&&gms>15.6&&pr>1&&pr>Math.min(PR_MIN,maxPR)){if(++gpuT.hiN>=3){const p0=pr;pr=Math.max(1,pr-0.25);viewDirty=true;gpuT.hiN=0;gpuT.n=0;hiN=0;prHold=now+30000;if(LOADP.done)pfMark('Resolution changed',performance.now(),`${p0}x to ${pr}x: the graphics card took ${gms.toFixed(1)} ms a frame`)}}else gpuT.hiN=0;
-    if(!bench.on&&!vrOn()&&gfxCur.auto&&f>=58&&pr<maxPR&&now>prHold&&(!gms||gms*Math.pow((pr+0.25)/pr,2)<13.5)){if(++hiN>=8){const p0=pr;pr=Math.min(maxPR,pr+0.25);viewDirty=true;hiN=0;if(LOADP.done)pfMark('Resolution changed',performance.now(),`${p0}x to ${pr}x at ${f} fps`)}}else hiN=0;
+    if(!bench.on&&!vrOn()&&gfxCur.auto&&f>=58&&pr<maxPR&&now>prHold&&(!gms||gms*Math.pow(Math.min(maxPR,pr+0.25)/pr,2)<13.5)){if(++hiN>=8){const p0=pr;pr=Math.min(maxPR,pr+0.25);viewDirty=true;hiN=0;if(LOADP.done)pfMark('Resolution changed',performance.now(),`${p0}x to ${pr}x at ${f} fps`)}}else hiN=0;
     // graphics guard: still slow at the lowest resolution (under 40 fps on Ultra, under 26 on the others), or under 15
     // at any resolution, and the setting steps down one level (gfx.js): after about 15 s, about 8 s under 20 fps and
     // about 4 s under 15, so an unplayable picture never lasts

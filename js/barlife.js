@@ -37,7 +37,7 @@ function barSetup(L){const B=L.b,it=bf.lib[L.id],K=B.K,lv=it.levels&&it.levels[1
     for(let i=0;i<n;i++){const p=at(i/n),q=at((i+1)/n);wire.push(...p,...q);if(i)pts.push(p)}}
   const o=new THREE.Object3D();
   {const I=new THREE.InstancedMesh(new THREE.SphereGeometry(0.034,8,6),bfLtMat('#ffd9a0',true),pts.length);pts.forEach((p,i)=>{o.position.set(p[0],p[1]-0.05,p[2]);o.scale.set(1,1.25,1);o.updateMatrix();I.setMatrixAt(i,o.matrix)});I.frustumCulled=false;g.add(I)}
-  {const G=new THREE.BufferGeometry();G.setAttribute('position',new THREE.Float32BufferAttribute(wire,3));const Ls=new THREE.LineSegments(G,new THREE.LineBasicMaterial({color:0x17181a}));Ls.frustumCulled=false;g.add(Ls)}
+  {const G=new THREE.BufferGeometry();G.setAttribute('position',new THREE.Float32BufferAttribute(wire,3));const Ls=new THREE.LineSegments(G,wireFade(new THREE.LineBasicMaterial({color:0x17181a})));Ls.frustumCulled=false;g.add(Ls)}
   {const I=new THREE.InstancedMesh(new THREE.CylinderGeometry(0.03,0.03,1,8).translate(0,0.5,0),barMat(0x1b1c1f,0.55,0.7),poles.length);poles.forEach((p,i)=>{o.position.set(p[0],p[1],p[2]);o.scale.set(1,p[3],1);o.updateMatrix();I.setMatrixAt(i,o.matrix)});I.castShadow=true;I.frustumCulled=false;g.add(I)}
   // real light under them, a few of the building's own (the pool takes the nearest; forgetown.js bfLightTick)
   if(!K.barLt){K.barLt=1;const add=(x,y,z,r)=>K.lights.push({id:'bar'+K.lights.length,p:new THREE.Vector3(x,y,z),d:null,col:new THREE.Color('#ffcf8f'),k:1.25,lvl:1,r,ang:0.78,auto:true,out:true});

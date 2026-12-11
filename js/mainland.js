@@ -687,9 +687,9 @@ function stPomPatch(sh){sh.uniforms.uStRel=this.userData.relU;
   float oil=ms*smoothstep(0.32,0.0,abs(ax-2.0))*(0.35+0.65*n3);
   diffuseColor.rgb*=(1.0-0.12*stTr)*(1.0-0.16*oil);
   vec2 cs=vec2(6.0,9.0),c=floor(w/cs),f=fract(w/cs);float h=stWh(c+3.7),h2=stWh(c+9.1),h3=stWh(c+1.3);
-  vec2 o=vec2(0.05+0.45*h2,0.05+0.5*h3),sz=h2>0.5?vec2(0.9-o.x,0.07+0.05*h3):vec2(0.12+0.25*h3,0.1+0.25*h2);
+  vec2 o=vec2(0.05+0.45*h2,0.05+0.5*h3),sz=vec2(0.9-o.x,0.06+0.04*h3);
   vec2 q=(f-o)*cs,e=sz*cs;float ed=min(min(q.x,e.x-q.x),min(q.y,e.y-q.y)),j=0.03*(stWn(w*7.0)-0.5);
-  stPa=step(0.82,h)*step(-j,ed);
+  stPa=step(0.9,h)*step(-j,ed);
   if(stPa>0.5){float g=0.05+0.02*stWn(w*3.0)+0.015*stWn(w*19.0);diffuseColor.rgb=vec3(g,g,g*0.97)*(1.0-0.25*smoothstep(0.06,0.0,ed));}}`)
     .replace('#include <roughnessmap_fragment>','#include <roughnessmap_fragment>\nroughnessFactor=mix(roughnessFactor*(1.0-0.18*stTr),0.92,stPa);')
     .replace('#include <map_fragment>',`#if ${ST_POM_ON}
@@ -994,7 +994,10 @@ function mainAlleys(){const K=shopKit(),T=famKit(),asph=shopLib('asphalt'),G=bas
   for(let i=0;i<12;i++){const x=(rnd()<0.5?-1:1)*(12+rnd()*110),z=MST.cz+(rnd()-0.5)*(2*MST.cw-1);mainGrimeFloor(x,z,1.5+rnd()*3,0.8+rnd()*1.8,(rnd()-0.5)*0.4,rnd()<0.6?3:4,0.046)}
   for(const x of MST_XW.x)mainGrimeFloor(x+(rnd()-0.5),MST.cz+(x<0?1.6:-1.6),2.2,1.5,0.1,4,0.052);
   K.add();famAdd(T);
-  const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(WP,3));scene.add(new THREE.LineSegments(g,new THREE.LineBasicMaterial({color:0x161616})))}
+  const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(WP,3));scene.add(new THREE.LineSegments(g,wireFade(new THREE.LineBasicMaterial({color:0x161616}))))}
+// (item 240) a wire is drawn one pixel wide however far off it is, so far wires read thick and crawl as you move: past
+// about 150 ft it thins out (see-through by distance) instead. One shader for every wire that takes it
+function wireFade(m){m.transparent=true;m.depthWrite=false;m.onBeforeCompile=sh=>{sh.fragmentShader=sh.fragmentShader.replace('#include <color_fragment>','#include <color_fragment>\ndiffuseColor.a*=clamp(46.0*gl_FragCoord.w,0.16,1.0);')};m.customProgramCacheKey=()=>'wireFade';return m}
 // the grime picture (cells of 256 px: MAIN_GRIME's kinds), drawn at load, and every decal a quad of it, as one mesh
 let mainGrimeM=null,mainGrimeOn=true;
 function mainGrimeAdd(){if(mainGrimeM){scene.remove(mainGrimeM);mainGrimeM.geometry.dispose();mainGrimeM.material.map.dispose();mainGrimeM.material.dispose();mainGrimeM=null}
