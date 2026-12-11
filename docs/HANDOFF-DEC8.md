@@ -252,3 +252,14 @@ realism-items, realism-items-2, continuity, graphics-perf-plan.
 - Left as the owner's call: 198 (KTX2 pictures keep their bytes after upload: 432 MB of 838 MB of picture data held in
   JS; dropping them needs a reload of every picture when the browser loses the graphics context), 197 (meshes keep
   400 MB of vertex data, 173 MB of it the town's, which door joining, icicles and shadow stand-ins read), 199.
+
+### v610 (Dec 11): naming the dock-leg stall
+
+- v609's PC tour (row 613) had the dock-leg stall again (0.7 s, "Four-wheeler to the dock"), and for the first time it
+  had a name: `poll (core.js)` 645 ms. That is `glReadAsync`'s wait: the card had said the read was ready
+  (`getSyncParameter`), and `getBufferSubData` then sat 645 ms, the main thread waiting on the browser's graphics
+  process while it was busy with something else. So the read-back is where the stall shows, not what causes it; it is
+  the same stall as v586/v594's (then "outside the game's code"), now 4 of about 19 tours, cause still not known.
+  v609 changed nothing in the read-backs. Each read now waits in a function named for it (`read_exposure`,
+  `read_ground_bounce`, `read_rain_roofs`), so the next row that has it says which read it was. If it is always the
+  exposure meter (every 0.2 s), the thing to try is skipping a reading while the card's last frame ran long.
