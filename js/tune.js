@@ -239,6 +239,7 @@ const TUNE=[
   ['aeSpeed','Light and haze','Eye adjusting: how long it takes to adjust',1.5,'s',0.2,10,0.1],
   ['aeMax','Light and haze','Eye adjusting: the most it brightens the picture',1.6,'pct',100,300,5],
   ['aeMin','Light and haze','Eye adjusting: the most it darkens the picture',0.7,'pct',30,100,5],
+  ['aeIn','Light and haze','Eye adjusting: the most it darkens a bright room you are in (100% = never)',0.5,'pct',30,100,5],
   ['bounce','Light and haze','Sunlight thrown back up off the ground onto the shady undersides and sides of things',1,'pct',0,300,5],
   ['pbrFar','Ground look','Relief fades out by',180*0.3048,'ft',60,600,10],
   ['treeSway','Trees','How much the trees and undergrowth sway in the breeze',1,'pct',0,400,5],['treeGlow','Trees','How much sunlight shines through the leaves',1,'pct',0,300,5],['treeMidK','Trees','Trees in full detail out to this share of the tree distance (Graphics); past it, out to the tree distance, they keep their branches with half the leaf cards, each larger',0.45,'pct',10,100,5],

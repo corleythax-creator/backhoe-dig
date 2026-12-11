@@ -99,7 +99,8 @@ function trnMeshes(){if(trn.inst)return trn.inst;trn.inst={};trn.boxMat=trnHaze(
   lm.count=0;lm.visible=false;lm.frustumCulled=false;scene.add(lm);trn.lamp=lm;
   // (item 247) at night the lead locomotive's headlight throws a beam down the track (a soft cone, brightest at the
   // lamp) and the passenger cars' windows glow: a lit strip of windows along each side, a few of them dark. From
-  // close by (the detailed cars have their own windows) the strips fade out
+  // right beside the track (within about 150 ft: the detailed cars have their own windows) the strips fade out; they
+  // faded from 800 ft at first, so from the town's side of the line the cars went by dark (the owner's v604 tour)
   {const g=new THREE.ConeGeometry(7,90,14,1,true).translate(0,-45,0).rotateX(-Math.PI/2),P=g.attributes.position,c=new Float32Array(P.count*3);
     for(let i=0;i<P.count;i++){const k=Math.pow(Math.max(0,1-P.getZ(i)/90),2);c[i*3]=k;c[i*3+1]=k*0.95;c[i*3+2]=k*0.82}g.setAttribute('color',new THREE.BufferAttribute(c,3));
     const bm=new THREE.InstancedMesh(g,new THREE.MeshBasicMaterial({vertexColors:true,transparent:true,blending:THREE.AdditiveBlending,depthWrite:false,side:THREE.DoubleSide,fog:false,toneMapped:false}),2);
@@ -145,7 +146,7 @@ function trainTick(dt){const M=trnMeshes(),cnt={};for(const k of TRN_TYPES)cnt[k
   if(trn.glbOn!==want){trn.glbOn=want;for(const t of TRN_TYPES){const im=M[t],G=want&&trn.glb[t];[im.geometry,im.material]=G||im.userData.box}}
   trnHazeU.value=clamp(0.42+0.7*(1-scene.fog.far/(760*gfxFog)),0.2,0.97);
   const v=TU.trSpeed,P=Math.max(TU.trEvery,(trn.L+TRN_LMAX)/v+20),t=Date.now()/1000,K=Math.floor(t/P),night=1-dayKU.value;let nl=0,nb=0,nw=0;trn.live=[];
-  const lit=(TU.trLights??1)>0.5&&night>0.05,winK=lit?clamp((Math.abs(Math.hypot(camera.position.x,camera.position.z)-TRN_R)-250)/200,0,1):0;
+  const lit=(TU.trLights??1)>0.5&&night>0.05,winK=lit?clamp((Math.abs(Math.hypot(camera.position.x,camera.position.z)-TRN_R)-45)/90,0,1):0;
   for(const k of trn.runs.keys())if(k<K-1)trn.runs.delete(k);
   for(let k=K-1;k<=K;k++){let R=trn.runs.get(k);if(!R){R={C:trnConsist(k),h:0};trn.runs.set(k,R)}
     const C=R.C,front=(t-k*P)*v*C.vk,dir=k&1;if(front-C.len>trn.L)continue;const sOf=d=>dir?trn.L-d:d;

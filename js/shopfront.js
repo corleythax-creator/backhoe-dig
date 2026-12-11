@@ -148,7 +148,7 @@ const SF_FS=`#ifdef BF_ROOMS
     else if(uSw2.x>0.5&&kind>0.5&&abs(du-0.55)<0.32&&ys>1.0&&ys<1.16){lu=vec2((du-0.55)/0.64+0.5,(ys-1.0)/0.16)*vec2(0.25,1.0);row=-1.0;}
     else if(abs(ud)<0.11&&ys>1.04&&ys<1.26)lu=vec2(0.875+(ud/0.22+0.5)*0.0625+(sk.b>0.5?0.0:0.0625),(ys-1.04)/0.22);
     if(lu.x>=0.0){vec4 tx=texture2D(uSwText,vec2(lu.x,1.0-((row<0.0?31.0:floor(slot))+1.0-lu.y)/32.0));float ta=tx.a*(1.0-smoothstep(uSw.x,uSw.y,sd));
-     if(ta>0.02){vec3 lit=tx.rgb*(uFrAmb*2.4+vec3(0.12)+sk.b*uFrLit.y*vec3(0.5,0.4,0.3));float fa=mix(diffuseColor.a,1.0,ta);outgoingLight=(outgoingLight*diffuseColor.a+lit*ta)/fa;diffuseColor.a=fa;}}}
+     if(ta>0.02){vec3 lit=tx.rgb*(uFrAmb*2.4+vec3(0.12)+sk.b*min(uFrLit.y,1.0)*vec3(0.5,0.4,0.3));float fa=mix(diffuseColor.a,1.0,ta);outgoingLight=(outgoingLight*diffuseColor.a+lit*ta)/fa;diffuseColor.a=fa;}}}
    // (112) upstairs: blinds pulled down to a different height on each floor of each building, a few left up; drawn on
    // the pane itself (a blind hangs just inside the glass), slats and a bottom rail, lit by the room or the day
    if(sk.a>0.0&&ys>3.2){float k=floor((ys-3.2)/3.1),yy=ys-3.2-3.1*k,hb=fract(sk.a*17.31+k*0.618),drop=hb<0.22?0.0:0.25+1.05*fract(hb*7.3);
@@ -169,7 +169,7 @@ const SF_FS=`#ifdef BF_ROOMS
    if(kind>0.5){float cz=max(-dot(rd,sn),0.1);vec3 hp=vFrW+rd*(0.45/cz),st=vec3(sn.z,0.0,-sn.x);float u=dot(hp,st)/2.4,v=(hp.y-sk.g-0.3)/1.8;
     if(v>0.0&&v<1.0&&vFrW.y-sk.g<3.0){float col=mod(kind-1.0,4.0),row=floor((kind-1.0)/4.0);
      vec4 d=texture2D(uSwAtlas,vec2((col+fract(u))/4.0,1.0-(row+1.0-v)/2.0));float da=d.a*(1.0-smoothstep(uSw.x,uSw.y,sd));
-     if(da>0.02){vec3 lit=d.rgb*(uFrAmb*2.6+vec3(0.05)+mix(0.12,1.0,sk.b)*uFrLit.y*vec3(1.0,0.82,0.62)*2.0+sk.b*vec3(0.06,0.05,0.04));
+     if(da>0.02){vec3 lit=d.rgb*(uFrAmb*2.6+vec3(0.05)+mix(0.12,1.0,sk.b)*min(uFrLit.y,1.0)*vec3(1.0,0.82,0.62)*1.25+sk.b*vec3(0.06,0.05,0.04));lit=lit/(1.0+0.45*max(lit.r,max(lit.g,lit.b)));
       float fr=0.04+0.96*pow(1.0-abs(dot(rd,sn)),5.0),fa=mix(diffuseColor.a,1.0,da);outgoingLight=(outgoingLight*diffuseColor.a+lit*(1.0-fr)*da)/fa;diffuseColor.a=fa;}}}}}}
 #endif
 `;
