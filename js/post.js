@@ -75,7 +75,7 @@ const postUp=postMat('uniform sampler2D tSrc;uniform vec2 uTexel;varying vec2 vU
 // that falls on it times its own: its colour over a guess at how lit it already is, so the shade, where bounce shows, gets
 // the most), its glow added, turned into screen colours, then the grade (a gentle S curve, warm
 // light and cool shade, saturation, vignette) on the colours as shown, and a little dither against banding
-const postOut=postMat('#include <packing>\nuniform sampler2D tScene,tAO,tBloom,tDepth,tDf0,tDf1;uniform vec2 uTexel;uniform float uBloom,uGI,uCon,uSat,uVig,uGrade,uSharp,uDof,uWarm,uNear,uFar,uAA;varying vec2 vUv;\n'+POST_HASH+
+const postOut=postMat('#include <packing>\nuniform sampler2D tScene,tAO,tBloom,tDepth,tDf0,tDf1;uniform vec2 uTexel;uniform float uBloom,uGI,uCon,uSat,uVig,uGrade,uSharp,uDof,uWarm,uNear,uFar,uAA;uniform vec4 uFlare;uniform vec3 uFlareC;varying vec2 vUv;\n'+POST_HASH+
   'uniform mat4 uMPI,uMCW;uniform vec4 uMist;uniform vec3 uMistC,uMistS;\nfloat mH(vec2 p){return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453);}\nfloat mN(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.0-2.0*f);return mix(mix(mH(i),mH(i+vec2(1,0)),f.x),mix(mH(i+vec2(0,1)),mH(i+1.0),f.x),f.y);}\n'+
   'float aaL(vec3 c){return sqrt(max(dot(c,vec3(0.299,0.587,0.114)),0.0));}\n'+
   'float oZ(vec2 uv){return -perspectiveDepthToViewZ(texture2D(tDepth,uv).x,uNear,uFar);}\n'+
@@ -103,13 +103,18 @@ const postOut=postMat('#include <packing>\nuniform sampler2D tScene,tAO,tBloom,t
   '  float od=abs(y1-y0)>0.02?H*(e0-e1)/(y1-y0)*L:e0*L;float tt=clamp((y0-H)/max(0.001,y0-y1),0.0,1.0);vec2 np=(cp.xz+rd.xz*tt)*0.008+uMist.w*vec2(0.9,0.35);\n'+
   '  float n=0.25+0.75*smoothstep(0.3,0.75,0.65*mN(np)+0.35*mN(np*2.9+3.7));float T=exp(-od*uMist.y*n);vec3 dn=rd/L;\n'+
   '  c=mix(uMistC*(1.0+1.2*pow(max(dot(dn,uMistS),0.0),6.0)),c,T);}\n'+
+  // glare toward a low sun (item 212; uFlare: the sun's place on the screen, its strength, the screen's width over its
+  // height): a veil of its light over the picture, strongest round it, as far as the sun's disc shows past what stands
+  // before it (five looks at the depth round its place: sky or not)
+  ' if(uFlare.z>0.0){vec2 sp=uFlare.xy,o=vec2(0.012/uFlare.w,0.012);float vis=0.2*(step(0.99999,texture2D(tDepth,sp).x)+step(0.99999,texture2D(tDepth,sp+o).x)+step(0.99999,texture2D(tDepth,sp-o).x)+step(0.99999,texture2D(tDepth,sp+vec2(o.x,-o.y)).x)+step(0.99999,texture2D(tDepth,sp-vec2(o.x,-o.y)).x));\n'+
+  '  vec2 dq=(vUv-sp)*vec2(uFlare.w,1.0);float d2=dot(dq,dq);c+=uFlareC*uFlare.z*vis*(0.1/(1.0+d2*26.0)+0.5*exp(-d2*420.0)+0.1*exp(-dq.y*dq.y*2600.0)/(1.0+dq.x*dq.x*14.0));}\n'+
   ' c=mix(c*12.92,1.055*pow(c,vec3(1.0/2.4))-0.055,step(vec3(0.0031308),c));\n'+
   ' if(uGrade>0.5){c=mix(c,c*c*(3.0-2.0*c),uCon);float l=dot(c,vec3(0.2126,0.7152,0.0722));\n'+
   '  c*=mix(vec3(1.0),mix(vec3(0.95,0.985,1.07),vec3(1.05,1.0,0.92),smoothstep(0.15,0.75,l)),uWarm);\n'+
   '  l=dot(c,vec3(0.2126,0.7152,0.0722));c=max(mix(vec3(l),c,uSat),0.0);\n'+
   '  vec2 q=vUv-0.5;c*=1.0-uVig*smoothstep(0.1,0.8,dot(q,q)*2.0);}\n'+
   ' gl_FragColor=vec4(c+(pHash(gl_FragCoord.xy)-0.5)/255.0,1.0);}',
-  {tScene:{value:null},tAO:{value:null},tBloom:{value:null},tDepth:{value:null},tDf0:{value:null},tDf1:{value:null},uTexel:{value:new THREE.Vector2()},
+  {uFlare:{value:new THREE.Vector4(0.5,0.5,0,1)},uFlareC:{value:new THREE.Color(1,0.86,0.62)},tScene:{value:null},tAO:{value:null},tBloom:{value:null},tDepth:{value:null},tDf0:{value:null},tDf1:{value:null},uTexel:{value:new THREE.Vector2()},
    uBloom:{value:0},uGI:{value:0},uCon:{value:0},uSat:{value:1},uVig:{value:0},uGrade:{value:0},uSharp:{value:0},uAA:{value:0},uDof:{value:0},uWarm:{value:0},uNear:{value:0.05},uFar:{value:2400},
    uMPI:{value:new THREE.Matrix4()},uMCW:{value:new THREE.Matrix4()},uMist:{value:new THREE.Vector4(0,0,8,0)},uMistC:{value:new THREE.Color()},uMistS:{value:new THREE.Vector3(0,1,0)}});
 // a blank for the shade or glow when that effect is off
@@ -300,7 +305,18 @@ function postRender(){shadowCadence();ultraTick();hazeTick();bounceTick();clVolR
   u.tDepth.value=postRT.depthTexture;mistTick(u);u.tDf0.value=postDf[0].texture;u.tDf1.value=postDf[1].texture;u.uTexel.value.set(1/W,1/H);u.uNear.value=camera.near;u.uFar.value=camera.far;
   u.uGI.value=POST.ao?TU.fxBounce:0;u.uBloom.value=POST.bloom?TU.fxBloom:0;u.uGrade.value=POST.grade?1:0;postTod();u.uCon.value=TU.fxCon*postTodK.con;u.uSat.value=1+(TU.fxSat-1)*postTodK.sat+postTodK.satAdd;u.uVig.value=TU.fxVig;
   u.uSharp.value=POST.grade?TU.fxSharp:0;u.uAA.value=POST.aa&&!TAA.on?TU.fxAA:0;u.uDof.value=dof;u.uWarm.value=TU.fxWarm*postTodK.warm;
+  postFlare(u,W/H);
   aeMeasure();postPass(postOut,null);renderer.info.autoReset=ar;aeTick()}
+// the sun's glare (item 212, Tuning fxGlare): where the sun is on the screen and how strong its veil is. Strongest with the
+// sun low (under about 25 degrees up) and unclouded, none once it has set, fading as it leaves the edge of the screen
+const postFlV=new THREE.Vector3();
+function postFlare(u,asp){const F=u.uFlare.value,k=TU.fxGlare??1;F.z=0;if(!(k>0)||typeof dn==='undefined')return;
+  const h=dn.el,sv=skySunVis.value;if(!(h>-1.5)||!(sv>0.05))return;
+  camera.getWorldDirection(postFlV);if(postFlV.dot(SUN_DIR)<0.2)return;
+  postFlV.copy(SUN_DIR).multiplyScalar(1000).add(camera.position).project(camera);const x=postFlV.x*0.5+0.5,y=postFlV.y*0.5+0.5,
+    out=Math.max(0,Math.max(Math.abs(postFlV.x),Math.abs(postFlV.y))-1);if(out>0.35)return;
+  F.set(Math.min(1,Math.max(0,x)),Math.min(1,Math.max(0,y)),0.36*k*sv*ss(-1.5,2.5,h)*(1-0.7*ss(12,45,h))*(1-out/0.35),asp);
+  u.uFlareC.value.copy(skyU.uSunC.value)}
 // the grade by the time of day (idea 38; Tuning fxTod, 0 one grade all day): as photographs of a lake town look. Morning
 // light cooler and softer in contrast, noon neutral and a touch less saturated (the flat high sun), the golden hour
 // warmest and richest, dusk and night cool, low in contrast and greyer (the eye losing colour in the dark). By the sun's

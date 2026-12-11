@@ -47,6 +47,7 @@ function dnRiseSet(t){const t0=t-dnMin(t)*60000;let rise=null,set=null,a=dnSunEl
   for(let m=6;m<=1440;m+=6){const b=dnSunEl(t0+m*60000);if(a<-0.83&&b>=-0.83&&rise===null)rise=t0+(m-6+6*(-0.83-a)/(b-a))*60000;
     if(a>=-0.83&&b<-0.83)set=t0+(m-6+6*(a+0.83)/(a-b))*60000;a=b}
   return [rise,set]}
+const DN_TOWN=[0,600];   // the middle of Lakeside Town (x, z), for its glow in the night sky
 // the star sphere: the view turned into the sky's own frame (R^T A^T), and the galactic pole for the Milky Way
 const dnRT=new THREE.Matrix3(),dnAT=new THREE.Matrix3();
 {const f=DN_LAT*DN_R;dnAT.set(0,Math.cos(f),Math.sin(f), 1,0,0, 0,Math.sin(f),-Math.cos(f));
@@ -172,6 +173,16 @@ function dnTick(dt){
   dnKey(DN_SUNC,h,1,dnSunC);skyU.uSunC.value.copy(dnSunC).multiplyScalar(ss(-3,2,h));
   skyU.uMoon.value.copy(dnMoonDir);skyU.uMoonV.value=moonUp*(1-0.75*ss(-2,12,h));
   skyU.uStars.value=1-ss(-14,-5,h);skyU.uSkyT.value=timeU.value%1000;
+  // northern lights (item 215): on about one clear winter night in six (the same night on both sides of midnight), from
+  // half past nine to about three, eased in and out; Tuning aurora 0 never, 2 every dark night
+  {const c=typeof isleCal==='function'&&typeof townHour==='function'?isleCal():null,k=TU.aurora??1;let a=0;
+    if(c&&k>0&&skyU.uStars.value>0.9){const hr=townHour(),e=hr<12?hr+24:hr,no=c.no-(hr<12?1:0);
+      if(k>=2||((c.m>=11||c.m<=3)&&isleR(no,61)<0.17*k))a=ss(21.5,23,e)*(1-ss(26,27.5,e))*(0.6+0.4*isleR(no,62))}
+    skyU.uAur.value+=(a*Math.min(1,k)-skyU.uAur.value)*Math.min(1,dt*0.15);if(skyU.uAur.value<0.002&&a===0)skyU.uAur.value=0}
+  // the town's glow in the night sky (item 221): strongest from across the water, gone inside the town itself (where the
+  // lamps are in view); dimmer after the shops shut
+  {const dx=DN_TOWN[0]-camera.position.x,dz=DN_TOWN[1]-camera.position.z,d=Math.hypot(dx,dz)||1,hr=typeof townHour==='function'?townHour():0,
+      late=hr>=23||hr<5?0.6:1;skyU.uTownG.value.set(dx/d,dz/d,0.07*(TU.townGlow??1)*skyU.uStars.value*ss(140,520,d)*late)}
   {const L=dnLST(n);dnRT.set(Math.cos(L),-Math.sin(L),0, Math.sin(L),Math.cos(L),0, 0,0,1);skyU.uCel.value.multiplyMatrices(dnRT,dnAT)}
   // a shooting star now and then on a dark night
   if(skyU.uStars.value>0.6&&!bench.on){if(dn.metT>=0){dn.metT+=dt/0.7;if(dn.metT>1)dn.metT=-1}

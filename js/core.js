@@ -291,6 +291,9 @@ function skyScatter(dx,dy,dz,sx,sy,sz,out){const R=SKY_AT.R,A=SKY_AT.A,oy=R+2,b=
 const SKY_LW=32,SKY_LH=16,skyLutD=new Uint8Array(SKY_LW*SKY_LH*4),skyLut=new THREE.DataTexture(skyLutD,SKY_LW,SKY_LH);
 skyLut.magFilter=skyLut.minFilter=THREE.LinearFilter;skyLut.needsUpdate=true;
 skyU.uLut={value:skyLut};skyU.uPhysK={value:0};
+// northern lights (item 215: uAur, their strength) and the town's glow low in the night sky (item 221: uTownG, the way to
+// the town from the eye in x and z, and its strength), both set by daynight.js
+skyU.uAur={value:0};skyU.uTownG={value:new THREE.Vector3(0,1,0)};
 // zen, hor (side on to the sun), sunH (on the horizon under the sun): the colours the haze and the clouds' light take
 const skyAtm={el:-999,zen:new THREE.Color(),hor:new THREE.Color(),sunH:new THREE.Color(),E:1.6};
 // rows j0 to j1 of the table for the sun el degrees up; the colours are read off once the last row is done
@@ -312,7 +315,7 @@ const sky=(function(){
   // gradient, sun disc and glow, moon with its phase, stars and the Milky Way, drawn per pixel
   mat.onBeforeCompile=sh=>{Object.assign(sh.uniforms,skyU);
     sh.vertexShader='varying vec3 vDir;\n'+sh.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\nvDir=position;');
-    sh.fragmentShader='uniform vec3 uSun,uTop,uHor,uGlow,uSunC,uMoon,uGNP,uMetA,uMetB;uniform float uSunVis,uMoonV,uStars,uSkyT,uMetT,uPhysK;uniform sampler2D uLut;uniform mat3 uCel;\nvarying vec3 vDir;\n'+
+    sh.fragmentShader='uniform vec3 uSun,uTop,uHor,uGlow,uSunC,uMoon,uGNP,uMetA,uMetB;uniform float uSunVis,uMoonV,uStars,uSkyT,uMetT,uPhysK,uAur;uniform vec3 uTownG;uniform sampler2D uLut;uniform mat3 uCel;\nvarying vec3 vDir;\n'+
       'float skH(vec3 p){return fract(sin(dot(p,vec3(127.1,311.7,74.7)))*43758.5453);}\n'+
       'float skN(vec3 p){vec3 i=floor(p),f=fract(p);f=f*f*(3.0-2.0*f);return mix(mix(mix(skH(i),skH(i+vec3(1,0,0)),f.x),mix(skH(i+vec3(0,1,0)),skH(i+vec3(1,1,0)),f.x),f.y),mix(mix(skH(i+vec3(0,0,1)),skH(i+vec3(1,0,1)),f.x),mix(skH(i+vec3(0,1,1)),skH(i+1.0),f.x),f.y),f.z);}\n'+
       sh.fragmentShader.replace('#include <color_fragment>',
@@ -336,6 +339,15 @@ const sky=(function(){
       '  diffuseColor.rgb+=vec3(0.55,0.6,0.7)*0.05*uMoonV*pow(max(0.0,(cm-0.99)/0.01),40.0)*uSunVis*up;\n'+
       '  if(r<1.0){vec3 n=o/R-uMoon*sqrt(1.0-r*r);float lit=smoothstep(-0.06,0.1,dot(n,uSun));float mare=0.82+0.18*skN(o/R*3.0+4.0);\n'+
       '    diffuseColor.rgb=mix(diffuseColor.rgb,vec3(1.0,0.97,0.9)*(0.03+1.4*lit*mare)+diffuseColor.rgb*0.4,smoothstep(1.0,0.9,r)*uMoonV*uSunVis*up);}}\n'+
+      // northern lights: green curtains low in the north (north is -z) that drift and ripple, violet toward their tops
+      'if(uAur>0.001&&sd.y>0.04){float na=atan(sd.x,-sd.z),el=sd.y,t=uSkyT;\n'+
+      '  float cu=skN(vec3(na*5.0+t*0.021,el*2.2-t*0.008,t*0.017))*0.62+skN(vec3(na*13.0-t*0.03,el*6.0,t*0.04+7.0))*0.38;\n'+
+      '  float ray=0.55+0.45*skN(vec3(na*70.0+cu*6.0,el*3.0,t*0.23));\n'+
+      '  float a=smoothstep(0.46,0.74,cu)*smoothstep(0.06,0.17,el)*smoothstep(0.66,0.22,el)*exp(-na*na*0.75)*ray;\n'+
+      '  diffuseColor.rgb+=mix(vec3(0.12,1.0,0.42),vec3(0.5,0.22,0.85),smoothstep(0.22,0.55,el))*a*0.42*uAur*uSunVis;}\n'+
+      // the town's lights in the air above it, seen from across the water
+      'if(uTownG.z>0.0005){float ta=max(0.0,dot(normalize(sd.xz+1e-5),uTownG.xy));\n'+
+      '  diffuseColor.rgb+=vec3(1.0,0.6,0.28)*(pow(ta,5.0)*0.8+0.2*ta)*exp(-max(sd.y,0.0)*8.0)*uTownG.z;}\n'+
       'diffuseColor.rgb*=1.0-0.25*smoothstep(0.0,-0.08,sd.y);')};
   const m=new THREE.Mesh(g,mat);
   m.renderOrder=-1;scene.add(m);return m;
@@ -456,3 +468,20 @@ function glReadAsync(rt,x,y,w,h,buf){const gl=renderer.getContext();
       if(gl.getSyncParameter(sync,gl.SYNC_STATUS)===gl.SIGNALED)return end();
       if(performance.now()-t0>4000)return end(new Error('late'));setTimeout(poll,16)};
     setTimeout(poll,16)})}
+
+// still things cost nothing in the engine's every-frame walk (item 162): three.js recomposes each object's matrix from its
+// position, turn and size and multiplies it into the world, for every object, at every draw of the scene (9,000 objects
+// and more, nearly all of them never moving). Here an object is recomposed only when one of those numbers, or its matrix
+// (set by hand), differs from what was last composed; the result is the same matrices. ?mw=0 gives three's own walk
+const MW_FAST=!/[?&]mw=0/.test(location.search),MW_OWN=THREE.Object3D.prototype.updateMatrixWorld;
+if(MW_FAST)THREE.Object3D.prototype.updateMatrixWorld=function(force){
+  if(this.matrixAutoUpdate){const p=this.position,q=this.quaternion,s=this.scale,e=this.matrix.elements;let c=this._mw;
+    if(c===undefined)c=this._mw=[NaN,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0];
+    if(c[0]!==p.x||c[1]!==p.y||c[2]!==p.z||c[3]!==q.x||c[4]!==q.y||c[5]!==q.z||c[6]!==q.w||c[7]!==s.x||c[8]!==s.y||c[9]!==s.z||
+       c[10]!==e[0]||c[11]!==e[5]||c[12]!==e[10]||c[13]!==e[12]||c[14]!==e[13]||c[15]!==e[14]){
+      this.updateMatrix();c[0]=p.x;c[1]=p.y;c[2]=p.z;c[3]=q.x;c[4]=q.y;c[5]=q.z;c[6]=q.w;c[7]=s.x;c[8]=s.y;c[9]=s.z;
+      c[10]=e[0];c[11]=e[5];c[12]=e[10];c[13]=e[12];c[14]=e[13];c[15]=e[14]}}
+  if(this.matrixWorldNeedsUpdate||force){
+    if(this.matrixWorldAutoUpdate===true){if(this.parent===null)this.matrixWorld.copy(this.matrix);else this.matrixWorld.multiplyMatrices(this.parent.matrixWorld,this.matrix)}
+    this.matrixWorldNeedsUpdate=false;force=true}
+  const ch=this.children;for(let i=0,l=ch.length;i<l;i++)ch[i].updateMatrixWorld(force)};
