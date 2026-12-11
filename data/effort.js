@@ -1,7 +1,7 @@
 // Corley's Island build-time tracking, read as data by build.html and the master dashboard. Add a version entry when one ships.
 window.EFFORT = {
  "project": "Corley's Island",
- "updated": "2026-12-11T01:03:00Z",
+ "updated": "2026-12-11T01:53:00Z",
  "rateUsd": 100,
  "method": {
   "dh": "Developer hours without AI: what one experienced three.js developer would need to build each version's features by hand, judged feature by feature.",
@@ -288,9 +288,9 @@ window.EFFORT = {
   },
   {
    "d": "2026-12-10",
-   "dh": 39,
-   "act": 1.5,
-   "versions": 3
+   "dh": 42,
+   "act": 2,
+   "versions": 4
   }
  ],
  "extra": [
@@ -5691,6 +5691,15 @@ window.EFFORT = {
    "tris": 6207002,
    "chars": 3396265,
    "what": "Shop names, hours and OPEN cards on the glass, frost on windows, December garlands, event-weekend bunting, bikes, office flags, café tables that fill at lunch, pigeons, dogs on leads, early deliveries, ice on puddles, wood smoke, trash day, yard life, snowmen, shop bells, reeds and lily pads, fences and gates, reflector posts, far-shore cabins, marina extras"
+  },
+  {
+   "v": 600,
+   "asked": "2026-12-10T19:05:00-06:00",
+   "live": "2026-12-10T19:53:30-06:00",
+   "dh": 3,
+   "tris": 6338658,
+   "chars": 3399022,
+   "what": "The owner's Prompt Forge pictures wired in: the title screen behind the loading cover, the Harbor Light Brewing sign, HUD icons in the Machines list, Fresh dug clay in the map editor's library, photo window displays in the shops (item 137), and the promo on the build page and in link previews. Load guard passed with --guard-ok: unpacked pictures 323 MB, the same as v599 measured on the same machine (not added by this change)"
   }
  ]
 };
