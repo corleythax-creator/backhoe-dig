@@ -1,7 +1,7 @@
 // Corley's Island build-time tracking, read as data by build.html and the master dashboard. Add a version entry when one ships.
 window.EFFORT = {
  "project": "Corley's Island",
- "updated": "2026-12-11T05:33:00Z",
+ "updated": "2026-12-11T06:15:00Z",
  "rateUsd": 100,
  "method": {
   "dh": "Developer hours without AI: what one experienced three.js developer would need to build each version's features by hand, judged feature by feature.",
@@ -291,6 +291,12 @@ window.EFFORT = {
    "dh": 71,
    "act": 4,
    "versions": 8
+  },
+  {
+   "d": "2026-12-11",
+   "dh": 0.5,
+   "act": 0.5,
+   "versions": 1
   }
  ],
  "extra": [
@@ -5736,6 +5742,15 @@ window.EFFORT = {
    "tris": 6230811,
    "chars": 3436055,
    "what": "Photo mode gains a focus distance, a tilt and three film looks. Grey days have flatter, cooler light and the air is clear and sharp for a few hours after rain. Dust drifts in the light indoors, the town's shingle roofs darken and shine when wet, the loading bar is paced by your last load, and reloading hands the graphics memory back at once."
+  },
+  {
+   "v": 605,
+   "asked": "2026-12-11T00:02:00-06:00",
+   "live": "2026-12-11T00:15:23-06:00",
+   "dh": 0.5,
+   "tris": 6209529,
+   "chars": 3436164,
+   "what": "Wet shingle roofs in town darken as before but no longer show a grey splotch of reflected sky."
   }
  ]
 };
