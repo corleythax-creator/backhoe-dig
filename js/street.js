@@ -95,7 +95,7 @@ function stlBusGo(){const [x,z]=TF_IN.E[0];if(tfSeen(x,z,6)&&Math.hypot(x-camera
 // the bus stop (westbound) and its south side west of Main Street (eastbound). It halts beside the door, double-parked
 // against the cars along the curb, kept off the crosswalks
 function stlVanTargets(){const L=[];
-  for(const R of TF_ROOMS){const E=R.ent;if(R.si==null||!E||!E.d||!townRoomOpen(R))continue;const {mx,mz}=E;
+  for(const R of TF_ROOMS){const E=R.ent;if(R.si==null||!E||!E.d||!(townRoomOpen(R)||typeof tfStaffOn==='function'&&tfStaffOn(R)))continue;const {mx,mz}=E;
     if(mx>5&&mx<7&&mz>595&&mz<640){const hz=mz-1.5;for(const from of ['E','W'])L.push({R,E,from,in:[...TF_IN[from],...(from==='E'?TF_RT_N:[[-13.1,653.75,E_,'s'],[2,642,N_]]),[2,mz+12,N_],[2.95,hz,N_]],
       out:[[2.95,hz,N_],[2,mz-10,N_],...TF_OUT_N.B]})}
     else if(mx<-5&&mx>-7&&mz>595&&mz<640){const hz=mz-1.5,to=Math.random()<0.5?'E':'W';L.push({R,E,from:'B',in:[...TF_IN.B,[-8,575.25,E_],[-2,581,S_],[-2,hz-12,S_],[-2.95,hz,S_]],
@@ -163,7 +163,8 @@ function stlTick(dt){const cx=camera.position.x,cz=camera.position.z,near=cx>-23
       if(S.t>6&&S.off<=0&&!busy||S.t>45){b.boardT=1.0;S.fd=null;stl.hiss.push([b.x,b.z,0.55])}}}
   // the van: through the shops' hours, every stlVanGap seconds
   if(stl.van&&!tf.drive.includes(stl.van))stl.van=null;
-  if(!stl.van&&h>=7&&h<18.5&&(stl.vanT-=dt)<=0){stl.vanT=stlVanGo()?TU.stlVanGap??300:4}
+  // (142) the morning drop: from 6 the vans come three times as often till 10, while the shops are stocking up
+  if(!stl.van&&h>=6&&h<18.5&&(stl.vanT-=dt)<=0){stl.vanT=stlVanGo()?(TU.stlVanGap??300)*(h<10?0.34:1):4}
   const v=stl.van;if(v){if(v.st!=='park')v.dbl=0;if(v.hz){v.hz.visible=v.st==='park'&&(tf.t*1.5)%1<0.5;for(const o of v.hz.children)if(o.userData.halo)o.visible=!!gfxCur.stlGlow}
     const p=v.ped,S=v.S,E=S.E;if(p&&tf.people.includes(p)){if(p.inside>0||p.back)p.carry=null;else if(p.path&&p.s>S.boxS-0.2)p.carry='box';
       if(E.d&&(p.path||p.inside>0)&&(Math.hypot(p.x-E.mx,p.z-E.mz)<2.4&&(!p.inside||p.inside<1.2)))E.d.hold=Math.max(E.d.hold||0,0.6)}}

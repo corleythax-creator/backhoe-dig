@@ -831,11 +831,11 @@ function tfRoomsTick(dt){tf.rmT=(tf.rmT||0)-dt;if(tf.rmT>0)return;tf.rmT=0.25;if
   for(const R of TF_ROOMS){const d=R.off?1e9:Math.hypot(R.x-cx,R.z-cz)-R.r;
     if(d>TF_RFAR){if(R.n||R.cInc)for(const p of tf.people.slice())if(p.room===R||(p.go||p.goTo)&&(p.go||p.goTo).R===R)tfDrop(p);R.live=0;continue}
     if(d>TF_RNEAR&&!R.n&&!(R.live&&R.ent))continue;const E=R.live?tfEnt(R):null;
-    const open=townRoomOpen(R),staff=R.spots.filter(sp=>sp.staff).length,cust=R.grp?(open&&townBusy()>0.35?R.spots.length:0):Math.max(tf.q&&R.minC&&!R.bfOn?R.minC:0,Math.round((R.big?R.big[tf.q]:TF_RN[tf.q])*townBusy(R))),
+    const open=townRoomOpen(R),staff=R.spots.filter(sp=>sp.staff).length,cust=R.grp?(open&&(R.patio||townBusy()>0.35)?R.spots.length:0):Math.max(tf.q&&R.minC&&!R.bfOn?R.minC:0,Math.round((R.big?R.big[tf.q]:TF_RN[tf.q])*townBusy(R))),
       want=open?Math.min(R.spots.length,staff+cust):0;
     if(E){n+=tfDoorRoom(R,E,open?Math.min(cust,R.spots.length-staff):0,n<cap);continue}
     R.live=1;if(R.n>want)townRoomEmpty(R,want);
-    while(R.n<want&&n<cap){const free=R.spots.filter(sp=>!sp.who),st=free.filter(sp=>sp.staff),sp=st.length?st[0]:free[(Math.random()*free.length)|0];if(!sp)break;
+    while(R.n<want&&(n<cap||R.patio)){const free=R.spots.filter(sp=>!sp.who),st=free.filter(sp=>sp.staff),sp=st.length?st[0]:free[(Math.random()*free.length)|0];if(!sp)break;
       tfRoomPut(R,sp);n++}}}
 // someone put straight at a spot in a room (a seated one outdoors now and then with a drink in hand)
 function tfRoomPut(R,sp){const p=tfPerson({room:R,spot:sp,x:sp.x,z:sp.z,yaw:sp.yaw,sit:sp.sit?1:0,t:6+Math.random()*30,look:0,s:sp.at||0});p.y=sp.path&&R.ground?baseHeight(sp.x,sp.z):sp.y;sp.who=p;R.n++;
@@ -970,9 +970,9 @@ function tfEntCross(p,s0){if(p.s===s0||p.car||p.drv||p.cop||p.go||p.flee>0)retur
 function tfVisit(p,E){const R=E.R;if(!R.live||(tf.trans||0)>=(TU.tfShopTransit??8)||!townRoomOpen(R)||(R.cIn||0)+(R.cInc||0)>=(R.wantC||0)+1)return;
   if(Math.random()>(TU.tfShopGo??0.3)*tfShopW(R)*(p.carry?0.4:1))return;const sp=tfFreeSpot(R,E);if(!sp)return;tfHold(p,R,E,sp);tfGoIn(p)}
 // off the walk and in
-function tfGoIn(p){const G=p.goTo,P=tfRoute(G.R,G.E,G.sp);if(!P){tfGoEnd(p);return}P[0]=[p.x,p.z];p.goTo=null;p.go={R:G.R,E:G.E,sp:G.sp,out:0,path:tfLine(P),s:0};p.wait=0}
+function tfGoIn(p){const G=p.goTo,P=tfRoute(G.R,G.E,G.sp);if(!P){tfGoEnd(p);return}if(G.E&&G.E.d&&typeof ambBell==='function')ambBell(G.E.mx,G.E.mz,Math.hypot(G.E.mx-p.x,G.E.mz-p.z)/Math.max(0.8,p.vt||1.3));P[0]=[p.x,p.z];p.goTo=null;p.go={R:G.R,E:G.E,sp:G.sp,out:0,path:tfLine(P),s:0};p.wait=0}
 // done in R: out the door to the walk (false: not now)
-function tfExit(p){const R=p.room,sp=p.spot,E=tfEnt(R);if(!E||(tf.trans||0)>=(TU.tfShopTransit??8))return false;const P=tfRoute(R,E,sp);if(!P)return false;
+function tfExit(p){const R=p.room,sp=p.spot,E=tfEnt(R);if(!E||(tf.trans||0)>=(TU.tfShopTransit??8))return false;const P=tfRoute(R,E,sp);if(!P)return false;if(E.d&&typeof ambBell==='function')ambBell(E.mx,E.mz,Math.hypot(E.mx-p.x,E.mz-p.z)/Math.max(0.8,p.vt||1.3));
   P[P.length-1]=[p.x,p.z];P.reverse();R.n--;if(sp.who===p)sp.who=null;p.room=null;p.spot=null;p.sit=0;tf.trans=(tf.trans||0)+1;
   if(!sp.staff&&!p.carry&&Math.random()<(TU.tfCarry??0.6))p.carry=tfCarryOf(R);p.go={R,E,sp,out:1,path:tfLine(P),s:0};tf.outs=(tf.outs||0)+1;return true}
 // a step along the way in or out: the door opens as they come to it, the floor inside, the walk outside

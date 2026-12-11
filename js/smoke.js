@@ -53,6 +53,10 @@ function smkSources(){const S=[],T=smo.T,cx=smo.cam.x,cz=smo.cam.z,h=typeof town
     if(L.chim&&L.chim.length){if(heat>0.04)for(const c of L.chim)S.push({k:'smoke',x:c[0],y:c[2]+0.1,z:c[1],r:1+3*heat,a:0.55+0.45*heat,t:0});continue}
     const name=L.name||'';
     if(SMK_KITCHEN.test(name)||/brew/.test(L.id||'')){if(h>6&&h<22)S.push({k:'steam',x:L.roof[0],y:L.roof[2]+0.3,z:L.roof[1],r:0.5+0.9*heat,a:0.25+0.75*smkSS(T,70,30),t:0});continue}
+    // (157) wood stoves: about half the houses burn wood on a cold morning and evening, a grey smoke that drifts
+    // further than the furnace's white vapour (hashed by the house, so it is the same houses each day)
+    if(L.area==='homes'&&T<52){const hs=Math.sin(L.roof[0]*12.9898+L.roof[1]*78.233)*43758.5453,hh=hs-Math.floor(hs),eve=Math.max(smkSS(h,15.5,18)*(1-smkSS(h,23,24)),smkSS(h,5.5,6.5)*(1-smkSS(h,9,11)));
+      if(hh<0.5&&eve>0.05){S.push({k:'smoke',x:L.roof[0]+0.4,y:L.roof[2]+0.5,z:L.roof[1],r:(0.5+1.6*heat)*eve,a:(0.35+0.45*heat)*Math.max(0.5,eve),t:Math.random()});continue}}
     if(L.area==='homes'&&T<45)S.push({k:'flue',x:L.roof[0],y:L.roof[2]+0.25,z:L.roof[1],r:0.6+0.8*heat*(h<9||h>17?1.4:1),a:smkSS(T,45,20),t:Math.random()})}
   return S}
 // every frame (main.js): the air's temperature now and then, new puffs, and every puff moved on
