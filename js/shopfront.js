@@ -1,5 +1,5 @@
 // Corley's Island: the shop fronts of Main Street and the cross street, dressed (town detail items 109, 110, 117, 134).
-// - 109 a window display behind each shop's glass that fits the shop (flowers at the florist, cakes at the bakery,
+// - 109 (and 137: photographs since Dec 11) a window display behind each shop's glass that fits the shop (flowers at the florist, cakes at the bakery,
 //   books, clothes, tools, groceries, gifts, bottles), drawn in the town's glass shader as a picture standing 45 cm
 //   behind the pane, seen in depth as you walk past (no extra draw: farrooms.js's glass, its vFrW/vFrN). Which display a
 //   pane shows comes from a small table along each street front (SF.map: kind, the sidewalk's height, open), filled
@@ -120,7 +120,11 @@ function sfAtlas(){const TW=512,TH=384,cv=document.createElement('canvas');cv.wi
     const e=g.createRadialGradient(x0+TW/2,y0+TH*0.55,TW*0.25,x0+TW/2,y0+TH*0.55,TW*0.7);e.addColorStop(0,'rgba(0,0,0,0)');e.addColorStop(1,'rgba(0,0,0,0.42)');g.fillStyle=e;g.fillRect(x0,y0,TW,TH);
     for(let i=0;i<5000;i++){g.fillStyle=R()<0.5?'rgba(0,0,0,0.07)':'rgba(255,255,255,0.05)';g.fillRect(x0+R()*TW,y0+R()*TH,1.5,1.5)}
     g.restore()}
-  const t=new THREE.CanvasTexture(cv);t.colorSpace=THREE.SRGBColorSpace;t.anisotropy=4;SF.atlas=t;SF.U.uSwAtlas.value=t}
+  const t=new THREE.CanvasTexture(cv);t.colorSpace=THREE.SRGBColorSpace;t.anisotropy=4;SF.atlas=t;SF.U.uSwAtlas.value=t;
+  // 137: the photographs (textures/shop_displays.jpg, GPT Image, Dec 11: the same eight in the same places, 640 x 480
+  // each) take the painting's place once they are in; the painting is what shows until then, or if they never come
+  const p=new THREE.Texture();p.colorSpace=THREE.SRGBColorSpace;p.anisotropy=4;p.generateMipmaps=true;p.minFilter=THREE.LinearMipmapLinearFilter;p.image={width:0};
+  texInto(p,'textures/shop_displays.jpg',null,()=>{if(SF.U.uSwAtlas.value!==t)return;SF.U.uSwAtlas.value=SF.atlas=p;t.dispose()})}
 // the display in the glass: the view's ray from the pane to a plane 45 cm behind it, along the ground floor of the
 // two streets' fronts, fading out by 30 to 45 m (farrooms.js's rooms take over further off)
 const SF_N='\nfloat sfH(vec2 c){return fract(sin(dot(c,vec2(12.9898,78.233)))*43758.5453);}\nfloat sfN(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.0-2.0*f);return mix(mix(sfH(i),sfH(i+vec2(1,0)),f.x),mix(sfH(i+vec2(0,1)),sfH(i+vec2(1,1)),f.x),f.y);}\n';

@@ -138,6 +138,12 @@ function famSignTex(S,H){const cv=document.createElement('canvas');cv.width=Math
 function famSign(lines,w,h,x,y,z,ry,bg,fg){
   const S={lines,w,h,bg,fg,full:null},m=new THREE.Mesh(new THREE.PlaneGeometry(w,h),famSignMat(S.small=famSignTex(S,64),{side:THREE.DoubleSide}));S.m=m;famSigns.push(S);
   m.position.set(x,y,z);m.rotation.y=ry;scene.add(m);return m}
+// a sign that is a picture (textures/<name>.jpg, its .ktx2 on the card): painted the board's colour until it arrives,
+// filled in place by texInto (the same texture, so the material's shader is the one it started with)
+function famSignPic(url,w,h,x,y,z,ry,bg){const cv=document.createElement('canvas');cv.width=cv.height=4;const g=cv.getContext('2d');g.fillStyle=bg||'#1f2a30';g.fillRect(0,0,4,4);
+  const t=new THREE.Texture(cv);t.colorSpace=THREE.SRGBColorSpace;t.anisotropy=8;t.needsUpdate=true;t.generateMipmaps=true;t.minFilter=THREE.LinearMipmapLinearFilter;
+  texInto(t,url);
+  const m=new THREE.Mesh(new THREE.PlaneGeometry(w,h),famSignMat(t,{side:THREE.DoubleSide}));m.position.set(x,y,z);m.rotation.y=ry;scene.add(m);return m}
 const _famSgV=new THREE.Vector3();
 function famSignTick(){let did=false;for(const S of famSigns){const m=S.m,d=m.getWorldPosition(_famSgV).distanceTo(camera.position);
     if(S.full&&d>45*S.h){m.material.map=S.small;S.full.dispose();S.full=null}

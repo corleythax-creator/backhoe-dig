@@ -256,10 +256,14 @@ const machDir=(dx,dz)=>['north','north-east','east','south-east','south','south-
 const MACH_DIR={north:'N','north-east':'NE',east:'E','south-east':'SE',south:'S','south-west':'SW',west:'W','north-west':'NW'};
 // every machine, nearest first: [ride key, its name, metres away, which way]
 function machList(){const o=machFrom();return Object.keys(WK_RIDES).map(k=>{const R=WK_RIDES[k];try{const p=R.o;return [k,R.n,Math.hypot(p.x-o.x,p.z-o.z),machDir(p.x-o.x,p.z-o.z)]}catch(e){return [k,R.n,NaN,'']}}).filter(r=>isFinite(r[2])).sort((a,b)=>a[2]-b[2])}
+// each row leads with its icon from the owner's HUD icon sheet (shots/hud-icons.png, Prompt Forge, Dec 11: nine in a
+// row, 96 px each: excavator, dump truck, mower, shovel, gas main, stake, tape, cone, hard hat); a ride with none keeps the gap
+const MACH_IC={walk:8,ex:0,truck:1,mow:2};
+const machIc=k=>`<i class="mi"${MACH_IC[k]!=null?` style="background-position:${MACH_IC[k]*12.5}% 0"`:' data-none'}></i>`;
 function machDraw(){const cap=t=>t.charAt(0).toUpperCase()+t.slice(1),cur=wk.inside||(mode==='walk'?'walk':''),at=cur==='walk'?wkNear():null;
-  let h=cur==='walk'?`<button data-r="walk" aria-pressed="true"><span>On foot</span><small>Walk up to a machine</small></button>`
-    :`<button data-r="walk" data-k="${keyLabel('enter')}" aria-pressed="false"><span>Get out</span></button>`;
-  for(const [k,n,d,w] of machList())h+=`<button data-r="${k}"${at===k?` data-k="${keyLabel('enter')}"`:''} aria-pressed="${cur===k}"><span>${cap(n)}</span><small>${cur===k?'You are in it':at===k?'Get in':machFt(d)+' '+MACH_DIR[w]}</small></button>`;
+  let h=cur==='walk'?`<button data-r="walk" aria-pressed="true">${machIc('walk')}<span>On foot</span><small>Walk up to a machine</small></button>`
+    :`<button data-r="walk" data-k="${keyLabel('enter')}" aria-pressed="false">${machIc('walk')}<span>Get out</span></button>`;
+  for(const [k,n,d,w] of machList())h+=`<button data-r="${k}"${at===k?` data-k="${keyLabel('enter')}"`:''} aria-pressed="${cur===k}">${machIc(k)}<span>${cap(n)}</span><small>${cur===k?'You are in it':at===k?'Get in':machFt(d)+' '+MACH_DIR[w]}</small></button>`;
   $('#ctlMenu').innerHTML=h}
 // climb out of the machine you are in, to stand beside it
 function getOut(){if(wk.inside)seatToggle();else if(mode!=='walk')setMode('walk')}

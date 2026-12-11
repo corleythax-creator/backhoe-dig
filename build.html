@@ -4,6 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>Corley's Island Build Time</title>
+<meta property="og:image" content="https://corleys-island.vercel.app/shots/promo.jpg">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Saira+Condensed:wght@600;700;800&family=Saira:wght@400;500;600&display=swap">
 <style>
@@ -55,10 +56,14 @@ td.v{font:800 18px var(--f-display);color:var(--machine)}
 .method p{margin:0;max-width:72ch}
 .method b{font-family:var(--f-display);letter-spacing:.03em}
 footer{color:var(--muted);font-size:15px}
+/* the owner's promo picture (Prompt Forge, Dec 11) across the top, the title over its open right side */
+.promo{position:relative;margin:0;border-radius:14px;overflow:hidden;border:1px solid var(--line);aspect-ratio:16/9;background:#1b1d1a}
+.promo img{display:block;width:100%;height:100%;object-fit:cover}
 </style>
 </head>
 <body>
 <main>
+  <figure class="promo"><a href="./"><img src="shots/promo.jpg" alt="A yellow excavator digging a trench at dusk beside a gas-line flag, a dump truck waiting, the lake and the island town's lights behind" width="1600" height="900"></a></figure>
   <header>
     <h1>Corley's Island <span>build time</span></h1>
     <p class="lede">How long the game took to build, version by version, and what it would take one developer working by hand. <a href="./">Play Corley's Island</a> · <a href="https://corleythax-creator.github.io/backhoe-dig/versions/">Play the first and latest versions</a> · <a href="hub.html">Hub: every doc in one place</a></p>

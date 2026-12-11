@@ -44,7 +44,9 @@ const MAT_LIST=[
   {id:'shingles',n:'Roof shingles',cat:4,ft:26,c:[0.341,0.336,0.321],pbr:1},
   {id:'fabric',n:'Landscape fabric',cat:4,ft:2,c:[0.148,0.148,0.148],pbr:1},
   {id:'steel_polished',n:'Polished steel',cat:2,ft:4,c:[0.577,0.581,0.597],sh:1},
-  {id:'gravel_wet',n:'Wet gravel',cat:0,ft:4,c:[0.349,0.327,0.303],sh:0.3,pbr:1}];
+  {id:'gravel_wet',n:'Wet gravel',cat:0,ft:4,c:[0.349,0.327,0.303],sh:0.3,pbr:1},
+  // the owner's Prompt Forge picture (Dec 11): freshly dug wet clay with bucket-tooth marks and tread prints
+  {id:'clay_wet',n:'Fresh dug clay',cat:0,ft:12,c:[0.484,0.313,0.231],sh:0.15,pbr:1}];
 // the owner's own textures (ownmat.js) come after the library: ids MAT_OWN0 (41) and up, the gap left for more built-in
 // ones, each kept for good once given. Known ones are cached on the device (bhd_mats), so a map that uses them draws
 // them from the start; one not known yet holds its place in grey until the server's list arrives
