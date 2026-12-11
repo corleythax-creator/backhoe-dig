@@ -20,7 +20,7 @@ TEX = os.path.join(ROOT, 'textures')
 # id: (blur, k, roughness at the highest points, roughness at the lowest)
 PBR = {
     'gravel': (0.8, 6, .55, .90), 'gravel_wet': (0.8, 6, .30, .75), 'riverrock': (1.0, 6, .35, .80),
-    'sand': (0.8, 3, .80, .95), 'dirt2': (1.0, 4, .80, .95), 'clay': (1.2, 3.5, .70, .90), 'mulch': (1.0, 5, .85, .95),
+    'sand': (0.8, 3, .80, .95), 'dirt2': (1.0, 4, .80, .95), 'clay': (1.2, 3.5, .70, .90), 'clay_wet': (1.2, 4, .45, .80), 'mulch': (1.0, 5, .85, .95),
     'granite': (0.8, 4, .30, .70),
     'tree_bark': (0.8, 7, .75, .95), 'tree_birch': (0.8, 4, .55, .85),
     'concrete': (1.0, 2, .60, .80), 'concrete_broom': (1.0, 3, .60, .80), 'concrete_old': (1.0, 3, .65, .85),

@@ -266,7 +266,8 @@ function marBoat(kind,o,x,z,yaw){const K=famKit();MAR_KIND[kind](K,o);const g=ne
     for(const [a,b] of [[-7.4,-4.4],[-4.4,-1.6],[1.6,4.4],[4.4,7.4]]){F.box(b-a,0.08,0.1,TR,hx+(a+b)/2,py+0.95,pz-1.45);F.box(b-a,0.06,0.06,TR,hx+(a+b)/2,py+0.12,pz-1.45);
       for(let x=a+0.18;x<b-0.1;x+=0.18)F.box(0.04,0.8,0.04,TR,hx+x,py+0.53,pz-1.45)}
     K.box(shing,W+1.4,0.1,3.6,hx,py+3.1,pz-0.1,0,-0.2);F.box(W+1.4,0.32,0.08,TR,hx,py+2.78,pz-1.86);
-    famSign(['HARBOR LIGHT BREWING CO.','Taproom · Brewhouse · On the Water'],7.4,1.5,hx,fl+6.75,hz-D/2-0.1,Math.PI,'#1f2a30','#e8c27a').userData.sign=1;
+    // the sign is the owner's own picture (Prompt Forge, Dec 11: navy boards, gold lettering, the lighthouse, EST. 1924)
+    famSignPic('textures/sign_harbor.jpg',3.6,2.025,hx,fl+6.75,hz-D/2-0.1,Math.PI,'#24375a').userData.sign=1;
     // rocking chairs on the porch
     for(const dx of [-6.2,-3.2,3.2,6.2]){const x=hx+dx,z=pz+0.3;F.box(0.55,0.06,0.5,0x2f4a3a,x,py+0.45,z);F.box(0.55,0.65,0.06,0x2f4a3a,x,py+0.8,z+0.24,0,-0.15);
       for(const s of [-1,1]){F.box(0.05,0.08,0.75,0x2f4a3a,x+s*0.26,py+0.06,z);F.box(0.04,0.4,0.04,0x2f4a3a,x+s*0.26,py+0.26,z)}}
