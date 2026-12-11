@@ -51,21 +51,24 @@ function litDrift(a,b){const n=t=>Math.sin(t*0.11+b*1.7)*0.5+Math.sin(t*0.037+b)
 const litO=new THREE.Object3D(),litN=new THREE.Vector3(),litUp=new THREE.Vector3(0,1,0);
 // lay one mesh's patches whose threshold is under the amount (a gutter's own amount for gutter patches)
 function litLay(im,P,amt,gut,col){let n=0;
-  for(const p of P){const a=p[6]?gut:amt;if(!(p[5]<a))continue;const [x,z,yaw,l,w]=p,y=hAt(x,z);
-    // follow the ground's slope under it
-    const e=0.4,hx=hAt(x+e,z)-hAt(x-e,z),hz=hAt(x,z+e)-hAt(x,z-e);litN.set(-hx/(2*e),1,-hz/(2*e)).normalize();
+  for(const p of P){const a=p[6]?gut:amt;if(!(p[5]<a))continue;const [x,z,yaw,l,w]=p,H=p[6]?baseHeight:hAt,y=p[6]?baseHeight(x,z)+MST.lift+0.006:hAt(x,z);
+    // follow the ground's slope under it (a gutter's strip lies on the gutter's own sheet, by the undug ground: read
+    // from the walked-on height it took the curb beside it for a slope and stood half buried, a dark saw edge, v604)
+    const e=0.4,hx=H(x+e,z)-H(x-e,z),hz=H(x,z+e)-H(x,z-e);litN.set(-hx/(2*e),1,-hz/(2*e)).normalize();
     litO.position.set(x,y+0.015,z);litO.quaternion.setFromUnitVectors(litUp,litN);litO.rotateY(yaw);litO.scale.set(w,1,l);litO.updateMatrix();
     im.setMatrixAt(n,litO.matrix);im.instanceColor.setXYZ(n,col[0],col[1],col[2]);n++}
   im.count=n;im.instanceMatrix.needsUpdate=true;im.instanceColor.needsUpdate=true}
 // twice a second (cheap): when the day or the last storm changes, lay them again
 function litterTick(dt){if(typeof SEASON==='undefined'||SEASON.d<0||!Object.keys(treeGroups).length)return;
   const c=typeof isleCal==='function'?isleCal():{no:0},since=ISLE&&ISLE.st&&ISLE.st.storm>=0?c.no-ISLE.st.storm:99,d=SEASON.d;
-  if(d===LIT.day&&since===LIT.storm)return;LIT.day=d;LIT.storm=since;if(!LIT.leaf)litSpots();
+  // (snow buries them: under a lying pack the leaves and grit go, a patch at a time; they lay on top of it as dark blots)
+  const sn=Math.round((typeof SEASON_U==='object'?SEASON_U.uSeason.value.w:0)*10)/10,open=1-seasonSS(sn,0.1,0.5);
+  if(d===LIT.day&&since===LIT.storm&&sn===LIT.sn)return;LIT.day=d;LIT.storm=since;LIT.sn=sn;if(!LIT.leaf)litSpots();
   const ss=seasonSS,k=TU.litter??1;
   // under the trees: falling from mid-October, a full litter by late November, matting through winter, cleared by late April
-  const under=(d>200?ss(d,285,330):1-ss(d,85,118))*k;
+  const under=(d>200?ss(d,285,330):1-ss(d,85,118))*k*open;
   // the gutters: they fill as the leaves come down and are swept clean again from early December
-  const gut=(d>200?ss(d,288,318)*(1-0.85*ss(d,338,360)):0.12*(1-ss(d,60,90)))*k;
+  const gut=(d>200?ss(d,288,318)*(1-0.85*ss(d,338,360)):0.12*(1-ss(d,60,90)))*k*open;
   // fresh leaves keep their colours; by midwinter they are brown and dark, matted down
   const old=d>200?ss(d,318,355):1-0.4*ss(d,60,110),col=[1-0.42*old,1-0.5*old,1-0.45*old];
-  litLay(LIT.leaf,LIT.L,under,gut,col);litLay(LIT.gut,LIT.U,0,gut,[1-0.4*old,1-0.42*old,1-0.3*old]);litLay(LIT.grit,LIT.G,0,since<3?(1-since/3)*k:0,[1,1,1])}
+  litLay(LIT.leaf,LIT.L,under,gut,col);litLay(LIT.gut,LIT.U,0,gut,[1-0.22*old,1-0.25*old,1-0.2*old]);litLay(LIT.grit,LIT.G,0,since<3?(1-since/3)*k*open:0,[1,1,1])}

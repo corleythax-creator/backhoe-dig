@@ -298,7 +298,7 @@ const SEASON_TREE={on:false,d:180},TREE_BARE_CAP=[1,0.78,0.6,1];
 // leaves out in April (the oak a little later), turning from late September to its colour (its tint c, the editor's
 // autumn palette), browning and falling through November, bare all winter but the oak, which holds a share of dry
 // brown leaves till spring, as real oaks do
-const TREE_GREEN={oak:[0.36,0.5,0.2],maple:[0.33,0.52,0.19],birch:[0.44,0.6,0.22]},TREE_SEASON={oak:[6,6,0.62],maple:[0,0,1],birch:[-4,-6,1]};
+const TREE_GREEN={oak:[0.36,0.5,0.2],maple:[0.33,0.52,0.19],birch:[0.44,0.6,0.22]},TREE_SEASON={oak:[6,6,0.85],maple:[0,0,1],birch:[-4,-6,1]};
 function seasonLeaf(k,a,w,w2){const id=TREE_SP[k].id,S=TREE_SEASON[id],G=TREE_GREEN[id],v=0.88+0.24*w2,o=(w-0.5)*18,d=SEASON_TREE.d;
   const ss=(x,a0,a1)=>{const t=Math.min(1,Math.max(0,(x-a0)/(a1-a0)));return t*t*(3-2*t)};
   // autumn: turning (t), browning (br) and falling (dr); spring: leafing out (up) and the fresh green (fr)
@@ -362,7 +362,10 @@ function treesTick(dt){const sw=TU.treeSway===undefined?1:TU.treeSway;
       if(cull){const s=Math.hypot(A[i*16+4],A[i*16+5],A[i*16+6]);treeSph.center.set(A[i*16+12],A[i*16+13]+sp.h*0.5*s,A[i*16+14]);
         treeSph.radius=sp.h*0.6*s+Math.sqrt(d2)*TREE_CULL;if(!treeFr.intersectsSphere(treeSph))continue}
       const pi=d2<M2?0:d2<R2?3:d2<F2?1:2,P=parts[pi],j=P[1]++,fo=P[0][P[0].length-1];
-      for(const im of P[0])im.instanceMatrix.array.set(A.subarray(i*16,i*16+16),j*16);fo.instanceColor.array.set(C.subarray(i*3,i*3+3),j*3);fo.geometry.attributes.iBare.array[j]=Math.min(sp.bare[i],TREE_BARE_CAP[pi])}
+      for(const im of P[0])im.instanceMatrix.array.set(A.subarray(i*16,i*16+16),j*16);fo.instanceColor.array.set(C.subarray(i*3,i*3+3),j*3);const cap=TREE_BARE_CAP[pi],br=sp.bare[i];fo.geometry.attributes.iBare.array[j]=Math.min(br,cap);
+      // what a light or far model keeps past its cap stands for twigs, not leaves: grey-brown, or a bare wood showed
+      // from far off as a stand of trees still in their autumn leaves under the snow (the owner's v604 tour)
+      if(br>cap){const k=Math.min(1,(br-cap)/(1-cap)*1.25),a=fo.instanceColor.array,o=j*3;a[o]+=(0.2-a[o])*k;a[o+1]+=(0.175-a[o+1])*k;a[o+2]+=(0.16-a[o+2])*k}}
     for(const [ims,n] of parts)for(const im of ims){im.count=n;im.instanceMatrix.clearUpdateRanges();im.instanceMatrix.addUpdateRange(0,n*16);im.instanceMatrix.needsUpdate=true;
       if(im.instanceColor){im.instanceColor.clearUpdateRanges();im.instanceColor.addUpdateRange(0,n*3);im.instanceColor.needsUpdate=true;
         const b=im.geometry.attributes.iBare;b.clearUpdateRanges();b.addUpdateRange(0,n);b.needsUpdate=true}}}}

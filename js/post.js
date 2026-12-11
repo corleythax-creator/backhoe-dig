@@ -445,7 +445,7 @@ function bounceTick(){if(!hemiL0||hemiL0.intensity<=1e-4)return;
 // open sky, by TU.autoExp of the way. It opens up less as night falls (the night keeps its own look), rests at 1 in a
 // room (rmAdapt has that), the map editor and the speed test, and never goes past TU.aeMax or TU.aeMin. Only how bright
 // the picture is, never what anything does
-let aeOn=false,aeBusy=false,aeNext=0,aeRT=null,aeT=1,aeLast=0,aeG=0;
+let aeOn=false,aeBusy=false,aeNext=0,aeRT=null,aeT=1,aeRaw=1,aeLast=0,aeG=0;
 const aeBuf=new Uint8Array(16*9*4);
 const aeLumMat=postMat('uniform sampler2D tSrc;uniform vec2 uTexel;varying vec2 vUv;\n'+
   'void main(){vec3 s=vec3(0.0);for(int i=0;i<4;i++)for(int j=0;j<4;j++)s+=texture2D(tSrc,vUv+(vec2(i,j)-1.5)*uTexel).rgb;\n'+
@@ -453,7 +453,10 @@ const aeLumMat=postMat('uniform sampler2D tSrc;uniform vec2 uTexel;varying vec2 
 function autoExpGfx(on){aeOn=!!on;if(!aeOn){aeT=1;if(aeRT){aeRT.dispose();aeRT=null}}}
 // every frame: ease toward the last reading's target
 function aeTick(){const now=performance.now(),dt=Math.min(0.25,(now-(aeLast||now))/1000);aeLast=now;
-  const tgt=aeOn&&postOn()&&!edOn&&!(typeof bench!=='undefined'&&bench.on)&&rmAdapt===1?aeT:1;
+  // (in a room the eye's own rise, rmAdapt, has the brightening; the reading may only bring it down: a white room in
+  // daylight with its own light bounced round it, forgetown.js inRL, stood near white at the fixed rise, the café of
+  // the owner's v604 tour. Tuning aeIn is how far down it may come, 100% = never)
+  const ok=aeOn&&postOn()&&!edOn&&!(typeof bench!=='undefined'&&bench.on),tgt=!ok?1:rmAdapt===1?aeT:Math.min(1,Math.max(TU.aeIn??0.5,aeRaw));
   exAdapt+=(tgt-exAdapt)*(1-Math.exp(-dt/Math.max(0.05,TU.aeSpeed)));renderer.toneMappingExposure=rmExp0*rmAdapt*exAdapt}
 // with the picture drawn off-screen: take a reading now and then
 function aeMeasure(){const now=performance.now();if(!aeOn||aeBusy||now<aeNext)return;aeNext=now+200;
@@ -462,4 +465,4 @@ function aeMeasure(){const now=performance.now();if(!aeOn||aeBusy||now<aeNext)re
   glReadAsync(aeRT,0,0,16,9,aeBuf).then(()=>{let sum=0,wt=0;
     for(let y=0;y<9;y++)for(let x=0;x<16;x++){const v=aeBuf[(y*16+x)*4]/255,w=x>=4&&x<12&&y>=2&&y<7?2:1;sum+=w*Math.log(0.002+v*v);wt+=w}
     const G=aeG=Math.exp(sum/wt),up=1+(TU.aeMax-1)*Math.min(1,DAY.lum*1.2);
-    aeT=Math.min(up,Math.max(TU.aeMin,exAdapt*Math.pow(TU.aeKey/G,TU.autoExp*0.5)));aeBusy=false}).catch(()=>{aeBusy=false})}
+    aeRaw=exAdapt*Math.pow(TU.aeKey/G,TU.autoExp*0.5);aeT=Math.min(up,Math.max(TU.aeMin,aeRaw));aeBusy=false}).catch(()=>{aeBusy=false})}

@@ -690,7 +690,7 @@ function stPomPatch(sh){sh.uniforms.uStRel=this.userData.relU;
   vec2 o=vec2(0.05+0.45*h2,0.05+0.5*h3),sz=h2>0.5?vec2(0.9-o.x,0.07+0.05*h3):vec2(0.12+0.25*h3,0.1+0.25*h2);
   vec2 q=(f-o)*cs,e=sz*cs;float ed=min(min(q.x,e.x-q.x),min(q.y,e.y-q.y)),j=0.03*(stWn(w*7.0)-0.5);
   stPa=step(0.82,h)*step(-j,ed);
-  if(stPa>0.5){float g=0.14+0.05*stWn(w*3.0)+0.03*stWn(w*19.0);diffuseColor.rgb=vec3(g,g,g*0.97)*(1.0-0.25*smoothstep(0.06,0.0,ed));}}`)
+  if(stPa>0.5){float g=0.05+0.02*stWn(w*3.0)+0.015*stWn(w*19.0);diffuseColor.rgb=vec3(g,g,g*0.97)*(1.0-0.25*smoothstep(0.06,0.0,ed));}}`)
     .replace('#include <roughnessmap_fragment>','#include <roughnessmap_fragment>\nroughnessFactor=mix(roughnessFactor*(1.0-0.18*stTr),0.92,stPa);')
     .replace('#include <map_fragment>',`#if ${ST_POM_ON}
 float stSh=1.0;vec2 stUv=vNormalMapUv;
