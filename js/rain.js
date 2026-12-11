@@ -284,6 +284,10 @@ function rainFxTick(dt){dnTick(dt);const r=weather.r,v=Math.max(ss(0,0.6,r),0.75
   wetU.uRunoff.value=ss(0.15,0.7,r);
   if(!rainLines)return;const off=rainLines.userData.off;rainLines.visible=rainFar.visible=on&&!off;rainVeil.visible=on&&!off&&!rainVeil.userData.off;if(!rainLines.visible)return;
   const a=0.6*ss(0.03,0.5,r);
+  // (item 181) the drops follow the graphics card's time where it is measured (main.js gpuT): past about 13 ms a
+  // frame fewer streaks are drawn, down to half at 16.5 ms, eased so the rain never jumps; more again once there is room
+  {const ms=typeof gpuT==='object'&&gpuT.n>60?gpuT.ms:0,want=ms&&(TU.rainGov??1)>0?1-0.5*ss(13,16.5,ms):1;rainLines.userData.k=(rainLines.userData.k??1)+(want-(rainLines.userData.k??1))*Math.min(1,dt*0.5);
+    for(const m of [rainLines,rainFar])m.geometry.instanceCount=Math.max(1,Math.round(m.userData.n*rainLines.userData.k))}
   for(const m of [rainMat,rainFarMat]){m.uniforms.uCam.value.copy(c);m.uniforms.uT.value=(m.uniforms.uT.value+dt)%1000;m.uniforms.uA.value=a}
   rainVeil.position.set(c.x,c.y,c.z);rainVeilMat.uniforms.uT.value=(rainVeilMat.uniforms.uT.value+dt)%1000;rainVeilMat.uniforms.uA.value=0.5*ss(0.1,0.8,r);rainVeilMat.uniforms.uC.value.copy(scene.fog.color)}
 // the shelter map is drawn just before each frame (main.js), so the cabs it holds are where the machines are now

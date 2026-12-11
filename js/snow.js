@@ -27,7 +27,11 @@ function snowPack(){if(typeof seasonColdDay!=='function')return 0;const d=season
 const SNOW_GLSL=`{if(uSeason.w*uSnK>0.001){vec3 snU=normalize((viewMatrix*vec4(0.0,1.0,0.0,0.0)).xyz);float snUp=clamp(dot(normalize(normal),snU),0.0,1.0);
   vec3 snW=cameraPosition+(-vViewPosition)*mat3(viewMatrix);float snN=0.55*snVN(snW.xz*2.3)+0.45*snVN(snW.xz*0.6+4.1);
   float snT=step(1.5,uSnK),snS=smoothstep(0.7-0.5*uSeason.w,0.85-0.3*uSeason.w,snN)*uSeason.w*smoothstep(mix(0.55,0.12,snT),mix(0.9,0.55,snT),snUp)*min(uSnK,1.0);
-  diffuseColor.rgb=mix(diffuseColor.rgb,vec3(0.9,0.92,0.96),snS*0.92);}}
+  diffuseColor.rgb=mix(diffuseColor.rgb,vec3(0.9,0.92,0.96),snS*0.92);
+  // (item 220) snow sparkles in low sun: here and there a crystal faces you and flashes, changing as you move
+  if(uSnSp>0.001){float spD=length(vViewPosition);if(spD<32.0){float spQ=64.0/exp2(floor(log2(max(1.0,spD*0.3))));vec3 spV=normalize(vViewPosition);
+    float spR=snH(floor(snW.xz*spQ)+floor(spV.x*9.0+spV.z*7.0+spV.y*5.0)*17.0);
+    totalEmissiveRadiance+=vec3(1.0,0.96,0.88)*(step(0.993,spR)*snS*uSnSp*(1.0-smoothstep(10.0,32.0,spD))*2.2);}}}}
 `;
 const SNOW_VN=`float snH(vec2 c){return fract(sin(dot(c,vec2(12.9898,78.233)))*43758.5453);}
 float snVN(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.0-2.0*f);return mix(mix(snH(i),snH(i+vec2(1,0)),f.x),mix(snH(i+vec2(0,1)),snH(i+vec2(1,1)),f.x),f.y);}
@@ -42,7 +46,7 @@ function snPatch(m,k){if(!m||!(m.isMeshStandardMaterial||m.isMeshPhongMaterial||
   m.userData.snP=1;const K={value:k==null||SN_DRY.test(m.name||'')||m.transparent?0:k};Object.defineProperty(m.userData,'snK',{value:K,enumerable:false});
   // the program's key: what it was (its own patches' code) and this one's, so it never shares a program it should not
   const key=m.customProgramCacheKey()+'|sn',old=m.onBeforeCompile;m.onBeforeCompile=function(sh,r){if(old)old.call(this,sh,r);if(sh.fragmentShader.includes('uniform float uSnK;'))return;
-    Object.assign(sh.uniforms,SEASON_U);sh.uniforms.uSnK=K;const head=sh.fragmentShader.includes('uniform vec4 uSeason;')?'':'uniform vec4 uSeason;\n';
+    Object.assign(sh.uniforms,SEASON_U);sh.uniforms.uSnK=K;const head=(sh.fragmentShader.includes('uniform vec4 uSeason;')?'':'uniform vec4 uSeason;\n')+(sh.fragmentShader.includes('uniform float uSnSp;')?'':'uniform float uSnSp;\n');
     sh.fragmentShader=head+'uniform float uSnK;\n'+SNOW_VN+sh.fragmentShader.replace('#include <emissivemap_fragment>',SNOW_GLSL+'#include <emissivemap_fragment>')};
   m.customProgramCacheKey=()=>key;m.needsUpdate=true;return m}
 // the plough's piles along the curbs: lumpy mounds every few metres, as tall as the pack allows

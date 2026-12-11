@@ -45,7 +45,7 @@ function lkBedTick(ms){if(!lkBedJobs.length)return;const until=performance.now()
 // anything but the lake. Off the edges of last frame's picture the sky's reflection stays
 let lkRefOn=false;const lkRefU={uLkRef:{value:new THREE.Vector3(0,0.8,1)}};
 const lkU={uTime:timeU,uNrm:{value:lkNrm},uBed:{value:lkBed},uBedBox:{value:new THREE.Vector4(LK_BOX[0],LK_BOX[1],1/LK_BOX[2],1/LK_BOX[3])},
-  uChop:{value:1},uRain:{value:0},uSwell:{value:1},uCap:{value:0},uIce:{value:0}};
+  uChop:{value:1},uRain:{value:0},uSwell:{value:1},uCap:{value:0},uIce:{value:0},uGustB:{value:new THREE.Vector3(0.8,0.6,0)}};
 const lkMat=new THREE.MeshStandardMaterial({color:0xffffff,roughness:0.05,metalness:0,envMap:skyEnv,transparent:true,
   blending:THREE.CustomBlending,blendSrc:THREE.OneFactor,blendDst:THREE.OneMinusSrcAlphaFactor});
 lkMat.defines={LAKE_Q:2,LK_TOP:LK_TOP.toFixed(3)};
@@ -58,7 +58,7 @@ lkMat.onBeforeCompile=sh=>{Object.assign(sh.uniforms,lkU,lkRefU,pudSsrU);
       vec3 objectNormal=normalize(vec3(-vSl.x,1.0,-vSl.y));`)
     .replace('#include <begin_vertex>',`vec3 transformed=vec3(position);
       transformed.y+=(sin(sa)*0.16+cos(sb)*0.13+sin(sc)*0.06)*uSwell;vWP=(modelMatrix*vec4(transformed,1.0)).xyz;`);
-  sh.fragmentShader=`uniform float uTime,uChop,uRain,uCap,uIce;uniform sampler2D uNrm,uBed;uniform vec4 uBedBox;
+  sh.fragmentShader=`uniform float uTime,uChop,uRain,uCap,uIce;uniform vec3 uGustB;uniform sampler2D uNrm,uBed;uniform vec4 uBedBox;
 varying vec3 vWP;varying vec2 vSl;
 float lkD,lkFoam,lkF,lkDist;vec3 lkN;vec4 lkR=vec4(0.0);
 #if LAKE_Q>1
@@ -100,6 +100,10 @@ vec2 lkRain(vec2 p,float t){vec2 s=vec2(0.0);p*=1.6;vec2 c=floor(p);
       // seen at a slant the ripples flatten out (they would only tip the reflection below the horizon)
       near*=mix(0.3,1.0,smoothstep(0.02,0.3,lkV.y));
       vec2 s=vSl;
+      // (item 223) gusts cross the lake as cat's paws: bands of rougher water moving downwind (the same bands that
+      // cross the grass, turf.js, drawn out to the lake's size), smooth water between them; uGustB.z their strength
+      {float gb=pow(0.5+0.5*sin(dot(vWP.xz,uGustB.xy)*0.045-uTime*0.42+1.6*sin(dot(vWP.xz,vec2(-uGustB.y,uGustB.x))*0.011+uTime*0.05)),3.0);
+       near*=1.0+uGustB.z*(1.7*gb-0.45);}
       s+=lkS(vWP.xz/37.0+vec2(0.009,0.004)*uTime)*0.07*uChop*near;
       s+=lkS(mat2(0.8,-0.6,0.6,0.8)*vWP.xz/13.0+vec2(-0.005,0.016)*uTime)*0.06*uChop*near*calm;
       #if LAKE_Q>1
@@ -151,5 +155,6 @@ function lakeTick(dt){lkBedTick(4);
   // lakeY (walker.js) with them, so boats and swimmers ride the same water; ice along the shore on a hard frost
   const ws=typeof DWIND==='object'?DWIND.s||0:3,e=Math.min(1,dt*0.5),T=typeof smo==='object'?smo.T:50,fr=typeof seasonCold==='function'?seasonCold()[0]:0;
   lkU.uChop.value+=((0.22+0.13*ws)*(0.85+0.3*g)+0.9*ss(0.1,1,r)-lkU.uChop.value)*e;lkU.uRain.value=ss(0.02,0.6,r);
+  {const w=typeof treeWDU==='object'?treeWDU.value:null;lkU.uGustB.value.set(w?w.x:0.8,w?w.y:0.6,(TU.lakeGust??1)*ss(1.5,7,ws)*(1-0.7*ss(0.3,1,r)))}
   lkU.uSwell.value+=(Math.min(1.7,0.45+0.11*ws+0.5*ss(0.3,1,r))-lkU.uSwell.value)*e;lakeSwell=lkU.uSwell.value;
   lkU.uCap.value=ss(6,11,ws);lkU.uIce.value=ss(34,22,T)*(0.5+0.5*fr)*(TU.lakeIce??1)}

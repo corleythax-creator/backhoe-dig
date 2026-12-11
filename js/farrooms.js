@@ -8,7 +8,7 @@
 // ceiling. It fades in between 150 and 200 ft from the eye (TU.frNear;
 // furniture is drawn within 100 ft), so near buildings keep their real rooms, and the glass's own reflection stays on top of it by Fresnel. Graphics `farRooms` (off on Low), Tuning `frK`.
 // Game scripts share one global scope and load in index.html order; see CLAUDE.md.
-const FR_U={uFr:{value:new THREE.Vector4(80,100,1,0)},uFrAmb:{value:new THREE.Color(0.2,0.2,0.2)},uFrLit:{value:new THREE.Vector4(0,0,0,0)}};
+const FR_U={uFr:{value:new THREE.Vector4(80,100,1,0)},uFrAmb:{value:new THREE.Color(0.2,0.2,0.2)},uFrLit:{value:new THREE.Vector4(0,0,0,0)},uFrSun:{value:new THREE.Vector4(0,1,0,0)}};
 const FR_MATS=new Set();let frOn=true;
 const FR_VS='#include <project_vertex>\n#ifdef BF_ROOMS\n{vec4 fw=vec4(transformed,1.0);vec3 fn=objectNormal;\n#ifdef USE_INSTANCING\nfw=instanceMatrix*fw;fn=mat3(instanceMatrix)*fn;\n#endif\nvFrW=(modelMatrix*fw).xyz;vFrN=mat3(modelMatrix)*fn;}\n#endif\n';
 // a room behind the glass: the view's ray from the pane into a box per cell of the wall (x along the wall, y up, z in)
@@ -36,20 +36,24 @@ vec3 h=f+dd*tm;float wd=floor(dot(vFrW,fn)*0.5+0.5);
 
   float fr=0.04+0.96*pow(1.0-abs(dot(rd,fn)),5.0);
   // the glass as it showed (its light times its opacity) over the room, which takes the place of what was behind it
-  float fa=mix(diffuseColor.a,1.0,frK);outgoingLight=(outgoingLight*diffuseColor.a+room*(1.0-fr)*frK)/fa;diffuseColor.a=fa;}}
+  float fa=mix(diffuseColor.a,1.0,frK);outgoingLight=(outgoingLight*diffuseColor.a+room*(1.0-fr)*frK)/fa;diffuseColor.a=fa;
+  // (item 242) far windows flash gold as the sun goes down: a pane that throws the low sun roughly your way (a wide
+  // lobe, as old glass is never flat) lights up, the way a far shore's windows do at sunset
+  if(uFrSun.w>0.001)outgoingLight+=vec3(1.0,0.7,0.34)*(pow(max(dot(reflect(rd,fn),uFrSun.xyz),0.0),20.0)*uFrSun.w*frK);}}
 #endif
 `;
 function frGlass(m){return m&&m.isMeshStandardMaterial&&(m.transmission>0||(m.transparent&&m.opacity<0.9)||/glass|window/i.test(m.name||''))}
 function frPatch(m){if(!frGlass(m)||m.userData.frP)return;m.userData.frP=true;FR_MATS.add(m);const old=m.onBeforeCompile;m.defines=Object.assign({},m.defines);if(frOn)m.defines.BF_ROOMS='';
   m.onBeforeCompile=function(sh,r){if(old)old.call(this,sh,r);Object.assign(sh.uniforms,FR_U);
     sh.vertexShader=sh.vertexShader.replace('void main() {','#ifdef BF_ROOMS\nvarying vec3 vFrW,vFrN;\n#endif\nvoid main() {').replace('#include <project_vertex>',FR_VS);
-    sh.fragmentShader=sh.fragmentShader.replace('void main() {','#ifdef BF_ROOMS\nvarying vec3 vFrW,vFrN;uniform vec4 uFr,uFrLit;uniform vec3 uFrAmb;\n#endif\nvoid main() {').replace('#include <opaque_fragment>',FR_FS+'#include <opaque_fragment>')};
+    sh.fragmentShader=sh.fragmentShader.replace('void main() {','#ifdef BF_ROOMS\nvarying vec3 vFrW,vFrN;uniform vec4 uFr,uFrLit;uniform vec4 uFrSun;uniform vec3 uFrAmb;\n#endif\nvoid main() {').replace('#include <opaque_fragment>',FR_FS+'#include <opaque_fragment>')};
   m.needsUpdate=true}
 function frGfx(on){on=on!==false;if(on===frOn)return;frOn=on;for(const m of FR_MATS){if(on)m.defines.BF_ROOMS='';else delete m.defines.BF_ROOMS;m.needsUpdate=true}}
 // twice a second: where they fade in, the light through the windows, and how many rooms are lit now (the town's homes')
 const FR={t:0};
 function frTick(dt,lamp){if(!frOn||!FR_MATS.size)return;FR.t-=dt;if(FR.t>0)return;FR.t=0.5;const U=FR_U,near=TU.frNear??45;
   U.uFr.value.set(near,near+15,TU.frK??1,0);
+  {const el=typeof dn==='object'?dn.el:40,k=(TU.winFlash??1)*Math.max(0,Math.min(1,(el+1)/3))*(1-Math.max(0,Math.min(1,(el-7)/8)))*(typeof rainSunI==='object'?rainSunI.value:1);U.uFrSun.value.set(SUN_DIR.x,SUN_DIR.y,SUN_DIR.z,1.6*k)}
   // daylight in a room: the sky's light (hemisphere) and a little of the sun's, a quarter as bright as outside
   const a=U.uFrAmb.value;a.setRGB(0,0,0);if(typeof hemiL0!=='undefined'&&hemiL0)a.copy(hemiL0.color).multiplyScalar(hemiL0.intensity*0.3);
   a.r+=sun.color.r*sun.intensity*0.05,a.g+=sun.color.g*sun.intensity*0.05,a.b+=sun.color.b*sun.intensity*0.05;

@@ -96,7 +96,21 @@ function trnMeshes(){if(trn.inst)return trn.inst;trn.inst={};trn.boxMat=trnHaze(
   for(const t of TRN_TYPES){const cap=t.startsWith('loco')?8:120,im=new THREE.InstancedMesh(trnGeo(t),trn.boxMat,cap);im.setColorAt(cap-1,new THREE.Color(1,1,1));
     im.count=0;im.visible=false;im.frustumCulled=false;im.userData.cap=cap;im.userData.box=[im.geometry,im.material];scene.add(im);trn.inst[t]=im}
   const lm=new THREE.InstancedMesh(new THREE.CircleGeometry(0.55,10),new THREE.MeshBasicMaterial({color:0xfff2d8,toneMapped:false,fog:false}),12);
-  lm.count=0;lm.visible=false;lm.frustumCulled=false;scene.add(lm);trn.lamp=lm;return trn.inst}
+  lm.count=0;lm.visible=false;lm.frustumCulled=false;scene.add(lm);trn.lamp=lm;
+  // (item 247) at night the lead locomotive's headlight throws a beam down the track (a soft cone, brightest at the
+  // lamp) and the passenger cars' windows glow: a lit strip of windows along each side, a few of them dark. From
+  // close by (the detailed cars have their own windows) the strips fade out
+  {const g=new THREE.ConeGeometry(7,90,14,1,true).translate(0,-45,0).rotateX(-Math.PI/2),P=g.attributes.position,c=new Float32Array(P.count*3);
+    for(let i=0;i<P.count;i++){const k=Math.pow(Math.max(0,1-P.getZ(i)/90),2);c[i*3]=k;c[i*3+1]=k*0.95;c[i*3+2]=k*0.82}g.setAttribute('color',new THREE.BufferAttribute(c,3));
+    const bm=new THREE.InstancedMesh(g,new THREE.MeshBasicMaterial({vertexColors:true,transparent:true,blending:THREE.AdditiveBlending,depthWrite:false,side:THREE.DoubleSide,fog:false,toneMapped:false}),2);
+    bm.count=0;bm.visible=false;bm.frustumCulled=false;bm.renderOrder=2;scene.add(bm);trn.beam=bm;
+    const cv=document.createElement('canvas');cv.width=128;cv.height=4;const x=cv.getContext('2d');
+    for(let i=0;i<8;i++){x.fillStyle=i===2||i===5?'#2a2418':i%3===1?'#ffd9a0':'#ffe7bd';x.fillRect(i*16+3,0,10,4)}
+    const tx=new THREE.CanvasTexture(cv);tx.wrapS=THREE.RepeatWrapping;tx.repeat.set(1.5,1);tx.colorSpace=THREE.SRGBColorSpace;
+    const wm=new THREE.InstancedMesh(new THREE.PlaneGeometry(1,1),new THREE.MeshBasicMaterial({map:tx,transparent:true,depthWrite:false,fog:false,toneMapped:false}),96);
+    wm.count=0;wm.visible=false;wm.frustumCulled=false;wm.renderOrder=1;scene.add(wm);trn.win=wm}
+  return trn.inst}
+const TRN_WIN={viewliner:[2.45],superliner:[1.85,3.55]},_trw=new THREE.Object3D(),_trm=new THREE.Matrix4();
 // the textured models (Detailed machine models): fetched the first time they are wanted; freight cars are light grey so
 // each car's tint colours them
 const trnNear=()=>Math.abs(Math.hypot(camera.position.x,camera.position.z)-TRN_R)<500;
@@ -130,7 +144,8 @@ function trainTick(dt){const M=trnMeshes(),cnt={};for(const k of TRN_TYPES)cnt[k
   if(mdl.want&&trnNear())trnModels();const want=!!(mdl.want&&trn.glb);
   if(trn.glbOn!==want){trn.glbOn=want;for(const t of TRN_TYPES){const im=M[t],G=want&&trn.glb[t];[im.geometry,im.material]=G||im.userData.box}}
   trnHazeU.value=clamp(0.42+0.7*(1-scene.fog.far/(760*gfxFog)),0.2,0.97);
-  const v=TU.trSpeed,P=Math.max(TU.trEvery,(trn.L+TRN_LMAX)/v+20),t=Date.now()/1000,K=Math.floor(t/P),night=1-dayKU.value;let nl=0;trn.live=[];
+  const v=TU.trSpeed,P=Math.max(TU.trEvery,(trn.L+TRN_LMAX)/v+20),t=Date.now()/1000,K=Math.floor(t/P),night=1-dayKU.value;let nl=0,nb=0,nw=0;trn.live=[];
+  const lit=(TU.trLights??1)>0.5&&night>0.05,winK=lit?clamp((Math.abs(Math.hypot(camera.position.x,camera.position.z)-TRN_R)-250)/200,0,1):0;
   for(const k of trn.runs.keys())if(k<K-1)trn.runs.delete(k);
   for(let k=K-1;k<=K;k++){let R=trn.runs.get(k);if(!R){R={C:trnConsist(k),h:0};trn.runs.set(k,R)}
     const C=R.C,front=(t-k*P)*v*C.vk,dir=k&1;if(front-C.len>trn.L)continue;const sOf=d=>dir?trn.L-d:d;
@@ -144,9 +159,14 @@ function trainTick(dt){const M=trnMeshes(),cnt={};for(const k of TRN_TYPES)cnt[k
       const f=trnAt(sOf(d+hl-2.6)),b=trnAt(sOf(d-hl+2.6));_tro.position.set((f[0]+b[0])/2,TRN_RAIL,(f[2]+b[2])/2);_tro.lookAt(f[0],TRN_RAIL,f[2]);_tro.updateMatrix();
       const i=cnt[c.t]++;im.setMatrixAt(i,_tro.matrix);im.setColorAt(i,_trc.setRGB(c.lc[0],c.lc[1],c.lc[2]));
       if(ci===0&&night>0.05&&TRN_LAMPS[c.t])for(const q of TRN_LAMPS[c.t]){if(nl>=12)break;_trv.set(q[0],q[1],q[2]).applyMatrix4(_tro.matrix);_trl.position.copy(_trv);
-        _trl.rotation.set(0,Math.atan2(f[0]-b[0],f[2]-b[2]),0);_trl.updateMatrix();trn.lamp.setMatrixAt(nl++,_trl.matrix)}})}
+        _trl.rotation.set(0,Math.atan2(f[0]-b[0],f[2]-b[2]),0);_trl.updateMatrix();trn.lamp.setMatrixAt(nl++,_trl.matrix);
+        if(lit&&q===TRN_LAMPS[c.t][0]&&nb<2)trn.beam.setMatrixAt(nb++,_trl.matrix)}
+      if(winK>0&&TRN_WIN[c.t])for(const y of TRN_WIN[c.t])for(const sd of [-1,1]){if(nw>=96)break;_trw.position.set(sd*1.6,y,0);_trw.rotation.set(0,sd*Math.PI/2,0);_trw.scale.set(TRN_LEN[c.t]-3,0.55,1);
+        _trw.updateMatrix();trn.win.setMatrixAt(nw++,_trm.multiplyMatrices(_tro.matrix,_trw.matrix))}})}
   for(const k of TRN_TYPES){const im=M[k];im.count=cnt[k];im.visible=cnt[k]>0;if(cnt[k]){im.instanceMatrix.needsUpdate=true;im.instanceColor.needsUpdate=true}}
-  trn.lamp.count=nl;trn.lamp.visible=nl>0;if(nl){trn.lamp.instanceMatrix.needsUpdate=true;trn.lamp.material.color.setHex(0xfff2d8).multiplyScalar(0.4+2*night)}}
+  trn.lamp.count=nl;trn.lamp.visible=nl>0;if(nl){trn.lamp.instanceMatrix.needsUpdate=true;trn.lamp.material.color.setHex(0xfff2d8).multiplyScalar(0.4+2*night)}
+  trn.beam.count=nb;trn.beam.visible=nb>0;if(nb){trn.beam.instanceMatrix.needsUpdate=true;trn.beam.material.opacity=0.22*night}
+  trn.win.count=nw;trn.win.visible=nw>0;if(nw){trn.win.instanceMatrix.needsUpdate=true;trn.win.material.opacity=winK;trn.win.material.color.setScalar(0.5+1.3*night)}}
 
 // a diesel's five-chime horn (Cruise Brandon's chord), two long blasts, heard late and dull from across the lake
 function trainHorn(p){if(typeof snd==='undefined'||!snd||!snd.ready||!sndCfg.on||!actx)return;

@@ -27,13 +27,15 @@ const smkTex=(()=>{const c=document.createElement('canvas');c.width=c.height=64;
   for(let y=0;y<64;y++)for(let x=0;x<64;x++){const dx=(x-31.5)/32,dy=(y-31.5)/32,r=Math.hypot(dx,dy),n=0.75+0.25*Math.sin(x*0.55+Math.sin(y*0.4)*2)*Math.sin(y*0.5+Math.cos(x*0.3)*2);
     const a=Math.max(0,1-r)**1.6*n,i=(y*64+x)*4;im.data[i]=im.data[i+1]=im.data[i+2]=255;im.data[i+3]=Math.round(255*Math.min(1,a))}
   g.putImageData(im,0,0);const t=new THREE.CanvasTexture(c);return t})();
-const smkU={map:{value:smkTex},uLum:{value:1},uH:{value:500}};
+// (item 229) uTint: the low sun's colour on the smoke at sunset and sunrise; uLamp: the street's lamps warming the
+// puffs that hang within a few metres of the ground at night (x: strength, y: the ground's height by the camera)
+const smkU={map:{value:smkTex},uLum:{value:1},uH:{value:500},uTint:{value:new THREE.Color(1,1,1)},uLamp:{value:new THREE.Vector2(0,0)}};
 const smkMat=new THREE.ShaderMaterial({uniforms:smkU,transparent:true,depthWrite:false,
-  vertexShader:`attribute float aS,aA,aC;uniform float uH;varying float vA,vC;
-    void main(){vec4 mv=modelViewMatrix*vec4(position,1.0);float d=-mv.z;vA=aA*clamp(1.6-d/300.0,0.0,1.0);vC=aC;
+  vertexShader:`attribute float aS,aA,aC;uniform float uH;uniform vec2 uLamp;varying float vA,vC,vL;
+    void main(){vec4 mv=modelViewMatrix*vec4(position,1.0);float d=-mv.z;vA=aA*clamp(1.6-d/300.0,0.0,1.0);vC=aC;vL=uLamp.x*(1.0-smoothstep(uLamp.y+3.0,uLamp.y+14.0,position.y));
       gl_PointSize=aA>0.001?min(512.0,aS*uH/max(0.3,d)):0.0;gl_Position=projectionMatrix*mv;}`,
-  fragmentShader:`uniform sampler2D map;uniform float uLum;varying float vA,vC;
-    void main(){float a=texture2D(map,gl_PointCoord).a*vA;if(a<0.004)discard;gl_FragColor=vec4(vec3(vC)*uLum,a);}`});
+  fragmentShader:`uniform sampler2D map;uniform float uLum;uniform vec3 uTint;varying float vA,vC,vL;
+    void main(){float a=texture2D(map,gl_PointCoord).a*vA;if(a<0.004)discard;gl_FragColor=vec4(vec3(vC)*uLum*uTint+vec3(1.0,0.62,0.32)*vL,a);}`});
 const smkGeo=new THREE.BufferGeometry();
 smkGeo.setAttribute('position',new THREE.BufferAttribute(smo.p,3).setUsage(THREE.DynamicDrawUsage));
 smkGeo.setAttribute('aS',new THREE.BufferAttribute(smo.sz,1).setUsage(THREE.DynamicDrawUsage));
@@ -86,4 +88,7 @@ function smkTick(dt){if(typeof bench==='object'&&bench.on)return;
     smo.sz[i]=smo.s0[i]+(smo.s1[i]-smo.s0[i])*Math.sqrt(t);smo.al[i]=smo.a0[i]*Math.min(1,t*8)*Math.pow(1-t,1.2);smo.sh[i]=smo.k[i]}
   smkPts.visible=smo.n>0;if(!smo.n)return;
   smkGeo.setDrawRange(0,smo.n);for(const k of ['position','aS','aA','aC']){const a=smkGeo.attributes[k];a.needsUpdate=true;a.clearUpdateRanges&&a.clearUpdateRanges();a.addUpdateRange&&a.addUpdateRange(0,smo.n*a.itemSize)}
-  smkU.uLum.value=typeof DAY==='object'?0.08+0.92*DAY.lum:1;smkU.uH.value=renderer.domElement.height*0.5*camera.projectionMatrix.elements[5]}
+  smkU.uLum.value=typeof DAY==='object'?0.08+0.92*DAY.lum:1;
+  if(typeof dn==='object'&&typeof dnSunC==='object'){const h=dn.el,k=(TU.smkGlow??1)*smkSS(h,-4,1)*(1-smkSS(h,6,16));smkU.uTint.value.setRGB(1,1,1).lerp(dnSunC,Math.min(1,0.7*k)).multiplyScalar(1+0.35*k);
+    smkU.uLamp.value.set(0.16*(TU.smkGlow??1)*(1-dayKU.value)*(TU.lampLight??1),surfAt(camera.position.x,camera.position.z))}
+smkU.uH.value=renderer.domElement.height*0.5*camera.projectionMatrix.elements[5]}

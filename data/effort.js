@@ -1,7 +1,7 @@
 // Corley's Island build-time tracking, read as data by build.html and the master dashboard. Add a version entry when one ships.
 window.EFFORT = {
  "project": "Corley's Island",
- "updated": "2026-12-11T03:32:00Z",
+ "updated": "2026-12-11T04:40:00Z",
  "rateUsd": 100,
  "method": {
   "dh": "Developer hours without AI: what one experienced three.js developer would need to build each version's features by hand, judged feature by feature.",
@@ -288,9 +288,9 @@ window.EFFORT = {
   },
   {
    "d": "2026-12-10",
-   "dh": 53,
-   "act": 3,
-   "versions": 6
+   "dh": 64,
+   "act": 3.5,
+   "versions": 7
   }
  ],
  "extra": [
@@ -5718,6 +5718,15 @@ window.EFFORT = {
    "tris": 6215571,
    "chars": 3407075,
    "what": "More of the 100 graphics and speed items: the walker checks only the walls near him instead of all 9,754 every frame, the shader gate's every-frame check is cheaper, the excavator's hoses are skipped when it is far away, and still things are skipped in the walk the frame really uses (v601 had put that in a path the frame does not take). Load guard limits set on purpose: unpacked pictures 330 MB (the town detail work's painted signs and lettering), and a new one, 950 draws a frame on Main Street"
+  },
+  {
+   "v": 603,
+   "asked": "2026-12-10T20:05:00-06:00",
+   "live": "2026-12-10T22:40:53-06:00",
+   "dh": 11,
+   "tris": 6404778,
+   "chars": 3427439,
+   "what": "Still things that share a material (bridge parts, kerbs, posts, railings) are drawn joined: about 60 fewer draws on Main Street. Low clouds glow over the town at night, snow sparkles in low sun, one street lamp in town stutters, the night train throws a headlight beam and its passenger windows glow, smoke and steam catch the sunset and the lamps, far windows flash gold at sunset, and gusts cross the lake as bands of rougher water. Rain thins when the graphics card runs out of time; Graphics says when the game has lowered the resolution; the tour report lists which kinds gained draws."
   }
  ]
 };

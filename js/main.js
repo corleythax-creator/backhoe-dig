@@ -365,7 +365,7 @@ function frame(now){
     // at any resolution, and the setting steps down one level (gfx.js): after about 15 s, about 8 s under 20 fps and
     // about 4 s under 15, so an unplayable picture never lasts
     if(play&&!edOn&&!navigator.webdriver&&GFX_DOWN[gfxKey]&&f<(gfxKey==='ultra'?40:26)&&(pr<=PR_MIN+0.01||f<15||now<prNoHelp)){ultraLowN+=f<15?4:f<20?2:1;if(ultraLowN>=30)ultraGuard(f)}else ultraLowN=0;
-    $('#resVal').textContent=pr.toFixed(2).replace(/0$/,'')+'x';
+    {const re=$('#resVal'),low=gfxCur.auto&&pr<maxPR-0.01;re.textContent=pr.toFixed(2).replace(/0$/,'')+'x';re.style.color=low?'var(--gas)':'';re.title=low?`Resolution lowered from ${maxPR}x to hold the frame rate`:''}
     // (Dec 8) graphics memory on the meter, from what the game has asked the card to hold (core.js gpuMem): amber past
     // four fifths of the budget (Tuning memBudget, MB; 0 no budget), red over it, and once over, a line in the load report
     if((memTick=(memTick+1)%6)===0){const m=gpuMem(),mb=(m.textures+m.geometry+m.targets+m.screen)/1048576,bud=TU.memBudget||0;let e=$('#memVal');
@@ -385,6 +385,8 @@ function warmList(){const l=[...streams.map(s=>s.m),loadMesh,heap,pInst,packMesh
   // the umbrellas (dress.js) and the smoke and road spray (smoke.js) first show when it rains or turns cold: drawn here
   // once behind the cover. On the PC's v581 tours the first rain on Main Street stalled the card 1.6 and 3.0 s in two runs of three
   if(typeof dressCanIM!=='undefined')l.push(dressCanIM);if(typeof smkPts!=='undefined')l.push(smkPts);
+  // the train's night beam and lit windows (item 247) first show when a train passes after dark
+  if(typeof trn==='object'&&trn.beam)l.push(trn.beam,trn.win);
   // the prints (wet or in snow, prints.js) and the snow's piles and drifts (snow.js) first show in rain or snow too
   if(typeof prMesh==='function')l.push(PR.mesh||(PR.mesh=prMesh()));if(typeof snowPileIM!=='undefined')l.push(snowPileIM,snowDriftIM);
   // the gutter's paper and weeds (shopfront.js) show only near town
