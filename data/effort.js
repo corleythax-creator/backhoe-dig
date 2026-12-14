@@ -1,7 +1,7 @@
 // Corley's Island build-time tracking, read as data by build.html and the master dashboard. Add a version entry when one ships.
 window.EFFORT = {
  "project": "Corley's Island",
- "updated": "2026-12-11T14:14:00Z",
+ "updated": "2026-12-14T23:16:00Z",
  "rateUsd": 100,
  "method": {
   "dh": "Developer hours without AI: what one experienced three.js developer would need to build each version's features by hand, judged feature by feature.",
@@ -297,6 +297,12 @@ window.EFFORT = {
    "dh": 27,
    "act": 3,
    "versions": 6
+  },
+  {
+   "d": "2026-12-14",
+   "dh": 5,
+   "act": 0.5,
+   "versions": 1
   }
  ],
  "extra": [
@@ -5796,6 +5802,15 @@ window.EFFORT = {
    "tris": 6211720,
    "chars": 3458128,
    "what": "No change to play: the tour test now says which of the game's three picture read-backs a long wait was in, to track down the rare stall on the ride to Dexter's dock."
+  },
+  {
+   "v": 611,
+   "asked": "2026-12-14T16:43:00-06:00",
+   "live": "2026-12-14T17:16:10-06:00",
+   "dh": 5,
+   "tris": 6394189,
+   "chars": 3461519,
+   "what": "Rain now brings in a wet haze that starts close by and drifts in thicker and thinner banks, the mountains fade away in a downpour instead of standing sharp through it, the mountains' feet sit in the same haze as the far lake on a clear day, raindrops are finer and take the day's light (no more white streaks at night), and the curved arcs that showed in the sky in rain are gone."
   }
  ]
 };

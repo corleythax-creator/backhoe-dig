@@ -2,6 +2,10 @@
 
 Every version of Corley's Island, newest first, grouped by the day it went live (Central time). Made from `data/effort.js` by `tools/changelog.py`; don't edit it by hand. [Play any old version](https://corleys-island.vercel.app/versions/) · [Build log with charts](https://corleys-island.vercel.app/build.html)
 
+## Monday, December 14, 2026
+
+- **v611** (5:16 PM) Rain now brings in a wet haze that starts close by and drifts in thicker and thinner banks, the mountains fade away in a downpour instead of standing sharp through it, the mountains' feet sit in the same haze as the far lake on a clear day, raindrops are finer and take the day's light (no more white streaks at night), and the curved arcs that showed in the sky in rain are gone.
+
 ## Friday, December 11, 2026
 
 - **v610** (8:14 AM) No change to play: the tour test now says which of the game's three picture read-backs a long wait was in, to track down the rare stall on the ride to Dexter's dock.

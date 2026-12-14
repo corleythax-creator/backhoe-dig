@@ -64,6 +64,9 @@ mtnMat.onBeforeCompile=sh=>{Object.assign(sh.uniforms,MTN_U);
     .replace('#include <normal_fragment_begin>','#include <normal_fragment_begin>\nnormal=normalize((viewMatrix*vec4(nW,0.0)).xyz);')
     .replace('#include <fog_fragment>','{vec3 mv=vMtnP-cameraPosition;float md=length(mv),mz=max(vMtnP.y-MTN_W,0.0);\n'+
       ' float hz=1.0-exp(-max(md-150.0,0.0)/uHzD*mix(1.25,0.45,smoothstep(0.0,350.0,mz)));float sg=max(dot(mv/md,uSun),0.0);\n'+
+      // (v611) the low ground at their feet lies in the same haze as the far lake before them, so the ranges rise out of
+      // it rather than standing dark behind a pale band of water
+      ' hz=max(hz,0.9*exp(-mz/65.0)*smoothstep(450.0,820.0,md));\n'+
       ' gl_FragColor.rgb=mix(gl_FragColor.rgb,uHaze+uSunC*(0.3*pow(sg,6.0)+0.45*pow(sg,40.0))*uGlow,clamp(hz,0.0,1.0));}')};
 mtnMat.customProgramCacheKey=()=>'mtn';
 let mtnOn=false;
@@ -71,7 +74,12 @@ function mtnGfx(on){mtnOn=!!on;MTN_MESH.forEach((m,i)=>m.material=on?mtnMat:MTN_
 // every frame (main.js): the sun as it is, the tunings
 function mtnTick(){if(!mtnOn)return;const u=MTN_U;u.uSun.value.copy(LIGHT_DIR);
   u.uSunC.value.copy(sun.color).multiplyScalar(Math.min(1,sun.intensity/(1.6*LI))*Math.min(1,Math.max(0,LIGHT_DIR.y*4+0.3)));
-  u.uHzD.value=1500/Math.max(0.05,TU.mtnHaze);u.uGlow.value=TU.mtnGlow;u.uSnowH.value=TU.mtnSnow}
+  // (v611) in rain the ranges go into the grey with the rest of the far world (they stood out sharp through it): the
+  // haze's reach shrinks with the wet haze (core.js uHzWx), so a downpour all but hides them and a shower softens them
+  const wx=HZ_U.uHzWx.value.x;u.uHzD.value=1500/Math.max(0.05,TU.mtnHaze)*(1-0.88*wx);u.uGlow.value=TU.mtnGlow*(1-wx);u.uSnowH.value=TU.mtnSnow}
+// (v611) the simple ranges (Low, or Medium's lit one) have no haze of their own: in rain they fade toward the haze colour
+function mtnWxTick(){if(mtnOn)return;const wx=HZ_U.uHzWx.value.x,f=scene.fog.color,k=wx<0.002?0:Math.min(0.92,wx*0.95);
+  if(MTN_MATS[0]){MTN_MATS[0].color.setScalar(1-k);if(k)MTN_MATS[0].emissive.lerp(f,k)}if(k&&MTN_MATS[1])MTN_MATS[1].color.lerp(f,k)}
 // ---------- field grass ----------
 // clumps over the mesa that disappear wherever the ground gets dug, buried or painted. Four kinds on two shapes: meadow
 // grass (also the dry straw clumps) and seed-head grass, low broadleaf weeds and wildflowers. They grow in patches with bare-ish ground
