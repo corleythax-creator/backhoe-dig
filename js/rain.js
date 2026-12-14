@@ -177,18 +177,20 @@ function rcRender(){rcLights();
 // looking toward the sun light up. The counts follow the Graphics setting (rainN, rainSp); how it rains does not
 const RD_BOX=new THREE.Vector3(24,16,24),RD_FAR=new THREE.Vector3(80,34,80),RAIN_WD=[0.8,0.6];
 const rainWind=new THREE.Vector2(),rainSunU={value:SUN_DIR},rainSunI={value:1};
+// the rain's colour (hzWxTick sets it from the haze's)
+const rainC={value:new THREE.Color(0.74,0.79,0.85)};
 function rainDropMat(box,near,far,wid,alpha){return new THREE.ShaderMaterial({transparent:true,depthWrite:false,fog:false,side:THREE.DoubleSide,
-  uniforms:Object.assign({uCam:{value:new THREE.Vector3()},uT:{value:0},uBox:{value:box},uA:{value:0},uWind:{value:rainWind},uSun:rainSunU,uSunI:rainSunI,uNear:{value:near},uFar:{value:far},uW:{value:wid},uK:{value:alpha}},rcU),
-  vertexShader:RC_GLSL+'attribute vec3 aP;attribute vec4 aR;uniform vec3 uCam;uniform float uT;uniform vec3 uBox;uniform vec2 uWind;uniform vec3 uSun;uniform float uNear,uFar,uW;varying vec2 vC;varying float vF;varying float vB;\n'+
+  uniforms:Object.assign({uCam:{value:new THREE.Vector3()},uT:{value:0},uBox:{value:box},uA:{value:0},uWind:{value:rainWind},uSun:rainSunU,uSunI:rainSunI,uNear:{value:near},uFar:{value:far},uW:{value:wid},uK:{value:alpha},uRCol:rainC},rcU),
+  vertexShader:RC_GLSL+'attribute vec3 aP;attribute vec4 aR;uniform vec3 uCam;uniform float uT;uniform vec3 uBox;uniform vec2 uWind;uniform vec3 uSun;uniform float uNear,uFar,uW;varying vec2 vC;varying float vF;varying float vB;varying float vS;\n'+
     'void main(){vec2 corner=position.xy;vec3 vel=vec3(uWind.x*(0.8+0.4*aR.y)+aR.z*0.5,-(7.5+3.0*aR.y),uWind.y*(0.8+0.4*aR.y)+aR.w*0.5);\n'+
     'vec3 p=uCam+mod(aP*uBox+vel*uT-uCam+uBox*0.5,uBox)-uBox*0.5;if(p.y<coverY(p.xz)+0.02){gl_Position=vec4(0.0,0.0,-2.0,1.0);return;}vec3 ax=normalize(vel);vec3 tc=uCam-p;float d=length(tc);tc/=d;\n'+
-    'vec3 sd=normalize(cross(ax,tc));float L=(0.35+0.45*aR.x)*(0.8+0.4*aR.y);\n'+
+    'vec3 sd=normalize(cross(ax,tc));float L=(0.22+0.34*aR.x)*(0.8+0.4*aR.y);vS=0.45+0.55*fract(aR.z*91.7+aR.w*37.3);\n'+
     'vec3 w=p-ax*L*corner.y+sd*max(uW,d*0.0016)*corner.x;vC=corner;\n'+
     'vF=smoothstep(1.0,3.0,d)*(uNear>0.0?smoothstep(uNear*0.7,uNear,d):1.0)*(1.0-smoothstep(uFar*0.7,uFar,d));\n'+
     'vB=pow(max(0.0,dot(-tc,uSun)),5.0);gl_Position=projectionMatrix*viewMatrix*vec4(w,1.0);}',
-  fragmentShader:'uniform float uA,uK,uSunI;varying vec2 vC;varying float vF;varying float vB;\n'+
-    'void main(){float a=(1.0-vC.x*vC.x)*smoothstep(0.0,0.25,vC.y)*smoothstep(1.0,0.55,vC.y)*vF*uA*uK;float b=vB*uSunI;\n'+
-    'gl_FragColor=vec4(mix(vec3(0.74,0.79,0.85),vec3(1.0,0.97,0.9),min(1.0,b*1.5)),min(1.0,a*(1.0+2.5*b)));}'})}
+  fragmentShader:'uniform float uA,uK,uSunI;uniform vec3 uRCol;varying vec2 vC;varying float vF;varying float vB;varying float vS;\n'+
+    'void main(){float x=1.0-vC.x*vC.x;float a=x*x*smoothstep(0.0,0.35,vC.y)*smoothstep(1.0,0.45,vC.y)*vF*uA*uK*vS;float b=vB*uSunI;\n'+
+    'gl_FragColor=vec4(mix(uRCol,vec3(1.0,0.97,0.9),min(1.0,b*1.5)),min(1.0,a*(1.0+2.5*b)));}'})}
 const rainMat=rainDropMat(RD_BOX,0,RD_BOX.x*0.5,0.006,1),rainFarMat=rainDropMat(RD_FAR,RD_BOX.x*0.42,RD_FAR.x*0.5,0.012,0.55);
 let rainLines=null,rainFar=null;
 function rainDropMesh(n,mat){const g=new THREE.InstancedBufferGeometry();
@@ -198,21 +200,21 @@ function rainDropMesh(n,mat){const g=new THREE.InstancedBufferGeometry();
   const m=new THREE.Mesh(g,mat);m.frustumCulled=false;m.visible=false;m.renderOrder=3;m.userData.n=n;scene.add(m);return m}
 // the veil: an open cylinder round the camera, faint falling streaks in the fog colour; nearer ground hides it
 const rainVeilMat=new THREE.ShaderMaterial({transparent:true,depthWrite:false,fog:false,side:THREE.BackSide,
-  uniforms:{uT:{value:0},uA:{value:0},uC:{value:new THREE.Color()},uWind:{value:rainWind},uSunI:rainSunI},
+  uniforms:{uT:{value:0},uA:{value:0},uC:{value:new THREE.Color()},uWind:{value:rainWind},uSunI:rainSunI,uRCol:rainC},
   vertexShader:'varying vec3 vL;void main(){vL=position;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.0);}',
-  fragmentShader:'uniform float uT,uA,uSunI;uniform vec3 uC;uniform vec2 uWind;varying vec3 vL;\n'+
+  fragmentShader:'uniform float uT,uA,uSunI;uniform vec3 uC,uRCol;uniform vec2 uWind;varying vec3 vL;\n'+
     'float h(vec2 p){return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453);}\n'+
     'float n(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.0-2.0*f);return mix(mix(h(i),h(i+vec2(1,0)),f.x),mix(h(i+vec2(0,1)),h(i+1.0),f.x),f.y);}\n'+
     'void main(){float an=atan(vL.z,vL.x)/6.2832;float lean=dot(uWind,normalize(vec2(-vL.z,vL.x)))*0.004;\n'+
-    'vec2 q=vec2((an+vL.y*lean)*260.0,vL.y*0.05+uT*0.35);float s=n(q*vec2(1.0,1.0))*0.6+n(q*vec2(2.3,0.7)+3.1)*0.4;\n'+
-    'float v=smoothstep(-1.0,0.1,vL.y/30.0)*(1.0-smoothstep(0.2,1.0,vL.y/30.0));\n'+
-    'gl_FragColor=vec4(mix(uC,vec3(0.93,0.95,0.97),0.35+0.2*uSunI),uA*v*(0.35+0.65*s*s));}'});
+    'vec2 q=vec2((an+vL.y*lean)*420.0,vL.y*0.05+uT*0.35);float s=n(q*vec2(1.0,1.0))*0.6+n(q*vec2(2.3,0.7)+3.1)*0.4;\n'+
+    'float el=vL.y/length(vL.xz),v=smoothstep(-0.2,-0.02,el)*(1.0-smoothstep(0.04,0.3,el));\n'+
+    'gl_FragColor=vec4(mix(uC,uRCol,0.6),uA*v*(0.55+0.45*s));}'});
 const rainVeil=new THREE.Mesh(new THREE.CylinderGeometry(58,58,60,48,1,true),rainVeilMat);rainVeil.frustumCulled=false;rainVeil.visible=false;rainVeil.renderOrder=2;scene.add(rainVeil);
 // splashes where drops land near the camera: little crowns of spray thrown up off firm ground, rings that spread and
 // fade on puddles and the lake. One instanced draw; spawned on the CPU into a ring buffer
 const SP_LIFE=[0.28,0.9];
 const rsMat=new THREE.ShaderMaterial({transparent:true,depthWrite:false,fog:false,side:THREE.DoubleSide,
-  uniforms:Object.assign({uCam:{value:new THREE.Vector3()},uT:{value:0},uSunI:rainSunI},rcU),
+  uniforms:Object.assign({uCam:{value:new THREE.Vector3()},uT:{value:0},uSunI:rainSunI,uRCol:rainC},rcU),
   vertexShader:RC_GLSL+'attribute vec4 aS;attribute vec3 aK;uniform vec3 uCam;uniform float uT;varying vec2 vC;varying float vAge;varying float vKind;varying float vSeed;varying float vF;\n'+
     // under a roof the drop lands on the roof: a crown up there instead
     // a drip (kind 2) falls from the eave it left at aS.w, aK.y metres to the ground, as a short streak
@@ -226,9 +228,9 @@ const rsMat=new THREE.ShaderMaterial({transparent:true,depthWrite:false,fog:fals
     'if(kind>0.5){w=b+vec3(corner.x,0.0,corner.y)*aK.y;}\n'+
     'else{vec2 f=normalize(uCam.xz-b.xz);float sz=min(aK.y*0.5,0.08);w=b+vec3(-f.y,0.0,f.x)*corner.x*sz+vec3(0.0,(corner.y*0.5+0.5)*sz*1.1,0.0);}\n'+
     'vF=1.0-smoothstep(9.0,13.0,distance(uCam,b));gl_Position=projectionMatrix*viewMatrix*vec4(w,1.0);}',
-  fragmentShader:'uniform float uSunI;varying vec2 vC;varying float vAge;varying float vKind;varying float vSeed;varying float vF;\n'+
+  fragmentShader:'uniform float uSunI;uniform vec3 uRCol;varying vec2 vC;varying float vAge;varying float vKind;varying float vSeed;varying float vF;\n'+
     'void main(){float t=vAge,a=0.0;\n'+
-    'if(vKind>1.5){gl_FragColor=vec4(0.85,0.88,0.92,(1.0-vC.x*vC.x)*0.7*vF);return;}\n'+
+    'if(vKind>1.5){gl_FragColor=vec4(uRCol*1.05,(1.0-vC.x*vC.x)*0.7*vF);return;}\n'+
     'if(vKind>0.5){float r=length(vC),r1=t*0.95,r2=(t-0.22)*0.7;\n'+
     'a=smoothstep(0.09,0.0,abs(r-r1))*(1.0-t)*(1.0-t)*0.9+(t>0.22?smoothstep(0.06,0.0,abs(r-r2))*(1.0-t)*0.5:0.0);\n'+
     'a+=smoothstep(0.12,0.0,r)*smoothstep(0.25,0.0,t)*0.6;}\n'+
@@ -238,7 +240,7 @@ const rsMat=new THREE.ShaderMaterial({transparent:true,depthWrite:false,fog:fals
     'float sp=0.5+0.5*s;vec2 dp=vec2(cos(ang)*sp*t*0.9,(1.6+0.8*s)*t-2.6*t*t);\n'+
     'a+=smoothstep(0.13,0.05,length(p-dp))*(1.0-t*0.6);}\n'+
     'a+=smoothstep(0.12,0.0,abs(p.x))*smoothstep(0.5*sin(3.1416*min(1.0,t*1.4)),0.0,p.y)*0.5;}\n'+
-    'gl_FragColor=vec4(vec3(0.9,0.93,0.96)*(0.85+0.3*uSunI),min(1.0,a)*vF*(vKind>0.5?0.75:0.45));}'});
+    'gl_FragColor=vec4(min(uRCol*1.12,vec3(1.0))*(0.85+0.3*uSunI),min(1.0,a)*vF*(vKind>0.5?0.75:0.45));}'});
 let rsMesh=null,rsN=0,rsHead=0,rsAcc=0,rsT=0,rsS=null,rsK=null;
 function rsGfx(n){if(rsMesh&&rsN===n)return;if(rsMesh){scene.remove(rsMesh);rsMesh.geometry.dispose();rsMesh=null}rsN=n;rsHead=0;if(!n)return;
   const g=new THREE.InstancedBufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute([-1,-1,0,1,-1,0,1,1,0,-1,1,0],3));g.setIndex([0,1,2,0,2,3]);
@@ -272,8 +274,19 @@ function rainGfx(n,sp){if(!rainLines||rainLines.userData.n!==n){
 const SKY_R=new THREE.Color(0x8e989f),FOG_FAR=scene.fog.far,SUN_I=sun.intensity,hemiL=scene.children.find(o=>o.isHemisphereLight);
 const skyTint=new THREE.Color(),skyGrey=new THREE.Color();
 const wxCoolSun=new THREE.Color(0.86,0.9,1.0),wxCoolSky=new THREE.Color(0.47,0.53,0.62);let wxClear=0;
+// (v611) the haze in rain (core.js HZ_U.uHzWx): wet air greys things from close by and builds steadily with distance,
+// where a clear day's haze gathers far off and leaves the middle distance sharp; it comes in banks that drift with the
+// wind, thicker and thinner (Tuning wxHaze, 0 the old even haze). The rain's own colour (rainC) is the haze's, lifted:
+// pale in a grey day, dim at night, never the white of a lamp
+function hzWxTick(dt,v){const u=HZ_U.uHzWx.value,k=Math.min(1.5,TU.wxHaze??1),w=typeof rainWind==='object'?rainWind:{x:0.8,y:0.6};
+  u.x+=(Math.min(1,v*k)-u.x)*Math.min(1,dt*0.5);u.y=Math.min(1.2,u.x*1.1);u.z=(u.z+(w.x+0.6)*dt*2.2)%13333;u.w=(u.w+(w.y+0.4)*dt*2.2)%13333;
+  if(u.x>0.002)scene.fog.near=Math.min(scene.fog.near,90*(1-0.85*u.x));
+  mtnWxTick();
+  const f=scene.fog.color;rainC.value.setRGB(Math.max(f.r*1.3,f.r+0.07),Math.max(f.g*1.3,f.g+0.07),Math.max(f.b*1.3,f.b+0.08));
+  const m=rainC.value,top=Math.max(m.r,m.g,m.b);if(top>0.9)m.multiplyScalar(0.9/top)}
 function rainFxTick(dt){dnTick(dt);const r=weather.r,v=Math.max(ss(0,0.6,r),0.75*ss(0.3,1,weather.c));
-  scene.background.copy(DAY.bg).lerp(skyGrey.copy(SKY_R).multiplyScalar(DAY.lum),v*0.85);scene.fog.color.copy(scene.background);scene.fog.far=FOG_FAR*gfxFog*DAY.fogK*(1-0.6*v);
+  scene.background.copy(DAY.bg).lerp(skyGrey.copy(SKY_R).multiplyScalar(DAY.lum),v*0.85);scene.fog.color.copy(scene.background);scene.fog.far=FOG_FAR*gfxFog*DAY.fogK*(1-0.5*v);
+  hzWxTick(dt,v);
   sun.intensity*=1-0.7*v;if(hemiL)hemiL.intensity=DAY.hemiI*LI*(1+0.15*v);
   // (item 234, Tuning wxLight) under a grey sky the light is flatter and cooler: what sun is left loses its warmth and
   // the sky's own light, a little stronger, turns blue-grey. After rain the air is washed clear: for about five hours
@@ -296,7 +309,7 @@ function rainFxTick(dt){dnTick(dt);const r=weather.r,v=Math.max(ss(0,0.6,r),0.75
   {const ms=typeof gpuT==='object'&&gpuT.n>60?gpuT.ms:0,want=ms&&(TU.rainGov??1)>0?1-0.5*ss(13,16.5,ms):1;rainLines.userData.k=(rainLines.userData.k??1)+(want-(rainLines.userData.k??1))*Math.min(1,dt*0.5);
     for(const m of [rainLines,rainFar])m.geometry.instanceCount=Math.max(1,Math.round(m.userData.n*rainLines.userData.k))}
   for(const m of [rainMat,rainFarMat]){m.uniforms.uCam.value.copy(c);m.uniforms.uT.value=(m.uniforms.uT.value+dt)%1000;m.uniforms.uA.value=a}
-  rainVeil.position.set(c.x,c.y,c.z);rainVeilMat.uniforms.uT.value=(rainVeilMat.uniforms.uT.value+dt)%1000;rainVeilMat.uniforms.uA.value=0.5*ss(0.1,0.8,r);rainVeilMat.uniforms.uC.value.copy(scene.fog.color)}
+  rainVeil.position.set(c.x,c.y,c.z);rainVeilMat.uniforms.uT.value=(rainVeilMat.uniforms.uT.value+dt)%1000;rainVeilMat.uniforms.uA.value=0.4*ss(0.1,0.8,r);rainVeilMat.uniforms.uC.value.copy(scene.fog.color)}
 // the shelter map is drawn just before each frame (main.js), so the cabs it holds are where the machines are now
 // while it rains, every frame; while things drip after it, once a second (for the eaves, below)
 let rcNext=0,rcSkip=0,rcLastT=0;

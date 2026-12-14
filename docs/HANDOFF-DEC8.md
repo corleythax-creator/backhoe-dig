@@ -263,3 +263,17 @@ realism-items, realism-items-2, continuity, graphics-perf-plan.
   v609 changed nothing in the read-backs. Each read now waits in a function named for it (`read_exposure`,
   `read_ground_bounce`, `read_rain_roofs`), so the next row that has it says which read it was. If it is always the
   exposure meter (every 0.2 s), the thing to try is skipping a reading while the card's last frame ran long.
+
+## v611: fog and rain looks (Dec 14, owner: "the fog and rain look like crap")
+
+- Haze in rain (core.js fog chunk, `HZ_U.uHzWx`, set by rain.js `hzWxTick`; Tuning `wxHaze`): with the rain the haze
+  turns from the clear day's (gathers far off, Gaussian) to wet air's (from close by, exponential: `fog.near` comes in
+  to about 14 m), and drifts in thicker and thinner banks (value noise on the hazed point, only while `uHzWx.y > 0`:
+  one uniform branch, nothing on a dry day). No new shader kinds (no define), but every shader's source changed once.
+- Mountains in rain: `mtnTick` shrinks the High/Medium ranges' haze reach with `uHzWx.x` (they stood sharp through a
+  downpour); `mtnWxTick` fades the simple ranges toward the haze. Their low ground now lies in the same haze as the far
+  lake (`hz=max(hz,...)` in mtnMat), so no dark range stands behind a pale band of fogged water.
+- Rain: one colour for drops, splashes and drips, `rainC` (the haze colour lifted; it was a fixed near-white that glowed
+  at night), shorter streaks, each drop its own strength (`vS`), a softer streak profile. The veil cylinder is drawn only
+  in a band round eye level (overhead it drew fans of arcs in the sky) and with softer streaks. Shader uniform names:
+  `uRC` is taken by the shelter map (rcU), hence `uRCol`.
