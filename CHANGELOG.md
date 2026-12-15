@@ -4,6 +4,7 @@ Every version of Corley's Island, newest first, grouped by the day it went live 
 
 ## Monday, December 14, 2026
 
+- **v612** (11:24 PM) No change to how it looks: after a shower the rain haze's drifting banks now switch off completely, so the dry world no longer pays for working them out at every pixel.
 - **v611** (5:16 PM) Rain now brings in a wet haze that starts close by and drifts in thicker and thinner banks, the mountains fade away in a downpour instead of standing sharp through it, the mountains' feet sit in the same haze as the far lake on a clear day, raindrops are finer and take the day's light (no more white streaks at night), and the curved arcs that showed in the sky in rain are gone.
 
 ## Friday, December 11, 2026
