@@ -1,7 +1,7 @@
 // Corley's Island build-time tracking, read as data by build.html and the master dashboard. Add a version entry when one ships.
 window.EFFORT = {
  "project": "Corley's Island",
- "updated": "2026-12-14T23:16:00Z",
+ "updated": "2026-12-15T05:24:00Z",
  "rateUsd": 100,
  "method": {
   "dh": "Developer hours without AI: what one experienced three.js developer would need to build each version's features by hand, judged feature by feature.",
@@ -300,9 +300,9 @@ window.EFFORT = {
   },
   {
    "d": "2026-12-14",
-   "dh": 5,
-   "act": 0.5,
-   "versions": 1
+   "dh": 6,
+   "act": 1,
+   "versions": 2
   }
  ],
  "extra": [
@@ -5811,6 +5811,15 @@ window.EFFORT = {
    "tris": 6394189,
    "chars": 3461519,
    "what": "Rain now brings in a wet haze that starts close by and drifts in thicker and thinner banks, the mountains fade away in a downpour instead of standing sharp through it, the mountains' feet sit in the same haze as the far lake on a clear day, raindrops are finer and take the day's light (no more white streaks at night), and the curved arcs that showed in the sky in rain are gone."
+  },
+  {
+   "v": 612,
+   "asked": "2026-12-14T23:16:00-06:00",
+   "live": "2026-12-14T23:24:24-06:00",
+   "dh": 1,
+   "tris": 6398723,
+   "chars": 3461709,
+   "what": "No change to how it looks: after a shower the rain haze's drifting banks now switch off completely, so the dry world no longer pays for working them out at every pixel."
   }
  ]
 };
