@@ -520,7 +520,7 @@ function tourResults(){
     ...rows.map(r=>`${r.name} | ${r.avg.toFixed(1)} avg FPS | ${r.low.toFixed(0)} 1% low | ${Math.round(r.worst)} ms worst | ${r.stut} stutters | main thread ${r.cpu.toFixed(1)} ms (95% ${r.cpu95.toFixed(1)})${r.gpu!==null?` | GPU ${r.gpu.toFixed(1)} ms (95% ${r.gpu95.toFixed(1)}${gpTxt(r)?'; '+gpTxt(r):''})`:''} | ${Math.round(r.use*100)}% of the frame busy | ${fmtTris(r.tris)} tris | ${Math.round(r.calls)} calls${r.stuck?' | stuck '+r.stuck+'x':''}${r.sys.length?' | '+r.sys.map(([k,ms])=>`${k} ${ms.toFixed(1)}`).join(', '):''}`),
     'Triangles by kind (a frame every 2 s, averaged):',...triRows.map(r=>`${r.name} | view ${triTxt(r.tk)} | shadows ${triTxt(r.tk,1)}`),
     'Draws in the view by kind (the same frames):',...triRows.map(r=>`${r.name} | ${drawTxt(r.tk)}`),
-    'Draws by name in town (people, models, props, street things, doors, rooms and furniture; the same frames):',...triShow.map(r=>`${r.name} | `+Object.entries(r.tk.nm||{}).sort((x,y)=>y[1]-x[1]).slice(0,30).map(([k,v])=>`${k} ${(v/r.tk.n).toFixed(1)}`).join(', ')),
+    'Draws by name in town (people, models, props, street things, doors, rooms and furniture; the same frames):',...triShow.filter(r=>r.name!==TOUR_BARLEG).map(r=>`${r.name} | `+Object.entries(r.tk.nm||{}).sort((x,y)=>y[1]-x[1]).slice(0,25).map(([k,v])=>`${k} ${(v/r.tk.n).toFixed(1)}`).join(', ')),
     // (item 253) the kinds that gained or lost draws in town since the last run like this one
     drGain,
     slowHead,...slowL.slice(0,14).map(slowTxt),
@@ -559,9 +559,12 @@ function tourProgWho(q){let who='';try{scene.traverse(o=>{if(who||!o.material)re
     for(const p of pp.values())if(p===q){let s='';for(let a=o;a&&!s;a=a.parent)s=a.userData.pfSrc||'';const e=o.matrixWorld.elements;
       who=`: ${o.name||o.type}${o.isInstancedMesh?' (instanced)':''}${o.userData.sm?' (joined still things)':''}${s?', '+s:''} at ${Math.round(e[12])}, ${Math.round(e[14])}${m.transparent?', see-through':''}${m.map?'':', no picture'}`}}})}catch(e){}
   return who||': held by nothing in the scene (a pass of its own)'}
-function tourPutText(t){const i=t.lastIndexOf('\nNew shaders in the tour: '),j=t.indexOf('\nLegs:');return (i>j&&j>0?t.slice(0,j)+t.slice(i)+t.slice(j,i):t).slice(0,40000)}
-function tourPut(r){if(!sync.on)return;const d={line:r.rec.line,sum:{cover:r.rec.cover,frz:r.rec.frz,frzMax:r.rec.frzMax,low:r.rec.low,bar:r.rec.bar,px:renderer.domElement.width+'×'+renderer.domElement.height},legs:r.rec.legs,fails:r.checks.filter(c=>!c.ok).map(c=>c.name),busy:r.rec.busy,text:tourPutText(r.text)};
-  syncRpc('island_tour_put',{p_v:+r.rec.v||0,p_device:r.device,p_gfx:gfxKey,p_kind:r.rec.kind,p_fps:+r.rec.avg.toFixed(2),p_data:d},true).catch(()=>{})}
+function tourPutText(t,max){const i=t.lastIndexOf('\nNew shaders in the tour: '),j=t.indexOf('\nLegs:');return (i>j&&j>0?t.slice(0,j)+t.slice(i)+t.slice(j,i):t).slice(0,max||40000)}
+function tourPut(r){if(!sync.on)return;const d={line:r.rec.line,sum:{cover:r.rec.cover,frz:r.rec.frz,frzMax:r.rec.frzMax,low:r.rec.low,bar:r.rec.bar,px:renderer.domElement.width+'×'+renderer.domElement.height},legs:r.rec.legs,fails:r.checks.filter(c=>!c.ok).map(c=>c.name),busy:r.rec.busy,text:''};
+  // (Dec 16) the table takes at most 40,000 characters of the whole record (text, legs and the rest, as stored): the text
+  // is cut to what is left after the rest, with room for the escapes (a v634 tour's report was refused whole)
+  {const rest=JSON.stringify(d).length;let t=tourPutText(r.text,Math.max(4000,39000-rest));while(t.length>4000&&JSON.stringify(t).length+rest>39000)t=t.slice(0,Math.floor(t.length*0.97));d.text=t}
+  syncRpc('island_tour_put',{p_v:+r.rec.v||0,p_device:r.device,p_gfx:gfxKey,p_kind:r.rec.kind,p_fps:+r.rec.avg.toFixed(2),p_data:d},true).catch(e=>console.warn('tour report not saved',e))}
 
 // the graphics sweep: the tour once at each level (Low, Medium, High, Ultra), a reload between, then one table of all
 // four; the level the player had goes back at the end
