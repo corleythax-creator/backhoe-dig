@@ -1,7 +1,7 @@
 // Corley's Island build-time tracking, read as data by build.html and the master dashboard. Add a version entry when one ships.
 window.EFFORT = {
  "project": "Corley's Island",
- "updated": "2026-12-16T16:33:00Z",
+ "updated": "2026-12-16T16:48:00Z",
  "rateUsd": 100,
  "method": {
   "dh": "Developer hours without AI: what one experienced three.js developer would need to build each version's features by hand, judged feature by feature.",
@@ -312,9 +312,9 @@ window.EFFORT = {
   },
   {
    "d": "2026-12-16",
-   "dh": 23.8,
+   "dh": 24.1,
    "act": 7.5,
-   "versions": 16
+   "versions": 17
   }
  ],
  "extra": [
@@ -6012,6 +6012,15 @@ window.EFFORT = {
    "tris": 6319664,
    "chars": 3498757,
    "what": "The PC tour test lists the top 12 costs on the town legs and times townsfolk routes, manners, dogs, car lights and ground bounce by name."
+  },
+  {
+   "v": 633,
+   "asked": "2026-12-16T10:10:00-06:00",
+   "live": "2026-12-16T10:48:15-06:00",
+   "dh": 0.3,
+   "tris": 6307543,
+   "chars": 3498515,
+   "what": "Loading: undoes v630's extra waits behind the loading screen, which made loads slower."
   }
  ]
 };
