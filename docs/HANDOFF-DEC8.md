@@ -334,3 +334,9 @@ PC reloads (same tab) took 39-118 s against 29-38 s for a new window (v620-v626 
 - storm.js `clMake3D`: the cloud volume's noise shader is compileAsync'd first and waited for between steps (yields
   'wait', which ends clVolTick's 5 ms burst for that frame). Was 2.3-2.7 s idle at storm.js:77 on rows 753/759.
 - Left after v628 (getProgramInfoLog > 1 s on reloads, sync compiles in draws behind the cover): rain.js:170 (`rcRender`), main.js:730 (`warmDraw`), post.js:280 (main draw into postRT).
+- main.js `shBld()` (in `loadHold`, and rain.js `rainCover` behind the cover): while any program in
+  `renderer.info.programs` reports `isReady()` false, nothing is drawn behind the cover, at most `SH_BLD_MAX` 12 s in
+  all; mark "Held while shaders built". Aimed at the main.js:730 / post.js:280 / rain.js:170 waits. Headless never
+  holds (no KHR_parallel_shader_compile there), so only a PC report shows its effect: check cover time did not grow.
+- main.js `warmNearTick`: a near thing whose shaders were never asked for (`warmPend` 1) was left to be drawn (and
+  built on the spot) as before.

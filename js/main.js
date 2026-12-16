@@ -618,7 +618,14 @@ function ltOtherTick(){const O=ltOther;if(O.busy||bench.on||vrOn()||!warmAll&&!L
 // 8.5 s freeze in the owner's v439 loading)
 // (and while a far batch's shaders or the island machines' are being built, v567: the first whole frame behind the cover
 // was drawn the moment the first far batch began building, and waited 10.6 s behind it in the owner's v564 load)
-function loadHold(){if(LOADP.done||bench.on||vrOn())return false;const W=warmAll;return !W||!W.mats||W.pend>0||ltOther.busy||warmFar.busy&&!warmFar.pre&&performance.now()-warmFar.b0<20000||warmNear.busy&&performance.now()-warmNear.b0<20000}
+// (v629) behind the cover, while the card is still building shaders already asked for, nothing is drawn: a draw then
+// waits for the ones it needs with the page held (getProgramInfoLog), 1.5 to 5.5 s at a time in the main draw, the warm
+// draws and the rain's cover map on the owner's v627/v628 reloads (rows 742-759). At most SH_BLD_MAX held in all
+function shBld(){const S=shBldS,now=performance.now();if(LOADP.done||S.ms>=SH_BLD_MAX)return false;if(now-S.last<100)return S.v;
+  if(S.v)S.ms+=now-S.last;S.last=now;let v=false;for(const p of renderer.info.programs||[])if(p.isReady&&!p.isReady()){v=true;break}
+  if(S.v&&!v&&now-S.t0>500)pfMark('Held while shaders built',S.t0,`${Math.round(S.ms)} ms held in all`);if(v&&!S.v)S.t0=now;S.v=v;return v}
+const shBldS={v:false,last:0,ms:0,t0:0},SH_BLD_MAX=12000;
+function loadHold(){if(LOADP.done||bench.on||vrOn())return false;const W=warmAll;return !W||!W.mats||W.pend>0||ltOther.busy||warmFar.busy&&!warmFar.pre&&performance.now()-warmFar.b0<20000||warmNear.busy&&performance.now()-warmNear.b0<20000||shBld()}
 // the sun's shadow pass draws every caster with a depth material of three.js's own (WebGLShadowMap getDepthMaterial),
 // whose shaders were only built at the first real frame, one after another (about 15 of them: most of the 9 s freeze
 // at the end of loading on Windows). The same materials are made here, set as three.js would set them (picture, cut-out,
