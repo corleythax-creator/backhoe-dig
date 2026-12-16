@@ -803,7 +803,7 @@ function loadReportTick(){if(!LOADP.done||loadRep===2)return;const at=performanc
   try{const E=window.EFFORT,v=E&&E.versions?+E.versions[E.versions.length-1].v||0:0,gl=renderer.getContext();
     const d={at:loadRep===2?300:60,cover:Math.round(PF_BOOT.done),steps:PF_BOOT.steps,shWait:Math.round(shBusy.max),cold:!!LOADP.cold,sum:repHud.sum||'',programs:renderer.info.programs.length,
       parallel:!!gl.getExtension('KHR_parallel_shader_compile'),long:PF_BOOT.long.filter(l=>l[1]>=200).slice(0,200).map(l=>[Math.round(l[0]),Math.round(l[1])]),
-      tl:PF_BOOT.tl.filter(r=>r[2]>=200||/Far world|Near world|Shader pass|Slow frame|Street|Lamps|Resolution|JS memory|Graphics context|Town (kind|near|all)|Shaders being/.test(r[0])).slice(0,400),
+      tl:PF_BOOT.tl.filter(r=>r[2]>=200||/Far world|Near world|Shader pass|Slow frame|Street|Lamps|Resolution|JS memory|Graphics context|Sky shaders|Town (kind|near|all)|Shaders being/.test(r[0])).slice(0,400),
       // (how much picture memory the game asks of the graphics card, v492: every texture in the scene, packed ones at a
       // byte a pixel, the rest at four, a third more with mipmaps, and the six biggest; and the off-screen pictures)
       mem:loadMem(),
