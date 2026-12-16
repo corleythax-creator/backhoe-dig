@@ -347,3 +347,8 @@ PC reloads (same tab) took 39-118 s against 29-38 s for a new window (v620-v626 
   and took 10 s instead of 3-4 after the town was in. v633 takes v630's two waits out again (back to v629's loading).
   Still seen: warmVm's warmDraw of the gun model waits 1-3 s in "Shader pass set-up"; row 770 a forgetown building's
   first draw 9.3 s (shader asked 15 s before; WARM_HOLD did not catch it: cause not known).
+- PC rows 760-808: in slow loads a late long-haired close-up townsperson brought three new shaders (Human Forge
+  heroSway's key `hfsw_g`: hair hung from guides, `U.hfHg`), 5-11 s, and "Far world all built" waited for them.
+  v636: townfolk.js `tfUhBoot` loads, after the first close-up, a long-haired one (`TF_LONG_HAIR`) when the first was
+  short-haired (`U.long` set from the material's key), so both sets are built behind the cover. Headless: both keys
+  built before the cover; the load was ~38 s against ~31-33 s (one more close-up to fetch and build): A/B on the PC.
