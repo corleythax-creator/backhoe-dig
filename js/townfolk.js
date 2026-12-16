@@ -413,12 +413,18 @@ function tfUhPre(cx,cz){const U=tf.F.uh,now=performance.now();if(U.busy||now<(U.
 // behind the loading cover on Ultra: one hero loaded and warmed, so the ultra skin's shader is compiled before play
 // (start.js waits for it through tfReady)
 function tfUhBoot(){const F=tf.F;if(!tfUhOn()||F.uhBoot||!tf.chars||!tf.chars.length)return;const B=tf.M[tf.chars[0].id];if(!B||!B.fg||B.fg===1)return;
-  const U=F.uh||(F.uh={free:[],res:[],busy:0});if(U.busy)return;F.uhBoot=1;tfUhLoad(tf.chars[0].id,()=>{F.uhBoot=2})}
+  const U=F.uh||(F.uh={free:[],res:[],busy:0});if(U.busy)return;F.uhBoot=1;
+  // (v636) and, when the first is short-haired, one long-haired close-up too: long hair hung from guides is another
+  // three shaders (Human Forge's 'hfsw_g' key), built 5 to 11 s late on the owner's loads when the first such person
+  // came near, the far world and the cover waiting for them (PC rows 769-808: island_f25_capri, f15_pack, k8_girl...)
+  tfUhLoad(tf.chars[0].id,()=>{const L=!U.long&&tf.chars.find(c=>TF_LONG_HAIR.includes(c.id));if(L&&L.id!==tf.chars[0].id)tfUhLoad(L.id,()=>{F.uhBoot=2});else F.uhBoot=2})}
+// close-up townspeople whose hair hangs from guides (Human Forge's hairGuides; the v635 PC test's list)
+const TF_LONG_HAIR=['f15_pack','k8_girl','f25_capri','f70_cardigan','f80_jacket','cal_f'];
 function tfUhUse(id){const U=tf.F.uh,i=U.res.indexOf(id);if(i>=0)U.res.splice(i,1);U.res.push(id)}
 function tfUhLoad(body,done){const F=tf.F,U=F.uh,id='island_'+body,fin=()=>{if(done)done()};U.busy=1;tfUhUse(id);
   F.f.hero(id,{ultra:true,autoLod:false,castShadow:!!gfxCur.pbr,receiveShadow:true}).then(h=>{U.busy=0;if(!h.ultra){h.dispose();fin();return}
     if(window.HumanForgeFace)try{HumanForgeFace.rig(THREE,h)}catch(e){console.warn('townsfolk face:',e)}
-    h.object.traverse(o=>{if(o.isMesh){const M=o.material;M.envMap=skyEnv;M.envMapIntensity=0.5;tfSkinLook(M);o.castShadow=!!gfxCur.pbr}});h.object.visible=false;scene.add(h.object);(U.types||(U.types={}))[id]=h.type;
+    h.object.traverse(o=>{if(o.isMesh){const M=o.material;try{if(M.customProgramCacheKey&&/^hfsw_g/.test(M.customProgramCacheKey()))U.long=1}catch(e){}M.envMap=skyEnv;M.envMapIntensity=0.5;tfSkinLook(M);o.castShadow=!!gfxCur.pbr}});h.object.visible=false;scene.add(h.object);(U.types||(U.types={}))[id]=h.type;
     U.busy=1;return gpuWarm(h.object).then(()=>{U.busy=0;tfUhPool(h);fin()})})
     .catch(e=>{U.busy=0;fin();console.warn('townsfolk ultra:',id,e)})}
 function tfUhFree(p){const h=p.uh;p.uh=null;h.object.visible=false;tfUhHold(null,h);tfUhReach(null,h);tfUhPool(h)}
