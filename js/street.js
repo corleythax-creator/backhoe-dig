@@ -112,8 +112,8 @@ function stlVanGo(){const M=tf.cars.van;if(!M)return false;const L=stlVanTargets
     const s=new THREE.Sprite(hm);s.scale.setScalar(0.7);s.position.copy(b.position);s.userData.halo=1;hz.add(s)}
   hz.visible=false;c.g.add(hz);c.hz=hz;stl.van=c;return true}
 // ---------- at the stop: the bus's doors, and the van's drop ----------
-function stlArrive(c){const S=c.S,h=c.yaw,fx=Math.sin(h),fz=Math.cos(h),rx=-Math.cos(h),rz=Math.sin(h),P=(o,r)=>[c.x+fx*o+rx*r,c.z+fz*o+rz*r];S.t=0;
-  if(S.k==='bus'){stl.hiss.push([c.x,c.z,1]);S.fd=P(c.len/2-1.25,c.wid/2+0.4);S.rd=P(-1.0,c.wid/2+0.4);S.off=Math.random()<0.2?0:1+((Math.random()*(1+townBusy()*2.5))|0);S.offT=1.4;
+function stlArrive(c){if(typeof rtArrive==='function'&&rtArrive(c))return;const S=c.S,h=c.yaw,fx=Math.sin(h),fz=Math.cos(h),rx=-Math.cos(h),rz=Math.sin(h),P=(o,r)=>[c.x+fx*o+rx*r,c.z+fz*o+rz*r];S.t=0;
+  if(S.k==='bus'){stl.hiss.push([c.x,c.z,1]);S.fd=P(c.fdO??c.len/2-1.25,c.wid/2+0.4);S.rd=P(-1.0,c.wid/2+0.4);S.off=c.offN!=null?c.offN:Math.random()<0.2?0:1+((Math.random()*(1+townBusy()*2.5))|0);S.offT=1.4;
     stl.wait.forEach((p,i)=>stlBoard(p,i*0.9));return}
   // the van: the driver gets out on the street side, round the back for the parcel and in through the shop's door
   c.dbl=1;const p=c.drv,E=S.E;if(!p)return;c.drv=null;const A=P(0.9,-(c.wid/2+0.45)),B=P(-(c.len/2+0.7),-0.3),C=P(-(c.len/2+0.7),c.wid/2+0.25),
