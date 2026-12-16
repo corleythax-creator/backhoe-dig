@@ -16,7 +16,11 @@ const reduceMotion=matchMedia('(prefers-reduced-motion: reduce)').matches;
 
 // ---------- renderer / scene ----------
 const canvas=$('#view');
+// (v625: timed, with a first answer from the card: on a reload the owner's PC stalls 3 to 10 s in this file while the
+// old page is cleared, and this says whether making the graphics context is where it waits)
+const rendererT0=performance.now();
 const renderer=new THREE.WebGLRenderer({canvas,antialias:true});
+try{const t1=performance.now();renderer.getContext().getParameter(renderer.getContext().VERSION);pfMark('Graphics context made',rendererT0,`created in ${Math.round(t1-rendererT0)} ms, first answer from the card ${Math.round(performance.now()-t1)} ms later · this file began at ${Math.round(rendererT0)} ms`)}catch(e){}
 // a skinned model's bone numbers (skinIndex) are kept as floats, not the whole bytes its file holds: on Windows the
 // browser draws through Direct3D, where a shader fed whole-number vertex data is built a second time, there and then,
 // the first time it draws such a model (it cannot be built ahead: only the draw tells it), a freeze of a second or
