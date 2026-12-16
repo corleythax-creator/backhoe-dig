@@ -287,10 +287,10 @@ function tfBlendSet(p,c,i,dt){const A2=c.object.geometry.attributes.hfAnim2;if(!
 // seat's middle, its seat 18 in up like the rooms' chairs and benches), driving (its seat 14 in up: lifted to where the
 // old seated pose's seat was, 18 in over p.y), or standing easy or talking (staff and customers)
 function tfFgClip(p,c,dt,hp,die){let k=die?die.k:p.cower>0&&!hp&&c.clips.cower?'cower':p.cop&&p.aim>0&&!hp&&c.clips.point?'point':hp&&(p.dead||p.hurt)?(hp.kneel?'sit':'idle'):p.drv?'drive':p.sit?'sit':p.spd>(p.fk==='walk'?0.15:0.3)?'walk':0;
-  if(!k){if(p.fk!=='idle'&&p.fk!=='talk'||p.t>(p.tp??0)+1)p.tk=Math.random()<(p.room?p.spot.staff?0.5:p.spot.chat?0.85:0.35:0.06);p.tp=p.t;k=p.tk?'talk':'idle';
+  if(!k){if(p.fk!=='idle'&&p.fk!=='talk'||p.t>(p.tp??0)+1)p.tk=Math.random()<(p.room?p.spot.staff?0.5:p.spot.chat?0.85:0.35:p.mnChat>performance.now()/1000?0.75:0.06);p.tp=p.t;k=p.tk?'talk':'idle';
     // saying a line (talk.js talkShow): the talk clip, gesturing; told one: standing still to listen, not gesturing too
     const n=performance.now()/1000;if(p.tkSay>n)k='talk';else if(p.tkHear>n)k='idle'}
-  if(k==='walk'&&p.flee>0&&p.spd>2.2&&c.clips.run)k='run';
+  if(k==='walk'&&(p.flee>0&&p.spd>2.2||p.mnJog&&p.spd>2)&&c.clips.run)k='run';
   // what they are doing with their hands (acts.js): eating, pouring, on the phone, listening...
   if(!die&&!hp&&!p.drv&&!(p.cower>0)&&typeof acClip==='function')k=acClip(p,k,c);
   if(k==='walk'){const w=tfWalkOf(p);if(c.clips[w])k=w}
@@ -308,7 +308,7 @@ function tfLean(p){const n=performance.now()/1000,dt=Math.min(0.1,n-(p.lnT||n));
   const k=TU.tfLean??1,on=k>0&&!p.sit&&!p.drv&&dt>0;let w=0,acc=0;
   if(on){let d=p.yaw-p.lnY;d=Math.atan2(Math.sin(d),Math.cos(d));w=Math.abs(d)<0.6?d/dt:0;acc=((p.spd||0)-p.lnV)/dt}
   p.lnY=p.yaw;p.lnV=p.spd||0;const v=on?p.spd||0:0,e=Math.min(1,dt*5);
-  p.lnS+=(clamp(-v*w/9.8*0.3*k,-0.06,0.06)-p.lnS)*e;p.lnF+=(clamp((0.011*v+0.012*clamp(acc,-2,2))*k,-0.03,0.07)-p.lnF)*e}
+  p.lnS+=(clamp(-v*w/9.8*0.3*k,-0.06,0.06)-p.lnS)*e;p.lnF+=(clamp((0.011*v+0.012*clamp(acc,-2,2))*k+(on?p.mnH||0:0),-0.03,0.12)-p.lnF)*e}
 const tfDieFor=(p,c)=>(p.hit&&c.clips.fall_down&&tfFdOf(p,c))||(p.dead&&!p.sit&&c.clips.die_b?tfDieOf(p):null);
 // shot, on High and Ultra (the mocap_action pack): whoever is hit and stays up (an arm, a leg, the gut, slumping)
 // staggers first (hit_chest, eased in and out, then on as before: running off, going down on a leg, kneeling); one shot
@@ -367,7 +367,9 @@ function tfFgLook(p,c,i,dt,hp){if(!c.turn)return;const n=performance.now()/1000;
       if(p.glT&&n>p.glT){p.glT=0;p.glA=n+(4+Math.random()*10)/Math.max(0.2,gk)}
       if(p.glT){tx=me.x;ty=me===wk?wk.y+1.6:me.y;tz=me.z;ok=true}}
     if(ok){let a=Math.atan2(tx-p.x,tz-p.z)-p.yaw;a=Math.atan2(Math.sin(a),Math.cos(a));
-      if(Math.abs(a)<2.1){y=clamp(a,-1.15,1.15);pt=clamp(Math.atan2(p.y+1.55*(p.sc||1)-ty,Math.max(0.5,Math.hypot(tx-p.x,tz-p.z))),-0.35,0.35)}}}
+      if(Math.abs(a)<2.1){y=clamp(a,-1.15,1.15);pt=clamp(Math.atan2(p.y+1.55*(p.sc||1)-ty,Math.max(0.5,Math.hypot(tx-p.x,tz-p.z))),-0.35,0.35)}}
+    // where a walker's eyes go on their own (manner.js: both ways at a curb, a passing car, shop windows)
+    else if(p.mnGO&&p.mnGt>n){y=p.mnGY;pt=p.mnGP}}
   const e=Math.min(1,dt*4);p.lkY=(p.lkY||0)+(y-(p.lkY||0))*e;p.lkP=(p.lkP||0)+(pt-(p.lkP||0))*e;c.turn(i,p.lkY,p.lkP)}
 // ---------- Ultra graphics close up (gfxCur.fgUltra, not phones): the few townsfolk nearest the camera, within
 // TU.tfUltraR, swap from their crowd copy to a hero on their ultra mesh (Human Forge's ultra tier, ~100k triangles,
@@ -680,30 +682,31 @@ function tfXOk(w){const [mx,mz]=tfAt(w,w.len/2);for(const c of tf.drive){const o
 function tfTurn(p,a,dt){a=Math.atan2(Math.sin(a),Math.cos(a));const r=(TU.tfTurn??3.5)*dt;p.yaw+=clamp(a*Math.min(1,dt*7),-r,r);return Math.max(0.35,1-Math.max(0,Math.abs(a)-0.35)*0.55)}
 function tfWalkStep(p,dt){
   if(p.inside>0){p.inside-=dt;if(p.inside<=0){p.inside=0;if(p.car){p.path=tfLine(p.path.p.slice().reverse());p.s=0;p.back=true}}return}
-  let dx,dz,x,z;
+  let dx,dz,x,z;if(typeof mnrTick==='function')mnrTick(p,dt);
   if(p.path){if(p.s>=p.path.len){if(p.back){const c=p.car;c.boardT=1.2;c.ped=null;c.drv=p;Object.assign(p,{drv:c,sit:1,path:null,back:false});tfDriverPlace(c);return}p.inside=p.dlv?5+Math.random()*5:15+Math.random()*50;p.spd=0;return}
     [x,z,dx,dz]=tfAt(p.path,p.s)}
-  else{const w=p.w,[ax,az,ex,ez]=tfAt(w,p.s);dx=ex*p.dir;dz=ez*p.dir;x=ax-dz*p.side;z=az+dx*p.side;
+  else{const w=p.w,[ax,az,ex,ez]=tfAt(w,p.s),sd=p.side+(p.mnS||0);dx=ex*p.dir;dz=ez*p.dir;x=ax-dz*sd;z=az+dx*sd;
     // at a walk's end: on to another (round the corner, over a crosswalk, into the store) or turn back
     if(p.dir>0&&p.s>=w.len||p.dir<0&&p.s<=0){const n=p.dir>0?w.b:w.a;if(n.door&&!p.wait){p.inside=8+Math.random()*30;p.x=n.x;p.z=n.z}tfPick(p,n,w);return}
     // now and then a look in a shop window (the shops face the street: away from it)
-    if(!w.x&&p.wait<=0&&Math.random()<dt*0.035&&(Math.abs(x)>MSX-0.6&&Math.abs(x)<MSX+0.7&&z<724||Math.abs(Math.abs(z-MST.cz)-5.15)<0.7)){p.wait=3+Math.random()*6;
-      p.look=Math.abs(z-MST.cz)<6&&Math.abs(x)>MSX+1?(z<MST.cz?N_:S_):(x<0?W_:E_)}
-    p.xw=false;if(w.x&&!p.xok&&(p.dir>0?p.s<0.6:p.s>w.len-0.6)){if(tfXOk(w))p.xok=true;else{p.spd=0;p.xw=true;p.amp+=(0-p.amp)*Math.min(1,dt*6);return}}
+    // (and in a hard rain, with no umbrella, under a shop's front facing the street till it eases: manner.js)
+    if(!w.x&&p.wait<=0&&(Math.abs(x)>MSX-0.6&&Math.abs(x)<MSX+0.7&&z<724||Math.abs(Math.abs(z-MST.cz)-5.15)<0.7)){const sl=Math.abs(z-MST.cz)<6&&Math.abs(x)>MSX+1?(z<MST.cz?N_:S_):(x<0?W_:E_),sh=typeof mnrShel==='function'?mnrShel(p,dt,sl):-1;
+      if(sh>=0||Math.random()<dt*0.035){p.wait=sh>=0?20+Math.random()*30:3+Math.random()*6;p.shel=sh>=0?0.01:0;p.look=sl;if(sh>=0){p.x+=Math.sin(sl)*sh;p.z+=Math.cos(sl)*sh;p.look+=Math.PI}}}
+    p.xw=false;if(w.x&&!p.xok&&(p.dir>0?p.s<0.6:p.s>w.len-0.6)){if(typeof mnrCurb==='function'&&mnrCurb(p,dt)){p.spd=0;p.amp+=(0-p.amp)*Math.min(1,dt*6);tfTurn(p,Math.atan2(dx,dz)-p.yaw,dt);return}if(tfXOk(w))p.xok=true;else{p.spd=0;p.xw=true;p.amp+=(0-p.amp)*Math.min(1,dt*6);return}}
     // at a side street's mouth (SUB_APRONS, suburbs.js) with a car turning in or out: wait at its edge
     if(!w.x)for(const A of SUB_APRONS){const ox=A[0]-x;if(Math.abs(ox)<4.6&&Math.abs(ox)>3.1&&ox*dx>0&&z>A[1]-0.6&&z<A[2]+0.6&&
       tf.drive.some(c=>c.v>0.3&&Math.abs(c.x-A[0])<9&&Math.abs(c.z-(A[1]+A[2])/2)<10)){p.spd=0;p.amp+=(0-p.amp)*Math.min(1,dt*6);return}}}
   if(p.wait>0){p.wait-=dt;p.spd=0;p.amp+=(0-p.amp)*Math.min(1,dt*6);let d=p.look-p.yaw;d=Math.atan2(Math.sin(d),Math.cos(d));p.yaw+=d*Math.min(1,dt*3);return}
   // held up a while by someone in the way: step to the other side, and if that does not do it, edge round them
   if(p.ghost>0)p.ghost-=dt;const bl=tfBlocked(p,dx,dz,0.9);p.blk=bl?p.blk+dt:0;if(p.blk>2){if(!p.path&&!p.flip){p.side=-p.side;p.flip=1}else{p.ghost=2.5;p.flip=0}p.blk=0}
-  const tk=tfTurn(p,Math.atan2(dx,dz)-p.yaw,dt);p.spd+=((bl?0:p.vt*tk)-p.spd)*Math.min(1,dt*(bl?8:2));const ds=p.spd*dt;
+  const tk=tfTurn(p,Math.atan2(dx,dz)-p.yaw,dt);p.spd+=((bl?0:Math.min(p.vt*tk*(p.mnK||1),p.mnCap??9))-p.spd)*Math.min(1,dt*(bl?8:2));const ds=p.spd*dt;
   if(p.path)p.s+=ds;else{const s0=p.s;p.s=Math.min(p.w.len,Math.max(0,p.s+ds*p.dir));if(p.w.ents&&p.w.ents.length)tfEntCross(p,s0)}
   p.x+=(x-p.x)*Math.min(1,dt*8);p.z+=(z-p.z)*Math.min(1,dt*8);
   p.amp+=(Math.min(1,p.spd/1.2)*0.42-p.amp)*Math.min(1,dt*6);p.ph+=p.spd*dt*Math.PI*2/(1.5*p.sc)}
 // at node n (come by walk w): the next walk, not straight back unless it is a dead end (where they may stop a moment)
 // On an errand (p.goal, talk.js talkErrand) they take the walk that leads to its node soonest, and mark it reached there.
 function tfPick(p,n,w){if(p.goal&&n===p.goal.n)p.goal.here=1;let opts=n.e.filter(e=>e!==w);if(!opts.length){opts=[w];if(Math.random()<0.4){p.wait=2+Math.random()*4;p.look=p.yaw+Math.PI}}
-  const gw=p.goal&&p.goal.w,e=gw&&gw!==w&&(gw.a===n||gw.b===n)?gw:p.goal&&!p.goal.here&&tfGoalPick(n,opts,p.goal.n)||opts[(Math.random()*opts.length)|0];p.w=e;p.xok=false;p.dir=e.a===n?1:-1;p.s=p.dir>0?0:e.len}
+  const gw=p.goal&&p.goal.w,e=gw&&gw!==w&&(gw.a===n||gw.b===n)?gw:p.goal&&!p.goal.here&&tfGoalPick(n,opts,p.goal.n)||opts[(Math.random()*opts.length)|0];p.w=e;p.xok=false;p.dir=e.a===n?1:-1;if(typeof mnrNewWalk==='function')mnrNewWalk(p);p.s=p.dir>0?0:e.len}
 // ---------- errands: the shortest way along the walks to a node ----------
 // each node's distance to node g along the walks (Dijkstra, kept per goal; the walks never change while the game runs)
 const TF_DIST=new Map();

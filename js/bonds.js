@@ -52,7 +52,7 @@ function bdScene(p,n){const f=[],r=[];for(const q of tf.people){if(q===p||talkKi
 function bdTick(dt){if(!tf.on||!TALK.lib)return;if((BD.t+=dt)<1)return;BD.t=0;const now=performance.now()/1000,H=TALK.here;
   for(let i=0;i<H.length;i++)for(let j=i+1;j<H.length;j++){const p=H[i],q=H[j];if(p.room||q.room||p.drv||q.drv||talkKid(p)||talkKid(q))continue;
     const d=Math.hypot(p.x-q.x,p.z-q.z);if(d>4.5||d<1)continue;const k=bdKey(tfWho(p),tfWho(q));if(now-(BD.met.get(k)||-1e9)<240)continue;const v=bdOf(p,q);
-    if(v>0.45){BD.met.set(k,now);const [a,b]=Math.random()<0.5?[p,q]:[q,p];talkFace(a,2.5,b.x,b.z);talkFace(b,2.5,a.x,a.z);bdSay(a,'bd_hi',{name:talkName(b).split(' ')[0]});bdAdd(p,q,0.01)}
+    if(v>0.45){BD.met.set(k,now);const [a,b]=Math.random()<0.5?[p,q]:[q,p];const st=typeof mnrChat==='function'?mnrChat(a,b):2.5;talkFace(a,st,b.x,b.z);talkFace(b,st,a.x,a.z);bdSay(a,'bd_hi',{name:talkName(b).split(' ')[0]});bdAdd(p,q,0.01)}
     else if(v<-0.35){BD.met.set(k,now);const [a,b]=Math.random()<0.5?[p,q]:[q,p];if(Math.random()<0.6)bdSay(a,'bd_snub',{name:talkName(b).split(' ')[0]})}}
   const day=fuelDayNo();if(BD.day==null)BD.day=day;if(day>BD.day){const f=Math.pow(0.97,Math.min(30,day-BD.day));for(const k in BD.l)BD.l[k][0]*=f;BD.day=day;BD.dirty=true}
   if((BD.saveT=(BD.saveT||0)+1)>=10){BD.saveT=0;bdSave()}}
