@@ -4,6 +4,7 @@ Every version of Corley's Island, newest first, grouped by the day it went live 
 
 ## Wednesday, December 16, 2026
 
+- **v635** (12:15 PM) Island tour test reports are cut to fit the results table again (v634's longer report was refused whole).
 - **v634** (11:21 AM) About 12,600 trees stand on the lower slopes of the mountains across the lake, turning with the seasons, in one draw (Graphics: Far-shore woods). The PC tour test names the town's draws by thing.
 - **v633** (10:48 AM) Loading: undoes v630's extra waits behind the loading screen, which made loads slower.
 - **v632** (10:33 AM) The PC tour test lists the top 12 costs on the town legs and times townsfolk routes, manners, dogs, car lights and ground bounce by name.
