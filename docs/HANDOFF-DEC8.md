@@ -355,3 +355,8 @@ PC reloads (same tab) took 39-118 s against 29-38 s for a new window (v620-v626 
 - v637 A/B vs v635 (PC, local copies): 35.9 vs 40.9 s average over six loads each (not proven); hfsw_g still asked
   at 15-24 s. v638: `tfUhBoot` starts as soon as Human Forge is in (no wait for the first crowd), the long-haired
   close-up first, then a short-haired one. Headless: both sets built, load ~30 s (v637 ~38 s).
+- v639 A/B vs v635: no gain (35.2 vs 32.1 s; v635 itself drifted 40.9 -> 32.1 between hours). The wait moves to
+  whatever shader is asked for last (short-hair set, forgetown see-through and brewery instanced shaders, unnamed ones
+  asked at ~31 s). v641 takes the extra long-haired close-up out again (back to v635's tfUhBoot, guard limits back).
+  Idea left: ask for the whole fixed list of ~286 shaders early with stand-ins. Also: the first load after a release
+  whose shaders changed is cold (row 832, v639: 56 s, 20 s of rebuild), the next ~28 s.

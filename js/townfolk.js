@@ -412,21 +412,15 @@ function tfUhPre(cx,cz){const U=tf.F.uh,now=performance.now();if(U.busy||now<(U.
   const id=ids.find(i=>!have.has(i));if(id)tfUhLoad(id.slice(7))}
 // behind the loading cover on Ultra: one hero loaded and warmed, so the ultra skin's shader is compiled before play
 // (start.js waits for it through tfReady)
-function tfUhBoot(){const F=tf.F;if(!tfUhOn()||F.uhBoot||!tf.chars||!tf.chars.length)return;
-  const U=F.uh||(F.uh={free:[],res:[],busy:0});if(U.busy)return;F.uhBoot=1;
-  // (v637) a long-haired close-up too: long hair hung from guides is another three shaders (Human Forge's 'hfsw_g' key,
-  // body_hi/md/ultra), built 5 to 11 s late on the owner's loads when the first such person came near, the far world and
-  // the cover waiting for them (PC rows 769-808). (v638) the long-haired one first, and both as soon as Human Forge is
-  // in, not after the first crowd: asked for at 15 to 24 s on v637, built 0.4 to 12 s after, depending on the queue
-  const L=tf.chars.find(c=>TF_LONG_HAIR.includes(c.id)),S=tf.chars.find(c=>!TF_LONG_HAIR.includes(c.id)),Q=[L,S].filter(Boolean).map(c=>c.id);
-  if(!Q.length)Q.push(tf.chars[0].id);const next=()=>{const id=Q.shift();if(id===undefined){F.uhBoot=2;return}tfUhLoad(id,next)};next()}
-// close-up townspeople whose hair hangs from guides (Human Forge's hairGuides; the v635 PC test's list)
-const TF_LONG_HAIR=['f15_pack','k8_girl','f25_capri','f70_cardigan','f80_jacket','cal_f'];
+function tfUhBoot(){const F=tf.F;if(!tfUhOn()||F.uhBoot||!tf.chars||!tf.chars.length)return;const B=tf.M[tf.chars[0].id];if(!B||!B.fg||B.fg===1)return;
+  // (v637-v639 also booted a long-haired close-up, early, for its three 'hfsw_g' shaders: A/B tests on the owner's PC
+  // showed no gain, the wait moving to whatever shader was asked for last, for 64 MB more pictures; taken out in v641)
+  const U=F.uh||(F.uh={free:[],res:[],busy:0});if(U.busy)return;F.uhBoot=1;tfUhLoad(tf.chars[0].id,()=>{F.uhBoot=2})}
 function tfUhUse(id){const U=tf.F.uh,i=U.res.indexOf(id);if(i>=0)U.res.splice(i,1);U.res.push(id)}
 function tfUhLoad(body,done){const F=tf.F,U=F.uh,id='island_'+body,fin=()=>{if(done)done()};U.busy=1;tfUhUse(id);
   F.f.hero(id,{ultra:true,autoLod:false,castShadow:!!gfxCur.pbr,receiveShadow:true}).then(h=>{U.busy=0;if(!h.ultra){h.dispose();fin();return}
     if(window.HumanForgeFace)try{HumanForgeFace.rig(THREE,h)}catch(e){console.warn('townsfolk face:',e)}
-    h.object.traverse(o=>{if(o.isMesh){const M=o.material;try{if(M.customProgramCacheKey&&/^hfsw_g/.test(M.customProgramCacheKey()))U.long=1}catch(e){}M.envMap=skyEnv;M.envMapIntensity=0.5;tfSkinLook(M);o.castShadow=!!gfxCur.pbr}});h.object.visible=false;scene.add(h.object);(U.types||(U.types={}))[id]=h.type;
+    h.object.traverse(o=>{if(o.isMesh){const M=o.material;M.envMap=skyEnv;M.envMapIntensity=0.5;tfSkinLook(M);o.castShadow=!!gfxCur.pbr}});h.object.visible=false;scene.add(h.object);(U.types||(U.types={}))[id]=h.type;
     U.busy=1;return gpuWarm(h.object).then(()=>{U.busy=0;tfUhPool(h);fin()})})
     .catch(e=>{U.busy=0;fin();console.warn('townsfolk ultra:',id,e)})}
 function tfUhFree(p){const h=p.uh;p.uh=null;h.object.visible=false;tfUhHold(null,h);tfUhReach(null,h);tfUhPool(h)}
