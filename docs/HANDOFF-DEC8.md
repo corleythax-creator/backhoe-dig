@@ -340,3 +340,6 @@ PC reloads (same tab) took 39-118 s against 29-38 s for a new window (v620-v626 
   holds (no KHR_parallel_shader_compile there), so only a PC report shows its effect: check cover time did not grow.
 - main.js `warmNearTick`: a near thing whose shaders were never asked for (`warmPend` 1) was left to be drawn (and
   built on the spot) as before.
+- v629 PC rows 760-766: all loads under 35 s (new 29.4, reloads 26.2/33.8/29.3, after tour 30.7; v628 39.2 and
+  30.6-46.4). PMREM: no new program at the first picture. Left: main.js warmDraw drawing inside the held spells
+  (1.1-4.4 s waits). v630: `warmNearTick` and `warmDrawTick` also wait on `shBld()`.
