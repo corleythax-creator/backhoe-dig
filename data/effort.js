@@ -1,7 +1,7 @@
 // Corley's Island build-time tracking, read as data by build.html and the master dashboard. Add a version entry when one ships.
 window.EFFORT = {
  "project": "Corley's Island",
- "updated": "2026-12-16T23:14:00Z",
+ "updated": "2026-12-16T23:42:00Z",
  "rateUsd": 100,
  "method": {
   "dh": "Developer hours without AI: what one experienced three.js developer would need to build each version's features by hand, judged feature by feature.",
@@ -312,9 +312,9 @@ window.EFFORT = {
   },
   {
    "d": "2026-12-16",
-   "dh": 82.5,
-   "act": 13,
-   "versions": 33
+   "dh": 92.5,
+   "act": 13.5,
+   "versions": 34
   }
  ],
  "extra": [
@@ -6165,6 +6165,15 @@ window.EFFORT = {
    "tris": 6296756,
    "chars": 3595244,
    "what": "Townsfolk: the heads-level change now only raises the two standing clips that bow the head and nobody with a phone out (one at the bus stop stood face to the sky, v646 PC test)."
+  },
+  {
+   "v": 650,
+   "asked": "2026-12-16T16:47:00-06:00",
+   "live": "2026-12-16T17:42:02-06:00",
+   "dh": 10,
+   "tris": 6156884,
+   "chars": 3625842,
+   "what": "Weekends and weekdays feel different: weekday rush hours, children at school on school days and a yellow school bus at the shelter at 7:35 and 3:20, families on weekends with children running ahead, people stopping at the promenade to look at the lake, shopkeepers unlocking and locking their doors, the garbage truck on Tuesday and Friday mornings, the mail carrier Monday to Saturday, and a box truck restocking the places that serve food and drink"
   }
  ]
 };

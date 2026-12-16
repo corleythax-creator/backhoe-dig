@@ -4,6 +4,7 @@ Every version of Corley's Island, newest first, grouped by the day it went live 
 
 ## Wednesday, December 16, 2026
 
+- **v650** (5:42 PM) Weekends and weekdays feel different: weekday rush hours, children at school on school days and a yellow school bus at the shelter at 7:35 and 3:20, families on weekends with children running ahead, people stopping at the promenade to look at the lake, shopkeepers unlocking and locking their doors, the garbage truck on Tuesday and Friday mornings, the mail carrier Monday to Saturday, and a box truck restocking the places that serve food and drink
 - **v649** (5:14 PM) Townsfolk: the heads-level change now only raises the two standing clips that bow the head and nobody with a phone out (one at the bus stop stood face to the sky, v646 PC test).
 - **v648** (4:50 PM) Make your own character: ☰ Play → My character (F4) on foot. Man or woman, age, build, height, face, skin, eyes, hair and about 35 realistic clothes and hats, each in your own colour. Saved and synced.
 - **v647** (4:38 PM) Customers now walk into Lakeside Brewing through its front door and order at its bar, and into The Rusty Anchor and Paddle & Pedal on the waterfront; every seat in those places and Harbor Light can be walked to (booths and tight café tables too). Fixed from the PC test: people no longer rise into the air at Harbor Light's door, customers favour the taproom over the roof in cold or wet weather, and Christmas wreaths hang over doorways instead of in mid-air when the doors open.
