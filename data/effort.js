@@ -1,7 +1,7 @@
 // Corley's Island build-time tracking, read as data by build.html and the master dashboard. Add a version entry when one ships.
 window.EFFORT = {
  "project": "Corley's Island",
- "updated": "2026-12-16T21:56:00Z",
+ "updated": "2026-12-16T22:38:00Z",
  "rateUsd": 100,
  "method": {
   "dh": "Developer hours without AI: what one experienced three.js developer would need to build each version's features by hand, judged feature by feature.",
@@ -312,9 +312,9 @@ window.EFFORT = {
   },
   {
    "d": "2026-12-16",
-   "dh": 50,
-   "act": 11.5,
-   "versions": 29
+   "dh": 60,
+   "act": 12.5,
+   "versions": 31
   }
  ],
  "extra": [
@@ -6129,6 +6129,24 @@ window.EFFORT = {
    "tris": 6321342,
    "chars": 3556212,
    "what": "Sounds by place: rooms murmur with their people (glasses in pubs, cups in cafés, the till in stores) and muffle the outside; the frozen lake creaks, booms and sings with no lapping or gulls over ice; footsteps on boards, snow, ice and wet pavement; the town's cars heard. All made on the sound card, no new files. Fixed a brewery bar crash."
+  },
+  {
+   "v": 646,
+   "asked": "2026-12-16T15:27:00-06:00",
+   "live": "2026-12-16T16:20:33-06:00",
+   "dh": 6,
+   "tris": 6305275,
+   "chars": 3556637,
+   "what": "Townsfolk (High/Ultra): all 32 rebuilt in winter clothes (sweaters, zip hoodies, coats, jeans, boots, knit hats, muted colours) instead of T-shirts, tank and crop tops; no more skin showing through holes at the hips of their trousers (Human Forge's build cut them at rest); heads held level while standing about (Tuning tfHeadUp)."
+  },
+  {
+   "v": 647,
+   "asked": "2026-12-16T15:34:00-06:00",
+   "live": "2026-12-16T16:38:03-06:00",
+   "dh": 4,
+   "tris": 6287739,
+   "chars": 3558476,
+   "what": "Customers now walk into Lakeside Brewing through its front door and order at its bar, and into The Rusty Anchor and Paddle & Pedal on the waterfront; every seat in those places and Harbor Light can be walked to (booths and tight café tables too). Fixed from the PC test: people no longer rise into the air at Harbor Light's door, customers favour the taproom over the roof in cold or wet weather, and Christmas wreaths hang over doorways instead of in mid-air when the doors open."
   }
  ]
 };
