@@ -797,11 +797,14 @@ function bfBuild(L,K,item){const it=bf.lib[L.id],face=L.turn*Math.PI/180,c=Math.
     for(const q of bfSpots(it,K,door,nStaff,nAll)){const [x,z,yl]=q.p,sp={x:X(x,z),z:Z(x,z),y:fy(0)+(q.dy||0),yaw:face+yl};if(q.sit)sp.sit=1;if(q.dy)sp.dy=q.dy;if(q.tb){sp.tf=q.tb[0];sp.th=q.tb[1]}if(q.staff)sp.staff=1;sp.bf=1;rs.spots.push(sp);G.spots.push({sp,o:{x:sp.x,z:sp.z,y:sp.y,yaw:sp.yaw}})}
     // a shop's: its frame looks out through the front door (rmKit: o out, s across) with its middle dO behind it, deep
     // enough to reach the back wall; R.sol the walls, stairs and furniture in that frame
-    if(gameR.dO!=null&&fd&&fd.normal[2]>0.7){const dx0=fd.center[0],dz0=fd.center[2],back=Math.min(...W0.flatMap(w=>[w[1],w[3]])),dO=(dz0-back)/2+0.3,K0=rmKit(null,X(dx0,dz0-dO),Z(dx0,dz0-dO),fy(0),face),sol=[];
+    if((gameR.dO!=null||gameR.via)&&fd&&fd.normal[2]>0.7){const dx0=fd.center[0],dz0=fd.center[2],back=Math.min(...W0.flatMap(w=>[w[1],w[3]])),dO=(dz0-back)/2+0.3,K0=rmKit(null,X(dx0,dz0-dO),Z(dx0,dz0-dO),fy(0),face),sol=[];
       const box=(cx,cz,hx,hz)=>sol.push([cz-(dz0-dO),cx-dx0,hx,hz]);
       for(const [x0,z0,x1,z1,t] of W0)box((x0+x1)/2,(z0+z1)/2,Math.abs(x1-x0)/2+t/2,Math.abs(z1-z0)/2+t/2);
       let stBox=null;for(const st of it.stairs||[])if(!st.level){box(...bfStBox(st,st.width/2));if(st.up===1&&!stBox)stBox=sol[sol.length-1]}
-      for(const P of K.items)if(!P.lvl&&P.kind!=='rug'&&P.kind!=='porch'&&P.kind!=='stairs')box(P.box[0],P.box[1],P.box[2],P.box[3]);
+      // (not what hangs overhead: ceiling lights, signs and a canopy stood in the way like tables, and no way in reached the
+      // Rusty Anchor's seats, v645)
+      const fl0=Math.min(...K.items.filter(P=>!P.lvl).map(P=>P.box[4]));
+      for(const P of K.items)if(!P.lvl&&P.kind!=='rug'&&P.kind!=='porch'&&P.kind!=='stairs'&&P.box[4]<fl0+1.7)box(P.box[0],P.box[1],P.box[2],P.box[3]);
       Object.assign(rs,{x:K0.x,z:K0.z,f:face,P:K0.P,dO,W:it.width/2+Math.abs(dx0),sol,at0:{x:K0.x,z:K0.z}});
       // upstairs too (a rooftop bar): the seats of the floor a flight from the ground floor comes up to, each a spot
       // walked to by that flight (townfolk.js tfInPath: R.up, the flight's foot and head and that floor's walls and
