@@ -4,6 +4,7 @@ Every version of Corley's Island, newest first, grouped by the day it went live 
 
 ## Wednesday, December 16, 2026
 
+- **v622** (3:14 AM) Loading report: how full the page's memory is at the first frame and as play starts, to find why a reload after a long session is slow
 - **v621** (2:38 AM) Loading: a close-up townsperson still building its shaders could hold the load for 15 seconds on a reload; it is now left until ready
 - **v620** (1:48 AM) Loading: the church crowd no longer holds the load for 3 to 7 seconds, and the loading report now names any game step that takes long behind the cover
 - **v619** (1:05 AM) Loading: a townsperson whose shaders were still being built was drawn early behind the cover and held the load 4 to 7 seconds; they are now left until ready. The automatic resolution starts where it last settled
