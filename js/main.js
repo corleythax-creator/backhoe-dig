@@ -431,7 +431,7 @@ const drawFirst={L:[],n:0};
 function drawNm(o,m,ms){let q=o,nm='',src='';while(q){if(!nm)nm=q.name;if(q.userData&&q.userData.pfSrc)src=q.userData.pfSrc;q=q.parent}if(src)nm=src+'.js:'+nm;const e=o.matrixWorld.elements,g=o.geometry,vc=g&&g.attributes&&g.attributes.position?g.attributes.position.count:0,rt=renderer.getRenderTarget();
   return `${nm||o.type}/${m.name||m.type} ${vc}v @${Math.round(e[12])},${Math.round(e[14])}${o.isInstancedMesh?' inst':''}${o.isSkinnedMesh?' skin':''}${rt?rt===sun.shadow.map?' shadow':typeof postRT!=='undefined'&&rt===postRT?'':' '+rt.width+'px':' screen'}${ms>=1?' '+Math.round(ms)+' ms':''}`}
 {const rbd0=renderer.renderBufferDirect;renderer.renderBufferDirect=function(cam,sc,g,mt,o,gr){
-    const nw=o.dwM!==mt||o.dwV!==mt.version||o.dwN!==ltSl.night;if(nw){o.dwM=mt;o.dwV=mt.version;o.dwN=ltSl.night}const t=performance.now();
+    const mv=shVer(mt),nw=o.dwM!==mt||o.dwV!==mv||o.dwN!==ltSl.night;if(nw){o.dwM=mt;o.dwV=mv;o.dwN=ltSl.night}const t=performance.now();
     // (every draw is timed, v471: a thing drawn before can still need a new shader, as when the lights about it change)
     try{return rbd0.call(this,cam,sc,g,mt,o,gr)}finally{const ms=performance.now()-t,F=drawFirst;if(nw)F.n++;if(drawNew.on&&(ms>=30||nw&&F.L.length<6))try{F.L.push([ms,drawNm(o,mt,ms)])}catch(e){}}}}
 // (owner's v439 report: two freezes of 3.3 and 1.6 s in play, each "1 shader", and no saying which: now the slow frame
@@ -471,11 +471,17 @@ function drawSlow(t0,a){drawNew.slow=performance.now();const P=new Set(drawNew.L
 // they are ready: a thing turns up a moment late instead of the whole game stopping. The lamps' other set is still
 // built ahead (ltOtherTick); the effects passes are built with the shader pass
 const shGate={ok:new WeakMap(),wait:new Map(),busy:0,seeded:false,n:0,ms:0,cap:null,checked:0};
+// (Dec 16) a see-through two-sided material is drawn by three.js in two passes, back faces then front, and it flips the
+// material's side and marks it changed for each (its version climbs by 2 every time it is drawn or built). Read by its
+// version, such a thing never counted as checked: the shader gate built it again every frame (on Main Street at night
+// about 70 boat parts, glass and signs: most of the gate's 2 ms), and every draw of it counted as a first draw. Its
+// version is left out for these; any other change to it still shows in its picture slots and the lamp set
+function shVer(m){return m.transparent&&m.side===THREE.DoubleSide&&!m.forceSinglePass?0:m.version}
 function shKind(o,m){const a=o.geometry&&o.geometry.attributes||{};return (o.isInstancedMesh?'i':'')+(o.instanceColor?'c':'')+(o.isSkinnedMesh?'s':'')+(o.isBatchedMesh?'b':'')+
-  (o.isPoints?'p':o.isLine?'l':o.isSprite?'S':'')+(a.color?'v':'')+(a.tangent?'t':'')+(o.morphTargetInfluences?'m':'')+(o.receiveShadow?'r':'')+(ltSl.night?'N':'D')+m.version}
+  (o.isPoints?'p':o.isLine?'l':o.isSprite?'S':'')+(a.color?'v':'')+(a.tangent?'t':'')+(o.morphTargetInfluences?'m':'')+(o.receiveShadow?'r':'')+(ltSl.night?'N':'D')+shVer(m)}
 // the same as a number, for the every-frame check: a thing passed with this material and this number is passed again
 // without building the text (2.4 ms a frame at the harbor, v461's Profiler)
-function shSig(o,m){const a=o.geometry&&o.geometry.attributes;return ((o.instanceColor?1:0)|(a&&a.color?2:0)|(a&&a.tangent?4:0)|(o.morphTargetInfluences?8:0)|(o.receiveShadow?16:0)|(ltSl.night?32:0))+m.version*64}
+function shSig(o,m){const a=o.geometry&&o.geometry.attributes;return ((o.instanceColor?1:0)|(a&&a.color?2:0)|(a&&a.tangent?4:0)|(o.morphTargetInfluences?8:0)|(o.receiveShadow?16:0)|(ltSl.night?32:0))+shVer(m)*64}
 // a thing's pictures not yet on the graphics card (never sent, and not tried before: one sent before and changed since
 // is left to the frame, as a screen or sign repainted every few seconds would otherwise blink): added to TX, and the
 // thing to TH; true if any. Only the material's own picture slots are read (SH_TEX), not every field it has
