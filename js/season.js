@@ -37,4 +37,4 @@ function seasonTick(dt){SEASON.t-=dt;if(SEASON.t>0)return;SEASON.t=0.5;const d=s
     SEASON_U.uSnSp.value=s>0.02&&typeof dn==='object'?(TU.snSpark??1)*seasonSS(dn.el,1,5)*(1-seasonSS(dn.el,22,34))*(typeof rainSunI==='object'?rainSunI.value:1):0;if(typeof snowPiles==='function'){snowPiles(s);snowDrifts(s,0.5);if(typeof snowIcicles==='function')snowIcicles(s,0.5)}}
   if(d===SEASON.d)return;SEASON.d=d;
   const [b,f]=seasonGrass(d);SEASON_U.uSeason.value.x=b;SEASON_U.uSeason.value.y=f;
-  SEASON_TREE.on=true;SEASON_TREE.d=d;treeLayout()}
+  SEASON_TREE.on=true;SEASON_TREE.d=d;treeLayout();if(typeof fwSeason==='function')fwSeason()}
