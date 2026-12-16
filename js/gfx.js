@@ -210,7 +210,7 @@ function vrGfxKey(){let k=null;try{k=localStorage.getItem('bhd_vrq')}catch(e){}r
 function vrGfxPick(k){try{localStorage.setItem('bhd_vrq',k)}catch(e){}vrGfxSync()}
 function vrGfxSync(){$('#vrGfxRow').hidden=!IS_QUEST;document.querySelectorAll('[data-vq]').forEach(b=>{b.setAttribute('aria-pressed',b.dataset.vq===vrGfxKey());b.onclick=()=>vrGfxPick(b.dataset.vq)})}
 // the preset with the panel's changes on top, put into effect
-const prKeep={v:0,t:0,k:()=>gfxKey+'|'+maxPR+'|'+Math.round(innerWidth*innerHeight/1e5)};
+const prKeep={v:0,t:0,k:()=>gfxKey+'|'+maxPR};
 function prKept(){try{const o=JSON.parse(localStorage.getItem('bhd_prKeep')||'null');return o&&o.k===prKeep.k()&&o.pr>0?o.pr:0}catch(e){return 0}}
 function gfxApply(){const g=gfxCur=Object.assign({},GFX[gfxKey],gfxOver);
   // resolution cap (the auto resolution works under it); a preset stops at the screen's own, a picked one may go past it

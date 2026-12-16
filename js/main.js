@@ -367,6 +367,8 @@ function frame(now){
     if(play&&gfxCur.auto&&!prTry&&gms>15.6&&pr>1&&pr>Math.min(PR_MIN,maxPR)){if(++gpuT.hiN>=3){const p0=pr;prCap.pr=p0;prCap.t=now+600000;pr=Math.max(1,pr-0.25);viewDirty=true;gpuT.hiN=0;gpuT.n=0;hiN=0;prHold=now+30000;if(LOADP.done)pfMark('Resolution changed',performance.now(),`${p0}x to ${pr}x: the graphics card took ${gms.toFixed(1)} ms a frame`)}}else gpuT.hiN=0;
     if(!bench.on&&!vrOn()&&gfxCur.auto&&f>=58&&pr<maxPR&&now>prHold&&(now>prCap.t||Math.min(maxPR,pr+0.25)<prCap.pr-0.01)&&(!gms||gms*Math.pow(Math.min(maxPR,pr+0.25)/pr,2)<13.5)){if(++hiN>=8){const p0=pr;pr=Math.min(maxPR,pr+0.25);viewDirty=true;hiN=0;if(LOADP.done)pfMark('Resolution changed',performance.now(),`${p0}x to ${pr}x at ${f} fps`)}}else hiN=0;
     // (Dec 15) where the resolution settled is kept for the next load (gfx.js prKept), so it starts there
+    // (and looked up once more as play starts: the v617 loads all began at 1.57x again, the start-up look not finding it)
+    if(!prKeep.ap&&LOADP.done){prKeep.ap=1;const s=gfxCur.auto?prKept():0;if(s&&s<pr-0.01){pr=Math.max(Math.min(1,maxPR),s);viewDirty=true;prKeep.v=pr;pfMark('Resolution changed',performance.now(),'to '+pr.toFixed(2)+'x, where it settled last time')}}
     if(play&&gfxCur.auto&&LOADP.done&&pr!==prKeep.v&&now>prKeep.t){prKeep.v=pr;prKeep.t=now+5000;try{localStorage.setItem('bhd_prKeep',JSON.stringify({k:prKeep.k(),pr}))}catch(e){}}
     // graphics guard: still slow at the lowest resolution (under 40 fps on Ultra, under 26 on the others), or under 15
     // at any resolution, and the setting steps down one level (gfx.js): after about 15 s, about 8 s under 20 fps and
@@ -711,7 +713,7 @@ const WARM_LAYER=30,warmDrawCam=new THREE.PerspectiveCamera();
 // (all: every part drawn, hidden ones too, then hidden again: a cat's close-up body and fur shells are hidden while it is
 // far, as it is behind the loading cover, so they were first drawn when you walked up to it, a 4.6 s freeze in the
 // owner's v472 report)
-function warmDraw(o,all){const fc=[],ls=[],hid=[];o.traverse(m=>{m.layers.enable(WARM_LAYER);if(m.frustumCulled){fc.push(m);m.frustumCulled=false}if(all&&!m.visible){hid.push(m);m.visible=true}});
+function warmDraw(o,all){const fc=[],ls=[],hid=[];o.traverse(m=>{if(gpuPend.has(m))return;m.layers.enable(WARM_LAYER);if(m.frustumCulled){fc.push(m);m.frustumCulled=false}if(all&&!m.visible){hid.push(m);m.visible=true}});
   scene.traverse(l=>{if(l.isLight&&!l.layers.isEnabled(WARM_LAYER)){l.layers.enable(WARM_LAYER);ls.push(l)}});
   warmDrawCam.copy(camera);warmDrawCam.layers.set(WARM_LAYER);const t=renderer.getRenderTarget(),au=renderer.shadowMap.autoUpdate,nu=renderer.shadowMap.needsUpdate;
   try{renderer.shadowMap.autoUpdate=false;if(postOn()&&postRT)renderer.setRenderTarget(postRT);renderer.render(scene,warmDrawCam)}
@@ -731,12 +733,16 @@ function warmWho(o,ms,w0){let s=(o.userData&&o.userData.pfSrc?o.userData.pfSrc+'
   try{drawNew.on=w0[1];let n=0;o.traverse(m=>{if(m.isMesh||m.isPoints||m.isLine)n++});const b=new THREE.Box3().setFromObject(o),c=b.getCenter(new THREE.Vector3()),np=renderer.info.programs.length-w0[0];
     s+=` @${Math.round(c.x)},${Math.round(c.z)} · ${n} meshes${np?' · '+np+' new shaders':''}`;
     const S=drawFirst.L.filter(e=>e[0]>=30).sort((x,y)=>y[0]-x[0]).slice(0,4);if(S.length)s+=' · slow: '+S.map(e=>e[1]).join(', ')}catch(e){}return s.slice(0,700)}
+// what a gpuWarm still has in hand (Dec 16, v618): its shaders are being built in the background and its caller shows
+// it when they are done, so the first draws behind the cover leave it alone. Drawn there while still building, a
+// townsperson held the frame until its shaders were through: 3.9 and 7.3 s of the owner's v617 loads (rows 656, 657)
+const gpuPend=new WeakSet();
 const warmNear={done:false,seen:new WeakSet(),L:null,t0:0};
 // (v491 ended it by drawing everything twice more in one go, with the sun's shadow pass and with the lamps' other set:
 // the owner's v491 report showed two 5.8 s freezes straight after the cover lifted, the graphics card still at those two
 // draws, and the lamps' switch froze as long as before. Taken out, v492)
 function warmNearOne(o){const zero=[];o.traverse(m=>{if(m.isInstancedMesh&&m.count===0){zero.push(m);m.count=1}});
-  try{warmDraw(o,true)}finally{for(const m of zero)m.count=0}o.traverse(m=>{if(m.isMesh||m.isPoints||m.isLine)warmNear.seen.add(m)})}
+  try{warmDraw(o,true)}finally{for(const m of zero)m.count=0}o.traverse(m=>{if((m.isMesh||m.isPoints||m.isLine)&&!gpuPend.has(m))warmNear.seen.add(m)})}
 function warmNearTick(){const N=warmNear;if(LOADP.done||N.done||vrOn()||edOn)return;
   // (started as soon as the first shader pass is through, while the town is still coming in, v576: after the far world
   // it was 4 to 5 s of the 35 s the owner's v573 and v575 loads took)
@@ -750,11 +756,11 @@ function warmNearTick(){const N=warmNear;if(LOADP.done||N.done||vrOn()||edOn)ret
     {const L=warmLater;if(!N.pre&&L.list&&!L.done)return}
     if(N.busy){if(performance.now()-N.b0<20000)return;N.busy=false}
     N.L=[];N.t0=performance.now();
-    for(const o of scene.children){if(o.isLight||o.isCamera)continue;let fresh=false;o.traverse(m=>{if((m.isMesh||m.isPoints||m.isLine)&&!N.seen.has(m))fresh=true});if(fresh)N.L.push(o)}
+    for(const o of scene.children){if(o.isLight||o.isCamera)continue;let fresh=false;o.traverse(m=>{if((m.isMesh||m.isPoints||m.isLine)&&!N.seen.has(m)&&!gpuPend.has(m))fresh=true});if(fresh)N.L.push(o)}
     pfMark('Near world to draw',N.t0,N.L.length+' things')}
   const T=performance.now();while(N.L.length&&performance.now()-T<40){const o=N.L.pop();if(o.parent)try{const t0=performance.now(),w0=warmWho0();warmNearOne(o);const ms=performance.now()-t0;if(ms>150)pfMark('Near thing first drawn',t0,warmWho(o,ms,w0))}catch(e){}}
   // (then a look again for things added meanwhile; done when a look finds none)
-  if(!N.L.length){N.L=null;let more=false;for(const o of scene.children){if(o.isLight||o.isCamera)continue;o.traverse(m=>{if(!more&&(m.isMesh||m.isPoints||m.isLine)&&!N.seen.has(m))more=true});if(more)break}
+  if(!N.L.length){N.L=null;let more=false;for(const o of scene.children){if(o.isLight||o.isCamera)continue;o.traverse(m=>{if(!more&&(m.isMesh||m.isPoints||m.isLine)&&!N.seen.has(m)&&!gpuPend.has(m))more=true});if(more)break}
     // (at most 4 looks or 30 s: things that keep turning up are drawn ahead in play, as before)
     N.n=(N.n||0)+1;if(!more||N.n>=4||performance.now()-N.t0>30000){N.done=true;pfMark('Near world all drawn',N.t0,N.n+' looks')}}}
 const warmNearDone=()=>warmNear.done;
@@ -882,7 +888,8 @@ function gpuWarm(o){const tx=new Set(),ok=im=>im&&(im.width||im.data||Array.isAr
   // (and its shadow shaders, warmShadows: left out, a person or car coming into town had them built in the frame it
   // first cast a shadow, waiting behind every shader still being built: 4 to 5 s freezes on Windows, v436)
   const pm0=performance.now(),pg0=renderer.info.programs.length;let p=null,q=null;try{p=warmCompile(o,scene)}catch(e){}try{q=warmShadows(o)}catch(e){}
-  return Promise.all([p&&p.then?p.catch(()=>{}):null,q&&q.then?q.catch(()=>{}):null,gpuUp(tx)]).then(r=>{pfMark('Warmed '+(o.name||o.type||'scene'),pm0,`${tx.size} pictures, shaders ${pg0} to ${renderer.info.programs.length}`);return r})}
+  const pd=[];if(o!==scene&&!LOADP.done)o.traverse(m=>{if((m.isMesh||m.isPoints||m.isLine)&&!gpuPend.has(m)){gpuPend.add(m);pd.push(m)}});
+  return Promise.all([p&&p.then?p.catch(()=>{}):null,q&&q.then?q.catch(()=>{}):null,gpuUp(tx)]).then(r=>{for(const m of pd)gpuPend.delete(m);pfMark('Warmed '+(o.name||o.type||'scene'),pm0,`${tx.size} pictures, shaders ${pg0} to ${renderer.info.programs.length}`);return r})}
 // (a few milliseconds' worth a frame, at least one)
 function gpuWarmTick(){const t0=performance.now();while(gpuQ.length){const j=gpuQ[0],t=j.tx.pop();if(t)try{renderer.initTexture(t)}catch(e){}
   if(!j.tx.length){gpuQ.shift();j.done()}if(performance.now()-t0>(help.hidden?3:14))break}}// more a frame behind the start card
