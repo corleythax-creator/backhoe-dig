@@ -896,13 +896,24 @@ function warmVm(){if(typeof gunVm!=='function')return;gunMdl.traverse(gunVm);
 // builds its shaders and uploads its pictures there and then: the stutter as cars and people come into town
 const gpuQ=[];
 function gpuUp(tx){return new Promise(r=>gpuQ.push({tx:[...tx],done:r}))}
-function gpuWarm(o){const tx=new Set(),ok=im=>im&&(im.width||im.data||Array.isArray(im));
+function gpuWarm1(o){const tx=new Set(),ok=im=>im&&(im.width||im.data||Array.isArray(im));
   o.traverse(m=>{for(const M of [].concat(m.material||[]))for(const k in M){const t=M[k];if(t&&t.isTexture&&ok(t.image))tx.add(t)}});
   // (and its shadow shaders, warmShadows: left out, a person or car coming into town had them built in the frame it
   // first cast a shadow, waiting behind every shader still being built: 4 to 5 s freezes on Windows, v436)
   const pm0=performance.now(),pg0=renderer.info.programs.length;let p=null,q=null;try{p=warmCompile(o,scene)}catch(e){}try{q=warmShadows(o)}catch(e){}
   const pd=[];if(o!==scene)o.traverse(m=>{if(m.isMesh||m.isPoints||m.isLine){gpuPend.add(m);pd.push(m)}});
   return Promise.all([p&&p.then?p.catch(()=>{}):null,q&&q.then?q.catch(()=>{}):null,gpuUp(tx)]).then(r=>{for(const m of pd)gpuPend.delete(m);pfMark('Warmed '+(o.name||o.type||'scene'),pm0,`${tx.size} pictures, shaders ${pg0} to ${renderer.info.programs.length}`);return r})}
+// (v624) in play one warm at a time, and each one's shaders finished off before its caller shows it. A shader that is
+// built still has its list of uniforms read from the card the first time it draws, and that read waits behind
+// whatever else the card is building: a marina boat drawn for the first time while the next boat's shaders were
+// building froze the owner's PC 11.1 s (tour row 704, two 5 to 6 s draws of 52 and 56 vertices, no new shader in
+// them; the dock leg's stalls of 0.6 to 2.8 s since v586 were the same). So the read is made as the warm ends, with
+// nothing else of ours building. Behind the loading cover warms run side by side as before
+const gpuTouched=new WeakSet(),gpuLine={p:Promise.resolve(),n:0};
+function gpuTouch(){for(const p of renderer.info.programs||[]){if(gpuTouched.has(p))continue;try{if(typeof p.isReady==='function'&&!p.isReady())continue;p.getUniforms();p.getAttributes();gpuTouched.add(p)}catch(e){}}}
+function gpuWarm(o){if(!LOADP.done||o===scene)return gpuWarm1(o);
+  const run=()=>Promise.race([gpuWarm1(o),new Promise(r=>setTimeout(r,20000))]).then(r=>{try{gpuTouch()}catch(e){}return r});
+  const p=gpuLine.p.then(run,run);gpuLine.p=p.catch(()=>{});return p}
 // (a few milliseconds' worth a frame, at least one)
 function gpuWarmTick(){const t0=performance.now();while(gpuQ.length){const j=gpuQ[0],t=j.tx.pop();if(t)try{renderer.initTexture(t)}catch(e){}
   if(!j.tx.length){gpuQ.shift();j.done()}if(performance.now()-t0>(help.hidden?3:14))break}}// more a frame behind the start card
@@ -936,5 +947,5 @@ function pageDrop(){if(!ArrayBuffer.prototype.transfer)return 0;const t0=perform
       else if(v instanceof Map){for(const x of v.values())st.push(x)}else if(v instanceof Set){for(const x of v)st.push(x)}
       else for(const k in v)if(Object.prototype.hasOwnProperty.call(v,k))st.push(v[k])}catch(e){}}
   let mb=0;for(const b of B)try{mb+=b.byteLength;b.transfer(0)}catch(e){}return Math.round(mb/1048576)}
-addEventListener('pagehide',e=>{if(e.persisted)return;pageGoing=true;try{renderer.setAnimationLoop(null);if(THREE.Cache)THREE.Cache.clear();renderer.forceContextLoss()}catch(x){}try{pageDrop()}catch(x){}});
+addEventListener('pagehide',e=>{try{if(typeof sync==='object'&&sync.bye)syncPush(true)}catch(x){}if(e.persisted)return;pageGoing=true;try{renderer.setAnimationLoop(null);if(THREE.Cache)THREE.Cache.clear();renderer.forceContextLoss()}catch(x){}try{pageDrop()}catch(x){}});
 renderer.setAnimationLoop(frameNamed);

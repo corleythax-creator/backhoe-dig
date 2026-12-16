@@ -27,7 +27,13 @@ function syncApply(row){window.syncHold=true;let o={};try{o=JSON.parse(row.data)
   syncLs('bhd_sync_t',String(row.t));syncLs('bhd_sync_h',syncHash(syncPayload()));location.reload()}
 async function syncPull(){if(!sync.code||sync.busy)return;sync.busy=true;
   try{const t=await syncRpc('island_peek',{p_code:sync.code});
-    if(t>sync.base){const rows=await syncRpc('island_get',{p_code:sync.code});if(rows&&rows[0]){syncSet('Loading the newer save…');syncApply(rows[0]);return}}
+    if(t>sync.base){const rows=await syncRpc('island_get',{p_code:sync.code});
+      // (v624) the cloud's save is this device's own, sent as the page closed: the page was gone before it could note the
+      // time the server gave it, so every opening took its own save for a newer one and loaded twice (the owner's PC,
+      // the v623 test: a reload 4.6 s in on all three new windows). Same save as here, or as it was when the page
+      // opened: only the time is noted
+      if(rows&&rows[0]){const d=rows[0].data,p=syncPayload();if(typeof d==='string'&&(d===p||d===sync.p0)&&!window.syncHold){sync.base=+rows[0].t||t;syncLs('bhd_sync_t',String(sync.base));if(d===p){sync.last=p;syncLs('bhd_sync_h',syncHash(p))}}
+        else{syncSet('Loading the newer save…');syncApply(rows[0]);return}}}
     sync.okT=Date.now();syncSet('ok')}
   catch(e){syncSet('offline')}finally{sync.busy=false}}
 async function syncPush(keepalive){if(!sync.code||sync.busy||window.syncHold||(typeof bench!=='undefined'&&bench.on))return;
@@ -77,7 +83,11 @@ $('#syncIn').addEventListener('keyup',e=>e.stopPropagation());
 $('#syncStop').onclick=()=>syncStop();
 syncBox.addEventListener('pointerdown',e=>{if(e.target===syncBox)showSync(false)});
 // ---------- start, then keep in step ----------
-if(sync.on){sync.code=syncLs('bhd_sync')||'';sync.base=+syncLs('bhd_sync_t')||0;
+// (v624) a test window: ?nosync opens the game without reading or writing the cloud save, for this tab's whole
+// session (reloads too), so tests on the owner's PC do not play into his save. Reports still go up
+sync.test=(()=>{try{if(/[?&]nosync\b/.test(location.search))sessionStorage.setItem('bhd_nosync','1');return sessionStorage.getItem('bhd_nosync')==='1'}catch(e){return false}})();
+if(sync.test)$('#syncBtn').hidden=true;
+if(sync.on&&!sync.test){sync.code=syncLs('bhd_sync')||'';sync.base=+syncLs('bhd_sync_t')||0;sync.p0=syncPayload();
   if(sync.code){const p=syncPayload();if(syncLs('bhd_sync_h')===syncHash(p))sync.last=p;syncPull().then(()=>syncPush())}
   // saved on the server by default: a device with no code makes its own a little after opening (and tries again each
   // few minutes while it can't reach the server), unless syncing was stopped here; never for a test browser. The Sync
@@ -85,4 +95,5 @@ if(sync.on){sync.code=syncLs('bhd_sync')||'';sync.base=+syncLs('bhd_sync_t')||0;
   else if(!syncLs('bhd_sync_off')&&!navigator.webdriver){const auto=()=>{if(!sync.code&&!syncLs('bhd_sync_off')&&!sync.busy&&!window.syncHold)syncStart().then(()=>{if(!sync.code){syncSet('');setTimeout(auto,180000)}})};setTimeout(auto,20000)}
   setInterval(()=>{if(!document.hidden)syncPush()},15000);
   document.addEventListener('visibilitychange',()=>{if(document.hidden)syncPush(true);else syncPull()});
-  addEventListener('pagehide',()=>syncPush(true))}
+  // (the push as the page closes is made from main.js's own pagehide, the last one, after every other save has been written)
+  sync.bye=true}
