@@ -72,7 +72,7 @@ function smkTick(dt){if(typeof bench==='object'&&bench.on)return;
   // breath: you and the nearest townsfolk, below about 40 F
   const cold=smkSS(smo.T,42,25);
   if(cold>0.02){const B=smo.breath,now=performance.now()/1000,who=[];
-    if(typeof mode!=='undefined'&&mode==='walk'&&!wk.inside&&!wk.swim)who.push(['me',wk.x,wk.y+1.58,wk.z,wk.yaw,wk.spd||0]);
+    if(typeof mode!=='undefined'&&mode==='walk'&&!wk.inside&&!wk.swim&&!ply.on)who.push(['me',wk.x,wk.y+plyEye()-0.2,wk.z,wk.yaw,wk.spd||0]);// (your mouth at your own height, look.js; none while the creator is up)
     if(typeof tf==='object'&&tf.people){const near=[];for(const p of tf.people){if(p.inside||p.hid)continue;const d=(p.x-smo.cam.x)**2+(p.z-smo.cam.z)**2;if(d<400)near.push([d,p])}
       near.sort((a,b)=>a[0]-b[0]);for(const [,p] of near.slice(0,8))who.push([p,p.x,(p.y||0)+1.55*(p.sc||1),p.z,p.yaw||0,p.spd||0])}
     for(const [id,x,y,z,yaw,spd] of who){let b=B.get(id);if(!b){b={t:now+Math.random()*3};B.set(id,b)}

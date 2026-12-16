@@ -8,7 +8,7 @@
 const SYNC_URL='https://wcrsomethkjlfhhuurmh.supabase.co',SYNC_KEY='sb_publishable_CmmhyRA-D2HdL37h445BIQ_0O3GEpMP';
 const TALK_MEM=['bhd_talk_on-brain','bhd_talk_on-talk','bhd_rep','bhd_pursuits','bhd_bonds','bhd_needs','bhd_days','bhd_couples','bhd_isle'];  // + what the town knows of you (lives.js), and the townsfolk's own lives (pursuits.js, bonds.js, needs.js, days.js, couples.js)
   // HumanForgeMind's memoryKeys for talk.js's storage 'bhd_talk_on'
-const SYNC_KEYS=['bhd_site','bhd_rigs','bhd_lawn','bhd_map','bhd_stats','bhd_plant',...TALK_MEM],SYNC_ABC='23456789ABCDEFGHJKMNPQRSTUVWXYZ';
+const SYNC_KEYS=['bhd_site','bhd_rigs','bhd_lawn','bhd_map','bhd_stats','bhd_plant','bhd_look',...TALK_MEM],SYNC_ABC='23456789ABCDEFGHJKMNPQRSTUVWXYZ';
 const sync={code:'',base:0,last:null,busy:false,state:'',okT:0,
   on:!!SYNC_URL&&/(^|\.)vercel\.app$|^localhost$|^127\./.test(location.hostname)&&!/\/versions\//.test(location.pathname)};
 function syncLs(k,v){try{if(v===undefined)return localStorage.getItem(k);if(v===null)localStorage.removeItem(k);else localStorage.setItem(k,v)}catch(e){}return null}
@@ -23,7 +23,7 @@ function syncSet(state){sync.state=state;syncShow()}
 // the cloud save replaces this device's: written straight into storage, then the page reloads into it. The saves that
 // run as the page unloads are held off so they can't write the old site back over it
 function syncApply(row){window.syncHold=true;let o={};try{o=JSON.parse(row.data)}catch(e){}
-  for(const k of SYNC_KEYS)if((k!=='bhd_stats'&&k!=='bhd_plant'&&!TALK_MEM.includes(k))||k in o)syncLs(k,typeof o[k]==='string'?o[k]:null);
+  for(const k of SYNC_KEYS)if((k!=='bhd_stats'&&k!=='bhd_plant'&&k!=='bhd_look'&&!TALK_MEM.includes(k))||k in o)syncLs(k,typeof o[k]==='string'?o[k]:null);
   syncLs('bhd_sync_t',String(row.t));syncLs('bhd_sync_h',syncHash(syncPayload()));location.reload()}
 async function syncPull(){if(!sync.code||sync.busy)return;sync.busy=true;
   try{const t=await syncRpc('island_peek',{p_code:sync.code});
