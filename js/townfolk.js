@@ -690,8 +690,8 @@ function tfWalkStep(p,dt){
     if(p.dir>0&&p.s>=w.len||p.dir<0&&p.s<=0){const n=p.dir>0?w.b:w.a;if(n.door&&!p.wait){p.inside=8+Math.random()*30;p.x=n.x;p.z=n.z}tfPick(p,n,w);return}
     // now and then a look in a shop window (the shops face the street: away from it)
     // (and in a hard rain, with no umbrella, under a shop's front facing the street till it eases: manner.js)
-    if(!w.x&&p.wait<=0&&(Math.abs(x)>MSX-0.6&&Math.abs(x)<MSX+0.7&&z<724||Math.abs(Math.abs(z-MST.cz)-5.15)<0.7)){const sh=typeof mnrShel==='function'&&mnrShel(p,dt);
-      if(sh||Math.random()<dt*0.035){p.wait=sh?20+Math.random()*30:3+Math.random()*6;p.shel=sh?0.01:0;p.look=Math.abs(z-MST.cz)<6&&Math.abs(x)>MSX+1?(z<MST.cz?N_:S_):(x<0?W_:E_);if(sh)p.look+=Math.PI}}
+    if(!w.x&&p.wait<=0&&(Math.abs(x)>MSX-0.6&&Math.abs(x)<MSX+0.7&&z<724||Math.abs(Math.abs(z-MST.cz)-5.15)<0.7)){const sl=Math.abs(z-MST.cz)<6&&Math.abs(x)>MSX+1?(z<MST.cz?N_:S_):(x<0?W_:E_),sh=typeof mnrShel==='function'?mnrShel(p,dt,sl):-1;
+      if(sh>=0||Math.random()<dt*0.035){p.wait=sh>=0?20+Math.random()*30:3+Math.random()*6;p.shel=sh>=0?0.01:0;p.look=sl;if(sh>=0){p.x+=Math.sin(sl)*sh;p.z+=Math.cos(sl)*sh;p.look+=Math.PI}}}
     p.xw=false;if(w.x&&!p.xok&&(p.dir>0?p.s<0.6:p.s>w.len-0.6)){if(typeof mnrCurb==='function'&&mnrCurb(p,dt)){p.spd=0;p.amp+=(0-p.amp)*Math.min(1,dt*6);tfTurn(p,Math.atan2(dx,dz)-p.yaw,dt);return}if(tfXOk(w))p.xok=true;else{p.spd=0;p.xw=true;p.amp+=(0-p.amp)*Math.min(1,dt*6);return}}
     // at a side street's mouth (SUB_APRONS, suburbs.js) with a car turning in or out: wait at its edge
     if(!w.x)for(const A of SUB_APRONS){const ox=A[0]-x;if(Math.abs(ox)<4.6&&Math.abs(ox)>3.1&&ox*dx>0&&z>A[1]-0.6&&z<A[2]+0.6&&
