@@ -352,3 +352,6 @@ PC reloads (same tab) took 39-118 s against 29-38 s for a new window (v620-v626 
   v636: townfolk.js `tfUhBoot` loads, after the first close-up, a long-haired one (`TF_LONG_HAIR`) when the first was
   short-haired (`U.long` set from the material's key), so both sets are built behind the cover. Headless: both keys
   built before the cover; the load was ~38 s against ~31-33 s (one more close-up to fetch and build): A/B on the PC.
+- v637 A/B vs v635 (PC, local copies): 35.9 vs 40.9 s average over six loads each (not proven); hfsw_g still asked
+  at 15-24 s. v638: `tfUhBoot` starts as soon as Human Forge is in (no wait for the first crowd), the long-haired
+  close-up first, then a short-haired one. Headless: both sets built, load ~30 s (v637 ~38 s).
