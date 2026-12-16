@@ -412,12 +412,14 @@ function tfUhPre(cx,cz){const U=tf.F.uh,now=performance.now();if(U.busy||now<(U.
   const id=ids.find(i=>!have.has(i));if(id)tfUhLoad(id.slice(7))}
 // behind the loading cover on Ultra: one hero loaded and warmed, so the ultra skin's shader is compiled before play
 // (start.js waits for it through tfReady)
-function tfUhBoot(){const F=tf.F;if(!tfUhOn()||F.uhBoot||!tf.chars||!tf.chars.length)return;const B=tf.M[tf.chars[0].id];if(!B||!B.fg||B.fg===1)return;
+function tfUhBoot(){const F=tf.F;if(!tfUhOn()||F.uhBoot||!tf.chars||!tf.chars.length)return;
   const U=F.uh||(F.uh={free:[],res:[],busy:0});if(U.busy)return;F.uhBoot=1;
-  // (v636) and, when the first is short-haired, one long-haired close-up too: long hair hung from guides is another
-  // three shaders (Human Forge's 'hfsw_g' key), built 5 to 11 s late on the owner's loads when the first such person
-  // came near, the far world and the cover waiting for them (PC rows 769-808: island_f25_capri, f15_pack, k8_girl...)
-  tfUhLoad(tf.chars[0].id,()=>{const L=!U.long&&tf.chars.find(c=>TF_LONG_HAIR.includes(c.id));if(L&&L.id!==tf.chars[0].id)tfUhLoad(L.id,()=>{F.uhBoot=2});else F.uhBoot=2})}
+  // (v637) a long-haired close-up too: long hair hung from guides is another three shaders (Human Forge's 'hfsw_g' key,
+  // body_hi/md/ultra), built 5 to 11 s late on the owner's loads when the first such person came near, the far world and
+  // the cover waiting for them (PC rows 769-808). (v638) the long-haired one first, and both as soon as Human Forge is
+  // in, not after the first crowd: asked for at 15 to 24 s on v637, built 0.4 to 12 s after, depending on the queue
+  const L=tf.chars.find(c=>TF_LONG_HAIR.includes(c.id)),S=tf.chars.find(c=>!TF_LONG_HAIR.includes(c.id)),Q=[L,S].filter(Boolean).map(c=>c.id);
+  if(!Q.length)Q.push(tf.chars[0].id);const next=()=>{const id=Q.shift();if(id===undefined){F.uhBoot=2;return}tfUhLoad(id,next)};next()}
 // close-up townspeople whose hair hangs from guides (Human Forge's hairGuides; the v635 PC test's list)
 const TF_LONG_HAIR=['f15_pack','k8_girl','f25_capri','f70_cardigan','f80_jacket','cal_f'];
 function tfUhUse(id){const U=tf.F.uh,i=U.res.indexOf(id);if(i>=0)U.res.splice(i,1);U.res.push(id)}
