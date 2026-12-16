@@ -186,6 +186,8 @@ function boatTick(dt,thr,steer){
     b.g.position.set(b.x,b.y,b.z);b.g.rotation.set(-b.pitch,b.yaw,b.roll+b.rk*(1-sand),'YXZ');
     // its wake (wakeEmit), and spray off the bow at speed
     if(sand<0.5)wakeEmit(b,dt,sx-sy*0.3,sz-cy*0.3,i);
+    // (item 246) through the lake's ice, a channel as wide as the hull (lake.js)
+    if(typeof lkIceBreak==='function')lkIceBreak(b.x,b.z,BT_B*0.8);
     if(Math.abs(b.v)>1&&sand<0.5){const r=dt*Math.min(6,Math.abs(b.v));
       if(b.v>4&&Math.random()<r*1.5)for(const sd of [-1,1]){const a=Math.random()*0.4;spDrop(bx-sy*0.6+sd*cy*0.6,wB+0.05,bz-cy*0.6-sd*sy*0.6,sd*cy*(1.2+a)-sy*0.5,1+Math.random()*1.2,-sd*sy*(1.2+a)-cy*0.5,0.04+Math.random()*0.04)}}
   }
