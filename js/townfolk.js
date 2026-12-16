@@ -228,6 +228,7 @@ function tfForgeCrowd(B,id){B.fg=1;const F=tf.F,pm0=performance.now();tf.fgBusy=
 // none out: Human Forge's hfPh, held now and held before), drawn whether or not anyone had a phone: 18 draws on Main
 // Street. A crowd with no phone out or being put away is not drawn (looked at five times a second, in play only)
 const tfPh=[];
+function tfPhoneOut(c,i){const e=tfPh.find(e=>e.m===c.object);if(!e)return false;const A=e.a.array;return i*2+1<A.length&&(A[i*2]>0||A[i*2+1]>0)}
 setInterval(()=>{if(typeof LOADP==='undefined'||!LOADP.done)return;for(const e of tfPh){const A=e.a.array,n=Math.min(e.m.count,A.length>>1);let any=false;for(let i=0;i<n&&!any;i++)if(A[i*2]>0||A[i*2+1]>0)any=true;e.ph.visible=any}},200);
 function tfPrep(dt){if(!tf.load)tfLoad();if(tf.load!==2)return;if(gfxCur.forge&&!(tf.F&&tf.F.st))tfForge();
   if((tf.prepT=(tf.prepT||0)-dt)>0)return;tf.prepT=LOADP.done?0.25:0;const M=tf.M;
@@ -375,7 +376,10 @@ function tfFgLook(p,c,i,dt,hp){if(!c.turn)return;const n=performance.now()/1000;
     else if(p.mnGO&&p.mnGt>n){y=p.mnGY;pt=p.mnGP}}
   // (Dec 16) the standing clip (idle) holds the head bowed about 30 degrees, as if everyone stood about staring at
   // the pavement: raised to level while they stand (Tuning tfHeadUp), on top of whatever they look at
-  if(!hp&&!p.dead&&!(p.cower>0)&&c.clipOf&&c.clipOf(i)==='idle')pt-=TU.tfHeadUp??0.55;
+  // only the clips that bow it (idle, idle_stand; the pool's idle_strong and stand_listen already hold the
+  // head level: raised as well, one at the bus stop stood face to the sky, v646), not with a phone out (they look at
+  // it: Human Forge's hfPh), and never past 0.6 rad up in all
+  if(!hp&&!p.dead&&!(p.cower>0)&&c.playing&&/^(idle|idle_stand)(~m)?$/.test(c.playing(i))&&!tfPhoneOut(c,i))pt=Math.max(-0.6,pt-(TU.tfHeadUp??0.55));
   const e=Math.min(1,dt*4);p.lkY=(p.lkY||0)+(y-(p.lkY||0))*e;p.lkP=(p.lkP||0)+(pt-(p.lkP||0))*e;c.turn(i,p.lkY,p.lkP)}
 // ---------- Ultra graphics close up (gfxCur.fgUltra, not phones): the few townsfolk nearest the camera, within
 // TU.tfUltraR, swap from their crowd copy to a hero on their ultra mesh (Human Forge's ultra tier, ~100k triangles,
