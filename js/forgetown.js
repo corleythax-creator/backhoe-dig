@@ -448,9 +448,25 @@ stProbeGfx(gfxCur.stProbe);
 const stBk={on:false,info:null,tex:[null,null],rt:[null,null],busy:false,cur:-1,t:0,mats:new Set()};
 function stBakeGfx(on){stBk.on=!!on;if(!on)stBakeOff()}
 function stBakeOff(){for(const m of stBk.mats){if(!inRL.mats.has(m)&&!stPr.mats.has(m))m.envMap=skyEnv;m.envMapIntensity=TU.bfEnv}stBk.mats.clear();stBk.cur=-1}
+// the pictures come in as plain images (their jpg, not the packed twin: stBakeCube reads their pixels)
 function stBakeLoad(){stBk.busy=true;fetch('textures/street_env.json').then(r=>r.json()).then(j=>{stBk.info=j;
-  ['day','night'].forEach((n,i)=>{const t=new THREE.Texture();t.colorSpace=THREE.SRGBColorSpace;t.mapping=THREE.EquirectangularReflectionMapping;
-    texInto(t,'textures/street_env_'+n+'.jpg',null,()=>{stBk.tex[i]=t})})}).catch(()=>{stBk.info=false})}
+  ['day','night'].forEach((n,i)=>{const im=new Image();im.onload=()=>{stBk.tex[i]={image:im}};im.src='textures/street_env_'+n+'.jpg'})}).catch(()=>{stBk.info=false})}
+// A 360° picture turned into a cube n across in plain code, no shader and no draw (Dec 16, v617). three.js's own way
+// (fromEquirectangularTexture) builds a new shader each call and draws with it at once: behind the cover on the owner's
+// PC that took 2.3 to 9 s a cube with the card idle (v616 load reports, rows 650 to 655), 5 to 18 s of the load.
+// The faces are laid out as three.js reads a plain cube texture (x mirrored), so the cube shows what the old one did
+function stBakeCube(im,n){const W=512,H=256,c=document.createElement('canvas');c.width=W;c.height=H;
+  const g=c.getContext('2d',{willReadFrequently:true});g.drawImage(im,0,0,W,H);const S=g.getImageData(0,0,W,H).data,faces=[];
+  for(let f=0;f<6;f++){const fc=document.createElement('canvas');fc.width=fc.height=n;const fg=fc.getContext('2d'),D=fg.createImageData(n,n),o=D.data;
+    for(let y=0;y<n;y++)for(let x=0;x<n;x++){let r=0,gg=0,bl=0;
+      for(let k=0;k<4;k++){const a=2*(x+0.25+0.5*(k&1))/n-1,b=2*(y+0.25+0.5*(k>>1))/n-1;let gx,gy,gz;
+        if(f===0){gx=1;gy=-b;gz=-a}else if(f===1){gx=-1;gy=-b;gz=a}else if(f===2){gx=a;gy=1;gz=b}else if(f===3){gx=a;gy=-1;gz=-b}else if(f===4){gx=a;gy=-b;gz=1}else{gx=-a;gy=-b;gz=-1}
+        const dx=-gx,l=Math.hypot(gx,gy,gz),u=Math.atan2(gz,dx)/(2*Math.PI)+0.5,v=Math.asin(gy/l)/Math.PI+0.5;
+        const px=Math.min(W-1,Math.max(0,u*W|0)),py=Math.min(H-1,Math.max(0,(1-v)*H|0)),q=(py*W+px)*4;r+=S[q];gg+=S[q+1];bl+=S[q+2]}
+      const q=(y*n+x)*4;o[q]=r/4;o[q+1]=gg/4;o[q+2]=bl/4;o[q+3]=255}
+    fg.putImageData(D,0,0);faces.push(fc)}
+  const t=new THREE.CubeTexture(faces);t.colorSpace=THREE.SRGBColorSpace;t.generateMipmaps=true;t.minFilter=THREE.LinearMipmapLinearFilter;t.needsUpdate=true;
+  return{texture:t,width:n,dispose(){t.dispose()}}}
 function stBakeTick(dt){if(!stBk.on||stPr.live||!bf.lots||!bf.lots.length||renderer.xr.isPresenting||(stBk.t-=dt)>0)return;stBk.t=1;
   if(!stBk.busy&&(LOADP.rest||LOADP.done||!loadHold()))stBakeLoad();const I=stBk.info;if(!I)return;
   const c=camera.position;if(Math.hypot(c.x-I.x,c.z-I.z)>170){if(stBk.cur>=0)stBakeOff();return}
@@ -466,8 +482,7 @@ function stBakeTick(dt){if(!stBk.on||stPr.live||!bf.lots||!bf.lots.length||rende
 // time-of-day tick. Each cube's blurred copy is made at once too (core.js skyEnvBake's speck, lent the cube)
 function stBakeDraw(){if(!stBk.on||!stBk.info||renderer.xr.isPresenting)return;
   for(let i=0;i<2;i++){const tex=stBk.tex[i];if(!tex||!tex.image)continue;let rt=stBk.rt[i];if(rt&&rt.width===skyEnvRT.width)continue;
-    if(rt)rt.dispose();rt=stBk.rt[i]=envCubeRT(null);rt.texture.generateMipmaps=true;rt.texture.minFilter=THREE.LinearMipmapLinearFilter;
-    rt.fromEquirectangularTexture(renderer,tex);rt.texture.needsPMREMUpdate=true;if(stBk.cur===i)stBk.cur=-1;
+    if(rt)rt.dispose();rt=stBk.rt[i]=stBakeCube(tex.image,skyEnvRT.width);if(stBk.cur===i)stBk.cur=-1;
     const m=skyEnvBakeS.children[0].material;m.envMap=rt.texture;skyEnvBake();m.envMap=skyEnv;return}}
 function stBakeWait(){if(stBk.on&&!stBk.busy&&bf.lots&&bf.lots.length)stBakeLoad();return stBk.on&&stBk.info!==false&&!document.hidden&&!renderer.xr.isPresenting&&!!bf.lots&&bf.lots.length>0&&!(stBk.rt[0]&&stBk.rt[1]&&stBk.rt[0].width===skyEnvRT.width&&stBk.rt[1].width===skyEnvRT.width)}
 stBakeGfx(gfxCur.stBake);

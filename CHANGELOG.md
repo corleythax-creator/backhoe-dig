@@ -2,8 +2,13 @@
 
 Every version of Corley's Island, newest first, grouped by the day it went live (Central time). Made from `data/effort.js` by `tools/changelog.py`; don't edit it by hand. [Play any old version](https://corleys-island.vercel.app/versions/) · [Build log with charts](https://corleys-island.vercel.app/build.html)
 
+## Wednesday, December 16, 2026
+
+- **v617** (12:15 AM) Loading: the picture of Main Street in the shop windows is now made in plain code instead of with a shader built on the spot, which took 5 to 18 seconds of the load on the PC
+
 ## Tuesday, December 15, 2026
 
+- **v616** (11:34 PM) Load reports now name every frame of a second or more while loading, with the steps inside it (the street's reflection draws too), to find the 5 to 10 s blocks left behind the cover. The automatic resolution no longer climbs back to a step the graphics card just failed to hold.
 - **v615** (11:03 PM) The 32 light townsfolk pictures load packed for the graphics card (about 40 MB less picture memory on High), and icicles now hang from every shingle roof in town in a cold snap after a thaw, not just three.
 - **v614** (11:03 PM) The automatic resolution starts each load where it settled last time on this screen instead of at the top, so it no longer steps down three times in the first 20 seconds of play. Load reports now name any loading step that takes 0.4 s or more.
 - **v613** (8:54 PM) The full-detail townsfolk no longer make the graphics card rebuild their shader the first time one is drawn: the fabric number on each vertex goes to the card as a plain number, as bone numbers already did. That first draw froze the game for seconds after loading and when one loaded in play.
