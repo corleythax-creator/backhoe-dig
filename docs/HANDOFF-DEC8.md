@@ -277,3 +277,20 @@ realism-items, realism-items-2, continuity, graphics-perf-plan.
   at night), shorter streaks, each drop its own strength (`vS`), a softer streak profile. The veil cylinder is drawn only
   in a band round eye level (overhead it drew fans of arcs in the sky) and with softer streaks. Shader uniform names:
   `uRC` is taken by the shelter map (rcU), hence `uRCol`.
+
+## v614 (Dec 16): light townsfolk packed, icicles on every shingle roof
+
+- Picture memory (the load guard's `plainMB`, goal 300 MB): headless High measured 315 MB at v613. The 32 light
+  townsfolk pictures (`models/peds/folk_lo/*.webp`, 512 px, the stand-ins High draws until each Human Forge crowd is
+  built) were 43 MB of it, unpacked. `tools/ktx_people.mjs` now also writes each `models/peds/folk*/<id>.webp` as a
+  `.ktx2` beside it (ETC1S, cut-out alpha kept, flipped as three.js draws a WebP; 5.2 MB for all 64), listed in
+  `models/peds/ktx.json` (`island-peds-tex/1`); townfolk.js `tfTex` loads the packed one when listed, else the WebP.
+  Headless High: 272 MB plain. Medium draws the 1024 px `folk/` set, 170 MB unpacked before, also packed now.
+  Still the biggest plain ones: the close-up townsperson's three 2048 px pictures (64 MB, Human Forge's from R2; the
+  pool keeps up to `tfUltraKeep` characters' worth) and the shop sign sheet (21 MB, mainland.js `mainSignsAdd`).
+- Icicles (item 214) reached three roofs because snow.js read eaves from meshes whose material was still `shingle`,
+  and every other roof had been joined (`bfJoin`) and instanced (`bfInstSync`) by then. forgetown.js `bfPack` now
+  keeps each kind's shingle triangles in building space (`K.roofs`; through `plain()` first: the GLBs are quantized,
+  and `applyMatrix4` on a normalized attribute clamps it to -1..1, which is why a first try found eaves 2 m long);
+  snow.js `iceEdges()` finds the kind's eaves once (`K.eaves`) and `iceEaves(B)` places them per building. Flat roofs
+  (Main Street, the general store) have no shingle and no icicles. Nearest buildings fill the 4,000 icicles first.

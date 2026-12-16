@@ -525,8 +525,11 @@ function bfPack(root,merge,it){const col=root.getObjectByName('Collision');if(co
   const BB=new THREE.Box3().setFromObject(root),inside=g=>{const P=g.attributes.position;if(!P)return false;
     for(let i=0;i<P.count;i++){const x=P.getX(i),y=P.getY(i),z=P.getZ(i);if(x<BB.min.x+0.12||x>BB.max.x-0.12||z<BB.min.z+0.12||z>BB.max.z-0.12||y>BB.max.y-0.3)return false}return true};
   const I=new THREE.Matrix4(),stat=[],furn=[],leaves=[],items=[];let F=null;
+  // (the shingle roofs as triangles in building space, for the icicles along their eaves: snow.js iceEaves)
+  const roofs=[];
   root.traverse(o=>{if(o.name==='Furniture'&&!F)F=o;if(o.userData&&o.userData.type==='doorLeaf')leaves.push(o)});
-  root.traverse(o=>{if(!o.isMesh)return;let leaf=false,fu=false;for(let q=o;q&&q!==root;q=q.parent){if(q.userData&&q.userData.type==='doorLeaf')leaf=true;if(q===F)fu=true}if(!leaf)(fu?furn:stat).push(o)});
+  root.traverse(o=>{if(!o.isMesh)return;let leaf=false,fu=false;for(let q=o;q&&q!==root;q=q.parent){if(q.userData&&q.userData.type==='doorLeaf')leaf=true;if(q===F)fu=true}if(!leaf)(fu?furn:stat).push(o);
+    if(!leaf&&!fu&&!Array.isArray(o.material)&&o.material&&o.material.name==='shingle'){const g0=plain(o.geometry),g=g0.index?g0.toNonIndexed():g0;g.applyMatrix4(o.matrixWorld);const P=g.attributes.position;roofs.push(Float32Array.from({length:P.count*3},(_,i)=>P.getComponent(i/3|0,i%3)));g.dispose()}});
   // each piece of furniture: its kind, floor, box ([x, z, half x, half z, bottom, top], building space) and a dining
   // table's chairs
   if(F)for(const c of F.children){const u=c.userData||{},b=new THREE.Box3().setFromObject(c);if(b.isEmpty())continue;
@@ -543,7 +546,7 @@ function bfPack(root,merge,it){const col=root.getObjectByName('Collision');if(co
   // (the shell's materials take lying snow on what faces up, snow.js snPatch: roofs, sills, porch roofs; furniture never)
   const canon=(L,t)=>{for(const x of L)x.mat=Array.isArray(x.mat)?x.mat:bfCanon(x.mat,t+(x.inside?'i':'o'));const J=bfJoin(L,t,merge);
     if(t==='s'&&typeof snPatch==='function')for(const x of J)if(!Array.isArray(x.mat))snPatch(x.mat,1);return J};
-  return {stat:canon(group(stat,I),'s'),furn:canon(group(furn,I),'f'),items,ports,lights:bfLtPack(LS,LG),shutE:bfJoin(shut(true),'e',merge),shutI:bfJoin(shut(false),'d',merge),
+  return {roofs,stat:canon(group(stat,I),'s'),furn:canon(group(furn,I),'f'),items,ports,lights:bfLtPack(LS,LG),shutE:bfJoin(shut(true),'e',merge),shutI:bfJoin(shut(false),'d',merge),
     leaves:leaves.map(L=>{const m=L.matrixWorld.clone(),p=new THREE.Vector3(),q=new THREE.Quaternion(),s=new THREE.Vector3();m.decompose(p,q,s);
       const li=m.clone().invert(),parts=[];L.traverse(o=>{if(o.isMesh)parts.push(o)});return {p,q,s,door:L.userData.door,ext:ext.has(L.userData.door),swing:L.userData.swing||1,parts:group(parts,li)}})}}
 // every frame (mainTick): each door's leaves follow its door (opened by rmDoorsTick), and furniture shows only near
