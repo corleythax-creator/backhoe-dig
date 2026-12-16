@@ -343,3 +343,7 @@ PC reloads (same tab) took 39-118 s against 29-38 s for a new window (v620-v626 
 - v629 PC rows 760-766: all loads under 35 s (new 29.4, reloads 26.2/33.8/29.3, after tour 30.7; v628 39.2 and
   30.6-46.4). PMREM: no new program at the first picture. Left: main.js warmDraw drawing inside the held spells
   (1.1-4.4 s waits). v630: `warmNearTick` and `warmDrawTick` also wait on `shBld()`.
+- v630 PC rows 768-778 (v630-v632): slower (reloads 30.8-42.7 s vs v629's 26.2-33.8): the near world started later
+  and took 10 s instead of 3-4 after the town was in. v633 takes v630's two waits out again (back to v629's loading).
+  Still seen: warmVm's warmDraw of the gun model waits 1-3 s in "Shader pass set-up"; row 770 a forgetown building's
+  first draw 9.3 s (shader asked 15 s before; WARM_HOLD did not catch it: cause not known).
