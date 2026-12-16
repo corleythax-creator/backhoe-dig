@@ -1,7 +1,7 @@
 // Corley's Island build-time tracking, read as data by build.html and the master dashboard. Add a version entry when one ships.
 window.EFFORT = {
  "project": "Corley's Island",
- "updated": "2026-12-16T02:54:00Z",
+ "updated": "2026-12-16T05:03:00Z",
  "rateUsd": 100,
  "method": {
   "dh": "Developer hours without AI: what one experienced three.js developer would need to build each version's features by hand, judged feature by feature.",
@@ -306,9 +306,9 @@ window.EFFORT = {
   },
   {
    "d": "2026-12-15",
-   "dh": 1.5,
-   "act": 0.5,
-   "versions": 1
+   "dh": 6,
+   "act": 1,
+   "versions": 3
   }
  ],
  "extra": [
@@ -5835,6 +5835,24 @@ window.EFFORT = {
    "tris": 6305495,
    "chars": 3462036,
    "what": "The full-detail townsfolk no longer make the graphics card rebuild their shader the first time one is drawn: the fabric number on each vertex goes to the card as a plain number, as bone numbers already did. That first draw froze the game for seconds after loading and when one loaded in play."
+  },
+  {
+   "v": 614,
+   "asked": "2026-12-15T22:39:00-06:00",
+   "live": "2026-12-15T23:03:44-06:00",
+   "dh": 1.5,
+   "tris": 6357479,
+   "chars": 3463670,
+   "what": "The automatic resolution starts each load where it settled last time on this screen instead of at the top, so it no longer steps down three times in the first 20 seconds of play. Load reports now name any loading step that takes 0.4 s or more."
+  },
+  {
+   "v": 615,
+   "asked": "2026-12-15T21:51:00-06:00",
+   "live": "2026-12-15T23:03:54-06:00",
+   "dh": 3,
+   "tris": 6272581,
+   "chars": 3463841,
+   "what": "The 32 light townsfolk pictures load packed for the graphics card (about 40 MB less picture memory on High), and icicles now hang from every shingle roof in town in a cold snap after a thaw, not just three."
   }
  ]
 };

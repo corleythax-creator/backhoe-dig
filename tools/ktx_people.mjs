@@ -34,3 +34,20 @@ for(const f of fs.readdirSync(OUT))if(f.endsWith('.ktx2')&&!tex[f.slice(0,-5)])f
 fs.writeFileSync(IDX,JSON.stringify({format:'island-people-tex/1',version:VERSION,tex}).replace(/("island_[^"]+":)/g,'\n$1')+'\n');
 const all=Object.values(tex);
 log(`ktx_people: ${all.length} pictures${n?`, ${n} packed now (${(kb/1048576).toFixed(1)} MB of KTX2)`:', all up to date'}; about ${Math.round(all.reduce((s,t)=>s+t[0]*t[1]*4*1.33,0)/1048576)} MB on the card unpacked, ${Math.round(all.reduce((s,t)=>s+t[0]*t[1]*1.33,0)/1048576)} MB packed`);
+
+// (v614) the light townsfolk's own pictures too: models/peds/folk/<id>.webp (1024 px, Medium's look) and
+// models/peds/folk_lo/<id>.webp (512 px, the stand-ins High draws until a character's Human Forge crowd is built, and
+// Low's look). Unpacked they were 5.6 MB and 1.4 MB each on the card, 43 MB for the 32 light ones on High, 170 MB for
+// the detailed ones on Medium. Each is written as <same name>.ktx2 beside it (ETC1S, colour, mipmapped, flipped as
+// three.js draws a WebP, its cut-out alpha kept), listed in models/peds/ktx.json (island-peds-tex/1: 'folk_lo/cal_f' ->
+// [width, height, bytes, the WebP's fingerprint]); js/townfolk.js (tfTex) loads one the list has, else the WebP.
+{const PEDS=path.join(root,'models/peds'),PIDX=path.join(PEDS,'ktx.json'),pold=fs.existsSync(PIDX)?JSON.parse(fs.readFileSync(PIDX,'utf8')):{},psame=pold.version===VERSION&&pold.tex||{},ptex={};let pn=0,pkb=0;
+  for(const dir of ['folk','folk_lo']){const D=path.join(PEDS,dir);if(!fs.existsSync(D))continue;
+    for(const f of fs.readdirSync(D).filter(f=>f.endsWith('.webp')).sort()){const name=dir+'/'+f.slice(0,-5),d=fs.readFileSync(path.join(D,f)),out=path.join(D,f.slice(0,-5)+'.ktx2'),k=fp(d);
+      if(psame[name]&&psame[name][3]===k&&fs.existsSync(out)){ptex[name]=psame[name];continue}
+      const {encodeToKTX2,decode}=await encoder(),im=await decode(d),o={isUASTC:false,generateMipmap:true,isYFlip:true,isSetKTX2SRGBTransferFunc:true,isPerceptual:true,imageDecoder:async()=>im,qualityLevel:255,compressionLevel:2};
+      console.log=()=>{};let r;try{r=await encodeToKTX2(d,o)}finally{console.log=log}
+      fs.writeFileSync(out,r);ptex[name]=[im.width,im.height,r.length,k];pn++;pkb+=r.length}
+    for(const f of fs.readdirSync(D))if(f.endsWith('.ktx2')&&!ptex[dir+'/'+f.slice(0,-5)])fs.unlinkSync(path.join(D,f))}
+  fs.writeFileSync(PIDX,JSON.stringify({format:'island-peds-tex/1',version:VERSION,tex:ptex}).replace(/("folk[^"]+":)/g,'\n$1')+'\n');
+  const pall=Object.values(ptex);log(`ktx_people (light townsfolk): ${pall.length} pictures${pn?`, ${pn} packed now (${(pkb/1048576).toFixed(1)} MB of KTX2)`:', all up to date'}`)}

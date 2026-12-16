@@ -4,6 +4,8 @@ Every version of Corley's Island, newest first, grouped by the day it went live 
 
 ## Tuesday, December 15, 2026
 
+- **v615** (11:03 PM) The 32 light townsfolk pictures load packed for the graphics card (about 40 MB less picture memory on High), and icicles now hang from every shingle roof in town in a cold snap after a thaw, not just three.
+- **v614** (11:03 PM) The automatic resolution starts each load where it settled last time on this screen instead of at the top, so it no longer steps down three times in the first 20 seconds of play. Load reports now name any loading step that takes 0.4 s or more.
 - **v613** (8:54 PM) The full-detail townsfolk no longer make the graphics card rebuild their shader the first time one is drawn: the fabric number on each vertex goes to the card as a plain number, as bone numbers already did. That first draw froze the game for seconds after loading and when one loaded in play.
 
 ## Monday, December 14, 2026

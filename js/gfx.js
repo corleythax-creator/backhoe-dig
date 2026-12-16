@@ -210,9 +210,15 @@ function vrGfxKey(){let k=null;try{k=localStorage.getItem('bhd_vrq')}catch(e){}r
 function vrGfxPick(k){try{localStorage.setItem('bhd_vrq',k)}catch(e){}vrGfxSync()}
 function vrGfxSync(){$('#vrGfxRow').hidden=!IS_QUEST;document.querySelectorAll('[data-vq]').forEach(b=>{b.setAttribute('aria-pressed',b.dataset.vq===vrGfxKey());b.onclick=()=>vrGfxPick(b.dataset.vq)})}
 // the preset with the panel's changes on top, put into effect
+const prKeep={v:0,t:0,k:()=>gfxKey+'|'+maxPR+'|'+Math.round(innerWidth*innerHeight/1e5)};
+function prKept(){try{const o=JSON.parse(localStorage.getItem('bhd_prKeep')||'null');return o&&o.k===prKeep.k()&&o.pr>0?o.pr:0}catch(e){return 0}}
 function gfxApply(){const g=gfxCur=Object.assign({},GFX[gfxKey],gfxOver);
   // resolution cap (the auto resolution works under it); a preset stops at the screen's own, a picked one may go past it
   maxPR='pr' in gfxOver?g.pr:Math.min(devicePixelRatio||1,g.pr);pr=maxPR;viewDirty=true;
+  // (Dec 15) the automatic resolution starts where it settled last time on this screen and setting, not at the top:
+  // on the owner's PC it stepped down three times in the first 20 s of every load (33 to 41 fps meanwhile), each step
+  // remaking every screen-sized buffer on a card already busy; it still goes up by itself when there is room
+  if(g.auto){const s=prKept();if(s)pr=Math.min(maxPR,Math.max(Math.min(1,maxPR),s))}prKeep.v=pr;
   // shadows: off, or the map size and filter
   sun.castShadow=g.sh>0;
   if(g.sh>0&&sun.shadow.mapSize.x!==g.sh){sun.shadow.mapSize.set(g.sh,g.sh);if(sun.shadow.map){sun.shadow.map.dispose();sun.shadow.map=null}}
