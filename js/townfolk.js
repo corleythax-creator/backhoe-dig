@@ -902,7 +902,8 @@ function tfEnt(R){if(R.via&&!R.bfOn)return tfEntVia(R);const E=R.ent;if(E===null
     if(!d)return R.ent=null;mx=d.x+Math.cos(d.f)*d.w/2;mz=d.z-Math.sin(d.f)*d.w/2;ux=Math.sin(d.f);uz=Math.cos(d.f)}
   else if(!R.grp)return R.ent=null;
   if(E&&E.w){const i=E.w.ents.indexOf(E);if(i>=0)E.w.ents.splice(i,1)}
-  const best=tfNearWalk(mx+ux*0.8,mz+uz*0.8,R.grp?2.2:3.5);
+  // (a Building Forge building's door stands farther back from the walk: the waterfront's storefronts 16 ft, v645)
+  const best=tfNearWalk(mx+ux*0.8,mz+uz*0.8,R.grp?2.2:R.bfOn?6.5:3.5);
   if(!best)return R.ent=null;const N=Object.assign({R,d,dx:d?d.x:0,dz:d?d.z:0,mx,mz,ux,uz},best);best.w.ents.push(N);return R.ent=N}
 // the nearest point of a sidewalk (not a crosswalk) to ox, oz within bd: {w, s, wx, wz}, or null
 function tfNearWalk(ox,oz,bd){let best=null;
@@ -934,9 +935,9 @@ function tfInPath(R,E,sp){const k=sp.x*7+sp.z*13+E.mx*3+E.mz;if(sp.inK===k)retur
     let best=null,bl=1e9;for(const c of C){let L=0;for(let i=1;i<c.length;i++)L+=Math.abs(c[i][0]-c[i-1][0])+Math.abs(c[i][1]-c[i-1][1]);if(L<bl&&clear(c)){bl=L;best=c}}return best};
   // upstairs the tables stand in rows, and no way of three straight legs gets to most seats: the shortest way over a
   // 10 in grid of what is clear (4-way flood from a, b), then straightened wherever two of its points see each other
-  const grid=(a,b,to,ts,sol)=>{const h=0.25,o0=0.3-R.dO,nO=Math.ceil((R.dO-o0)/h)+1,nS=Math.ceil(2*lim/h)+1,
+  const grid=(a,b,to,ts,sol,pd=0.22)=>{const h=0.25,o0=0.3-R.dO,nO=Math.ceil((R.dO-o0)/h)+1,nS=Math.ceil(2*lim/h)+1,
     free=(o,s)=>{if((o-to)**2+(s-ts)**2<0.36||(o-a)**2+(s-b)**2<0.1)return true;if(Math.abs(s)>lim||o<o0||o>R.dO)return false;
-      for(const [bo,bs,hs,ho] of sol)if(Math.abs(o-bo)<ho+0.22&&Math.abs(s-bs)<hs+0.22)return false;return true},
+      for(const [bo,bs,hs,ho] of sol)if(Math.abs(o-bo)<ho+pd&&Math.abs(s-bs)<hs+pd)return false;return true},
     ci=v=>Math.max(0,Math.min(nO-1,Math.round((v-o0)/h))),cj=v=>Math.max(0,Math.min(nS-1,Math.round((v+lim)/h))),pt=k=>[o0+((k/nS)|0)*h,(k%nS)*h-lim],
     k0=ci(a)*nS+cj(b),k1=ci(to)*nS+cj(ts),prev=new Int32Array(nO*nS).fill(-1),Q=[k0];prev[k0]=k0;
     for(let q=0;q<Q.length&&prev[k1]<0;q++){const k=Q[q],i=(k/nS)|0,j=k%nS;
@@ -944,15 +945,25 @@ function tfInPath(R,E,sp){const k=sp.x*7+sp.z*13+E.mx*3+E.mz;if(sp.inK===k)retur
     if(prev[k1]<0)return null;const P=[[to,ts]];for(let k=k1;k!==k0;k=prev[k])P.push(pt(k));P.push([a,b]);P.reverse();
     const sees=(p,q)=>{const n=Math.max(1,Math.ceil(Math.hypot(q[0]-p[0],q[1]-p[1])/0.1));for(let j=1;j<n;j++)if(!free(p[0]+(q[0]-p[0])*j/n,p[1]+(q[1]-p[1])*j/n))return false;return true};
     const out=[P[0]];for(let i=0;i<P.length-1;){let j=P.length-1;while(j>i+1&&!sees(P[i],P[j]))j--;out.push(P[j]);i=j}return out};
+  // (the seat's own piece let be whole: a booth's seats are inside its box, more than 0.6 m from its open side)
+  const own=sol=>sol.filter(([bo,bs,hs,ho])=>!(Math.abs(so-bo)<ho+0.05&&Math.abs(ss-bs)<hs+0.05));
   let best;const U=R.up;
   if(sp.up){// upstairs: in to the foot of the flight, up it, and on from its head
-    const A=U&&way(f,0,U.ao,U.as,U.sol0),B=A&&grid(U.bo,U.bs,so,ss,U.sol);best=B?A.concat(U.via,B):null}
-  else best=way(f,0,so,ss,R.sol);
+    const A=U&&way(f,0,U.ao,U.as,U.sol0),B=A&&grid(U.bo,U.bs,so,ss,own(U.sol));best=B?A.concat(U.via,B):null}
+  // (on the ground floor too where no way of three legs gets there: Building Forge rooms packed with tables, the
+  // Lakeside taproom's and the waterfront's, v645)
+  // (the last, squeezing sideways between chairs: a small café's tables stand closer than a body's width with their chairs)
+  else{const S=own(R.sol);best=way(f,0,so,ss,S)||grid(f,0,so,ss,S)||grid(f,0,so,ss,S,0.06)}
   return sp.inP=best&&best.map(([o,s])=>[E.mx+(o-D)*E.ux+s*vx,E.mz+(o-D)*E.uz+s*vz])}
 // the whole way from the walk to spot sp (world points), or null
 function tfRoute(R,E,sp){const P=tfInPath(R,E,sp);if(!P)return null;const L=[[E.wx,E.wz]];if(E.d)L.push([E.mx+E.ux*0.7,E.mz+E.uz*0.7],[E.mx,E.mz]);return L.concat(P)}
 // a free customer's spot in R someone can walk to
-function tfFreeSpot(R,E){const L=R.spots.filter(sp=>!sp.staff&&!sp.who&&!sp.path);for(let k=L.length;k>0;k--){const i=(Math.random()*k)|0,sp=L[i];if(tfInPath(R,E,sp))return sp;L[i]=L[k-1]}return null}
+// (a roof deck's seats less often than the room's, and seldom in rain or the cold: on the PC's v644 test every customer
+// came in to the roof tables at seven and the taproom stood empty)
+function tfUpW(){const r=typeof weather==='object'?weather.r||0:0,T=typeof airTemp==='function'?airTemp():60;return r>0.25?0.05:T<45?0.12:T<58?0.3:0.55}
+function tfFreeSpot(R,E){const L=R.spots.filter(sp=>!sp.staff&&!sp.who&&!sp.path),uw=tfUpW();let up=null;
+  for(let k=L.length;k>0;k--){const i=(Math.random()*k)|0,sp=L[i];L[i]=L[k-1];if(sp.up&&Math.random()>uw){if(!up&&tfInPath(R,E,sp))up=sp;continue}if(tfInPath(R,E,sp))return sp}
+  return up&&Math.random()<uw*2?up:null}
 // p takes spot sp of R, on the way to it
 function tfHold(p,R,E,sp){sp.who=p;if(!sp.staff)R.cInc=(R.cInc||0)+1;tf.trans=(tf.trans||0)+1;p.goTo={R,E,sp}}
 function tfGoEnd(p){const G=p.go||p.goTo;p.go=p.goTo=null;if(!G)return;tf.trans=Math.max(0,(tf.trans||0)-1);
@@ -1001,7 +1012,10 @@ function tfGoStep(p,dt){const G=p.go,E=G.E;if(G.bar&&G.s>=G.path.len){pubAtBar(p
   const [x,z,dx,dz]=tfAt(P,G.s);if(p.ghost>0)p.ghost-=dt;const bl=tfBlocked(p,dx,dz,0.7);p.blk=bl?p.blk+dt:0;if(p.blk>1.2){p.ghost=2;p.blk=0}
   const tk=tfTurn(p,Math.atan2(dx,dz)-p.yaw,dt);p.spd+=((bl?0:p.vt*tk)-p.spd)*Math.min(1,dt*(bl?8:3));G.s+=p.spd*dt;p.x+=(x-p.x)*Math.min(1,dt*10);p.z+=(z-p.z)*Math.min(1,dt*10);
   p.amp+=(Math.min(1,p.spd/1.2)*0.42-p.amp)*Math.min(1,dt*6);p.ph+=p.spd*dt*Math.PI*2/(1.5*p.sc);
-  let gy=baseHeight(p.x,p.z)+tfLift(p.x,p.z);if(E.via){const q=padAt(p.x,p.z);if(q>gy)gy=q}if(E.d){const ox=p.x-E.mx,oz=p.z-E.mz;if(ox*ox+oz*oz<6.8)E.d.hold=Math.max(E.d.hold,0.5);if(ox*E.ux+oz*E.uz<0)gy=G.sp.up?Math.max(E.d.y,padAt(p.x,p.z,p.y+0.4)):E.d.y}   // (bound upstairs: the flight's and that floor's own height)
+  let gy=baseHeight(p.x,p.z)+tfLift(p.x,p.z);if(E.via){const q=padAt(p.x,p.z);if(q>gy)gy=q}if(E.d){const ox=p.x-E.mx,oz=p.z-E.mz;if(ox*ox+oz*oz<6.8)E.d.hold=Math.max(E.d.hold,0.5);if(ox*E.ux+oz*E.uz<0)gy=G.sp.up?Math.max(E.d.y,padAt(p.x,p.z,p.y+0.4)):E.d.y;
+    // outside it, the floor they are on, not the highest one there (tfLift: by Harbor Light's door, the roof terrace
+    // 22 ft up, and people rose into the air at the doorway; PC test v644)
+    else{const q=padAt(p.x,p.z,p.y+0.4);if(q>-1e8&&gy>q+0.3)gy=Math.max(q,baseHeight(p.x,p.z))}}   // (bound upstairs: the flight's and that floor's own height)
   p.y+=(gy-p.y)*Math.min(1,dt*8)}
 // what people carry: a paper coffee cup or a shopping bag at the right hand (as it swings walking, in the lap seated),
 // one instanced mesh each, for those drawn this frame (tfDraw)

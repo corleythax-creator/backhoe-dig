@@ -43,7 +43,8 @@ function holLay(h){const I=[],put=(t,x,z,yaw,o)=>I.push(Object.assign({t,x,z,yaw
   if(h==='xmas'){
     put('xmastree',HOL_TREE.x,HOL_TREE.z,0.3);[3,4,5,2].forEach((c,k)=>put('xmaslts',HOL_TREE.x,HOL_TREE.z,0.3+k*Math.PI/2+0.4,{c}));
     for(const l of lamps)put('wreath',l.a.x+l.ux*0.13,l.a.z+l.uz*0.13,l.yaw,{hy:l.y+(l.a.t==='streetlt'?2.2:1.9)});
-    for(const ds of doors.values())for(const d of ds)put('wreath',d.x+d.ox*0.13,d.z+d.oz*0.13,d.f,{hy:d.y+1.25});
+    // (on the wall over each outside door, not on the door: the doors swing open and it hung in the air, PC test v644)
+    for(const ds of doors.values())for(const d of ds)put('wreath',d.x+d.ox*0.1,d.z+d.oz*0.1,d.f,{hy:d.y+2.45});
     if(typeof FX!=='undefined')for(const it of FX)if(it.t==='fxtree'&&Math.abs(it.cx)<14&&it.cz>590&&it.cz<790)put('treelts',it.cx,it.cz,it.cz*1.7)}
   if(h==='halloween'){
     for(const l of lamps)if(l.sq)put('cornshock',l.a.x,l.a.z,l.yaw);
