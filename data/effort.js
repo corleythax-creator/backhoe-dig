@@ -1,7 +1,7 @@
 // Corley's Island build-time tracking, read as data by build.html and the master dashboard. Add a version entry when one ships.
 window.EFFORT = {
  "project": "Corley's Island",
- "updated": "2026-12-16T16:48:00Z",
+ "updated": "2026-12-16T17:21:00Z",
  "rateUsd": 100,
  "method": {
   "dh": "Developer hours without AI: what one experienced three.js developer would need to build each version's features by hand, judged feature by feature.",
@@ -312,9 +312,9 @@ window.EFFORT = {
   },
   {
    "d": "2026-12-16",
-   "dh": 24.1,
-   "act": 7.5,
-   "versions": 17
+   "dh": 27.1,
+   "act": 8,
+   "versions": 18
   }
  ],
  "extra": [
@@ -6021,6 +6021,15 @@ window.EFFORT = {
    "tris": 6307543,
    "chars": 3498515,
    "what": "Loading: undoes v630's extra waits behind the loading screen, which made loads slower."
+  },
+  {
+   "v": 634,
+   "asked": "2026-12-16T09:26:00-06:00",
+   "live": "2026-12-16T11:21:29-06:00",
+   "dh": 3,
+   "tris": 6195915,
+   "chars": 3511749,
+   "what": "About 12,600 trees stand on the lower slopes of the mountains across the lake, turning with the seasons, in one draw (Graphics: Far-shore woods). The PC tour test names the town's draws by thing."
   }
  ]
 };
