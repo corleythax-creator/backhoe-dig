@@ -4,6 +4,7 @@ Every version of Corley's Island, newest first, grouped by the day it went live 
 
 ## Wednesday, December 16, 2026
 
+- **v640** (2:11 PM) Island tour: the realism pictures can no longer leave the tour stuck before its reload
 - **v639** (1:23 PM) Loading: the close-up townspeople's shaders are asked for as soon as the people code is in, long hair first.
 - **v638** (1:18 PM) Far-shore woods: bare crowns now the dark grey of the island's own bare trees (were pale pink up close)
 - **v637** (12:53 PM) Loading: the long-haired townspeople's hair shaders are built behind the loading screen, not 5 to 11 s late.

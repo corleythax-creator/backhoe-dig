@@ -31,6 +31,8 @@ function realLot(re){if(typeof bf!=='object'||!bf.lots)return null;let best=null
 // the shoreline at x south of Corley's island (where the ground dips under the lake), for the beach and the bridge
 function realShore(x){for(let z=40;z<90;z+=0.5)if(baseHeight(x,z)<WATER+0.15)return z;return 64}
 const realWait=ms=>new Promise(r=>setTimeout(r,ms));
+// (a view's 4 s fallback only gives up on its own picture: one left over from the view before cleared the next view's
+// wait and the tour never reloaded, PC tours on v639)
 // shoots every view; resolves to { id: data URL } (640 x 360 JPEG). Leaves the game as it found it but for the clock,
 // the weather and the screen, which the tour's reload puts back
 async function realShoot(wait){if(REAL.on)return REAL.shots;REAL.on=true;const out={};let clk=null;try{clk=localStorage.getItem('bhd_clock')}catch(e){}
@@ -45,7 +47,7 @@ async function realShoot(wait){if(REAL.on)return REAL.shots;REAL.on=true;const o
         // an indoor view gives its floor's height (v[6]) and no ground heights
         const g=v[6]!=null?()=>v[6]:(x,z)=>hAt(x,z);if(v[6]!=null){v[1]=1.6;v[4]=1.3}
         viewPin={};viewPinApply=()=>{walker.visible=false;camera.position.set(v[0],g(v[0],v[2])+v[1],v[2]);camera.lookAt(v[3],g(v[3],v[5])+v[4],v[5])};firstCam=true;
-        await realWait(wait||3500);out[id]=await new Promise(res=>{want=res;setTimeout(()=>{if(want){want=null;res(null)}},4000)})}
+        await realWait(wait||3500);out[id]=await new Promise(res=>{want=res;setTimeout(()=>{if(want===res){want=null;res(null)}},4000)})}
       catch(e){console.warn('realism view',id,e)}finally{if(undo)undo()}}}
   finally{window.postRender=pr;viewPin=null;viewPinApply=null;walker.visible=true;for(const e of hid)e.style.display='';REAL.on=false;
     // dnSet saved the clock at each view's hour: the player's own goes back
@@ -58,4 +60,6 @@ function realPut(shots,kind){if(typeof sync!=='object'||!sync.on||!shots||!Objec
 // the tour's end (tourtest.js tourEnd): shoot, send, then go on
 function realTour(done){if((TU.realShots??1)<=0||typeof tour==='object'&&tour.headless){done();return}
   const bar=document.getElementById('benchBar');if(bar)bar.innerHTML='ISLAND TOUR TEST DONE<small>Fourteen pictures for the realism check…</small>';
-  realShoot().then(s=>realPut(s)).catch(e=>console.warn('realism',e)).finally(done)}
+  // (whatever happens, the tour goes on to its reload within three minutes)
+  let fin=false;const go=()=>{if(!fin){fin=true;done()}};setTimeout(go,180000);
+  realShoot().then(s=>realPut(s)).catch(e=>console.warn('realism',e)).finally(go)}
