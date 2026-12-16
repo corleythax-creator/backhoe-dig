@@ -1,7 +1,7 @@
 // Corley's Island build-time tracking, read as data by build.html and the master dashboard. Add a version entry when one ships.
 window.EFFORT = {
  "project": "Corley's Island",
- "updated": "2026-12-16T10:15:00Z",
+ "updated": "2026-12-16T11:10:00Z",
  "rateUsd": 100,
  "method": {
   "dh": "Developer hours without AI: what one experienced three.js developer would need to build each version's features by hand, judged feature by feature.",
@@ -312,9 +312,9 @@ window.EFFORT = {
   },
   {
    "d": "2026-12-16",
-   "dh": 10.8,
-   "act": 3.5,
-   "versions": 7
+   "dh": 12.3,
+   "act": 4,
+   "versions": 8
   }
  ],
  "extra": [
@@ -5931,6 +5931,15 @@ window.EFFORT = {
    "tris": 6187985,
    "chars": 3485170,
    "what": "Reloading: the page hands its model data back the moment it is left, so the new page no longer loads against 2 GB of the old one's memory (reloads took 38 to 60 seconds against 30)"
+  },
+  {
+   "v": 624,
+   "asked": "2026-12-16T04:47:00-06:00",
+   "live": "2026-12-16T05:10:12-06:00",
+   "dh": 1.5,
+   "tris": 6249153,
+   "chars": 3487644,
+   "what": "Opening the game no longer loads it twice after the last visit's closing save; a boat or townsperson arriving in play is finished off before it shows, which was an 11 second freeze at the dock; ?nosync opens a test window that leaves the cloud save alone"
   }
  ]
 };
