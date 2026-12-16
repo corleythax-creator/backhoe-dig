@@ -790,6 +790,9 @@ function warmNearTick(){const N=warmNear;if(LOADP.done||N.done||vrOn()||edOn)ret
   // instead of being drawn: drawn, the page held until Chrome reached them in its queue, 68 s for one town building on
   // the owner's v626 reload (row 737, 280 shaders asked for after a reload). Past WARM_HOLD it is left undrawn: in
   // play the shader check keeps it out of the picture until they are ready
+  // (v630) and none at all while shaders already asked for are being built (shBld): this draw then waited on them, 1.1 to
+  // 4.4 s at a time inside the v629 loads' held spells (rows 760-766, main.js warmDraw)
+  if(shBld())return;
   if(!N.L.length&&N.H&&N.H.length){const now=performance.now(),K=[];for(const o of N.H)if(!o.parent||now-o.wh>=WARM_HOLD||warmPend(o)<2)N.L.push(o);else K.push(o);N.H=K;if(!N.L.length)return}
   const T=performance.now();while(N.L.length&&performance.now()-T<40){const o=N.L.pop();if(!o.parent)continue;
     if(warmPend(o)===2){if(!o.wh){o.wh=performance.now();N.hn=(N.hn||0)+1}
@@ -803,7 +806,7 @@ function warmNearTick(){const N=warmNear;if(LOADP.done||N.done||vrOn()||edOn)ret
 const warmNearDone=()=>warmNear.done;
 // (one a frame in play; behind the loading cover as many as fit in 30 ms. The next batch 200 ms later in play, at the
 // next frame behind the cover: those pauses between 59 batches were about 12 s of the owner's 60 s load, v517)
-function warmDrawTick(){const F=warmFar;if(!F.pre)return;const T=performance.now();
+function warmDrawTick(){const F=warmFar;if(!F.pre||shBld())return;const T=performance.now();
   do{const e=F.pre.pop();if(e&&e[0].parent&&!vrOn()&&!edOn)try{const t0=performance.now(),w0=warmWho0();warmDraw(e[0]);const ms=performance.now()-t0;if(ms>100)pfMark('Far thing first drawn',t0,warmWho(e[0],ms,w0))}catch(x){}}
   while(F.pre.length&&!LOADP.done&&performance.now()-T<30);
   if(F.pre.length)return;const done=new Set(F.preB);F.pre=F.preB=null;F.busy=false;F.t=performance.now()+(LOADP.done?200:0);if(F.L)F.L=F.L.filter(x=>!done.has(x))}
