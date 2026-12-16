@@ -77,6 +77,8 @@ function smkTick(dt){if(typeof bench==='object'&&bench.on)return;
       near.sort((a,b)=>a[0]-b[0]);for(const [,p] of near.slice(0,8))who.push([p,p.x,(p.y||0)+1.55*(p.sc||1),p.z,p.yaw||0,p.spd||0])}
     for(const [id,x,y,z,yaw,spd] of who){let b=B.get(id);if(!b){b={t:now+Math.random()*3};B.set(id,b)}
       if(now>=b.t){b.t=now+(spd>2?1.6:3.4)*(0.85+Math.random()*0.3);const fx=Math.sin(yaw),fz=Math.cos(yaw);
+        // (not indoors: a heated taproom showed everyone's breath, interiors.js rmRoomAt; a roof deck is outdoors)
+        if(typeof rmRoomAt==='function'&&rmRoomAt(x,z,y-1.25))continue;
         for(let k=0;k<3;k++)smkPuff('breath',x+fx*0.16,y,z+fz*0.16,fx*(0.5+0.2*k)+wx*0.15,fz*(0.5+0.2*k)+wz*0.15,cold)}}
     if(B.size>60)B.clear()}
   // move, grow, fade; dead ones swapped out
