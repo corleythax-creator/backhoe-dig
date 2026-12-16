@@ -744,6 +744,8 @@ function warmWho(o,ms,w0){let s=(o.userData&&o.userData.pfSrc?o.userData.pfSrc+'
 // what a gpuWarm still has in hand (Dec 16, v618): its shaders are being built in the background and its caller shows
 // it when they are done, so the first draws behind the cover leave it alone. Drawn there while still building, a
 // townsperson held the frame until its shaders were through: 3.9 and 7.3 s of the owner's v617 loads (rows 656, 657)
+// (v621: a thing with any part still in a warm's hands is left whole. A close-up townsperson with four parts building
+// and one not was drawn for that one, and the draw waited 15.6 s behind its own shaders: the owner's v620 load, row 681)
 const gpuPend=new WeakSet();
 const warmNear={done:false,seen:new WeakSet(),L:null,t0:0};
 // (v491 ended it by drawing everything twice more in one go, with the sun's shadow pass and with the lamps' other set:
@@ -764,11 +766,11 @@ function warmNearTick(){const N=warmNear;if(LOADP.done||N.done||vrOn()||edOn)ret
     {const L=warmLater;if(!N.pre&&L.list&&!L.done)return}
     if(N.busy){if(performance.now()-N.b0<20000)return;N.busy=false}
     N.L=[];N.t0=performance.now();
-    for(const o of scene.children){if(o.isLight||o.isCamera)continue;let fresh=false;o.traverse(m=>{if((m.isMesh||m.isPoints||m.isLine)&&!N.seen.has(m)&&!gpuPend.has(m))fresh=true});if(fresh)N.L.push(o)}
+    for(const o of scene.children){if(o.isLight||o.isCamera)continue;let fresh=false,pend=false;o.traverse(m=>{if(m.isMesh||m.isPoints||m.isLine){if(gpuPend.has(m))pend=true;else if(!N.seen.has(m))fresh=true}});if(fresh&&!pend)N.L.push(o)}
     pfMark('Near world to draw',N.t0,N.L.length+' things')}
   const T=performance.now();while(N.L.length&&performance.now()-T<40){const o=N.L.pop();if(o.parent)try{const t0=performance.now(),w0=warmWho0();warmNearOne(o);const ms=performance.now()-t0;if(ms>150)pfMark('Near thing first drawn',t0,warmWho(o,ms,w0))}catch(e){}}
   // (then a look again for things added meanwhile; done when a look finds none)
-  if(!N.L.length){N.L=null;let more=false;for(const o of scene.children){if(o.isLight||o.isCamera)continue;o.traverse(m=>{if(!more&&(m.isMesh||m.isPoints||m.isLine)&&!N.seen.has(m)&&!gpuPend.has(m))more=true});if(more)break}
+  if(!N.L.length){N.L=null;let more=false;for(const o of scene.children){if(o.isLight||o.isCamera)continue;let f=false,pd=false;o.traverse(m=>{if(m.isMesh||m.isPoints||m.isLine){if(gpuPend.has(m))pd=true;else if(!N.seen.has(m))f=true}});if(f&&!pd){more=true;break}}
     // (at most 4 looks or 30 s: things that keep turning up are drawn ahead in play, as before)
     N.n=(N.n||0)+1;if(!more||N.n>=4||performance.now()-N.t0>30000){N.done=true;pfMark('Near world all drawn',N.t0,N.n+' looks')}}}
 const warmNearDone=()=>warmNear.done;
