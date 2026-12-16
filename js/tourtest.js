@@ -351,6 +351,7 @@ const TOUR_KINDS={forgetown:'Buildings: other',trees:'Trees',plant:'Trees',turf:
   excavator:'Machines',heavy:'Machines',backhoe:'Machines',truck:'Machines',trailer:'Machines',boats:'Boats',lakeboats:'Boats',marina:'Marina',lake:'Water',water:'Water',terrain:'Ground',mud:'Ground',dirt:'Ground',digtiles:'Ground',
   paving:'Paving',scenery:'Land (islands, shore, hills)',family:'Family Island',dexter:"Dexter's Island",jessica:"Jessica's Island",mainland:'Town streets and lots',square:'Town square',suburbs:'Suburbs',waterfront:'Waterfront',
   bridges:'Bridges',props:'Props',interiors:'Older rooms',street:'Street things',streets:'Street things',train:'Train',birds:'Birds',litter:'Litter and leaves',pebbles:'Pebbles',shadowproxy:'Shadow stand-ins'};
+const TOUR_NAMEK=/^(Models|Buildings: (doors|insides|furniture)|People|Street things|Props)/;
 const tourTri={on:false,orig:null,kind:new WeakMap(),lot:null,lotN:-1,v:null,s:null,fx:new Set(),fxN:-1};
 function tourTriKind(o){const T=tourTri;let k=T.kind.get(o);if(k)return k;
   if(/^bfv?:/.test(o.name))k='Buildings: walls and roofs';else if(o.name==='bfdoors')k='Buildings: doors';else if(T.fx.has(o))k='Still things, merged (town pieces, docks, fences, signs)';
@@ -360,11 +361,14 @@ function tourTriBegin(){const T=tourTri,R=renderer;if(T.on)return;const lots=typ
   if(!T.lot||T.lotN!==n){T.lot=new Map();T.lotN=n;T.kind=new WeakMap();for(const L of lots)if(L.b){const B=L.b;T.lot.set(B.g,'Buildings: other');if(B.furn)T.lot.set(B.furn,'Buildings: furniture');if(B.ins)T.lot.set(B.ins,'Buildings: insides');
       for(const k of ['lvs','shE','shI'])if(B[k])T.lot.set(B[k],'Buildings: doors')}}
   if(typeof FX_MESH==='object'&&T.fxN!==FX_MESH.length){T.fxN=FX_MESH.length;T.fx=new Set(FX_MESH.map(F=>F.m));T.kind=new WeakMap()}
-  T.on=true;T.v={};T.s={};T.vc={};const orig=T.orig=R.renderBufferDirect,I=R.info.render;
+  T.on=true;T.v={};T.s={};T.vc={};T.nm={};const orig=T.orig=R.renderBufferDirect,I=R.info.render;
   R.renderBufferDirect=function(cam,sc,geo,mat,obj){const t0=I.triangles,r=orig.apply(this,arguments),d=I.triangles-t0;
-    if(d>0&&obj){const k=tourTriKind(obj),M=mat&&(mat.isMeshDepthMaterial||mat.isMeshDistanceMaterial||mat.userData&&mat.userData.depth)?T.s:T.v;M[k]=(M[k]||0)+d;if(M===T.v)T.vc[k]=(T.vc[k]||0)+1}return r}}
+    if(d>0&&obj){const k=tourTriKind(obj),M=mat&&(mat.isMeshDepthMaterial||mat.isMeshDistanceMaterial||mat.userData&&mat.userData.depth)?T.s:T.v;M[k]=(M[k]||0)+d;if(M===T.v){T.vc[k]=(T.vc[k]||0)+1;
+      // (Dec 16) which things, by name, in the kinds that grow at night (the object's or its nearest named parent's, and its material's)
+      if(TOUR_NAMEK.test(k)){let n=obj.name||'',src='';for(let q=obj.parent;q&&q!==scene;q=q.parent){if(!n)n=q.name||'';if(!src&&q.userData&&q.userData.pfSrc)src=q.userData.pfSrc}
+        const nk=k.replace(/ \(.*$/,'')+' | '+(n||(src?src+'.js':'?')).slice(0,28)+(obj.isInstancedMesh?' [x'+obj.count+']':'')+' / '+((mat&&(mat.name||mat.type))||'').slice(0,22);T.nm[nk]=(T.nm[nk]||0)+1}}}return r}}
 function tourTriEnd(L){const T=tourTri;if(!T.on)return false;T.on=false;renderer.renderBufferDirect=T.orig;T.orig=null;
-  if(L){const A=L.tk||(L.tk={n:0,v:{},s:{},c:{}});A.c=A.c||{};A.n++;for(const k in T.vc)A.c[k]=(A.c[k]||0)+T.vc[k];for(const k in T.v)A.v[k]=(A.v[k]||0)+T.v[k];for(const k in T.s)A.s[k]=(A.s[k]||0)+T.s[k]}return true}
+  if(L){const A=L.tk||(L.tk={n:0,v:{},s:{},c:{}});A.c=A.c||{};A.n++;A.nm=A.nm||{};for(const k in T.nm)A.nm[k]=(A.nm[k]||0)+T.nm[k];for(const k in T.vc)A.c[k]=(A.c[k]||0)+T.vc[k];for(const k in T.v)A.v[k]=(A.v[k]||0)+T.v[k];for(const k in T.s)A.s[k]=(A.s[k]||0)+T.s[k]}return true}
 // Every slow frame in play named (v556, item 67): a frame over 33 ms and over 1.5 times its leg's usual one, short of
 // a freeze (those are named already), is put down to the first of these that holds: a new shader, pictures or meshes
 // sent to the graphics card, memory clean-up (the page's memory fell by 4 MB or more), the timed part of the game's
@@ -516,6 +520,7 @@ function tourResults(){
     ...rows.map(r=>`${r.name} | ${r.avg.toFixed(1)} avg FPS | ${r.low.toFixed(0)} 1% low | ${Math.round(r.worst)} ms worst | ${r.stut} stutters | main thread ${r.cpu.toFixed(1)} ms (95% ${r.cpu95.toFixed(1)})${r.gpu!==null?` | GPU ${r.gpu.toFixed(1)} ms (95% ${r.gpu95.toFixed(1)}${gpTxt(r)?'; '+gpTxt(r):''})`:''} | ${Math.round(r.use*100)}% of the frame busy | ${fmtTris(r.tris)} tris | ${Math.round(r.calls)} calls${r.stuck?' | stuck '+r.stuck+'x':''}${r.sys.length?' | '+r.sys.map(([k,ms])=>`${k} ${ms.toFixed(1)}`).join(', '):''}`),
     'Triangles by kind (a frame every 2 s, averaged):',...triRows.map(r=>`${r.name} | view ${triTxt(r.tk)} | shadows ${triTxt(r.tk,1)}`),
     'Draws in the view by kind (the same frames):',...triRows.map(r=>`${r.name} | ${drawTxt(r.tk)}`),
+    'Draws by name in town (people, models, props, street things, doors, rooms and furniture; the same frames):',...triShow.map(r=>`${r.name} | `+Object.entries(r.tk.nm||{}).sort((x,y)=>y[1]-x[1]).slice(0,30).map(([k,v])=>`${k} ${(v/r.tk.n).toFixed(1)}`).join(', ')),
     // (item 253) the kinds that gained or lost draws in town since the last run like this one
     drGain,
     slowHead,...slowL.slice(0,14).map(slowTxt),
