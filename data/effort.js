@@ -1,7 +1,7 @@
 // Corley's Island build-time tracking, read as data by build.html and the master dashboard. Add a version entry when one ships.
 window.EFFORT = {
  "project": "Corley's Island",
- "updated": "2026-12-16T05:03:00Z",
+ "updated": "2026-12-16T05:34:00Z",
  "rateUsd": 100,
  "method": {
   "dh": "Developer hours without AI: what one experienced three.js developer would need to build each version's features by hand, judged feature by feature.",
@@ -306,9 +306,9 @@ window.EFFORT = {
   },
   {
    "d": "2026-12-15",
-   "dh": 6,
-   "act": 1,
-   "versions": 3
+   "dh": 7,
+   "act": 1.5,
+   "versions": 4
   }
  ],
  "extra": [
@@ -5853,6 +5853,15 @@ window.EFFORT = {
    "tris": 6272581,
    "chars": 3463841,
    "what": "The 32 light townsfolk pictures load packed for the graphics card (about 40 MB less picture memory on High), and icicles now hang from every shingle roof in town in a cold snap after a thaw, not just three."
+  },
+  {
+   "v": 616,
+   "asked": "2026-12-15T22:39:00-06:00",
+   "live": "2026-12-15T23:34:28-06:00",
+   "dh": 1,
+   "tris": 6366199,
+   "chars": 3466377,
+   "what": "Load reports now name every frame of a second or more while loading, with the steps inside it (the street's reflection draws too), to find the 5 to 10 s blocks left behind the cover. The automatic resolution no longer climbs back to a step the graphics card just failed to hold."
   }
  ]
 };
