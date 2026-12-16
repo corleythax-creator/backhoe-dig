@@ -4,6 +4,7 @@ Every version of Corley's Island, newest first, grouped by the day it went live 
 
 ## Wednesday, December 16, 2026
 
+- **v628** (9:00 AM) Reloads: townspeople loading early no longer make Chrome build the sky's reflections on the spot.
 - **v627** (8:05 AM) Reloads: the sky's start-up step no longer makes Chrome build shaders on the spot, nearby things wait for shaders still being built instead of freezing the loading, and a ?keepctx test switch.
 - **v626** (7:13 AM) Reloading: the page no longer sits waiting 8 to 13 seconds at the start while Chrome rebuilds the sky's shaders; they are built in the background while the rest loads
 - **v625** (6:15 AM) Loading: the first draws behind the cover no longer start while a townsperson's shaders are building (an 11 second hold on one load); the loading report times the making of the graphics context, to find the stall at the start of a reload
