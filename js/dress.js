@@ -26,7 +26,7 @@ function dressTick(dt){const im=dressCanIM,r=typeof weather==='object'?weather.r
   for(const p of tf.people){if(n>=DRESS_N)break;if(p.car||p.room||p.inside||p.dead||p.hit||p.sit)continue;
     const d2=(p.x-cx)**2+(p.z-cz)**2;if(d2>130*130)continue;
     // who has one: a steady share by person, more of them the harder it rains; it opens as the rain comes on
-    const h=((p.ci*7919+Math.round(p.ph*1000))%100)/100;if(h>0.35+0.6*ss(0.12,0.5,r))continue;
+    const h=p.dsh??(p.dsh=Math.random());if(h>0.35+0.6*ss(0.12,0.5,r))continue;
     const kid=C&&C[p.ci]&&C[p.ci].body==='k',H=(kid?1.32:1.74)*(p.sc||1),open=Math.min(1,dress.umb*1.4-h*0.3);if(open<=0.05)continue;
     // held in the right hand, the shaft leaning a little out over the shoulder and into the walk
     const s=Math.sin(p.yaw),c=Math.cos(p.yaw),hx=p.x+c*0.2*(p.sc||1)+s*0.08,hz=p.z-s*0.2*(p.sc||1)+c*0.08,top=p.y+H+0.36;

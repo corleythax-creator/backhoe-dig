@@ -3,6 +3,7 @@
 // with them; when its walker turns into a shop or goes out of the camera's reach, the dog is handed to someone else
 // walking nearby, out of sight. The dogs are Forge Studio's Animal Forge retrievers, from the same runtime and library
 // that draw the bar's cats (pets.js: they wait for it to have loaded). The lead is one thin box from hand to collar.
+// Every so often the dog stops to sniff and its walker waits on it (Tuning `tfManner` off: no stops).
 // Scenery only: not saved. Tuning: Town `dogs` (how many, 0 none).
 // Game scripts share one global scope and load in index.html order; see CLAUDE.md.
 const DOG_IDS=['retriever_yellow_01','retriever_black_01','retriever_chocolate_01'],DOG_NEAR=90;
@@ -29,6 +30,12 @@ function dogsTick(dt){const want=Math.min(2,TU.dogs??2),cx=camera.position.x,cz=
   let any=false;
   for(const g of dogs.d){const p=g.p,o=g.a.object;if(!p){o.visible=g.lead.visible=false;continue}any=true;
     const fx=Math.sin(p.yaw),fz=Math.cos(p.yaw),rx=-fz,rz=fx,moving=p.spd>0.15;
+    // now and then a stop to sniff (a lamp post, a planter, the grass): the dog's nose down, its walker waiting on it
+    if(g.sn>0){g.sn-=dt;if(p.wait<0.3&&g.sn>0.3)p.wait=0.3;dogPlay(g,'graze');const y=surfAt(g.x,g.z);g.a.object.position.set(g.x,y,g.z);
+      const hx=p.x+rx*0.28+fx*0.1,hy=(p.y||y)+0.85*(p.sc||1),hz=p.z+rz*0.28+fz*0.1,nx=g.x+Math.sin(g.h)*0.42,ny=y+0.35,nz=g.z+Math.cos(g.h)*0.42,L=g.lead;
+      L.position.set(hx,hy,hz);L.lookAt(nx,ny,nz);L.scale.z=Math.hypot(nx-hx,ny-hy,nz-hz);o.visible=L.visible=true;continue}
+    if(moving&&p.w&&!p.w.x&&!p.goal&&!p.tg&&!(p.wait>0)&&(TU.tfManner??1)>0){if(!(g.snT>0))g.snT=15+Math.random()*30;else if((g.snT-=dt)<=0){g.sn=2.5+Math.random()*4.5;g.snT=0;
+      p.wait=g.sn+0.4;p.look=Math.atan2(g.x-p.x,g.z-p.z)}}
     // its place: a step ahead of them on the walk side, or sitting at their feet when they stop
     const tx=p.x+fx*(moving?0.75:0.45)+rx*0.55,tz=p.z+fz*(moving?0.75:0.45)+rz*0.55,dx=tx-g.x,dz=tz-g.z,d=Math.hypot(dx,dz);
     if(d>6){g.x=tx;g.z=tz;g.h=p.yaw}
