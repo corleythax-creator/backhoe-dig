@@ -4,6 +4,7 @@ Every version of Corley's Island, newest first, grouped by the day it went live 
 
 ## Wednesday, December 16, 2026
 
+- **v620** (1:48 AM) Loading: the church crowd no longer holds the load for 3 to 7 seconds, and the loading report now names any game step that takes long behind the cover
 - **v619** (1:05 AM) Loading: a townsperson whose shaders were still being built was drawn early behind the cover and held the load 4 to 7 seconds; they are now left until ready. The automatic resolution starts where it last settled
 - **v618** (12:39 AM) Townsfolk look both ways at the curb, follow passing cars with their eyes, glance in shop windows, step aside early for people coming the other way and pass slower walkers, walk brisker and hunched in rain and cold and slower on hot afternoons, shelter under Main Street's shop fronts in a downpour, stop to talk with friends they meet, and the dogs on leads stop to sniff; umbrellas no longer jump between people.
 - **v617** (12:15 AM) Loading: the picture of Main Street in the shop windows is now made in plain code instead of with a shader built on the spot, which took 5 to 18 seconds of the load on the PC

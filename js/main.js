@@ -339,6 +339,7 @@ function frame(now){
   if(shNoMap())renderer.shadowMap.needsUpdate=true;shadowProxyTick();if(typeof contactTick==='function')contactTick();slpTick();lawnLod();tuftLod();brushLod();turfLod();rainCover();if(vr.fake)vrFakeHead();stepT(warmAllTick);stepT(warmLaterTick);stepT(warmDrawTick);stepT(warmNearTick);stepT(warmFarTick);stepT(ltOtherTick);loadReportTick();repHudTick();shBenchTick();stepT(gpuWarmTick);stepT(shGateTick);if(!loadHold()){if(typeof inRoomDraw==='function')stepT(inRoomDraw);if(typeof stProbeDraw==='function')stepT(stProbeDraw);if(typeof stBakeDraw==='function')stepT(stBakeDraw);const wm=warmPre(),d0=performance.now(),di=drawInfo();postRender();drawNew.on=false;warmPost(wm);if(performance.now()-d0>80)drawSlow(d0,di);stepT(viewShotTick);photoAfter()}if(vrOn())vrAfter();
   // (Dec 15: and the whole frame, when it took a second or more while loading or just after: the owner's v615 loads still
   // had 5 to 10 s blocks no mark covered, each starting as a shader pass finished)
+  if(!stepT.on&&stepT.on!==0)try{stepWrap()}catch(e){}else if(stepT.on&&LOADP.done&&performance.now()-(PF_BOOT.done||0)>60000)stepT.on=0;
   {const d=performance.now()-now;if(d>=1000&&d<120000&&(!LOADP.done||performance.now()-(PF_BOOT.done||0)<60000))try{pfMark('Slow frame, whole',now,`${stepT.ms|0} ms of it in named steps (${stepT.who||'none'}) · ${loadHold()?'held, nothing drawn':'drawn'} · ${renderer.info.programs.length} shaders`)}catch(e){}stepT.ms=0;stepT.who=''}
   if(bench.on)benchSample(dt);
   fpsFrames++;fpsTime+=dt;
@@ -437,6 +438,13 @@ function drawNm(o,m,ms){let q=o,nm='',src='';while(q){if(!nm)nm=q.name;if(q.user
 // names the things whose shaders were new in it, and what was being built in the background then)
 // (Dec 15: the owner's v613 loads had 5 to 14 s blocks of drawing behind the cover that no mark covered: each of the
 // loading steps run from the frame is timed, and one that takes 0.4 s or more is named in the report's timeline)
+// every game tick too, while loading and for the first minute of play (Dec 16, v620): the owner's v619 loads each had
+// a held frame of about 3.3 s at 7 s in with nothing named in it. Each global function named ...Tick is timed where it
+// stands (as the tour test's own timing does, bhtest.js) and one of 50 ms or more is named in the slow frame's entry;
+// a tick called from inside another is counted in both
+function stepWrap(){stepT.on=true;const skip=new Set(['warmAllTick','warmLaterTick','warmDrawTick','warmNearTick','warmFarTick','ltOtherTick','gpuWarmTick','shGateTick','viewShotTick']);
+  for(const n of Object.keys(window)){if(!/Tick$/.test(n)||skip.has(n))continue;const f=window[n];if(typeof f!=='function'||Object.keys(f).length)continue;
+    window[n]=function(){if(!stepT.on)return f.apply(this,arguments);const t=performance.now();try{return f.apply(this,arguments)}finally{const d=performance.now()-t;if(d>=50){stepT.ms=(stepT.ms||0)+d;const w=stepT.who||'';if(w.length<300)stepT.who=w+(w?', ':'')+n+' '+(d|0)}}}}}
 function stepT(f){const t=performance.now();f();const d=performance.now()-t;if(d>=50){stepT.ms=(stepT.ms||0)+d;stepT.who=(stepT.who?stepT.who+', ':'')+f.name+' '+Math.round(d)}if(d>=400)try{const W=warmAll;pfMark('Slow step '+f.name,t,`${renderer.info.programs.length} shaders, ${renderer.info.memory.textures} pictures, ${renderer.info.memory.geometries} meshes${gpuQ.length?' · warming '+gpuQ.length:''}${W&&W.pend?' · shader pass':''}${LOADP.done?'':' · behind the cover'}`)}catch(e){}}
 function drawSlow(t0,a){drawNew.slow=performance.now();const P=new Set(drawNew.L),b=[renderer.info.programs.length,renderer.info.memory.geometries,renderer.info.memory.textures],n=P.size;let who='';
   try{if(n>0){const seen=new Set(),L=[],hit=new Set();
@@ -888,7 +896,7 @@ function gpuWarm(o){const tx=new Set(),ok=im=>im&&(im.width||im.data||Array.isAr
   // (and its shadow shaders, warmShadows: left out, a person or car coming into town had them built in the frame it
   // first cast a shadow, waiting behind every shader still being built: 4 to 5 s freezes on Windows, v436)
   const pm0=performance.now(),pg0=renderer.info.programs.length;let p=null,q=null;try{p=warmCompile(o,scene)}catch(e){}try{q=warmShadows(o)}catch(e){}
-  const pd=[];if(o!==scene&&!LOADP.done)o.traverse(m=>{if((m.isMesh||m.isPoints||m.isLine)&&!gpuPend.has(m)){gpuPend.add(m);pd.push(m)}});
+  const pd=[];if(o!==scene)o.traverse(m=>{if(m.isMesh||m.isPoints||m.isLine){gpuPend.add(m);pd.push(m)}});
   return Promise.all([p&&p.then?p.catch(()=>{}):null,q&&q.then?q.catch(()=>{}):null,gpuUp(tx)]).then(r=>{for(const m of pd)gpuPend.delete(m);pfMark('Warmed '+(o.name||o.type||'scene'),pm0,`${tx.size} pictures, shaders ${pg0} to ${renderer.info.programs.length}`);return r})}
 // (a few milliseconds' worth a frame, at least one)
 function gpuWarmTick(){const t0=performance.now();while(gpuQ.length){const j=gpuQ[0],t=j.tx.pop();if(t)try{renderer.initTexture(t)}catch(e){}
