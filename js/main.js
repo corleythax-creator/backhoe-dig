@@ -768,6 +768,9 @@ function warmNearTick(){const N=warmNear;if(LOADP.done||N.done||vrOn()||edOn)ret
     // machine in the owner's v564 load. Built in the background first, all together, then drawn)
     {const L=warmLater;if(!N.pre&&L.list&&!L.done)return}
     if(N.busy){if(performance.now()-N.b0<20000)return;N.busy=false}
+    // (v625) not while a background warm is building shaders (6 s at most): a first draw made then waits behind it with
+    // the page held, 11 s for one Main Street building on the owner's v624 load (row 719)
+    if(gpuLine.n>0){N.w0=N.w0||performance.now();if(performance.now()-N.w0<6000)return}N.w0=0;
     N.L=[];N.t0=performance.now();
     for(const o of scene.children){if(o.isLight||o.isCamera)continue;let fresh=false,pend=false;o.traverse(m=>{if(m.isMesh||m.isPoints||m.isLine){if(gpuPend.has(m))pend=true;else if(!N.seen.has(m))fresh=true}});if(fresh&&!pend)N.L.push(o)}
     pfMark('Near world to draw',N.t0,N.L.length+' things')}
@@ -800,7 +803,7 @@ function loadReportTick(){if(!LOADP.done||loadRep===2)return;const at=performanc
   try{const E=window.EFFORT,v=E&&E.versions?+E.versions[E.versions.length-1].v||0:0,gl=renderer.getContext();
     const d={at:loadRep===2?300:60,cover:Math.round(PF_BOOT.done),steps:PF_BOOT.steps,shWait:Math.round(shBusy.max),cold:!!LOADP.cold,sum:repHud.sum||'',programs:renderer.info.programs.length,
       parallel:!!gl.getExtension('KHR_parallel_shader_compile'),long:PF_BOOT.long.filter(l=>l[1]>=200).slice(0,200).map(l=>[Math.round(l[0]),Math.round(l[1])]),
-      tl:PF_BOOT.tl.filter(r=>r[2]>=200||/Far world|Near world|Shader pass|Slow frame|Street|Lamps|Resolution|JS memory|Town (kind|near|all)|Shaders being/.test(r[0])).slice(0,400),
+      tl:PF_BOOT.tl.filter(r=>r[2]>=200||/Far world|Near world|Shader pass|Slow frame|Street|Lamps|Resolution|JS memory|Graphics context|Town (kind|near|all)|Shaders being/.test(r[0])).slice(0,400),
       // (how much picture memory the game asks of the graphics card, v492: every texture in the scene, packed ones at a
       // byte a pixel, the rest at four, a third more with mipmaps, and the six biggest; and the off-screen pictures)
       mem:loadMem(),
@@ -896,13 +899,13 @@ function warmVm(){if(typeof gunVm!=='function')return;gunMdl.traverse(gunVm);
 // builds its shaders and uploads its pictures there and then: the stutter as cars and people come into town
 const gpuQ=[];
 function gpuUp(tx){return new Promise(r=>gpuQ.push({tx:[...tx],done:r}))}
-function gpuWarm1(o){const tx=new Set(),ok=im=>im&&(im.width||im.data||Array.isArray(im));
+function gpuWarm1(o){gpuLine.n++;const tx=new Set(),ok=im=>im&&(im.width||im.data||Array.isArray(im));
   o.traverse(m=>{for(const M of [].concat(m.material||[]))for(const k in M){const t=M[k];if(t&&t.isTexture&&ok(t.image))tx.add(t)}});
   // (and its shadow shaders, warmShadows: left out, a person or car coming into town had them built in the frame it
   // first cast a shadow, waiting behind every shader still being built: 4 to 5 s freezes on Windows, v436)
   const pm0=performance.now(),pg0=renderer.info.programs.length;let p=null,q=null;try{p=warmCompile(o,scene)}catch(e){}try{q=warmShadows(o)}catch(e){}
   const pd=[];if(o!==scene)o.traverse(m=>{if(m.isMesh||m.isPoints||m.isLine){gpuPend.add(m);pd.push(m)}});
-  return Promise.all([p&&p.then?p.catch(()=>{}):null,q&&q.then?q.catch(()=>{}):null,gpuUp(tx)]).then(r=>{for(const m of pd)gpuPend.delete(m);pfMark('Warmed '+(o.name||o.type||'scene'),pm0,`${tx.size} pictures, shaders ${pg0} to ${renderer.info.programs.length}`);return r})}
+  return Promise.all([p&&p.then?p.catch(()=>{}):null,q&&q.then?q.catch(()=>{}):null,gpuUp(tx)]).then(r=>{gpuLine.n--;for(const m of pd)gpuPend.delete(m);pfMark('Warmed '+(o.name||o.type||'scene'),pm0,`${tx.size} pictures, shaders ${pg0} to ${renderer.info.programs.length}`);return r})}
 // (v624) in play one warm at a time, and each one's shaders finished off before its caller shows it. A shader that is
 // built still has its list of uniforms read from the card the first time it draws, and that read waits behind
 // whatever else the card is building: a marina boat drawn for the first time while the next boat's shaders were
