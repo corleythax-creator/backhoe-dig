@@ -306,9 +306,9 @@ window.EFFORT = {
   },
   {
    "d": "2026-12-15",
-   "dh": 3,
+   "dh": 6,
    "act": 1,
-   "versions": 2
+   "versions": 3
   }
  ],
  "extra": [
@@ -5844,6 +5844,15 @@ window.EFFORT = {
    "tris": 6357479,
    "chars": 3463670,
    "what": "The automatic resolution starts each load where it settled last time on this screen instead of at the top, so it no longer steps down three times in the first 20 seconds of play. Load reports now name any loading step that takes 0.4 s or more."
+  },
+  {
+   "v": 615,
+   "asked": "2026-12-15T21:51:00-06:00",
+   "live": "2026-12-15T23:03:54-06:00",
+   "dh": 3,
+   "tris": 6272581,
+   "chars": 3463841,
+   "what": "The 32 light townsfolk pictures load packed for the graphics card (about 40 MB less picture memory on High), and icicles now hang from every shingle roof in town in a cold snap after a thaw, not just three."
   }
  ]
 };

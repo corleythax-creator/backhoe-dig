@@ -177,8 +177,14 @@ function tfMat(uJ){const mat=new THREE.MeshStandardMaterial({roughness:0.86,envM
     .replace('#include <begin_vertex>','#include <begin_vertex>\ntransformed=pdP;')};
   mat.customProgramCacheKey=()=>'townfolk2';return tfSkinLook(mat)}
 // a character's texture, the first time someone in town wears it
-function tfTex(B){if(B.texing)return;B.texing=1;new THREE.TextureLoader().load(B.tex,t=>{t.colorSpace=THREE.SRGBColorSpace;t.anisotropy=4;
-  gpuUp([t]).then(()=>{const M=B.m.material;M.map=t;M.color.set(0xffffff);M.needsUpdate=true})},undefined,()=>{})}
+// (v614) packed when models/peds/ktx.json lists it (tools/ktx_people.mjs: the .ktx2 beside the WebP, 1.4 MB unpacked on
+// the card for a light one, about a sixth of that packed), else the WebP as before
+const tfPd={idx:null};
+function tfPdIdx(){return tfPd.idx||(tfPd.idx=!KTX_ON?Promise.resolve({}):fetch('models/peds/ktx.json').then(r=>r.ok?r.json():null).then(j=>j&&j.format==='island-peds-tex/1'&&j.tex||{}).catch(()=>({})))}
+function tfTex(B){if(B.texing)return;B.texing=1;const put=t=>{t.colorSpace=THREE.SRGBColorSpace;t.anisotropy=4;
+    gpuUp([t]).then(()=>{const M=B.m.material;M.map=t;M.color.set(0xffffff);M.needsUpdate=true})},webp=()=>new THREE.TextureLoader().load(B.tex,put,undefined,()=>{}),
+    k=B.tex.replace(/^models\/peds\//,'').replace(/\.webp$/,'');
+  tfPdIdx().then(T=>{if(!T[k])return webp();ktxReady().then(L=>L.loadAsync(B.tex.replace(/\.webp$/,'.ktx2'))).then(put,webp)})}
 // ---------- Human Forge (High and Ultra graphics, gfxCur.forge): the same 32 people rigged with a skeleton and real
 // animation clips (models/people, from the human-forge repo; README "Townsfolk"), one GPU-skinned crowd per character
 // in use. The runtime loads with the townsfolk (near town only); until it and a character's crowd are ready, or if
