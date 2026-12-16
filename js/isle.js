@@ -36,7 +36,7 @@ function isleDow(){return isleCal().dow}
 const ISLE_STORMS={spring:0.33,summer:0.26,fall:0.17,winter:0.12};
 function isleStormy(){const c=isleCal();return isleR(c.no,1)<ISLE_STORMS[c.season]*(TU.isleStorm??1)}
 // the fishing run: weekend mornings (and early on a spring or summer weekday, one boat), not in a hard shower
-function isleRun(b){if(!isleOn())return false;const h=townHour(),c=isleCal(),we=c.dow===0||c.dow===6,n=Math.round(TU.isleFish??2);
+function isleRun(b){if(!isleOn()||(typeof lkSheet==='object'&&lkSheet.s>0.5))return false;const h=townHour(),c=isleCal(),we=c.dow===0||c.dow===6,n=Math.round(TU.isleFish??2);
   if(b.run>n||weather.r>0.5)return false;
   return we?h>=5&&h<11:b.run===1&&(c.season==='spring'||c.season==='summer')&&h>=5&&h<8}
 

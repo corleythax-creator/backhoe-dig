@@ -1,7 +1,7 @@
 // Corley's Island build-time tracking, read as data by build.html and the master dashboard. Add a version entry when one ships.
 window.EFFORT = {
  "project": "Corley's Island",
- "updated": "2026-12-16T18:15:00Z",
+ "updated": "2026-12-16T18:49:00Z",
  "rateUsd": 100,
  "method": {
   "dh": "Developer hours without AI: what one experienced three.js developer would need to build each version's features by hand, judged feature by feature.",
@@ -312,9 +312,9 @@ window.EFFORT = {
   },
   {
    "d": "2026-12-16",
-   "dh": 27.400000000000002,
-   "act": 8.5,
-   "versions": 19
+   "dh": 31.400000000000002,
+   "act": 9,
+   "versions": 20
   }
  ],
  "extra": [
@@ -6039,6 +6039,15 @@ window.EFFORT = {
    "tris": 6357027,
    "chars": 3512240,
    "what": "Island tour test reports are cut to fit the results table again (v634's longer report was refused whole)."
+  },
+  {
+   "v": 636,
+   "asked": "2026-12-16T11:58:00-06:00",
+   "live": "2026-12-16T12:49:45-06:00",
+   "dh": 4,
+   "tris": 6325436,
+   "chars": 3520803,
+   "what": "The lake freezes over in the coldest weeks: grey cracked ice dusted with snow, walkable, boats break channels that refreeze; fishing boats and sloops laid up"
   }
  ]
 };

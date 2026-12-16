@@ -112,6 +112,8 @@ function wkFloor(x,z,y,lim){let f=-1e9;const r=WK_R*0.7;
   for(const [dx,dz] of [[0,0],[r,0],[-r,0],[0,r],[0,-r]]){const px=x+dx,pz=z+dz;let h=wkGround(px,pz,lim);
     for(const b of blocks)if(Math.abs(px-b.x)<=b.w/2&&Math.abs(pz-b.z)<=b.d/2){const t=b.y+b.h;if(t<=lim&&t>h)h=t}
     if(h>f)f=h}
+  // (item 246) the lake's ice where it bears you (lake.js)
+  if(typeof lkSheet==='object'&&lkSheet.s>0){const t=lkIceTop(x,z);if(t>f&&t<=lim+0.9)f=t}
   return f}
 // the floor under the feet after a move from ax, az, followed along the way in pieces of 2 in: each piece's floor is
 // looked for within a step of the last, so a flight climbed or gone down in one long frame (a hitch, a fast sprint) stays
