@@ -1,7 +1,7 @@
 // Corley's Island build-time tracking, read as data by build.html and the master dashboard. Add a version entry when one ships.
 window.EFFORT = {
  "project": "Corley's Island",
- "updated": "2026-12-16T22:50:00Z",
+ "updated": "2026-12-16T23:14:00Z",
  "rateUsd": 100,
  "method": {
   "dh": "Developer hours without AI: what one experienced three.js developer would need to build each version's features by hand, judged feature by feature.",
@@ -312,9 +312,9 @@ window.EFFORT = {
   },
   {
    "d": "2026-12-16",
-   "dh": 82,
-   "act": 12.5,
-   "versions": 32
+   "dh": 82.5,
+   "act": 13,
+   "versions": 33
   }
  ],
  "extra": [
@@ -6156,6 +6156,15 @@ window.EFFORT = {
    "tris": 6366616,
    "chars": 3594746,
    "what": "Make your own character: ☰ Play → My character (F4) on foot. Man or woman, age, build, height, face, skin, eyes, hair and about 35 realistic clothes and hats, each in your own colour. Saved and synced."
+  },
+  {
+   "v": 649,
+   "asked": "2026-12-16T17:04:00-06:00",
+   "live": "2026-12-16T17:14:49-06:00",
+   "dh": 0.5,
+   "tris": 6296756,
+   "chars": 3595244,
+   "what": "Townsfolk: the heads-level change now only raises the two standing clips that bow the head and nobody with a phone out (one at the bus stop stood face to the sky, v646 PC test)."
   }
  ]
 };
