@@ -21,6 +21,14 @@ const canvas=$('#view');
 const rendererT0=performance.now();
 const renderer=new THREE.WebGLRenderer({canvas,antialias:true});
 try{const t1=performance.now();renderer.getContext().getParameter(renderer.getContext().VERSION);pfMark('Graphics context made',rendererT0,`created in ${Math.round(t1-rendererT0)} ms, first answer from the card ${Math.round(performance.now()-t1)} ms later · this file began at ${Math.round(rendererT0)} ms`)}catch(e){}
+// (Dec 16) solid things are drawn grouped by shader, then by material: three.js sorts them by material alone, and on
+// Main Street at night about 250 of the ~600 draws in the view switched shader, each switch sending the camera and every
+// lamp's numbers again (about a third fewer switches; the picture is the same, as depth decides what shows). A
+// material's shader is read once a drawing (renderer.info.render.frame)
+{const pg=m=>{const f=renderer.info.render.frame;if(m._pgF!==f){m._pgF=f;const p=renderer.properties.get(m).currentProgram;m._pg=p?p.id:1e9}return m._pg};
+  renderer.setOpaqueSort((a,b)=>a.groupOrder!==b.groupOrder?a.groupOrder-b.groupOrder:a.renderOrder!==b.renderOrder?a.renderOrder-b.renderOrder:
+    a.material.id!==b.material.id?(pg(a.material)-pg(b.material)||a.material.id-b.material.id):a.materialVariant!==b.materialVariant?a.materialVariant-b.materialVariant:
+    a.z!==b.z?a.z-b.z:a.id-b.id)}
 // a skinned model's bone numbers (skinIndex) are kept as floats, not the whole bytes its file holds: on Windows the
 // browser draws through Direct3D, where a shader fed whole-number vertex data is built a second time, there and then,
 // the first time it draws such a model (it cannot be built ahead: only the draw tells it), a freeze of a second or

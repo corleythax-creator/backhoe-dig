@@ -4,6 +4,7 @@ Every version of Corley's Island, newest first, grouped by the day it went live 
 
 ## Wednesday, December 16, 2026
 
+- **v631** (10:10 AM) The shader check no longer builds see-through two-sided parts (boat glass, car windows, signs) again every frame they are in view (each draw of one bumped its material's version); solid things are drawn grouped by shader (about a third fewer shader switches, same picture)
 - **v630** (9:59 AM) Loading: the warm-up draws behind the loading screen also wait while Chrome is building shaders.
 - **v629** (9:32 AM) Reloads: the sky's and the clouds' shaders are built ahead for real, and the loading draws nothing while Chrome is still building shaders, so it no longer stalls waiting on them.
 - **v628** (9:00 AM) Reloads: townspeople loading early no longer make Chrome build the sky's reflections on the spot.
