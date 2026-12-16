@@ -464,16 +464,21 @@ function skyEnvUpdate(k){skyEnvK=k;if(!skyEnvPre.ok){skyEnvPre();return}
 // draw to, so they are the same shaders), the other scripts run on meanwhile, and the picture is made when they are
 // ready, or after 15 s whatever. three.js's own blur shaders are reached through a generator of our own, kept until
 // the first picture is made so the shaders it asked for are not thrown away
-function skyEnvPre(){if(skyEnvPre.on)return;skyEnvPre.on=1;const t0=performance.now(),n0=renderer.info.programs?renderer.info.programs.length:0;
+function skyEnvPre(){if(skyEnvPre.on)return;skyEnvPre.on=1;const gen=skyEnvPre.gen=(skyEnvPre.gen||0)+1;const t0=performance.now(),n0=renderer.info.programs?renderer.info.programs.length:0;
   const t=renderer.getRenderTarget(),f=renderer.getActiveCubeFace(),l=renderer.getActiveMipmapLevel(),ps=[];let g=null,rt=null;
   try{skyEnvScene.background=scene.background;renderer.setRenderTarget(skyEnvRT,0);ps.push(renderer.compileAsync(skyEnvScene,skyEnvCam.children[0]));
-    renderer.setRenderTarget(skyEnvBakeRT);ps.push(renderer.compileAsync(skyEnvBakeS,skyEnvBakeC));
     g=new THREE.PMREMGenerator(renderer);g._setSize(skyEnvRT.width);rt=g._allocateTargets();renderer.setRenderTarget(rt);
     if(!g._cubemapMaterial)g.compileCubemapShader();const cam=new THREE.OrthographicCamera();
-    for(const m of [g._cubemapMaterial,g._blurMaterial,g._ggxMaterial])if(m)ps.push(renderer.compileAsync(new THREE.Mesh(new THREE.BufferGeometry(),m),cam))}
+    for(const m of [g._cubemapMaterial,g._blurMaterial,g._ggxMaterial])if(m)ps.push(renderer.compileAsync(new THREE.Mesh(new THREE.BufferGeometry(),m),cam));
+    // (v627) the speck is asked for with our own blurred target standing in for the sky's cube: the same kind and size,
+    // so the same shader. Asked for with the cube itself, three.js made the blurred copy right then to learn its size,
+    // drawing with the three blur shaders before they were built, and the page waited 5.5 to 8.3 s in this file on every
+    // reload on the owner's PC (v626 tests, rows 732 and 740: getProgramInfoLog under this compileAsync)
+    const sp=skyEnvBakeS.children[0].material;sp.envMap=rt.texture;
+    try{renderer.setRenderTarget(skyEnvBakeRT);ps.push(renderer.compileAsync(skyEnvBakeS,skyEnvBakeC))}finally{sp.envMap=skyEnv}}
   catch(e){console.warn('sky shaders ahead:',e)}
   try{renderer.setRenderTarget(t,f,l)}catch(e){}
-  let done=false;const go=how=>{if(done)return;done=true;const n1=renderer.info.programs?renderer.info.programs.length:0;skyEnvPre.ok=true;
+  let done=false;const go=how=>{if(done)return;done=true;if(gen!==skyEnvPre.gen){setTimeout(()=>{try{if(rt)rt.dispose();if(g)g.dispose()}catch(e){}},2000);return}const n1=renderer.info.programs?renderer.info.programs.length:0;skyEnvPre.ok=true;
     try{skyEnvUpdate(skyEnvK)}catch(e){console.warn(e)}
     try{pfMark('Sky shaders built ahead',t0,`${how} · shaders ${n0} to ${n1}, ${renderer.info.programs.length} once the sky's picture was made`)}catch(e){}
     setTimeout(()=>{try{if(rt)rt.dispose();if(g)g.dispose()}catch(e){}},2000)};
@@ -485,8 +490,10 @@ skyEnvUpdate(1);
 // whatever its size: one that no longer fits the cube is thrown away here and a new one made
 {const P=THREE.PMREMGenerator.prototype,f=P._fromTexture;
   P._fromTexture=function(e,t){if(t&&e.isCubeTexture&&e.image[0]&&t.height!==4*Math.pow(2,Math.floor(Math.log2(e.image[0].width)))){t.dispose();t=null}return f.call(this,e,t)}}
+// (v627) a size changed while the first picture still waits for its shaders (Ultra's sky lighting chosen at the start)
+// asks again for the new size's, so that picture is not made with shaders built on the spot
 function skyEnvSize(n){if(skyEnvRT.width===n)return;skyEnv.image[0].width=skyEnv.image[0].height=n;skyEnvRT.width=skyEnvRT.height=n;
-  skyEnvRT.viewport.set(0,0,n,n);skyEnvRT.scissor.set(0,0,n,n);skyEnvRT.dispose();skyEnv.dispose();skyEnvUpdate(skyEnvK)}
+  skyEnvRT.viewport.set(0,0,n,n);skyEnvRT.scissor.set(0,0,n,n);skyEnvRT.dispose();skyEnv.dispose();if(skyEnvPre.on&&!skyEnvPre.ok)skyEnvPre.on=0;skyEnvUpdate(skyEnvK)}
 // straight-up normals for flat-shaded ground: lighting takes its slope from the faces, but the shadow lookup needs a
 // real normal (an all-zero one gives no shadow at all)
 function upNormals(n){const a=new Float32Array(n);for(let i=1;i<n;i+=3)a[i]=1;return a}

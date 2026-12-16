@@ -495,7 +495,7 @@ function shOk(o,m,add){let s=shGate.ok.get(m);if(!s){if(!add)return false;shGate
 // and the water had not been, and the dawn switch built theirs in the frame: the 8 and 5.6 s freezes
 function shGateTick(){const G=shGate;if(!LOADP.done||bench.on||vrOn()||TU.shGate===0)return;const t0=performance.now();
   // (what the loading built for the lamps as they are now is trusted)
-  if(!G.seeded){G.seeded=true;scene.traverse(o=>{if(!o.material)return;for(const m of [].concat(o.material)){if(!m)continue;const pr=renderer.properties.get(m);if(pr&&pr.programs&&pr.programs.size)shOk(o,m,true)}});return}
+  if(!G.seeded){G.seeded=true;scene.traverse(o=>{if(!o.material)return;for(const m of [].concat(o.material)){if(!m)continue;const pr=renderer.properties.get(m);if(pr&&pr.programs&&pr.programs.size&&!warmPendM(m))shOk(o,m,true)}});return}
   const L=[],TX=new Set(),TH=[];scene.traverseVisible(o=>{const m1=o.material;if(!m1)return;
     // (item 171: a thing already passed with this material is let by before anything else is asked of it)
     if(o.shM===m1&&o.shS===shSig(o,m1))return;
@@ -754,6 +754,11 @@ const warmNear={done:false,seen:new WeakSet(),L:null,t0:0};
 // (v491 ended it by drawing everything twice more in one go, with the sun's shadow pass and with the lamps' other set:
 // the owner's v491 report showed two 5.8 s freezes straight after the cover lifted, the graphics card still at those two
 // draws, and the lamps' switch froze as long as before. Taken out, v492)
+// (v627) is a material's shader still to come: 2 while the card is building it, 1 if never asked for, 0 ready
+function warmPendM(x){const pr=renderer.properties.get(x);if(!pr.programs||!pr.programs.size)return 1;for(const g of pr.programs.values())if(g.isReady&&!g.isReady())return 2;return 0}
+function warmPend(o){let p=0;o.traverse(m=>{if(p===2||!(m.isMesh||m.isPoints||m.isLine))return;for(const x of [].concat(m.material))if(x)p=Math.max(p,warmPendM(x))});return p}
+// how long a near thing behind the cover waits for its shaders before it is left to the play's shader check (shGateTick)
+const WARM_HOLD=10000;
 function warmNearOne(o){const zero=[];o.traverse(m=>{if(m.isInstancedMesh&&m.count===0){zero.push(m);m.count=1}});
   try{warmDraw(o,true)}finally{for(const m of zero)m.count=0}o.traverse(m=>{if((m.isMesh||m.isPoints||m.isLine)&&!gpuPend.has(m))warmNear.seen.add(m)})}
 function warmNearTick(){const N=warmNear;if(LOADP.done||N.done||vrOn()||edOn)return;
@@ -774,11 +779,20 @@ function warmNearTick(){const N=warmNear;if(LOADP.done||N.done||vrOn()||edOn)ret
     N.L=[];N.t0=performance.now();
     for(const o of scene.children){if(o.isLight||o.isCamera)continue;let fresh=false,pend=false;o.traverse(m=>{if(m.isMesh||m.isPoints||m.isLine){if(gpuPend.has(m))pend=true;else if(!N.seen.has(m))fresh=true}});if(fresh&&!pend)N.L.push(o)}
     pfMark('Near world to draw',N.t0,N.L.length+' things')}
-  const T=performance.now();while(N.L.length&&performance.now()-T<40){const o=N.L.pop();if(o.parent)try{const t0=performance.now(),w0=warmWho0();warmNearOne(o);const ms=performance.now()-t0;if(ms>150)pfMark('Near thing first drawn',t0,warmWho(o,ms,w0))}catch(e){}}
+  // (v627) a thing whose shaders the card is still building (asked for by an earlier pass) waits on one side
+  // instead of being drawn: drawn, the page held until Chrome reached them in its queue, 68 s for one town building on
+  // the owner's v626 reload (row 737, 280 shaders asked for after a reload). Past WARM_HOLD it is left undrawn: in
+  // play the shader check keeps it out of the picture until they are ready
+  if(!N.L.length&&N.H&&N.H.length){const now=performance.now(),K=[];for(const o of N.H)if(!o.parent||now-o.wh>=WARM_HOLD||warmPend(o)<2)N.L.push(o);else K.push(o);N.H=K;if(!N.L.length)return}
+  const T=performance.now();while(N.L.length&&performance.now()-T<40){const o=N.L.pop();if(!o.parent)continue;
+    if(warmPend(o)===2){if(!o.wh){o.wh=performance.now();N.hn=(N.hn||0)+1}
+      if(performance.now()-o.wh<WARM_HOLD){(N.H||(N.H=[])).push(o);continue}
+      N.gn=(N.gn||0)+1;o.traverse(m=>{if(m.isMesh||m.isPoints||m.isLine)N.seen.add(m)});continue}
+    try{const t0=performance.now(),w0=warmWho0();warmNearOne(o);const ms=performance.now()-t0;if(ms>150)pfMark('Near thing first drawn',t0,warmWho(o,ms,w0))}catch(e){}}
   // (then a look again for things added meanwhile; done when a look finds none)
-  if(!N.L.length){N.L=null;let more=false;for(const o of scene.children){if(o.isLight||o.isCamera)continue;let f=false,pd=false;o.traverse(m=>{if(m.isMesh||m.isPoints||m.isLine){if(gpuPend.has(m))pd=true;else if(!N.seen.has(m))f=true}});if(f&&!pd){more=true;break}}
+  if(!N.L.length&&!(N.H&&N.H.length)){N.L=null;let more=false;for(const o of scene.children){if(o.isLight||o.isCamera)continue;let f=false,pd=false;o.traverse(m=>{if(m.isMesh||m.isPoints||m.isLine){if(gpuPend.has(m))pd=true;else if(!N.seen.has(m))f=true}});if(f&&!pd){more=true;break}}
     // (at most 4 looks or 30 s: things that keep turning up are drawn ahead in play, as before)
-    N.n=(N.n||0)+1;if(!more||N.n>=4||performance.now()-N.t0>30000){N.done=true;pfMark('Near world all drawn',N.t0,N.n+' looks')}}}
+    N.n=(N.n||0)+1;if(!more||N.n>=4||performance.now()-N.t0>30000){N.done=true;pfMark('Near world all drawn',N.t0,N.n+' looks'+(N.hn?` · ${N.hn} waited for their shaders, ${N.gn||0} left to play`:''))}}}
 const warmNearDone=()=>warmNear.done;
 // (one a frame in play; behind the loading cover as many as fit in 30 ms. The next batch 200 ms later in play, at the
 // next frame behind the cover: those pauses between 59 batches were about 12 s of the owner's 60 s load, v517)
@@ -950,5 +964,8 @@ function pageDrop(){if(!ArrayBuffer.prototype.transfer)return 0;const t0=perform
       else if(v instanceof Map){for(const x of v.values())st.push(x)}else if(v instanceof Set){for(const x of v)st.push(x)}
       else for(const k in v)if(Object.prototype.hasOwnProperty.call(v,k))st.push(v[k])}catch(e){}}
   let mb=0;for(const b of B)try{mb+=b.byteLength;b.transfer(0)}catch(e){}return Math.round(mb/1048576)}
-addEventListener('pagehide',e=>{try{if(typeof sync==='object'&&sync.bye)syncPush(true)}catch(x){}if(e.persisted)return;pageGoing=true;try{renderer.setAnimationLoop(null);if(THREE.Cache)THREE.Cache.clear();renderer.forceContextLoss()}catch(x){}try{pageDrop()}catch(x){}});
+// (v627) ?keepctx leaves the graphics context to the browser on the way out: a test of whether dropping it here is why
+// a reload on the owner's PC builds nearly every shader again while a new window gets them back at once (v626 rows 732-740)
+const keepCtx=/[?&]keepctx\b/.test(location.search);
+addEventListener('pagehide',e=>{try{if(typeof sync==='object'&&sync.bye)syncPush(true)}catch(x){}if(e.persisted)return;pageGoing=true;try{renderer.setAnimationLoop(null);if(THREE.Cache)THREE.Cache.clear();if(!keepCtx)renderer.forceContextLoss()}catch(x){}try{pageDrop()}catch(x){}});
 renderer.setAnimationLoop(frameNamed);
