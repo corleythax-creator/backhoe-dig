@@ -1,7 +1,7 @@
 // Corley's Island build-time tracking, read as data by build.html and the master dashboard. Add a version entry when one ships.
 window.EFFORT = {
  "project": "Corley's Island",
- "updated": "2026-12-16T08:38:00Z",
+ "updated": "2026-12-16T09:14:00Z",
  "rateUsd": 100,
  "method": {
   "dh": "Developer hours without AI: what one experienced three.js developer would need to build each version's features by hand, judged feature by feature.",
@@ -312,9 +312,9 @@ window.EFFORT = {
   },
   {
    "d": "2026-12-16",
-   "dh": 9.5,
-   "act": 2.5,
-   "versions": 5
+   "dh": 9.8,
+   "act": 3,
+   "versions": 6
   }
  ],
  "extra": [
@@ -5913,6 +5913,15 @@ window.EFFORT = {
    "tris": 6189367,
    "chars": 3482824,
    "what": "Loading: a close-up townsperson still building its shaders could hold the load for 15 seconds on a reload; it is now left until ready"
+  },
+  {
+   "v": 622,
+   "asked": "2026-12-16T03:00:00-06:00",
+   "live": "2026-12-16T03:14:07-06:00",
+   "dh": 0.3,
+   "tris": 6170504,
+   "chars": 3483459,
+   "what": "Loading report: how full the page's memory is at the first frame and as play starts, to find why a reload after a long session is slow"
   }
  ]
 };

@@ -369,7 +369,7 @@ function frame(now){
     if(!bench.on&&!vrOn()&&gfxCur.auto&&f>=58&&pr<maxPR&&now>prHold&&(now>prCap.t||Math.min(maxPR,pr+0.25)<prCap.pr-0.01)&&(!gms||gms*Math.pow(Math.min(maxPR,pr+0.25)/pr,2)<13.5)){if(++hiN>=8){const p0=pr;pr=Math.min(maxPR,pr+0.25);viewDirty=true;hiN=0;if(LOADP.done)pfMark('Resolution changed',performance.now(),`${p0}x to ${pr}x at ${f} fps`)}}else hiN=0;
     // (Dec 15) where the resolution settled is kept for the next load (gfx.js prKept), so it starts there
     // (and looked up once more as play starts: the v617 loads all began at 1.57x again, the start-up look not finding it)
-    if(!prKeep.ap&&LOADP.done){prKeep.ap=1;const s=gfxCur.auto?prKept():0;if(s&&s<pr-0.01){pr=Math.max(Math.min(1,maxPR),s);viewDirty=true;prKeep.v=pr;pfMark('Resolution changed',performance.now(),'to '+pr.toFixed(2)+'x, where it settled last time')}}
+    if(!prKeep.ap&&LOADP.done){prKeep.ap=1;heapMark('as play starts');const s=gfxCur.auto?prKept():0;if(s&&s<pr-0.01){pr=Math.max(Math.min(1,maxPR),s);viewDirty=true;prKeep.v=pr;pfMark('Resolution changed',performance.now(),'to '+pr.toFixed(2)+'x, where it settled last time')}}
     if(play&&gfxCur.auto&&LOADP.done&&pr!==prKeep.v&&now>prKeep.t){prKeep.v=pr;prKeep.t=now+5000;try{localStorage.setItem('bhd_prKeep',JSON.stringify({k:prKeep.k(),pr}))}catch(e){}}
     // graphics guard: still slow at the lowest resolution (under 40 fps on Ultra, under 26 on the others), or under 15
     // at any resolution, and the setting steps down one level (gfx.js): after about 15 s, about 8 s under 20 fps and
@@ -442,7 +442,10 @@ function drawNm(o,m,ms){let q=o,nm='',src='';while(q){if(!nm)nm=q.name;if(q.user
 // a held frame of about 3.3 s at 7 s in with nothing named in it. Each global function named ...Tick is timed where it
 // stands (as the tour test's own timing does, bhtest.js) and one of 50 ms or more is named in the slow frame's entry;
 // a tick called from inside another is counted in both
-function stepWrap(){stepT.on=true;const skip=new Set(['warmAllTick','warmLaterTick','warmDrawTick','warmNearTick','warmFarTick','ltOtherTick','gpuWarmTick','shGateTick','viewShotTick']);
+// (v622: and how full the page's memory is at the first frame and as play starts: a reload after a long session took
+// 52 s on the owner's PC against 25 to 37, every step slower, and the old page's memory still being there is the suspect)
+function heapMark(w){try{const m=performance.memory;if(m)pfMark('JS memory '+w,performance.now(),`${Math.round(m.usedJSHeapSize/1048576)} MB in use, ${Math.round(m.totalJSHeapSize/1048576)} MB held, limit ${Math.round(m.jsHeapSizeLimit/1048576)} MB · ${performance.getEntriesByType('navigation')[0]?.type||'?'}`)}catch(e){}}
+function stepWrap(){stepT.on=true;heapMark('at the first frame');const skip=new Set(['warmAllTick','warmLaterTick','warmDrawTick','warmNearTick','warmFarTick','ltOtherTick','gpuWarmTick','shGateTick','viewShotTick']);
   for(const n of Object.keys(window)){if(!/Tick$/.test(n)||skip.has(n))continue;const f=window[n];if(typeof f!=='function'||Object.keys(f).length)continue;
     window[n]=function(){if(!stepT.on)return f.apply(this,arguments);const t=performance.now();try{return f.apply(this,arguments)}finally{const d=performance.now()-t;if(d>=50){stepT.ms=(stepT.ms||0)+d;const w=stepT.who||'';if(w.length<300)stepT.who=w+(w?', ':'')+n+' '+(d|0)}}}}}
 function stepT(f){const t=performance.now();f();const d=performance.now()-t;if(d>=50){stepT.ms=(stepT.ms||0)+d;stepT.who=(stepT.who?stepT.who+', ':'')+f.name+' '+Math.round(d)}if(d>=400)try{const W=warmAll;pfMark('Slow step '+f.name,t,`${renderer.info.programs.length} shaders, ${renderer.info.memory.textures} pictures, ${renderer.info.memory.geometries} meshes${gpuQ.length?' · warming '+gpuQ.length:''}${W&&W.pend?' · shader pass':''}${LOADP.done?'':' · behind the cover'}`)}catch(e){}}
@@ -797,7 +800,7 @@ function loadReportTick(){if(!LOADP.done||loadRep===2)return;const at=performanc
   try{const E=window.EFFORT,v=E&&E.versions?+E.versions[E.versions.length-1].v||0:0,gl=renderer.getContext();
     const d={at:loadRep===2?300:60,cover:Math.round(PF_BOOT.done),steps:PF_BOOT.steps,shWait:Math.round(shBusy.max),cold:!!LOADP.cold,sum:repHud.sum||'',programs:renderer.info.programs.length,
       parallel:!!gl.getExtension('KHR_parallel_shader_compile'),long:PF_BOOT.long.filter(l=>l[1]>=200).slice(0,200).map(l=>[Math.round(l[0]),Math.round(l[1])]),
-      tl:PF_BOOT.tl.filter(r=>r[2]>=200||/Far world|Near world|Shader pass|Slow frame|Street|Lamps|Resolution|Town (kind|near|all)|Shaders being/.test(r[0])).slice(0,400),
+      tl:PF_BOOT.tl.filter(r=>r[2]>=200||/Far world|Near world|Shader pass|Slow frame|Street|Lamps|Resolution|JS memory|Town (kind|near|all)|Shaders being/.test(r[0])).slice(0,400),
       // (how much picture memory the game asks of the graphics card, v492: every texture in the scene, packed ones at a
       // byte a pixel, the rest at four, a third more with mipmaps, and the six biggest; and the off-screen pictures)
       mem:loadMem(),
