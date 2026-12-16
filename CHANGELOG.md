@@ -2,6 +2,10 @@
 
 Every version of Corley's Island, newest first, grouped by the day it went live (Central time). Made from `data/effort.js` by `tools/changelog.py`; don't edit it by hand. [Play any old version](https://corleys-island.vercel.app/versions/) · [Build log with charts](https://corleys-island.vercel.app/build.html)
 
+## Tuesday, December 15, 2026
+
+- **v613** (8:54 PM) The full-detail townsfolk no longer make the graphics card rebuild their shader the first time one is drawn: the fabric number on each vertex goes to the card as a plain number, as bone numbers already did. That first draw froze the game for seconds after loading and when one loaded in play.
+
 ## Monday, December 14, 2026
 
 - **v612** (11:24 PM) No change to how it looks: after a shower the rain haze's drifting banks now switch off completely, so the dry world no longer pays for working them out at every pixel.

@@ -1,7 +1,7 @@
 // Corley's Island build-time tracking, read as data by build.html and the master dashboard. Add a version entry when one ships.
 window.EFFORT = {
  "project": "Corley's Island",
- "updated": "2026-12-15T05:24:00Z",
+ "updated": "2026-12-16T02:54:00Z",
  "rateUsd": 100,
  "method": {
   "dh": "Developer hours without AI: what one experienced three.js developer would need to build each version's features by hand, judged feature by feature.",
@@ -303,6 +303,12 @@ window.EFFORT = {
    "dh": 6,
    "act": 1,
    "versions": 2
+  },
+  {
+   "d": "2026-12-15",
+   "dh": 1.5,
+   "act": 0.5,
+   "versions": 1
   }
  ],
  "extra": [
@@ -5820,6 +5826,15 @@ window.EFFORT = {
    "tris": 6398723,
    "chars": 3461709,
    "what": "No change to how it looks: after a shower the rain haze's drifting banks now switch off completely, so the dry world no longer pays for working them out at every pixel."
+  },
+  {
+   "v": 613,
+   "asked": "2026-12-15T20:37:00-06:00",
+   "live": "2026-12-15T20:54:54-06:00",
+   "dh": 1.5,
+   "tris": 6305495,
+   "chars": 3462036,
+   "what": "The full-detail townsfolk no longer make the graphics card rebuild their shader the first time one is drawn: the fabric number on each vertex goes to the card as a plain number, as bone numbers already did. That first draw froze the game for seconds after loading and when one loaded in play."
   }
  ]
 };

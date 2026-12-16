@@ -22,8 +22,11 @@ const renderer=new THREE.WebGLRenderer({canvas,antialias:true});
 // the first time it draws such a model (it cannot be built ahead: only the draw tells it), a freeze of a second or
 // more for each shader the worker, a pet or a townsperson is first drawn with. As floats the shader built while
 // loading is the one used. (About 3 MB more memory; every loader sets attributes through here.)
+// Dec 15: the same for Human Forge's fabric number on each vertex (hfCloth, whole bytes in its files, read by the
+// close-up townsfolk's shader as a float): each close-up person's first draw waited 6 to 9 s on the card behind the
+// loading cover, and seconds more in play when one loaded as you stood still
 {const sa=THREE.BufferGeometry.prototype.setAttribute;THREE.BufferGeometry.prototype.setAttribute=function(n,a){
-  try{if(n==='skinIndex'&&a&&!a.normalized&&a.gpuType!==THREE.IntType&&typeof a.getComponent==='function'){const arr=a.isInterleavedBufferAttribute?a.data.array:a.array;
+  try{if((n==='skinIndex'||n==='hfCloth')&&a&&!a.normalized&&a.gpuType!==THREE.IntType&&typeof a.getComponent==='function'){const arr=a.isInterleavedBufferAttribute?a.data.array:a.array;
     if(arr&&!(arr instanceof Float32Array)){let f=a.f32;if(!f){const k=a.itemSize,o=new Float32Array(a.count*k);for(let i=0;i<a.count;i++)for(let c=0;c<k;c++)o[i*k+c]=a.getComponent(i,c);f=a.f32=new THREE.BufferAttribute(o,k)}a=f}}}catch(e){}
   return sa.call(this,n,a)}}
 // GPU memory: WebGL never says how much the GPU really uses, so this counts what the game asks it to hold: every
