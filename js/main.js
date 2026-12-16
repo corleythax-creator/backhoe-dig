@@ -334,7 +334,7 @@ function frame(now){
   const fv=mode==='boat'?btCur():mode==='heavy'?hvCur():mode==='bike'?bk:mode==='truck'?tr:mode==='mow'?mw:mode==='skid'?sk:mode==='walk'?wk:st;sun.position.set(fv.x,fv.y,fv.z).addScaledVector(LIGHT_DIR,SUN_D); sun.target.position.set(fv.x,fv.y,fv.z);
   {const o=groundOcc.value;o[0].set(st.x,st.z,st.yaw,0);o[2].set(tr.x,tr.z,tr.yaw,0)}
   timeU.value=now/1000;
-  if(shNoMap())renderer.shadowMap.needsUpdate=true;shadowProxyTick();if(typeof contactTick==='function')contactTick();slpTick();lawnLod();tuftLod();brushLod();turfLod();rainCover();if(vr.fake)vrFakeHead();warmAllTick();warmLaterTick();warmDrawTick();warmNearTick();warmFarTick();ltOtherTick();loadReportTick();repHudTick();shBenchTick();gpuWarmTick();shGateTick();if(!loadHold()){if(typeof inRoomDraw==='function')inRoomDraw();if(typeof stProbeDraw==='function')stProbeDraw();if(typeof stBakeDraw==='function')stBakeDraw();const wm=warmPre(),d0=performance.now(),di=drawInfo();postRender();drawNew.on=false;warmPost(wm);if(performance.now()-d0>80)drawSlow(d0,di);viewShotTick();photoAfter()}if(vrOn())vrAfter();
+  if(shNoMap())renderer.shadowMap.needsUpdate=true;shadowProxyTick();if(typeof contactTick==='function')contactTick();slpTick();lawnLod();tuftLod();brushLod();turfLod();rainCover();if(vr.fake)vrFakeHead();stepT(warmAllTick);stepT(warmLaterTick);stepT(warmDrawTick);stepT(warmNearTick);stepT(warmFarTick);stepT(ltOtherTick);loadReportTick();repHudTick();shBenchTick();stepT(gpuWarmTick);stepT(shGateTick);if(!loadHold()){if(typeof inRoomDraw==='function')inRoomDraw();if(typeof stProbeDraw==='function')stProbeDraw();if(typeof stBakeDraw==='function')stBakeDraw();const wm=warmPre(),d0=performance.now(),di=drawInfo();postRender();drawNew.on=false;warmPost(wm);if(performance.now()-d0>80)drawSlow(d0,di);viewShotTick();photoAfter()}if(vrOn())vrAfter();
   if(bench.on)benchSample(dt);
   fpsFrames++;fpsTime+=dt;
   if(fpsTime>=0.5){
@@ -361,6 +361,8 @@ function frame(now){
     const gms=gpuT.n>60?gpuT.ms:0;
     if(play&&gfxCur.auto&&!prTry&&gms>15.6&&pr>1&&pr>Math.min(PR_MIN,maxPR)){if(++gpuT.hiN>=3){const p0=pr;pr=Math.max(1,pr-0.25);viewDirty=true;gpuT.hiN=0;gpuT.n=0;hiN=0;prHold=now+30000;if(LOADP.done)pfMark('Resolution changed',performance.now(),`${p0}x to ${pr}x: the graphics card took ${gms.toFixed(1)} ms a frame`)}}else gpuT.hiN=0;
     if(!bench.on&&!vrOn()&&gfxCur.auto&&f>=58&&pr<maxPR&&now>prHold&&(!gms||gms*Math.pow(Math.min(maxPR,pr+0.25)/pr,2)<13.5)){if(++hiN>=8){const p0=pr;pr=Math.min(maxPR,pr+0.25);viewDirty=true;hiN=0;if(LOADP.done)pfMark('Resolution changed',performance.now(),`${p0}x to ${pr}x at ${f} fps`)}}else hiN=0;
+    // (Dec 15) where the resolution settled is kept for the next load (gfx.js prKept), so it starts there
+    if(play&&gfxCur.auto&&LOADP.done&&pr!==prKeep.v&&now>prKeep.t){prKeep.v=pr;prKeep.t=now+5000;try{localStorage.setItem('bhd_prKeep',JSON.stringify({k:prKeep.k(),pr}))}catch(e){}}
     // graphics guard: still slow at the lowest resolution (under 40 fps on Ultra, under 26 on the others), or under 15
     // at any resolution, and the setting steps down one level (gfx.js): after about 15 s, about 8 s under 20 fps and
     // about 4 s under 15, so an unplayable picture never lasts
@@ -426,6 +428,9 @@ function drawNm(o,m,ms){let q=o,nm='',src='';while(q){if(!nm)nm=q.name;if(q.user
     try{return rbd0.call(this,cam,sc,g,mt,o,gr)}finally{const ms=performance.now()-t,F=drawFirst;if(nw)F.n++;if(drawNew.on&&(ms>=30||nw&&F.L.length<6))try{F.L.push([ms,drawNm(o,mt,ms)])}catch(e){}}}}
 // (owner's v439 report: two freezes of 3.3 and 1.6 s in play, each "1 shader", and no saying which: now the slow frame
 // names the things whose shaders were new in it, and what was being built in the background then)
+// (Dec 15: the owner's v613 loads had 5 to 14 s blocks of drawing behind the cover that no mark covered: each of the
+// loading steps run from the frame is timed, and one that takes 0.4 s or more is named in the report's timeline)
+function stepT(f){const t=performance.now();f();const d=performance.now()-t;if(d>=400)try{const W=warmAll;pfMark('Slow step '+f.name,t,`${renderer.info.programs.length} shaders, ${renderer.info.memory.textures} pictures, ${renderer.info.memory.geometries} meshes${gpuQ.length?' · warming '+gpuQ.length:''}${W&&W.pend?' · shader pass':''}${LOADP.done?'':' · behind the cover'}`)}catch(e){}}
 function drawSlow(t0,a){drawNew.slow=performance.now();const P=new Set(drawNew.L),b=[renderer.info.programs.length,renderer.info.memory.geometries,renderer.info.memory.textures],n=P.size;let who='';
   try{if(n>0){const seen=new Set(),L=[],hit=new Set();
     scene.traverse(o=>{if(L.length>=8||!o.material)return;for(const m of [].concat(o.material)){if(!m||seen.has(m))continue;seen.add(m);
