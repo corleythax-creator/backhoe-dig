@@ -1,7 +1,7 @@
 // Corley's Island build-time tracking, read as data by build.html and the master dashboard. Add a version entry when one ships.
 window.EFFORT = {
  "project": "Corley's Island",
- "updated": "2026-12-16T18:53:00Z",
+ "updated": "2026-12-16T19:18:00Z",
  "rateUsd": 100,
  "method": {
   "dh": "Developer hours without AI: what one experienced three.js developer would need to build each version's features by hand, judged feature by feature.",
@@ -312,9 +312,9 @@ window.EFFORT = {
   },
   {
    "d": "2026-12-16",
-   "dh": 32.400000000000006,
-   "act": 9,
-   "versions": 21
+   "dh": 32.900000000000006,
+   "act": 9.5,
+   "versions": 22
   }
  ],
  "extra": [
@@ -6057,6 +6057,15 @@ window.EFFORT = {
    "tris": 6346557,
    "chars": 3513014,
    "what": "Loading: the long-haired townspeople's hair shaders are built behind the loading screen, not 5 to 11 s late."
+  },
+  {
+   "v": 638,
+   "asked": "2026-12-16T12:54:00-06:00",
+   "live": "2026-12-16T13:18:22-06:00",
+   "dh": 0.5,
+   "tris": 6251264,
+   "chars": 3521631,
+   "what": "Far-shore woods: bare crowns now the dark grey of the island's own bare trees (were pale pink up close)"
   }
  ]
 };

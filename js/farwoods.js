@@ -80,8 +80,8 @@ function fwBuild(){if(fw.im||typeof MTN_MESH==='undefined'||!MTN_MESH[0])return;
     s.fragmentShader='uniform vec3 uSun,uSunC,uHaze;uniform float uHzD,uGlow;varying float vFwBare;varying vec3 vMtnP;\n'+s.fragmentShader
       // (a far card's picture is its small copy, where the crown's edge averages toward clear: its alpha is raised a
       // step for each halving, so the crowns keep their size far off). Bare: the outer leaves go first (the picture's
-      // alpha falls toward the rim), and what is left turns the dark grey-brown of bare twigs
-      .replace('#include <alphatest_fragment>','{vec2 fwT=vMapUv*vec2(256.0,128.0);float fwL=max(0.0,log2(max(length(dFdx(fwT)),length(dFdy(fwT)))));\ndiffuseColor.a=diffuseColor.a>0.995?1.0:diffuseColor.a*(1.0-0.85*vFwBare)*(1.0+0.3*fwL);}\n\ndiffuseColor.rgb=mix(diffuseColor.rgb,vec3(0.13,0.11,0.1)*texture2D(map,vMapUv).r*1.8,vFwBare*0.95);\n#include <alphatest_fragment>')
+      // alpha falls toward the rim), and what is left turns the grey of bare twigs, which far off reads as the grey-brown haze of a winter wood
+      .replace('#include <alphatest_fragment>','{vec2 fwT=vMapUv*vec2(256.0,128.0);float fwL=max(0.0,log2(max(length(dFdx(fwT)),length(dFdy(fwT)))));\ndiffuseColor.a=diffuseColor.a>0.995?1.0:diffuseColor.a*(1.0-0.6*vFwBare)*(1.0+0.3*fwL);}\n\ndiffuseColor.rgb=mix(diffuseColor.rgb,vec3(0.075,0.068,0.064)*(0.6+0.4*texture2D(map,vMapUv).r),vFwBare);\n#include <alphatest_fragment>')
       // lit as a crown is: mostly from above, a little from the side you see
       .replace('#include <normal_fragment_begin>','#include <normal_fragment_begin>\nnormal=normalize((viewMatrix*vec4(0.0,1.0,0.0,0.0)).xyz*0.75+vec3(0.0,0.0,0.55));')
       // the mountain's haze (scenery.js mtnMat), so the woods sink into the air as the slope under them does
@@ -89,7 +89,7 @@ function fwBuild(){if(fw.im||typeof MTN_MESH==='undefined'||!MTN_MESH[0])return;
         float hz=1.0-exp(-max(md-150.0,0.0)/uHzD*mix(1.25,0.45,smoothstep(0.0,350.0,mz)));float sg=max(dot(mv/md,uSun),0.0);
         hz=max(hz,0.9*exp(-mz/65.0)*smoothstep(450.0,820.0,md));
         gl_FragColor.rgb=mix(gl_FragColor.rgb,uHaze+uSunC*(0.3*pow(sg,6.0)+0.45*pow(sg,40.0))*uGlow,clamp(hz,0.0,1.0));}`)};
-  mat.customProgramCacheKey=()=>'fwoods4';
+  mat.customProgramCacheKey=()=>'fwoods5';
   const im=new THREE.InstancedMesh(g,mat,FW_MAX);im.name='farwoods';im.frustumCulled=false;im.castShadow=false;im.receiveShadow=false;
   im.instanceColor=new THREE.InstancedBufferAttribute(new Float32Array(FW_MAX*3),3);im.renderOrder=-0.4;
   const o=new THREE.Object3D();
