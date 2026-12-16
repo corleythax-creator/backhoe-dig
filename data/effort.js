@@ -1,7 +1,7 @@
 // Corley's Island build-time tracking, read as data by build.html and the master dashboard. Add a version entry when one ships.
 window.EFFORT = {
  "project": "Corley's Island",
- "updated": "2026-12-16T22:38:00Z",
+ "updated": "2026-12-16T22:50:00Z",
  "rateUsd": 100,
  "method": {
   "dh": "Developer hours without AI: what one experienced three.js developer would need to build each version's features by hand, judged feature by feature.",
@@ -312,9 +312,9 @@ window.EFFORT = {
   },
   {
    "d": "2026-12-16",
-   "dh": 60,
+   "dh": 82,
    "act": 12.5,
-   "versions": 31
+   "versions": 32
   }
  ],
  "extra": [
@@ -6147,6 +6147,15 @@ window.EFFORT = {
    "tris": 6287739,
    "chars": 3558476,
    "what": "Customers now walk into Lakeside Brewing through its front door and order at its bar, and into The Rusty Anchor and Paddle & Pedal on the waterfront; every seat in those places and Harbor Light can be walked to (booths and tight café tables too). Fixed from the PC test: people no longer rise into the air at Harbor Light's door, customers favour the taproom over the roof in cold or wet weather, and Christmas wreaths hang over doorways instead of in mid-air when the doors open."
+  },
+  {
+   "v": 648,
+   "asked": "2026-12-16T16:05:00-06:00",
+   "live": "2026-12-16T16:50:40-06:00",
+   "dh": 22,
+   "tris": 6366616,
+   "chars": 3594746,
+   "what": "Make your own character: ☰ Play → My character (F4) on foot. Man or woman, age, build, height, face, skin, eyes, hair and about 35 realistic clothes and hats, each in your own colour. Saved and synced."
   }
  ]
 };
