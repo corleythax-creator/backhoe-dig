@@ -159,7 +159,7 @@ function pubYou(R,E,onFoot,n,st){let inR=false;
   for(const sp of R.spots){const p=sp.who;if(!p||p.room!==R)continue;if(p.pubMe>n)pubLook(p,pub.me,0.5);if(sp.staff&&p.pubWave>n&&!p.pubSrv)pubLook(p,pub.me,0.5)}
   // at the bar: the nearest bartender turns to you while you stand there
   if(!inR||!E||!E.d)return;let near=null;for(const b of pubBars(R,E))if(Math.hypot(b.x-wk.x,b.z-wk.z)<1.3)near=b;
-  if(!near)for(const b of pubBars(R,E))if(Math.hypot(b.s.x-wk.x,b.s.z-wk.z)<2.6)near=b;
+  if(!near)for(const b of pubBars(R,E))if(b.s&&Math.hypot(b.s.x-wk.x,b.s.z-wk.z)<2.6)near=b;
   if(!near){pub.at=null;return}pub.at={R,b:near};
   const S=pubStaff(R).filter(s=>!s.pubSrv||s.pubSrv.who===pub.me).sort((a,b)=>Math.hypot(a.x-wk.x,a.z-wk.z)-Math.hypot(b.x-wk.x,b.z-wk.z))[0];
   if(S&&!S.pubSrv){pubStaffFace(S,pub.me);pubLook(S,pub.me,0.5);if(!(S.pubWave>n))pubAct(S,'stand_listen',1)}}

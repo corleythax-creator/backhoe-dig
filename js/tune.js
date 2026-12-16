@@ -133,6 +133,8 @@ const TUNE=[
   ['stlVanGap','Town','A delivery van pulls up at a shop every',300,'s',60,1800,10],
   ['stlChat','Town','Sound: the chatter along Main Street',0.5,'pct',0,200,5],['stlBell','Town','Sound: shop door bells',0.5,'pct',0,200,5],
   ['stlHiss','Town','Sound: the bus\'s air brakes',0.7,'pct',0,200,5],['stlMarina','Town','Sound: the marina (gulls, rigging, water on the hulls)',0.6,'pct',0,200,5],
+  ['plsRoom','Town','Sound: inside rooms (the room\'s tone, people murmuring, glasses, cups, the till)',0.6,'pct',0,200,5],['plsIce','Town','Sound: the frozen lake creaking, booming and singing',0.7,'pct',0,200,5],
+  ['plsCars','Town','Sound: the town\'s cars (engines and tyres)',0.6,'pct',0,200,5],
   ['stlSpill','Town','Shop light on the sidewalk at night',1,'pct',0,200,5],
   ['tfQuiet','Town','People out at the quietest hour of the night, of the busiest',0.12,'pct',0,100,1],
   // the shops' comings and goings (townfolk.js, tfEnt): passersby turning in, how long they stay, how many on their way

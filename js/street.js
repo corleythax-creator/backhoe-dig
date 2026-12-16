@@ -245,7 +245,7 @@ function stlSnd(dt,t,quiet){if(!snd||!snd.ready||!actx)return;const cx=camera.po
   if(dT>260&&dM>260){if(stl.snd&&stl.snd.on){stl.snd.on=0;stl.snd.chat.gain.setTargetAtTime(0,t,0.5);stl.snd.mar.gain.setTargetAtTime(0,t,0.5)}return}
   if(!stl.snd){if(!snd.buf.lap)return;stlSndBuild()}const S=stl.snd;S.on=1;
   // chatter: as busy as the hour, dull and wide with distance, from the side the street is on
-  const busy=townBusy(),nearT=1/(1+(dT/26)**2),cab=camMode==='cab'&&mode!=='walk',inT=wk.inside||cab?0.4:1,gc=quiet*inT*(TU.stlChat??0.5)*busy*nearT;
+  const busy=townBusy(),nearT=1/(1+(dT/26)**2),cab=camMode==='cab'&&mode!=='walk',inT=(wk.inside||cab?0.4:1)*(1-0.75*(typeof plsInK==='number'?plsInK:0)),gc=quiet*inT*(TU.stlChat??0.5)*busy*nearT;
   S.chat.gain.setTargetAtTime(gc*0.5,t,0.4);S.lp.frequency.setTargetAtTime(700+2200/(1+dT/18),t,0.4);S.mur.gain.setTargetAtTime(0.5,t,0.5);
   if(S.pan){sndR.setFromMatrixColumn(camera.matrixWorld,0);const px=d1<d2?0:qx,pz=d1<d2?qz:652,l=Math.hypot(px-cx,pz-cz)||1;S.pan.pan.setTargetAtTime(clamp(((px-cx)*sndR.x+(pz-cz)*sndR.z)/l*0.6*Math.min(1,l/12),-0.6,0.6),t,0.3)}
   if(gc>0.002)for(const v of S.v){if((v.t-=dt)>0)continue;
@@ -258,7 +258,7 @@ function stlSnd(dt,t,quiet){if(!snd||!snd.ready||!actx)return;const cx=camera.po
   for(const [x,z,k] of stl.hiss.splice(0)){const g=quiet*sndVol(sndCfg.fx)*(TU.stlHiss??0.7)*k/(1+(Math.hypot(x-cx,z-cz)/14)**2);if(g>0.003){const O=stlOut(x,1.2,z,1);sndShot('brake',O.out,O.t+0.2,0.85+0.1*Math.random(),g*1.1)}}
   // the marina: the hulls slapping, halyards ringing on the masts as the wind gusts, gulls by day
   const nM=1/(1+(dM/22)**2),day=ss(-4,8,dn.el),wind=amb?0.3+0.7*amb.gust:0.6,gm=quiet*inT*(TU.stlMarina??0.6)*nM;
-  S.mar.gain.setTargetAtTime(gm*0.7*(0.7+0.4*wind),t,0.5);
+  const icd=amb&&amb.ice||0;S.mar.gain.setTargetAtTime(gm*0.7*(0.7+0.4*wind)*(1-icd),t,0.5);
   if(gm>0.004&&(S.clT-=dt*(0.4+2.6*wind))<=0){S.clT=0.3+Math.random()*1.6;const o=S.marP||snd.amb;if(S.marP)S.marP.pan.setTargetAtTime(Math.random()*1.4-0.7,t,0.01);
     const f=1500+Math.random()*1800,n=Math.random()<0.4?2:1;for(let k=0;k<n;k++)stlRing(o,t+0.01+k*(0.07+Math.random()*0.1),f*(1+k*0.03),[[1,1],[2.4,0.4],[4.1,0.15]],0.35+Math.random()*0.3,gm*0.12*(0.4+0.6*Math.random()))}
-  if(gm>0.02&&day>0.5&&(S.gullT-=dt)<=0){S.gullT=4+Math.random()*10;const o=S.marP||snd.amb;if(S.marP)S.marP.pan.setTargetAtTime(Math.random()*1.6-0.8,t,0.01);sndShot('gull',o,t+0.02,0.85+0.3*Math.random(),gm*0.45*(0.4+0.6*Math.random()))}}
+  if(gm*(1-icd)>0.02&&day>0.5&&(S.gullT-=dt)<=0){S.gullT=4+Math.random()*10;const o=S.marP||snd.amb;if(S.marP)S.marP.pan.setTargetAtTime(Math.random()*1.6-0.8,t,0.01);sndShot('gull',o,t+0.02,0.85+0.3*Math.random(),gm*0.45*(0.4+0.6*Math.random()))}}
