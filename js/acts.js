@@ -11,7 +11,7 @@
 // talking and listening. Low and Medium graphics draw the game's own people, who only sit, stand and walk.
 // Game scripts share one global scope and load in index.html order; see CLAUDE.md.
 
-const AC_CLIPS=['sit_eat','sit_drink','pour','wipe','stir','chop','carry_plate','phone','read','sit_chat','sit_listen','stand_listen','reach_high','pick_up_low','sit_down','stand_up'];
+const AC_CLIPS=['wave','clap','sit_clap','sit_eat','sit_drink','pour','wipe','stir','chop','carry_plate','phone','read','sit_chat','sit_listen','stand_listen','reach_high','pick_up_low','sit_down','stand_up'];
 // what each kind of spot does, by place: [clip, weight]...; '' is the plain sit or stand
 const AC_DO={
   barStaff:[['pour',3],['wipe',3],['stand_listen',2],['',2]],cafeStaff:[['pour',3],['wipe',2],['stand_listen',2],['',1]],
@@ -41,10 +41,11 @@ function acTrip(p){const R=p.room,sp=p.spot,E=R&&R.ent&&tfEnt(R);if(!E||!E.d||!s
   const pts=mine.slice().reverse().concat(there.slice(1));pts[pts.length-1]=[far.x,far.z];
   p.trip={pts,i:0,ph:'up',t:1.3,back:mine.slice().reverse().concat(there.slice(1)).reverse()};p.act='stand_up';p.actT=1.3;return true}
 function acTripStep(p,dt){const T=p.trip,sp=p.spot;
-  if(T.ph==='up'){if((T.t-=dt)<=0){T.ph='go';p.sit=0;p.act=''}return}
+  if(T.ph==='up'){if((T.t-=dt)<=0){T.ph='go';p.sit=0;p.act='';p.y=sp.y-(sp.dy||0)}return}
+  if(T.ph==='order'){pubTripOrder(p,T,dt);return}
   if(T.ph==='in'){if((T.t-=dt)<=0){T.ph='back';T.pts=T.back;T.i=0;p.inside=0}return}
   if(T.ph==='down'){if((T.t-=dt)<=0){p.trip=null;acPick(p)}return}
-  const P=T.pts[T.i];if(!P){if(T.ph==='go'){T.ph='in';T.t=40+Math.random()*50;p.inside=T.t+1;p.spd=0}else{T.ph='down';T.t=1.3;p.x=sp.x;p.z=sp.z;p.yaw=sp.yaw;p.sit=1;p.spd=0;p.act='sit_down';p.actT=1.3}return}
+  const P=T.pts[T.i];if(!P){if(T.ph==='go'&&T.bar){T.ph='order';p.spd=0}else if(T.ph==='go'){T.ph='in';T.t=40+Math.random()*50;p.inside=T.t+1;p.spd=0}else{T.ph='down';T.t=1.3;p.x=sp.x;p.z=sp.z;p.y=sp.y;p.yaw=sp.yaw;p.sit=sp.sit?1:0;p.spd=0;p.act=sp.sit?'sit_down':'';p.actT=1.3;if(p.sit&&p.carry==='pint')p.carry=null}return}
   const dx=P[0]-p.x,dz=P[1]-p.z,d=Math.hypot(dx,dz);if(d<0.12){T.i++;return}
   p.spd+=(p.vt*0.85-p.spd)*Math.min(1,dt*3);const s=Math.min(d,p.spd*dt);p.x+=dx/d*s;p.z+=dz/d*s;
   let a=Math.atan2(dx,dz)-p.yaw;a=Math.atan2(Math.sin(a),Math.cos(a));p.yaw+=a*Math.min(1,dt*7);p.amp+=(Math.min(1,p.spd/1.2)*0.42-p.amp)*Math.min(1,dt*6);p.ph+=p.spd*dt*Math.PI*2/(1.5*p.sc)}

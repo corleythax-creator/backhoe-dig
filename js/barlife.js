@@ -102,7 +102,7 @@ function barTick(dt){if(typeof bf==='undefined')return;
   else for(const G of bar.gtr)if(G)G.visible=false;
   barSndTick(dt)}
 // ---------- a drink in your hand ----------
-function barDrink(item,kind){const had=bar.drink;bar.drink={n:item,k:kind,left:1};bar.sipT=-1;toast(say(had?'barSwap':'barGot',{item}),'good',had?3200:5600);barGlass()}
+function barDrink(item,kind){if(typeof pubServeMe==='function')pubServeMe();const had=bar.drink;bar.drink={n:item,k:kind,left:1};bar.sipT=-1;toast(say(had?'barSwap':'barGot',{item}),'good',had?3200:5600);barGlass()}
 function barGlass(){if(bar.glass)return bar.glass;const g=new THREE.Group();
   const body=new THREE.Mesh(new THREE.CylinderGeometry(0.039,0.031,1,16).translate(0,0.5,0),new THREE.MeshStandardMaterial({color:0xc8861c,roughness:0.12,envMap:skyEnv,envMapIntensity:0.7}));
   const foam=new THREE.Mesh(new THREE.CylinderGeometry(0.039,0.039,0.02,16).translate(0,0.01,0),new THREE.MeshStandardMaterial({color:0xf2e8cf,roughness:0.85}));
@@ -287,7 +287,7 @@ function barSndTick(dt){if(typeof snd==='undefined'||!snd||!snd.ready||!actx||ac
   if(band!==!!bar.wasBand){stop(V.music);bar.wasBand=band;bar.nextT=t+1;if(band&&bar.setDay!==fuelDayNo()){bar.setDay=fuelDayNo();bar.song=(bar.setDay*3)%BAR_SONGS.length}}
   if(mv<=0.01){stop(V.music);return}
   if(V.music.src&&t>bar.songEnd){stop(V.music);bar.song++;bar.nextT=t+(band?5+Math.random()*4:2);
-    if(band&&n>0){const c=bar.claps||(bar.claps=barClaps(actx.sampleRate)),s=actx.createBufferSource(),g=sndGain(Math.min(1,0.35+n/20),V.music.f);s.buffer=c;s.connect(g);s.start(t+0.15);s.onended=()=>g.disconnect()}}
+    if(band&&n>0){const c=bar.claps||(bar.claps=barClaps(actx.sampleRate)),s=actx.createBufferSource(),g=sndGain(Math.min(1,0.35+n/20),V.music.f);s.buffer=c;s.connect(g);s.start(t+0.15);s.onended=()=>g.disconnect();bar.clapAt=performance.now()/1000+0.15}}
   if(!V.music.src&&t>=bar.nextT){const b=bar.songs[(band?'b':'h')+bar.song%L.length];if(b){const s=actx.createBufferSource();s.buffer=b;s.loop=true;s.connect(V.music.f);s.start(t+0.1);V.music.src=s;
     bar.songEnd=t+b.duration*Math.max(2,Math.round(70/b.duration)+((Math.random()*2)|0))-0.05}}
   if(band)bar.v.set(bar.stage[0],bar.stage[1],bar.stage[2]).applyMatrix4(B.g.matrixWorld);else bar.v.set(cx,B.g.position.y+2.6,cz);

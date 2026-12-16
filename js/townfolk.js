@@ -486,7 +486,7 @@ function tfFace(p,h,dt){const F=h.face;if(!F)return;const k=TU.tfFace??1;if(k<=0
   // stands aside again once this ticks the face
   if(!p.dead&&p.rxE>performance.now()/1000)return;
   if(p.dead){F.tick(dt,{blink:1});return}
-  const n=performance.now()/1000,S=p.tkB,say=p.tkSay>n,o=say?p.tkTo:p.tkHear>n?p.tkBy:null,V=_tfFv;let look=null;
+  const n=performance.now()/1000,S=p.tkB,say=p.tkSay>n||p.pubSay>n,o=p.tkSay>n?p.tkTo:p.tkHear>n?p.tkBy:p.pubLt>n?p.pubTo:null,V=_tfFv;let look=null;
   if(o&&!o.dead&&isFinite(o.x)){V.set(o.x,o.y+1.55*(o.sc||1),o.z);look=V}
   else if(S&&S.gw>0.35){if(mode==='walk')V.set(wk.x,wk.y+1.6,wk.z);else V.copy(camera.position);look=V}
   F.tick(dt,{talk:say?Math.min(1,k):0,look,lids:p.hurt?0.5:0})}
@@ -512,7 +512,7 @@ function tfUhShow(p,c,dt){const h=p.uh,k=p.uhK,g=h.object,a=h.actions[k];
 // upright (tfUhUpright) about where the hand grips it, the cup's middle and the bag's handles, as people keep a
 // coffee level and a bag hangs: the grip itself is the runtime's, made for a raised hand (a drink), and would lay a cup
 // held by a swinging arm on its side
-const TF_HOLD={cup:{grip:'cup',y:0},bag:{grip:'bag',y:-0.2}};
+const TF_HOLD={cup:{grip:'cup',y:0},bag:{grip:'bag',y:-0.2},pint:{grip:'cup',y:0}};
 function tfUhHold(p,h){if(!h.hold)return;const k=p&&!p.dead&&!p.hurt&&TF_HOLD[p.carry]?p.carry:null,H=h._tfH||(h._tfH={k:null,m:{}});if(H.k===k)return;
   if(H.k)h.hold(null,{hand:'r'});H.k=k;h.shift=!k;if(!k)return;
   let m=H.m[k];if(!m){const G=tf.holdG||(tf.holdG={});if(!G[k]){const T=TF_CARRY[k],g=T.g();g.translate(0,TF_HOLD[k].y,0);G[k]={g,m:new THREE.MeshStandardMaterial({color:T.c,roughness:0.75})}}m=H.m[k]=new THREE.Mesh(G[k].g,G[k].m);m.name='tf_hold_'+k}
@@ -861,7 +861,8 @@ function tfRoomStep(p,dt){const sp=p.spot,R=p.room;if(typeof acRoom==='function'
     p.amp+=(Math.min(1,p.spd/1.2)*0.42-p.amp)*Math.min(1,dt*6);p.ph+=p.spd*dt*Math.PI*2/(1.5*p.sc);return}
   p.spd=0;p.amp+=(0-p.amp)*Math.min(1,dt*6);let a=sp.yaw+p.look-p.yaw;a=Math.atan2(Math.sin(a),Math.cos(a));p.yaw+=a*Math.min(1,dt*2.5);
   p.t-=dt;if(p.t>0)return;p.t=6+Math.random()*25;
-  if(sp.staff||Math.random()<(p.stay?0.85:0.45)){p.look=sp.sit?0:(Math.random()-0.5)*1.4;return}
+  // (in a bar the glass says when they go, pub.js: p.pubGo)
+  if(sp.staff||!p.pubGo&&(p.pint>0.02&&typeof pubOn==='function'&&pubOn()&&pubBar(R)||Math.random()<(p.stay?0.85:0.45))){p.look=sp.sit?0:(Math.random()-0.5)*1.4;return}
   // done: a customer walks out (tfExit), or where there is no door goes when nobody is looking, and someone else comes
   // in to another spot
   if(R.ent&&tfEnt(R)){if(!tfExit(p))p.t=2+Math.random()*4;return}
@@ -984,16 +985,19 @@ function tfEntCross(p,s0){if(p.s===s0||p.car||p.drv||p.cop||p.go||p.flee>0)retur
 function tfVisit(p,E){const R=E.R;if(!R.live||(tf.trans||0)>=(TU.tfShopTransit??8)||!townRoomOpen(R)||(R.cIn||0)+(R.cInc||0)>=(R.wantC||0)+1)return;
   if(Math.random()>(TU.tfShopGo??0.3)*tfShopW(R)*(p.carry?0.4:1))return;const sp=tfFreeSpot(R,E);if(!sp)return;tfHold(p,R,E,sp);tfGoIn(p)}
 // off the walk and in
-function tfGoIn(p){const G=p.goTo,P=tfRoute(G.R,G.E,G.sp);if(!P){tfGoEnd(p);return}if(G.E&&G.E.d&&typeof ambBell==='function')ambBell(G.E.mx,G.E.mz,Math.hypot(G.E.mx-p.x,G.E.mz-p.z)/Math.max(0.8,p.vt||1.3));P[0]=[p.x,p.z];p.goTo=null;p.go={R:G.R,E:G.E,sp:G.sp,out:0,path:tfLine(P),s:0};p.wait=0}
+function tfGoIn(p){const G=p.goTo;let P=tfRoute(G.R,G.E,G.sp);if(!P){tfGoEnd(p);return}
+  // (a bar's customer to the bar first, pub.js)
+  const b=typeof pubOrderGo==='function'?pubOrderGo(p,G):null,Pb=b&&tfRoute(G.R,G.E,b);if(b&&!Pb)b.q=null;if(Pb)P=Pb;if(G.E&&G.E.d&&typeof ambBell==='function')ambBell(G.E.mx,G.E.mz,Math.hypot(G.E.mx-p.x,G.E.mz-p.z)/Math.max(0.8,p.vt||1.3));P[0]=[p.x,p.z];p.goTo=null;p.go={R:G.R,E:G.E,sp:G.sp,out:0,path:tfLine(P),s:0,bar:Pb?b:null};p.wait=0}
 // done in R: out the door to the walk (false: not now)
 function tfExit(p){const R=p.room,sp=p.spot,E=tfEnt(R);if(!E||(tf.trans||0)>=(TU.tfShopTransit??8))return false;const P=tfRoute(R,E,sp);if(!P)return false;if(E.d&&typeof ambBell==='function')ambBell(E.mx,E.mz,Math.hypot(E.mx-p.x,E.mz-p.z)/Math.max(0.8,p.vt||1.3));
   P[P.length-1]=[p.x,p.z];P.reverse();R.n--;if(sp.who===p)sp.who=null;p.room=null;p.spot=null;p.sit=0;tf.trans=(tf.trans||0)+1;
+  if(p.carry==='pint')p.carry=null;p.pint=null;
   if(!sp.staff&&!p.carry&&Math.random()<(TU.tfCarry??0.6))p.carry=tfCarryOf(R);p.go={R,E,sp,out:1,path:tfLine(P),s:0};tf.outs=(tf.outs||0)+1;return true}
 // a step along the way in or out: the door opens as they come to it, the floor inside, the walk outside
-function tfGoStep(p,dt){const G=p.go,P=G.path,E=G.E;
+function tfGoStep(p,dt){const G=p.go,E=G.E;if(G.bar&&G.s>=G.path.len){pubAtBar(p,G,dt);return}const P=G.path;
   if(G.s>=P.len){if(G.out){tfGoEnd(p);Object.assign(p,{w:E.w,s:E.s,dir:Math.random()<0.5?1:-1,side:0.32*(Math.random()<0.8?1:-1),xok:false,wait:0,blk:0});return}
     const R=G.R,sp=G.sp;p.go=null;tf.trans=Math.max(0,(tf.trans||0)-1);if(!sp.staff)R.cInc=Math.max(0,(R.cInc||0)-1);if(sp.who!==p){tfDrop(p);return}
-    Object.assign(p,{room:R,spot:sp,sit:sp.sit?1:0,t:sp.staff?6+Math.random()*25:(TU.tfShopStay??45)*(0.5+Math.random()),look:0,spd:0,x:sp.x,z:sp.z,y:sp.y});R.n++;tf.ins=(tf.ins||0)+1;return}
+    Object.assign(p,{room:R,spot:sp,sit:sp.sit?1:0,t:sp.staff?6+Math.random()*25:(TU.tfShopStay??45)*(0.5+Math.random()),look:0,spd:0,x:sp.x,z:sp.z,y:sp.y});R.n++;tf.ins=(tf.ins||0)+1;if(typeof pubSettle==='function')pubSettle(p);return}
   const [x,z,dx,dz]=tfAt(P,G.s);if(p.ghost>0)p.ghost-=dt;const bl=tfBlocked(p,dx,dz,0.7);p.blk=bl?p.blk+dt:0;if(p.blk>1.2){p.ghost=2;p.blk=0}
   const tk=tfTurn(p,Math.atan2(dx,dz)-p.yaw,dt);p.spd+=((bl?0:p.vt*tk)-p.spd)*Math.min(1,dt*(bl?8:3));G.s+=p.spd*dt;p.x+=(x-p.x)*Math.min(1,dt*10);p.z+=(z-p.z)*Math.min(1,dt*10);
   p.amp+=(Math.min(1,p.spd/1.2)*0.42-p.amp)*Math.min(1,dt*6);p.ph+=p.spd*dt*Math.PI*2/(1.5*p.sc);
@@ -1003,7 +1007,9 @@ function tfGoStep(p,dt){const G=p.go,P=G.path,E=G.E;
 // one instanced mesh each, for those drawn this frame (tfDraw)
 const TF_CARRY={cup:{g:()=>new THREE.CylinderGeometry(0.042,0.034,0.14,10),c:0xf1ece2,y:0.02},bag:{g:()=>new THREE.BoxGeometry(0.3,0.34,0.13),c:0xb08a5a,y:-0.2},
   // (a parcel carried in both hands in front: the delivery driver, street.js)
-  box:{g:()=>new THREE.BoxGeometry(0.46,0.32,0.36),c:0xa8865a,y:0,f:1}};
+  box:{g:()=>new THREE.BoxGeometry(0.46,0.32,0.36),c:0xa8865a,y:0,f:1},
+  // (a pint carried from the bar, or held standing at one, pub.js)
+  pint:{g:()=>new THREE.CylinderGeometry(0.045,0.036,0.15,10),c:0xc8861c,y:0.02}};
 function tfCarryDraw(L){const C=tf.carM||(tf.carM={}),o3=tf.o;
   for(const k in TF_CARRY){let I=C[k];if(!I){if(!L.length)continue;const T=TF_CARRY[k];I=C[k]=new THREE.InstancedMesh(T.g(),new THREE.MeshStandardMaterial({color:T.c,roughness:0.75}),48);I.frustumCulled=false;scene.add(I)}I.count=0}
   for(const p of L){const I=C[p.carry],T=TF_CARRY[p.carry];if(!I||I.count>=48||p.uh&&p.uh._tfH&&p.uh._tfH.k===p.carry)continue;const sc=p.sc,c=Math.cos(p.yaw),n=Math.sin(p.yaw);let hx=-0.2,hy,hz;
@@ -1028,8 +1034,10 @@ function tfTableOf(p){const R=p.room;tfShopW(R);const r=p.tbl??(p.tbl=Math.rando
 function tfTableDraw(L){const C=tf.tblM||(tf.tblM={}),o3=tf.o;
   for(const k in TF_TABLE){let I=C[k];if(!I){if(!L.length)continue;const T=TF_TABLE[k];I=C[k]=new THREE.InstancedMesh(T.g(),new THREE.MeshStandardMaterial({color:T.c,roughness:T.r,envMap:skyEnv,envMapIntensity:0.6}),64);I.frustumCulled=false;scene.add(I)}I.count=0}
   for(const p of L){const sp=p.spot,y=sp.y-(sp.dy||0)+sp.th,c=Math.cos(sp.yaw),n=Math.sin(sp.yaw),bx=sp.x+n*sp.tf,bz=sp.z+c*sp.tf;
-    for(const [k,a,f] of p.tbI||(p.tbI=tfTableOf(p))){const I=C[k];if(!I||I.count>=64)continue;
-      o3.position.set(bx+n*f+c*a,y,bz+c*f-n*a);o3.rotation.set(0,sp.yaw,0);o3.scale.setScalar(1);o3.updateMatrix();I.setMatrixAt(I.count++,o3.matrix)}}
+    // (the glass going down as they drink it, pub.js p.pint: the foam with it, gone once it is nearly empty)
+    const lv=p.pint==null?1:Math.max(0.06,p.pint);
+    for(const [k,a,f] of p.tbI||(p.tbI=tfTableOf(p))){const I=C[k];if(!I||I.count>=64||k==='foam'&&lv<0.15)continue;
+      o3.position.set(bx+n*f+c*a,y+(k==='foam'?(lv-1)*0.15:0),bz+c*f-n*a);o3.rotation.set(0,sp.yaw,0);o3.scale.set(1,k==='beer'?lv:1,1);o3.updateMatrix();I.setMatrixAt(I.count++,o3.matrix)}}
   for(const k in C){C[k].visible=tf.on&&C[k].count>0;C[k].castShadow=!!gfxCur.pbr;C[k].instanceMatrix.needsUpdate=true}}
 // ---------- the cars parked in the neighbourhoods' driveways and at their curbs (TF_PARKED, suburbs.js) ----------
 // each always the same kind and colour; solid while shown (they come and go with the townsfolk)
