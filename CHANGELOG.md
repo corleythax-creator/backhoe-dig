@@ -2,6 +2,10 @@
 
 Every version of Corley's Island, newest first, grouped by the day it went live (Central time). Made from `data/effort.js` by `tools/changelog.py`; don't edit it by hand. [Play any old version](https://corleys-island.vercel.app/versions/) · [Build log with charts](https://corleys-island.vercel.app/build.html)
 
+## Wednesday, December 16, 2026
+
+- **v617** (12:15 AM) Loading: the picture of Main Street in the shop windows is now made in plain code instead of with a shader built on the spot, which took 5 to 18 seconds of the load on the PC
+
 ## Tuesday, December 15, 2026
 
 - **v616** (11:34 PM) Load reports now name every frame of a second or more while loading, with the steps inside it (the street's reflection draws too), to find the 5 to 10 s blocks left behind the cover. The automatic resolution no longer climbs back to a step the graphics card just failed to hold.
