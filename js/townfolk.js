@@ -373,6 +373,9 @@ function tfFgLook(p,c,i,dt,hp){if(!c.turn)return;const n=performance.now()/1000;
       if(Math.abs(a)<2.1){y=clamp(a,-1.15,1.15);pt=clamp(Math.atan2(p.y+1.55*(p.sc||1)-ty,Math.max(0.5,Math.hypot(tx-p.x,tz-p.z))),-0.35,0.35)}}
     // where a walker's eyes go on their own (manner.js: both ways at a curb, a passing car, shop windows)
     else if(p.mnGO&&p.mnGt>n){y=p.mnGY;pt=p.mnGP}}
+  // (Dec 16) the standing clip (idle) holds the head bowed about 30 degrees, as if everyone stood about staring at
+  // the pavement: raised to level while they stand (Tuning tfHeadUp), on top of whatever they look at
+  if(!hp&&!p.dead&&!(p.cower>0)&&c.clipOf&&c.clipOf(i)==='idle')pt-=TU.tfHeadUp??0.55;
   const e=Math.min(1,dt*4);p.lkY=(p.lkY||0)+(y-(p.lkY||0))*e;p.lkP=(p.lkP||0)+(pt-(p.lkP||0))*e;c.turn(i,p.lkY,p.lkP)}
 // ---------- Ultra graphics close up (gfxCur.fgUltra, not phones): the few townsfolk nearest the camera, within
 // TU.tfUltraR, swap from their crowd copy to a hero on their ultra mesh (Human Forge's ultra tier, ~100k triangles,
