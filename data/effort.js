@@ -1,7 +1,7 @@
 // Corley's Island build-time tracking, read as data by build.html and the master dashboard. Add a version entry when one ships.
 window.EFFORT = {
  "project": "Corley's Island",
- "updated": "2026-12-16T13:13:00Z",
+ "updated": "2026-12-16T14:05:00Z",
  "rateUsd": 100,
  "method": {
   "dh": "Developer hours without AI: what one experienced three.js developer would need to build each version's features by hand, judged feature by feature.",
@@ -312,9 +312,9 @@ window.EFFORT = {
   },
   {
    "d": "2026-12-16",
-   "dh": 13.8,
-   "act": 5,
-   "versions": 10
+   "dh": 16.8,
+   "act": 5.5,
+   "versions": 11
   }
  ],
  "extra": [
@@ -5958,6 +5958,15 @@ window.EFFORT = {
    "tris": 6127366,
    "chars": 3491060,
    "what": "Reloading: the page no longer sits waiting 8 to 13 seconds at the start while Chrome rebuilds the sky's shaders; they are built in the background while the rest loads"
+  },
+  {
+   "v": 627,
+   "asked": "2026-12-15T22:39:00-06:00",
+   "live": "2026-12-16T08:05:34-06:00",
+   "dh": 3,
+   "tris": 6248964,
+   "chars": 3493950,
+   "what": "Reloads: the sky's start-up step no longer makes Chrome build shaders on the spot, nearby things wait for shaders still being built instead of freezing the loading, and a ?keepctx test switch."
   }
  ]
 };
