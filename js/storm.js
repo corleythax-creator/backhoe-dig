@@ -73,6 +73,10 @@ function* clMake3D(n,frag,k){const rt=new THREE.WebGL3DRenderTarget(n,n,n,{depth
   t.wrapS=t.wrapT=t.wrapR=THREE.RepeatWrapping;t.minFilter=t.magFilter=THREE.LinearFilter;t.generateMipmaps=false;
   const m=new THREE.ShaderMaterial({uniforms:{uZ:{value:0}},depthTest:false,depthWrite:false,
     vertexShader:'varying vec2 vUv;void main(){vUv=position.xy*0.5+0.5;gl_Position=vec4(position.xy,0.0,1.0);}',fragmentShader:frag});
+  // (v629) its shader asked for in the background first and waited for between steps: drawn at once, the page sat
+  // 2.3 to 2.7 s here on the owner's reloads while the card built it (v627/v628 tests, rows 753 and 759)
+  {let ok=false;const was=renderer.getRenderTarget();try{clQuad.material=m;renderer.setRenderTarget(rt,0);const q=renderer.compileAsync(clScene,clCam);q.then(()=>ok=true,()=>ok=true)}catch(e){ok=true}
+    finally{renderer.setRenderTarget(was)}const t0=performance.now();while(!ok&&performance.now()-t0<15000)yield 'wait'}
   for(let z=0;z<n;z++){if(z%k===0)yield;const was=renderer.getRenderTarget(),xr=renderer.xr.enabled;renderer.xr.enabled=false;
     clQuad.material=m;m.uniforms.uZ.value=(z+0.5)/n;renderer.setRenderTarget(rt,z);renderer.render(clScene,clCam);renderer.setRenderTarget(was);renderer.xr.enabled=xr}
   m.dispose();return rt}
@@ -203,7 +207,7 @@ function clDay(){const c=typeof isleCal==='function'?isleCal():null;if(c&&c.no!=
 function clVolTick(dt,cv,off){const q=gfxCur.cloudQ|0;let on=q>0&&!renderer.xr.isPresenting&&!!CL_Q[q];
   // built a few ms a frame (it is about 2.7 s of work, a long freeze on a phone); the flat clouds show until it is done
   if(on&&!clU.uDetail.value){if(!clGen)clGen=(function*(){CS_U.uCSMap.value=yield* clMakeMap();clU.uShape.value=(yield* clMake3D(128,CL_GEN[0],4)).texture;clU.uDetail.value=(yield* clMake3D(32,CL_GEN[1],8)).texture})();
-    const t0=performance.now();let r;do r=clGen.next();while(!r.done&&performance.now()-t0<5);if(!r.done)on=false}
+    const t0=performance.now();let r;do r=clGen.next();while(!r.done&&r.value!=='wait'&&performance.now()-t0<5);if(!r.done)on=false}
   clV.on=on;clV.q=q;clLay.visible=on;clouds.visible=!on;
   if(!on){CS_U.uCSA.value.w=0;clEnv.visible=false;return}
   // the share of sky covered: a few fair-weather heaps on a dry day, a solid grey deck before a shower

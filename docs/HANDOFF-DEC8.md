@@ -331,5 +331,6 @@ PC reloads (same tab) took 39-118 s against 29-38 s for a new window (v620-v626 
 
 - skyEnvPre compiles CubemapToCubeUV and the GGX blur on `g._lodMeshes[0].geometry` (three.js's own plane). Headless:
   2 PMREM programs in all (was 4), "shaders 7 to 11, 11 once the sky's picture was made" (nothing new at the picture).
-- Left after v628 (getProgramInfoLog > 1 s on reloads, sync compiles in draws behind the cover): storm.js:77 (cloud
-  volume), rain.js:170 (`rcRender`), main.js:730 (`warmDraw`), post.js:280 (main draw into postRT).
+- storm.js `clMake3D`: the cloud volume's noise shader is compileAsync'd first and waited for between steps (yields
+  'wait', which ends clVolTick's 5 ms burst for that frame). Was 2.3-2.7 s idle at storm.js:77 on rows 753/759.
+- Left after v628 (getProgramInfoLog > 1 s on reloads, sync compiles in draws behind the cover): rain.js:170 (`rcRender`), main.js:730 (`warmDraw`), post.js:280 (main draw into postRT).
