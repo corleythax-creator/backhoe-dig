@@ -370,3 +370,9 @@ PC reloads (same tab) took 39-118 s against 29-38 s for a new window (v620-v626 
   from last visit at the cover" (how many were built by then). Headless: 215 kept, asked in 49 ms, all link.
 - A/B on one version: `?nosync` vs `?nosync&shpre` alternating (the first shpre visit only records). Unknown: whether
   Chrome reuses a program already building when the game asks for the same one, or builds it twice.
+- v642 `?shpre` PC test: much slower (on 44.8-81.5 s, and the ordinary loads after it went cold: 63, 63, then 44, 38,
+  35), Chrome apparently building programs twice. Taken out in v643 (IndexedDB `bhd-shpre` is no longer written).
+- Likely cause of the 30-45 s swing on one version: Chrome keeps only 6 MB of linked program binaries (gpu_preferences.h
+  `kDefaultMaxProgramCacheMemoryBytes`, LRU, also what goes to the disk cache; switch `--gpu-disk-cache-size-kb`). The
+  game makes ~280 programs from ~19 MB of source text, so they cannot all stay kept, and any extra programs (shpre's)
+  push the game's own out. Levers: fewer programs (merge near-duplicates), and a test with that switch raised.
