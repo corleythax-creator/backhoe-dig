@@ -454,7 +454,30 @@ const skyEnvBakeS=new THREE.Scene(),skyEnvBakeC=new THREE.PerspectiveCamera(),sk
 {const m=new THREE.Mesh(new THREE.PlaneGeometry(1,1),new THREE.MeshStandardMaterial({envMap:skyEnv}));m.position.z=-2;skyEnvBakeS.add(m,skyEnvBakeC)}
 function skyEnvBake(){const xr=renderer.xr.enabled,t=renderer.getRenderTarget(),f=renderer.getActiveCubeFace(),l=renderer.getActiveMipmapLevel();
   renderer.xr.enabled=false;renderer.setRenderTarget(skyEnvBakeRT);renderer.render(skyEnvBakeS,skyEnvBakeC);renderer.setRenderTarget(t,f,l);renderer.xr.enabled=xr}
-function skyEnvUpdate(k){skyEnvK=k;skyEnvGnd.color.setHex(0x4a4a32).multiplyScalar(k).multiply(skyEnvTint);skyEnvScene.background=scene.background;skyEnvCam.update(renderer,skyEnvScene);skyEnv.needsPMREMUpdate=true;skyEnvBake()}
+function skyEnvUpdate(k){skyEnvK=k;if(!skyEnvPre.ok){skyEnvPre();return}
+  skyEnvGnd.color.setHex(0x4a4a32).multiplyScalar(k).multiply(skyEnvTint);skyEnvScene.background=scene.background;skyEnvCam.update(renderer,skyEnvScene);skyEnv.needsPMREMUpdate=true;skyEnvBake()}
+// (v626) the sky's first picture waits for its shaders, built in the background. Made here at once, as it was, the page
+// sat in this file until the card had built the six shaders it takes (the sky, the ground under it, three.js's three
+// for the blurred copy, the speck): nothing on a new window, where Chrome has them kept, but 8 to 13 s on every reload
+// on the owner's PC, where it builds them again one at a time (the v625 test: the page idle in getProgramInfoLog for
+// 8.3 s of an 8.8 s block). Now they are asked for without waiting (compileAsync, into the kinds of target they will
+// draw to, so they are the same shaders), the other scripts run on meanwhile, and the picture is made when they are
+// ready, or after 15 s whatever. three.js's own blur shaders are reached through a generator of our own, kept until
+// the first picture is made so the shaders it asked for are not thrown away
+function skyEnvPre(){if(skyEnvPre.on)return;skyEnvPre.on=1;const t0=performance.now(),n0=renderer.info.programs?renderer.info.programs.length:0;
+  const t=renderer.getRenderTarget(),f=renderer.getActiveCubeFace(),l=renderer.getActiveMipmapLevel(),ps=[];let g=null,rt=null;
+  try{skyEnvScene.background=scene.background;renderer.setRenderTarget(skyEnvRT,0);ps.push(renderer.compileAsync(skyEnvScene,skyEnvCam.children[0]));
+    renderer.setRenderTarget(skyEnvBakeRT);ps.push(renderer.compileAsync(skyEnvBakeS,skyEnvBakeC));
+    g=new THREE.PMREMGenerator(renderer);g._setSize(skyEnvRT.width);rt=g._allocateTargets();renderer.setRenderTarget(rt);
+    if(!g._cubemapMaterial)g.compileCubemapShader();const cam=new THREE.OrthographicCamera();
+    for(const m of [g._cubemapMaterial,g._blurMaterial,g._ggxMaterial])if(m)ps.push(renderer.compileAsync(new THREE.Mesh(new THREE.BufferGeometry(),m),cam))}
+  catch(e){console.warn('sky shaders ahead:',e)}
+  try{renderer.setRenderTarget(t,f,l)}catch(e){}
+  let done=false;const go=how=>{if(done)return;done=true;const n1=renderer.info.programs?renderer.info.programs.length:0;skyEnvPre.ok=true;
+    try{skyEnvUpdate(skyEnvK)}catch(e){console.warn(e)}
+    try{pfMark('Sky shaders built ahead',t0,`${how} · shaders ${n0} to ${n1}, ${renderer.info.programs.length} once the sky's picture was made`)}catch(e){}
+    setTimeout(()=>{try{if(rt)rt.dispose();if(g)g.dispose()}catch(e){}},2000)};
+  Promise.all(ps.map(p=>p&&p.catch?p.catch(()=>{}):p)).then(()=>go('ready'));setTimeout(()=>go('time up'),15000)}
 skyEnvUpdate(1);
 // the map's size in pixels a side: 64, or 256 for Ultra's sky lighting (post.js), sharp enough to show the clouds in
 // paint and glass. The cube keeps its texture object (every material holds it); its GPU copies are made again. three.js
