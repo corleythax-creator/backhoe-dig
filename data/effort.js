@@ -1,7 +1,7 @@
 // Corley's Island build-time tracking, read as data by build.html and the master dashboard. Add a version entry when one ships.
 window.EFFORT = {
  "project": "Corley's Island",
- "updated": "2026-12-16T21:14:00Z",
+ "updated": "2026-12-16T21:56:00Z",
  "rateUsd": 100,
  "method": {
   "dh": "Developer hours without AI: what one experienced three.js developer would need to build each version's features by hand, judged feature by feature.",
@@ -312,9 +312,9 @@ window.EFFORT = {
   },
   {
    "d": "2026-12-16",
-   "dh": 43,
-   "act": 11,
-   "versions": 28
+   "dh": 50,
+   "act": 11.5,
+   "versions": 29
   }
  ],
  "extra": [
@@ -6120,6 +6120,15 @@ window.EFFORT = {
    "tris": 6354125,
    "chars": 3539848,
    "what": "In the breweries and pubs: customers walk up to the bar and wait while the bartender turns and pours, then carry the pint to their seat; the glass goes down as they drink and when it is empty they go back for another or head home; a table talks one at a time with the others turned to listen, sipping between, laughing now and then; nobody alone chats to the air; the bartender waves as you walk in, turns to you at the bar and pours what you order; people at your table look at you; the room claps when the band finishes a song; no breath clouds indoors."
+  },
+  {
+   "v": 645,
+   "asked": "2026-12-16T15:34:00-06:00",
+   "live": "2026-12-16T15:56:36-06:00",
+   "dh": 7,
+   "tris": 6321342,
+   "chars": 3556212,
+   "what": "Sounds by place: rooms murmur with their people (glasses in pubs, cups in cafés, the till in stores) and muffle the outside; the frozen lake creaks, booms and sings with no lapping or gulls over ice; footsteps on boards, snow, ice and wet pavement; the town's cars heard. All made on the sound card, no new files. Fixed a brewery bar crash."
   }
  ]
 };

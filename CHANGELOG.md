@@ -4,6 +4,7 @@ Every version of Corley's Island, newest first, grouped by the day it went live 
 
 ## Wednesday, December 16, 2026
 
+- **v645** (3:56 PM) Sounds by place: rooms murmur with their people (glasses in pubs, cups in cafés, the till in stores) and muffle the outside; the frozen lake creaks, booms and sings with no lapping or gulls over ice; footsteps on boards, snow, ice and wet pavement; the town's cars heard. All made on the sound card, no new files. Fixed a brewery bar crash.
 - **v644** (3:14 PM) In the breweries and pubs: customers walk up to the bar and wait while the bartender turns and pours, then carry the pint to their seat; the glass goes down as they drink and when it is empty they go back for another or head home; a table talks one at a time with the others turned to listen, sipping between, laughing now and then; nobody alone chats to the air; the bartender waves as you walk in, turns to you at the bar and pours what you order; people at your table look at you; the room claps when the band finishes a song; no breath clouds indoors.
 - **v643** (3:01 PM) Loading: takes out the ?shpre test, which made loads slower.
 - **v642** (2:33 PM) Loading test: ?shpre asks for every shader of the last visit at the very start, for a side-by-side test on the PC.
