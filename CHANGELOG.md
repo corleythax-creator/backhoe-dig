@@ -4,6 +4,7 @@ Every version of Corley's Island, newest first, grouped by the day it went live 
 
 ## Wednesday, December 16, 2026
 
+- **v624** (5:10 AM) Opening the game no longer loads it twice after the last visit's closing save; a boat or townsperson arriving in play is finished off before it shows, which was an 11 second freeze at the dock; ?nosync opens a test window that leaves the cloud save alone
 - **v623** (4:15 AM) Reloading: the page hands its model data back the moment it is left, so the new page no longer loads against 2 GB of the old one's memory (reloads took 38 to 60 seconds against 30)
 - **v622** (3:14 AM) Loading report: how full the page's memory is at the first frame and as play starts, to find why a reload after a long session is slow
 - **v621** (2:38 AM) Loading: a close-up townsperson still building its shaders could hold the load for 15 seconds on a reload; it is now left until ready
