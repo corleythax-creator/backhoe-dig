@@ -83,6 +83,12 @@ function lakeBoatsTick(dt){
       if(on&&!b.out){b.out=true;const [x,z]=R[0],[nx,nz]=R[1];Object.assign(b,{x,z,wp:1,yaw:Math.atan2(nx-x,nz-z),v:0})}
       if(!on&&b.out&&Math.hypot(camera.position.x-b.x,camera.position.z-b.z)>140){b.out=false;b.g.visible=false}
       if(!b.out){b.g.visible=false;b.x=b.z=1e5;continue}b.g.visible=true}
+    // (item 246) the lake frozen over: the fishing boats and sloops are laid up (put away once nobody is looking, back
+    // out once it thaws); the tug keeps working, breaking its channel
+    if(b.kind!=='tug'&&!b.run){const ice=typeof lkSheet==='object'&&lkSheet.s>0.5,far=Math.hypot(camera.position.x-b.x,camera.position.z-b.z)>140;
+      if(ice&&!b.laid&&far){b.laid=true;b.g.visible=false}
+      if(!ice&&b.laid){const [x,z]=R[0],[nx,nz]=R[1];if(Math.hypot(camera.position.x-x,camera.position.z-z)>140){b.laid=false;b.g.visible=true;Object.assign(b,{x,z,wp:1,yaw:Math.atan2(nx-x,nz-z),v:b.spd})}}
+      if(b.laid){b.x=b.z=1e5;continue}}
     let [tx,tz]=R[b.wp];if(Math.hypot(tx-b.x,tz-b.z)<12){b.wp=(b.wp+1)%R.length;[tx,tz]=R[b.wp]}
     const sy=Math.sin(b.yaw),cy=Math.cos(b.yaw);
     // give way: something within about 20 m ahead and a few metres either side slows it and swings it away from that side
@@ -100,6 +106,7 @@ function lakeBoatsTick(dt){
     const k=Math.min(1,dt*4);b.y+=((wB+wS)/2-b.y)*k;b.pitch+=(Math.atan2(wB-wS,2*h)-b.pitch)*k;b.roll+=((wR-wP)/(2*b.hb)*0.6/b.mass-b.roll)*k;
     btRock(b,dt);b.g.position.set(b.x,b.y,b.z);b.g.rotation.set(-b.pitch,b.yaw,b.roll+b.rk/b.mass+(b.heel||0),'YXZ');
     wakeEmit(b,dt,b.x-s2*b.hl,b.z-c2*b.hl,boats.length+i);
+    if(typeof lkIceBreak==='function'){lkIceBreak(b.x,b.z,b.hb*1.6);lkIceBreak(b.x+s2*b.hl*0.6,b.z+c2*b.hl*0.6,b.hb*1.3);lkIceBreak(b.x-s2*b.hl*0.6,b.z-c2*b.hl*0.6,b.hb*1.3)}
     // the tug sounds its horn passing a dock (sound.js plays it), not more than once a minute and a half
     if(b.kind==='tug'){b.hornT-=dt;if(b.hornT<=0&&BT_DOCKS.some(dk=>Math.hypot(dk.x1-b.x,dk.z1-b.z)<70)){b.hornQ=true;b.hornT=90}}}
   wakeTick(dt,BT_HULLS)}

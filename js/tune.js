@@ -272,6 +272,7 @@ const TUNE=[
   ['leafFall','Island time','Leaves falling from the leaf trees in October and November: 1 as many as the day brings, 0 none',1,'n',0,3,0.1],
   ['carLights','Island time','Town cars\' headlights and tail lights (dusk, night, rain) and their brake lights: 1 as bright as made, 0 off',1,'n',0,2,0.1],
   ['dress','Island time','Townsfolk dress for the weather: umbrellas up in the rain, fewer out in a downpour or bitter cold. 1 on, 0 off',1,'n',0,1,1],
+  ['lakeSheet','Island time','The lake freezing over in the coldest weeks (late December into March, from the shallows out; you can walk on it, boats break channels through it): 1 by the calendar, 0 never, 2 frozen now',1,'n',0,2,1],
   ['lakeIce','Island time','Ice along the lake shore on a hard frost (below about 34 F): 1 as the cold brings it, 0 never',1,'n',0,2,0.1],
   ['realShots','Island time','Realism check: ten pictures of the same views at the end of each island tour test, shown beside real photos on docs/realism.html (1 yes, 0 none)',1,'n',0,1,1],
   ['birds','Island time','Birds: gulls over the marina, crows on the wires, songbirds under the trees (1 yes, 0 none)',1,'n',0,1,1],

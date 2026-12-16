@@ -45,7 +45,7 @@ function lkBedTick(ms){if(!lkBedJobs.length)return;const until=performance.now()
 // anything but the lake. Off the edges of last frame's picture the sky's reflection stays
 const LK_NL=12;let lkRefOn=false;const lkRefU={uLkRef:{value:new THREE.Vector3(0,0.8,1)}};
 const lkU={uTime:timeU,uNrm:{value:lkNrm},uBed:{value:lkBed},uBedBox:{value:new THREE.Vector4(LK_BOX[0],LK_BOX[1],1/LK_BOX[2],1/LK_BOX[3])},
-  uChop:{value:1},uRain:{value:0},uSwell:{value:1},uCap:{value:0},uIce:{value:0},uGustB:{value:new THREE.Vector3(0.8,0.6,0)},
+  uChop:{value:1},uRain:{value:0},uSwell:{value:1},uCap:{value:0},uIce:{value:0},uIceS:{value:0},uIceSnow:{value:0},uChan:{value:null},uIceN:{value:null},uGustB:{value:new THREE.Vector3(0.8,0.6,0)},
   uLkL:{value:Array.from({length:LK_NL},()=>new THREE.Vector4())},uLkG:{value:new THREE.Vector2(0.06,0)},uLkNt:{value:0}};
 const lkMat=new THREE.MeshStandardMaterial({color:0xffffff,roughness:0.05,metalness:0,envMap:skyEnv,transparent:true,
   blending:THREE.CustomBlending,blendSrc:THREE.OneFactor,blendDst:THREE.OneMinusSrcAlphaFactor});
@@ -59,9 +59,9 @@ lkMat.onBeforeCompile=sh=>{Object.assign(sh.uniforms,lkU,lkRefU,pudSsrU);
       vec3 objectNormal=normalize(vec3(-vSl.x,1.0,-vSl.y));`)
     .replace('#include <begin_vertex>',`vec3 transformed=vec3(position);
       transformed.y+=(sin(sa)*0.16+cos(sb)*0.13+sin(sc)*0.06)*uSwell;vWP=(modelMatrix*vec4(transformed,1.0)).xyz;`);
-  sh.fragmentShader=`uniform float uTime,uChop,uRain,uCap,uIce;uniform vec3 uGustB;uniform sampler2D uNrm,uBed;uniform vec4 uBedBox;
+  sh.fragmentShader=`uniform float uTime,uChop,uRain,uCap,uIce,uIceS,uIceSnow;uniform vec3 uGustB;uniform sampler2D uNrm,uBed,uChan,uIceN;uniform vec4 uBedBox;
 varying vec3 vWP;varying vec2 vSl;
-float lkD,lkFoam,lkF,lkDist;vec3 lkN;vec4 lkR=vec4(0.0);
+float lkD,lkFoam,lkF,lkDist,lkSh=0.0;vec3 lkN;vec4 lkR=vec4(0.0);
 #if LAKE_Q>1
 uniform sampler2D tSsr;uniform mat4 uPrevVP;uniform vec4 uSsr;uniform vec3 uLkRef;uniform vec4 uLkL[12];uniform vec2 uLkG;uniform float uLkNt;vec3 lkGl=vec3(0.0);
 // a colour as shown (x: ACES filmic, else plain) back to the light that made it, at exposure y
@@ -98,6 +98,11 @@ vec2 lkRain(vec2 p,float t){vec2 s=vec2(0.0);p*=1.6;vec2 c=floor(p);
       lkD=max(vWP.y-bed,0.0);
       // a skin of ice along the shore on a hard frost (uIce), out to where the water is about 4 ft deep at most
       float lkIce=uIce>0.001?uIce*(1.0-smoothstep(0.7,1.0,(lkD+0.25*texture2D(uNrm,vWP.xz/17.0).b)/(0.15+1.15*uIce))):0.0;
+      // (item 246) the lake frozen over in the coldest weeks (uIceS, lkSheet): the sheet forms over the shallows first and
+      // out over the deep water as the weeks go (lkSheetAt, the same sum), opened where boats have broken through (uChan),
+      // broken plates along a channel's edges
+      if(uIceS>0.001){float dn=min(lkD/12.0,1.0),ch=(bu.x<0.0||bu.y<0.0||bu.x>1.0||bu.y>1.0)?1.0:texture2D(uChan,bu).r;
+        lkSh=clamp((uIceS*2.0-dn-0.05)*4.0,0.0,1.0)*smoothstep(0.3,0.75,ch+0.35*(texture2D(uNrm,vWP.xz/5.0).b-0.5));lkIce=max(lkIce,lkSh);}
       // ripples: fainter far off, where they would only sparkle; calmer on the last foot of the shallows
       float near=1.0-0.75*smoothstep(20.0,450.0,lkDist),calm=0.35+0.65*smoothstep(0.0,0.6,lkD);
       // seen at a slant the ripples flatten out (they would only tip the reflection below the horizon)
@@ -131,11 +136,21 @@ vec2 lkRain(vec2 p,float t){vec2 s=vec2(0.0);p*=1.6;vec2 c=floor(p);
       lkFoam=clamp(lkFoam*(1.0-lkIce),0.0,1.0);
       diffuseColor.rgb=mix(diffuseColor.rgb,vec3(0.6),lkFoam);diffuseColor.a=max(diffuseColor.a,lkFoam);
       diffuseColor.rgb=mix(diffuseColor.rgb,vec3(0.52,0.57,0.6),lkIce);diffuseColor.a=max(diffuseColor.a,lkIce*0.9);
-      lkF=0.02+0.98*pow(1.0-cv,5.0);
+      // the sheet: grey lake ice, darker where it froze clear, cracked in long lines at two sizes, dusted with snow in
+      // drifts (more after snow: uIceSnow); opaque, so the lake bed no longer shows
+      // (uIceN, lkIceTex: r and b soft noise, g the distance to a crack, made once the first time the lake freezes)
+      if(lkSh>0.001){vec4 a=texture2D(uIceN,vWP.xz/96.0),b=texture2D(uIceN,mat2(0.8,-0.6,0.6,0.8)*vWP.xz/23.0+0.37),c=texture2D(uIceN,vWP.zx/7.3);
+        float n1=a.r,n2=b.b,n3=c.r;
+        float cr=(1.0-smoothstep(0.0,0.035,a.g))*0.8+(1.0-smoothstep(0.0,0.05,b.g))*0.45*smoothstep(90.0,15.0,lkDist);
+        vec3 ic=mix(vec3(0.2,0.25,0.29),vec3(0.52,0.57,0.6),smoothstep(0.25,0.75,n1*0.7+n3*0.3));
+        float sn=smoothstep(0.45,0.8,n2*0.6+n1*0.25+n3*0.15+uIceSnow*0.4-0.1)*(0.4+0.6*uIceSnow);
+        ic=mix(ic,vec3(0.14,0.17,0.19),min(cr,1.0)*(1.0-sn));ic=mix(ic,vec3(0.84,0.86,0.89),sn);
+        diffuseColor.rgb=mix(diffuseColor.rgb,ic,lkSh);diffuseColor.a=mix(diffuseColor.a,1.0,lkSh);}
+      lkF=(0.02+0.98*pow(1.0-cv,5.0))*(1.0-0.7*lkSh);
       #if LAKE_Q>1
       // (the ripples only half as steep for it, so the shore's image wavers rather than breaking up)
       if(uSsr.y>0.0&&lkF>0.03&&lkFoam<0.6){vec3 rd=reflect(-lkV,normalize(mix(vec3(0.0,1.0,0.0),lkN,0.5)));
-        if(rd.y>0.0){lkR=lkTrace(vWP+vec3(0.0,0.05,0.0),rd);lkR.a*=uLkRef.z*(1.0-lkFoam);}}
+        if(rd.y>0.0){lkR=lkTrace(vWP+vec3(0.0,0.05,0.0),rd);lkR.a*=uLkRef.z*(1.0-lkFoam)*(1.0-lkSh);}}
       // (item 222) the lamps along the shores drawn out into long streaks on the water at night: for each of the
       // nearest waterside lamps (uLkL, lkLampTick), how likely a ripple here is tipped just so as to mirror it to the
       // eye (the slope it would take, against the spread of the ripples' slopes, uLkG.x). Across the line to the lamp
@@ -147,7 +162,7 @@ vec2 lkRain(vec2 p,float t){vec2 s=vec2(0.0);p*=1.6;vec2 c=floor(p);
           lkGl+=vec3(1.0,0.74,0.42)*(uLkL[i].w*P*(0.02+0.98*pow(1.0-max(dot(lkV,Hh),0.0),5.0))*1.15*110.0/(110.0+dl));}
         lkGl*=gl*uLkG.y*(1.0-lkFoam)*(1.0-0.8*lkIce);}
       #endif`)
-    .replace('#include <roughnessmap_fragment>',`float roughnessFactor=mix(0.04,0.15,smoothstep(15.0,700.0,lkDist))+lkFoam*0.6+lkIce*0.25;`)
+    .replace('#include <roughnessmap_fragment>',`float roughnessFactor=mix(0.04,0.15,smoothstep(15.0,700.0,lkDist))+lkFoam*0.6+lkIce*0.25+lkSh*0.4;`)
     .replace('#include <normal_fragment_maps>',`normal=normalize((viewMatrix*vec4(lkN,0.0)).xyz);`)
     .replace('#include <lights_fragment_maps>','#include <lights_fragment_maps>\n#if LAKE_Q>1&&defined( RE_IndirectSpecular )\nradiance=mix(radiance,lkR.rgb,clamp(lkR.a,0.0,1.0));\n#endif\n')
     // the water's own light is let through by alpha, its reflection on top; the bed shows through what is left
@@ -182,6 +197,54 @@ function lkLampTick(dt){const U=lkU.uLkL.value,G=lkU.uLkG.value,a=typeof propHal
   const L=lkLamp.low.map(l=>{const dx=l[0]-c.x,dz=l[2]-c.z,d=dx*dx+dz*dz;const f=(dx*fx+dz*fz)/(Math.sqrt(d)*Math.hypot(fx,fz)+1e-6);return [d*(f<0?400:f<0.45?6:1),l,d]}).filter(e=>e[2]<1440000).sort((p,q)=>p[0]-q[0]);
   for(let i=0;i<LK_NL;i++){const e=L[i];if(e)U[i].set(e[1][0],e[1][1],e[1][2],1);else U[i].w=0}}
 // every frame: more of the bed, and the wind's chop and the rain on the water
+// (item 246) the lake frozen over: from about the third week of December the sheet forms over the shallows and spreads out
+// over the deep water into January, and goes out again in March (by the calendar, as the seasons go: season.js; Tuning
+// Island time lakeSheet: 0 never, 2 frozen now). It is the same on every device, since it is what the lake does: it
+// takes your weight where it stands whole (lkIceTop, the walker's floor), the swells die under it, and a boat breaks a
+// channel through it wherever it goes (lkIceBreak, boats.js and lakeboats.js), which freezes over again in half an hour
+// or so (lkChan, a byte for each 2 m cell of the lake bed's box, 255 whole; not saved). Drawn by the lake's own shader
+const lkChanA=new Uint8Array(LK_NX*LK_NZ).fill(255),lkChan=new THREE.DataTexture(lkChanA,LK_NX,LK_NZ,THREE.RedFormat);
+lkChan.magFilter=lkChan.minFilter=THREE.LinearFilter;lkChan.needsUpdate=true;lkU.uChan.value=lkChan;
+const lkSheet={s:0,box:null,up:0,fz:0,whole:true};
+// the ice's own noise (uIceN): 128 px, tiling; r and b soft value noise at three sizes, g how far to the nearest crack
+// (the edges of a jittered cell pattern), made the first time the sheet shows (about 10 ms), never at load
+function lkIceTex(){const N=128,A=new Uint8Array(N*N*4),h=(i,j,s)=>{let n=(i*374761393+j*668265263+s*982451653)|0;n=Math.imul(n^(n>>>13),1274126177);return ((n^(n>>>16))>>>0)/4294967296};
+  const vn=(x,y,P,s)=>{const i=Math.floor(x),j=Math.floor(y),fx=x-i,fy=y-j,u=fx*fx*(3-2*fx),v=fy*fy*(3-2*fy),m=k=>((k%P)+P)%P,
+      a=h(m(i),m(j),s),b=h(m(i+1),m(j),s),c=h(m(i),m(j+1),s),d=h(m(i+1),m(j+1),s);return a+(b-a)*u+(c-a)*v+(a-b-c+d)*u*v};
+  const C=5,pts=[];for(let j=0;j<C;j++)for(let i=0;i<C;i++)pts.push([(i+0.15+0.7*h(i,j,7))/C,(j+0.15+0.7*h(i,j,8))/C]);
+  for(let y=0;y<N;y++)for(let x=0;x<N;x++){const u=x/N,v=y/N,k=(y*N+x)*4;
+    const f=(s)=>(vn(u*4,v*4,4,s)*0.5+vn(u*8,v*8,8,s+1)*0.3+vn(u*16,v*16,16,s+2)*0.2);
+    // nearest two cell points (wrapping): the gap between their distances is small on a crack
+    let d1=9,d2=9;const wu=u+(vn(u*6,v*6,6,11)-0.5)*0.06,wv=v+(vn(u*6,v*6,6,12)-0.5)*0.06,ci=Math.floor(wu*C),cj=Math.floor(wv*C);
+    for(let dj=-2;dj<=2;dj++)for(let di=-2;di<=2;di++){const ii=((ci+di)%C+C)%C,jj=((cj+dj)%C+C)%C,p=pts[jj*C+ii];
+      const px=p[0]+Math.floor((ci+di)/C),py=p[1]+Math.floor((cj+dj)/C);
+      const dx=px-wu,dy=py-wv,d=Math.hypot(dx,dy);if(d<d1){d2=d1;d1=d}else if(d<d2)d2=d}
+    A[k]=Math.round(255*f(0));A[k+1]=Math.max(0,Math.min(255,Math.round((d2-d1)*C*255+(vn(u*24,v*24,24,9)-0.5)*16)));A[k+2]=Math.round(255*f(5));A[k+3]=255}
+  const t=new THREE.DataTexture(A,N,N);t.wrapS=t.wrapT=THREE.RepeatWrapping;t.magFilter=THREE.LinearFilter;t.minFilter=THREE.LinearMipmapLinearFilter;t.generateMipmaps=true;t.needsUpdate=true;return t}
+function lkSheetDay(){const v=TU.lakeSheet??1;if(v<=0)return 0;if(v>=1.5)return 1;
+  const d=typeof seasonDay==='function'?seasonDay():180,w=(d-335+365)%365;return ss(18,40,w)*(1-ss(92,112,w))}
+// how much of the sheet stands at x, z (0 to 1): as the shader works it out, from the depth there and the channels
+function lkSheetAt(x,z){const S=lkSheet.s;if(S<=0)return 0;const i=Math.floor((x-LK_BOX[0])/LK_C),j=Math.floor((z-LK_BOX[1])/LK_C),
+    inb=i>=0&&j>=0&&i<LK_NX&&j<LK_NZ,dn=inb?Math.min(1,Math.max(0,WATER-(LK_TOP-lkBedA[j*LK_NX+i]/20))/12):1,ch=inb?lkChanA[j*LK_NX+i]/255:1;
+  return Math.min(1,Math.max(0,(S*2-dn-0.05)*4))*ss(0.3,0.75,ch)}
+// the ice's top where it will bear you (the sheet whole there), else nothing
+function lkIceTop(x,z){return lkSheet.s>0&&lkSheetAt(x,z)>0.9?WATER+0.03:-1e9}
+// a boat at x, z with a hull r m about its middle breaks the ice there
+function lkIceBreak(x,z,r){if(lkSheet.s<=0)return;const i0=Math.max(0,Math.floor((x-r-LK_BOX[0])/LK_C)),i1=Math.min(LK_NX-1,Math.floor((x+r-LK_BOX[0])/LK_C)),
+    j0=Math.max(0,Math.floor((z-r-LK_BOX[1])/LK_C)),j1=Math.min(LK_NZ-1,Math.floor((z+r-LK_BOX[1])/LK_C));if(i0>i1||j0>j1)return;let hit=false;
+  for(let j=j0;j<=j1;j++)for(let i=i0;i<=i1;i++){const cx=LK_BOX[0]+(i+0.5)*LK_C-x,cz=LK_BOX[1]+(j+0.5)*LK_C-z,d=Math.hypot(cx,cz);if(d>r+1)continue;
+    const v=d<r?0:Math.round(255*(d-r)),k=j*LK_NX+i;if(lkChanA[k]>v){lkChanA[k]=v;hit=true}}
+  if(!hit)return;const b=lkSheet.box;lkSheet.box=b?[Math.min(b[0],i0),Math.max(b[1],i1),Math.min(b[2],j0),Math.max(b[3],j1)]:[i0,i1,j0,j1];lkSheet.whole=false;lkSheet.up=1}
+function lkSheetTick(dt,fr){const S=lkSheetDay();lkSheet.s=S;lkU.uIceS.value=S;if(S>0&&!lkU.uIceN.value)lkU.uIceN.value=lkIceTex();
+  lkU.uIceSnow.value=Math.max(0.3,typeof seasonCold==='function'?seasonCold()[1]:0);
+  // (no sheet: every channel closed again, for the next winter)
+  if(S<=0&&!lkSheet.whole){lkChanA.fill(255);lkSheet.whole=true;lkSheet.box=null;lkSheet.up=1}
+  // broken ice freezing over again: a step every 7 s over the box where boats have been
+  if((lkSheet.fz-=dt)<=0&&lkSheet.box){lkSheet.fz=7;const [i0,i1,j0,j1]=lkSheet.box;let any=false;
+    for(let j=j0;j<=j1;j++)for(let i=i0;i<=i1;i++){const k=j*LK_NX+i;if(lkChanA[k]<255){lkChanA[k]++;any=true}}
+    if(!any){lkSheet.box=null;lkSheet.whole=true}lkSheet.up=1}
+  // sent to the graphics card at most four times a second
+  if(lkSheet.up&&(lkSheet.upT=(lkSheet.upT||0)-dt)<=0){lkSheet.upT=0.25;lkSheet.up=0;lkChan.needsUpdate=true}}
 function lakeTick(dt){lkBedTick(4);lkLampTick(dt);
   const g=typeof amb!=='undefined'&&amb?amb.gust:0.5,r=weather.r;
   lkRefU.uLkRef.value.set(renderer.toneMapping===THREE.ACESFilmicToneMapping?1:0,renderer.toneMappingExposure,TU.lakeRef??1);
@@ -190,6 +253,8 @@ function lakeTick(dt){lkBedTick(4);lkLampTick(dt);
   const ws=typeof DWIND==='object'?DWIND.s||0:3,e=Math.min(1,dt*0.5),T=typeof smo==='object'?smo.T:50,fr=typeof seasonCold==='function'?seasonCold()[0]:0;
   lkU.uChop.value+=((0.22+0.13*ws)*(0.85+0.3*g)+0.9*ss(0.1,1,r)-lkU.uChop.value)*e;lkU.uRain.value=ss(0.02,0.6,r);
   {const w=typeof treeWDU==='object'?treeWDU.value:null;lkU.uGustB.value.set(w?w.x:0.8,w?w.y:0.6,(TU.lakeGust??1)*ss(1.5,7,ws)*(1-0.7*ss(0.3,1,r)))}
-  lkU.uSwell.value+=(Math.min(1.7,0.45+0.11*ws+0.5*ss(0.3,1,r))-lkU.uSwell.value)*e;lakeSwell=lkU.uSwell.value;
+  lkSheetTick(dt,fr);
+  // (under a sheet of ice the swells die away; what open water is left has no fetch for them)
+  lkU.uSwell.value+=(Math.min(1.7,0.45+0.11*ws+0.5*ss(0.3,1,r))*(1-0.95*lkSheet.s)-lkU.uSwell.value)*e;lakeSwell=lkU.uSwell.value;
   lkU.uLkNt.value=(typeof skyU==='object'?skyU.uStars.value:0)*Math.min(1,TU.lakeNight??1);
   lkU.uCap.value=ss(6,11,ws);lkU.uIce.value=ss(34,22,T)*(0.5+0.5*fr)*(TU.lakeIce??1)}
