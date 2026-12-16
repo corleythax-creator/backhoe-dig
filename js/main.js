@@ -921,5 +921,20 @@ document.addEventListener('visibilitychange',()=>{tabSeen.t=performance.now()});
 // script), the graphics card's memory is handed back at once and the engine's kept files let go, rather than waiting for
 // the browser to clear the old page while the new one loads beside it (one reload on the owner's PC began with 4.2 GB
 // held and a 10 s pause). Not when the page is only being set aside to come back to (persisted)
-addEventListener('pagehide',e=>{if(e.persisted)return;pageGoing=true;try{renderer.setAnimationLoop(null);if(THREE.Cache)THREE.Cache.clear();renderer.forceContextLoss()}catch(x){}});
+// (v623) and the page's mesh and model data handed back at once. Chrome keeps a page that was reloaded in memory for a
+// while (15 to 70 s on the owner's PC, the v622 experiment: 2.2 to 2.7 GB still held at the new page's first frame, which
+// then loaded against Chrome's 4.2 GB limit, every step slower: 38 to 60 s against 30). Nearly all of it is the
+// vertex and model data behind the scene and the townsfolk, which is found by walking them and given up buffer by
+// buffer (transfer(0) empties one there and then, whoever still holds the page). Nothing runs on this page afterwards
+function pageDrop(){if(!ArrayBuffer.prototype.transfer)return 0;const t0=performance.now(),seen=new Set(),B=new Set(),st=[];
+  for(const f of [()=>scene,()=>tf,()=>SOLIDS,()=>mdl,()=>TF_ROOMS,()=>bf])try{st.push(f())}catch(e){}
+  let n=0;while(st.length){const v=st.pop();if(!v||typeof v!=='object'&&typeof v!=='function'||seen.has(v))continue;seen.add(v);
+    if((++n&4095)===0&&performance.now()-t0>1500)break;
+    if(v instanceof ArrayBuffer){B.add(v);continue}if(ArrayBuffer.isView(v)){if(v.buffer instanceof ArrayBuffer)B.add(v.buffer);continue}
+    if(v===window||typeof Node==='function'&&v instanceof Node)continue;
+    try{if(Array.isArray(v)){const L=v.length;if(L&&typeof v[0]!=='object'&&typeof v[L-1]!=='object')continue;for(let i=0;i<L;i++)st.push(v[i])}
+      else if(v instanceof Map){for(const x of v.values())st.push(x)}else if(v instanceof Set){for(const x of v)st.push(x)}
+      else for(const k in v)if(Object.prototype.hasOwnProperty.call(v,k))st.push(v[k])}catch(e){}}
+  let mb=0;for(const b of B)try{mb+=b.byteLength;b.transfer(0)}catch(e){}return Math.round(mb/1048576)}
+addEventListener('pagehide',e=>{if(e.persisted)return;pageGoing=true;try{renderer.setAnimationLoop(null);if(THREE.Cache)THREE.Cache.clear();renderer.forceContextLoss()}catch(x){}try{pageDrop()}catch(x){}});
 renderer.setAnimationLoop(frameNamed);
