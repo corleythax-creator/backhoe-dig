@@ -4,6 +4,7 @@ Every version of Corley's Island, newest first, grouped by the day it went live 
 
 ## Wednesday, December 16, 2026
 
+- **v648** (4:50 PM) Make your own character: ☰ Play → My character (F4) on foot. Man or woman, age, build, height, face, skin, eyes, hair and about 35 realistic clothes and hats, each in your own colour. Saved and synced.
 - **v647** (4:38 PM) Customers now walk into Lakeside Brewing through its front door and order at its bar, and into The Rusty Anchor and Paddle & Pedal on the waterfront; every seat in those places and Harbor Light can be walked to (booths and tight café tables too). Fixed from the PC test: people no longer rise into the air at Harbor Light's door, customers favour the taproom over the roof in cold or wet weather, and Christmas wreaths hang over doorways instead of in mid-air when the doors open.
 - **v646** (4:20 PM) Townsfolk (High/Ultra): all 32 rebuilt in winter clothes (sweaters, zip hoodies, coats, jeans, boots, knit hats, muted colours) instead of T-shirts, tank and crop tops; no more skin showing through holes at the hips of their trousers (Human Forge's build cut them at rest); heads held level while standing about (Tuning tfHeadUp).
 - **v645** (3:56 PM) Sounds by place: rooms murmur with their people (glasses in pubs, cups in cafés, the till in stores) and muffle the outside; the frozen lake creaks, booms and sings with no lapping or gulls over ice; footsteps on boards, snow, ice and wet pavement; the town's cars heard. All made on the sound card, no new files. Fixed a brewery bar crash.

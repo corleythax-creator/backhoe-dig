@@ -315,7 +315,7 @@ function frame(now){
     else if(mode==='heavy')fpEye(hvCur().g,...(hvCur().eye||hvCur().K.eye));
     else if(mode==='bike')fpEye(bike,0,1.62-bk.comp,-0.12,0,-0.35,1);
     else if(mode==='mow')fpEye(mower,0,1.42,-0.12,0,-1.45,4.48);
-    else if(mode==='walk'){const p=fpl.pitch,fx=Math.sin(wk.view),fz=Math.cos(wk.view);camera.position.set(wk.x+fx*0.1,wk.y+WK_H-0.12+wkBody.position.y,wk.z+fz*0.1);
+    else if(mode==='walk'){const p=fpl.pitch,fx=Math.sin(wk.view),fz=Math.cos(wk.view);camera.position.set(wk.x+fx*0.1,wk.y+plyEye()-0.12+wkBody.position.y,wk.z+fz*0.1);
       look.set(camera.position.x+fx*Math.cos(p)*5,camera.position.y+Math.sin(p)*5,camera.position.z+fz*Math.cos(p)*5)}
     else fpEye(house,-0.72,2.15,0.3,0.45,-1.75,5.5);
     camera.lookAt(look); firstCam=true;
@@ -327,6 +327,7 @@ function frame(now){
   if(bench.on)benchCamera();
   if(viewPin)viewPinApply();
   if(photoOn)photoCam(dt);
+  if(ply.on)plyCam(dt);
   // VR: the rig goes to the seat and the headset looks round from there (vr.js)
   if(vrOn())vrFrame(dt);
   updateSound(dt);

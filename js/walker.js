@@ -36,6 +36,8 @@ walker.traverse(o=>{if(o.isMesh){o.castShadow=true;o.receiveShadow=true}});
 // file's A pose to hang at his sides
 const wkMdl={g:null,loading:false,j:null};
 function wkMdlLoad(){if(wkMdl.g||wkMdl.loading)return;wkMdl.loading=true;
+  // your own look (look.js), when this device has one, is built in his place
+  if(!ply.failed&&plyStart())return;
   mdlLoaderReady(()=>new THREE.GLTFLoader().load('models/worker.glb',gl=>{wkMdl.loading=false;wkMdlSetup(gl.scene)},undefined,()=>{wkMdl.loading=false}))}
 // the pelvis and feet, at rest, for the walk's extras (wkMdlGait)
 function wkGaitRig(g,J){const bones={};g.traverse(o=>{if(o.isBone)bones[o.name]=o});g.updateMatrixWorld(true);const inv=new THREE.Matrix4().copy(g.matrixWorld).invert(),p=new THREE.Vector3(),q=new THREE.Quaternion(),sc=new THREE.Vector3();
