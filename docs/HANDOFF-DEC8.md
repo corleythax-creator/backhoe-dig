@@ -294,3 +294,19 @@ realism-items, realism-items-2, continuity, graphics-perf-plan.
   and `applyMatrix4` on a normalized attribute clamps it to -1..1, which is why a first try found eaves 2 m long);
   snow.js `iceEdges()` finds the kind's eaves once (`K.eaves`) and `iceEaves(B)` places them per building. Flat roofs
   (Main Street, the general store) have no shingle and no icicles. Nearest buildings fill the 4,000 icicles first.
+
+## v627 (Dec 16): reloads (thread "Speed up reloading the game")
+
+PC reloads (same tab) took 39-118 s against 29-38 s for a new window (v620-v626 rows 731-740).
+- core.js `skyEnvPre`: its `compileAsync` of the speck (a MeshStandardMaterial with `envMap: skyEnv`) made three.js
+  build the sky's blurred copy (PMREM `fromCubemap`) on the spot to learn its size, drawing with blur shaders not yet
+  built: 5.5-8.3 s idle in `getProgramInfoLog` on each reload (rows 732, 740). The speck is now compiled with our own
+  CubeUV target standing in (same kind and size, so the same shader). `skyEnvSize` during the wait asks again for the
+  new size (`skyEnvPre.gen`).
+- main.js `warmNearTick`: a near thing whose shaders Chrome is still building (`warmPend` 2: a program in
+  `properties.programs` with `isReady()` false) waits on one side (`N.H`) up to `WARM_HOLD` 10 s instead of being
+  drawn; past that it is left undrawn for play's shader gate. The gate's seeding (`shGateTick`) no longer trusts a
+  program still building. Row 737's 68 s "Near thing first drawn" was a town building waiting in Chrome's queue. The
+  summary mark "Near world all drawn" says how many waited and how many were left to play.
+- `?keepctx`: pagehide skips `renderer.forceContextLoss()`. A test of whether dropping the context is why a reload
+  rebuilds nearly every shader (280 asked for, GPU busy till ~71 s on row 740). Compare reloads with and without it.
