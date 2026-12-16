@@ -1,7 +1,7 @@
 // Corley's Island build-time tracking, read as data by build.html and the master dashboard. Add a version entry when one ships.
 window.EFFORT = {
  "project": "Corley's Island",
- "updated": "2026-12-16T05:34:00Z",
+ "updated": "2026-12-16T06:15:00Z",
  "rateUsd": 100,
  "method": {
   "dh": "Developer hours without AI: what one experienced three.js developer would need to build each version's features by hand, judged feature by feature.",
@@ -309,6 +309,12 @@ window.EFFORT = {
    "dh": 7,
    "act": 1.5,
    "versions": 4
+  },
+  {
+   "d": "2026-12-16",
+   "dh": 1,
+   "act": 0.5,
+   "versions": 1
   }
  ],
  "extra": [
@@ -5862,6 +5868,15 @@ window.EFFORT = {
    "tris": 6366199,
    "chars": 3466377,
    "what": "Load reports now name every frame of a second or more while loading, with the steps inside it (the street's reflection draws too), to find the 5 to 10 s blocks left behind the cover. The automatic resolution no longer climbs back to a step the graphics card just failed to hold."
+  },
+  {
+   "v": 617,
+   "asked": "2026-12-15T22:39:00-06:00",
+   "live": "2026-12-16T00:15:43-06:00",
+   "dh": 1,
+   "tris": 6213231,
+   "chars": 3468018,
+   "what": "Loading: the picture of Main Street in the shop windows is now made in plain code instead of with a shader built on the spot, which took 5 to 18 seconds of the load on the PC"
   }
  ]
 };
