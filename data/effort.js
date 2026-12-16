@@ -1,7 +1,7 @@
 // Corley's Island build-time tracking, read as data by build.html and the master dashboard. Add a version entry when one ships.
 window.EFFORT = {
  "project": "Corley's Island",
- "updated": "2026-12-16T20:33:00Z",
+ "updated": "2026-12-16T21:01:00Z",
  "rateUsd": 100,
  "method": {
   "dh": "Developer hours without AI: what one experienced three.js developer would need to build each version's features by hand, judged feature by feature.",
@@ -312,9 +312,9 @@ window.EFFORT = {
   },
   {
    "d": "2026-12-16",
-   "dh": 35.7,
-   "act": 10.5,
-   "versions": 26
+   "dh": 36,
+   "act": 11,
+   "versions": 27
   }
  ],
  "extra": [
@@ -6102,6 +6102,15 @@ window.EFFORT = {
    "tris": 6386801,
    "chars": 3524700,
    "what": "Loading test: ?shpre asks for every shader of the last visit at the very start, for a side-by-side test on the PC."
+  },
+  {
+   "v": 643,
+   "asked": "2026-12-16T14:27:00-06:00",
+   "live": "2026-12-16T15:01:58-06:00",
+   "dh": 0.3,
+   "tris": 6415017,
+   "chars": 3521431,
+   "what": "Loading: takes out the ?shpre test, which made loads slower."
   }
  ]
 };
