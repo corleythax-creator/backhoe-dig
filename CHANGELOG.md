@@ -4,6 +4,7 @@ Every version of Corley's Island, newest first, grouped by the day it went live 
 
 ## Wednesday, December 16, 2026
 
+- **v638** (1:18 PM) Far-shore woods: bare crowns now the dark grey of the island's own bare trees (were pale pink up close)
 - **v637** (12:53 PM) Loading: the long-haired townspeople's hair shaders are built behind the loading screen, not 5 to 11 s late.
 - **v636** (12:49 PM) The lake freezes over in the coldest weeks: grey cracked ice dusted with snow, walkable, boats break channels that refreeze; fishing boats and sloops laid up
 - **v635** (12:15 PM) Island tour test reports are cut to fit the results table again (v634's longer report was refused whole).
