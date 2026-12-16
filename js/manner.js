@@ -83,7 +83,7 @@ function mnrTick(p,dt){if(!mnrOn()||!p.w||p.path){p.mnK=1;p.mnSt=0;p.mnCap=9;p.m
   if(!(n<p.mnQT)){p.mnQT=n+0.22+Math.random()*0.08;mnrPass(p)}
   p.mnS=(p.mnS||0)+((p.mnSt||0)-(p.mnS||0))*Math.min(1,dt*1.6);p.mnH=(p.mnH||0)+((p.mnHt||0)-(p.mnH||0))*Math.min(1,dt*1.5);
   // under a shop's front out of the rain: stays while it pours (two and a half minutes at most)
-  if(p.shel){const r=typeof weather==='object'?weather.r||0:0;p.shel+=dt;if(r>0.3&&p.shel<150&&p.wait>0)p.wait=Math.max(p.wait,0.5);else if(r<=0.3&&p.wait>2)p.wait=0.5+Math.random()*2;if(p.wait<=0)p.shel=0}
+  if(p.shel){const r=typeof weather==='object'?weather.r||0:0;p.shel+=dt;if(r>0.3&&p.shel<150&&p.wait>0)p.wait=Math.max(p.wait,0.5);else if(r<=0.3&&p.wait>2)p.wait=0.5+Math.random()*2;if(p.wait<=0){p.shel=0;p.shelNo=tf.t+150}}
   if(n>(p.mnGT||0)){p.mnGT=n+0.05;mnrGaze(p,dt,n)}}
 // at a crosswalk's curb before stepping off: true while they stand and look both ways (most people, once a crossing)
 function mnrCurb(p,dt){if(!mnrOn())return false;if(p.mnXd)return false;
@@ -93,7 +93,7 @@ function mnrCurb(p,dt){if(!mnrOn())return false;if(p.mnXd)return false;
 // a new walk taken (townfolk.js tfPick): ready to look again at the next curb
 function mnrNewWalk(p){p.mnXd=0;p.mnXl=0;p.mnXr=undefined}
 // in a hard rain with no umbrella, by a shop front: stop under it (townfolk.js tfWalkStep sets the wait and faces out)
-function mnrShel(p,dt){if(!mnrOn()||p.mnU||p.shel||p.tg||p.goal||p.mnJog)return false;const r=typeof weather==='object'?weather.r||0:0;
+function mnrShel(p,dt){if(!mnrOn()||p.mnU||p.shel||p.tg||p.goal||p.mnJog||tf.t<(p.shelNo||0))return false;const r=typeof weather==='object'?weather.r||0:0;
   return r>0.5&&Math.random()<dt*0.3*ss(0.5,0.8,r)}
 // two friends meeting on the walk (bonds.js bdTick): now and then they stop and talk a while, not just say hello
 function mnrChat(a,b){if(!mnrOn()||!a.w||!b.w||a.tg||b.tg||a.goal||b.goal||a.shel||b.shel||Math.random()>0.45)return 2.5;

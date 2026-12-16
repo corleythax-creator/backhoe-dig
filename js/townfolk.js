@@ -692,7 +692,7 @@ function tfWalkStep(p,dt){
     // (and in a hard rain, with no umbrella, under a shop's front facing the street till it eases: manner.js)
     if(!w.x&&p.wait<=0&&(Math.abs(x)>MSX-0.6&&Math.abs(x)<MSX+0.7&&z<724||Math.abs(Math.abs(z-MST.cz)-5.15)<0.7)){const sh=typeof mnrShel==='function'&&mnrShel(p,dt);
       if(sh||Math.random()<dt*0.035){p.wait=sh?20+Math.random()*30:3+Math.random()*6;p.shel=sh?0.01:0;p.look=Math.abs(z-MST.cz)<6&&Math.abs(x)>MSX+1?(z<MST.cz?N_:S_):(x<0?W_:E_);if(sh)p.look+=Math.PI}}
-    p.xw=false;if(w.x&&!p.xok&&(p.dir>0?p.s<0.6:p.s>w.len-0.6)){if(typeof mnrCurb==='function'&&mnrCurb(p,dt)){p.spd=0;p.amp+=(0-p.amp)*Math.min(1,dt*6);return}if(tfXOk(w))p.xok=true;else{p.spd=0;p.xw=true;p.amp+=(0-p.amp)*Math.min(1,dt*6);return}}
+    p.xw=false;if(w.x&&!p.xok&&(p.dir>0?p.s<0.6:p.s>w.len-0.6)){if(typeof mnrCurb==='function'&&mnrCurb(p,dt)){p.spd=0;p.amp+=(0-p.amp)*Math.min(1,dt*6);tfTurn(p,Math.atan2(dx,dz)-p.yaw,dt);return}if(tfXOk(w))p.xok=true;else{p.spd=0;p.xw=true;p.amp+=(0-p.amp)*Math.min(1,dt*6);return}}
     // at a side street's mouth (SUB_APRONS, suburbs.js) with a car turning in or out: wait at its edge
     if(!w.x)for(const A of SUB_APRONS){const ox=A[0]-x;if(Math.abs(ox)<4.6&&Math.abs(ox)>3.1&&ox*dx>0&&z>A[1]-0.6&&z<A[2]+0.6&&
       tf.drive.some(c=>c.v>0.3&&Math.abs(c.x-A[0])<9&&Math.abs(c.z-(A[1]+A[2])/2)<10)){p.spd=0;p.amp+=(0-p.amp)*Math.min(1,dt*6);return}}}
