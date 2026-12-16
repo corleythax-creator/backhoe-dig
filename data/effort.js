@@ -1,7 +1,7 @@
 // Corley's Island build-time tracking, read as data by build.html and the master dashboard. Add a version entry when one ships.
 window.EFFORT = {
  "project": "Corley's Island",
- "updated": "2026-12-16T06:15:00Z",
+ "updated": "2026-12-16T06:39:00Z",
  "rateUsd": 100,
  "method": {
   "dh": "Developer hours without AI: what one experienced three.js developer would need to build each version's features by hand, judged feature by feature.",
@@ -312,9 +312,9 @@ window.EFFORT = {
   },
   {
    "d": "2026-12-16",
-   "dh": 1,
-   "act": 0.5,
-   "versions": 1
+   "dh": 7,
+   "act": 1,
+   "versions": 2
   }
  ],
  "extra": [
@@ -5877,6 +5877,15 @@ window.EFFORT = {
    "tris": 6213231,
    "chars": 3468018,
    "what": "Loading: the picture of Main Street in the shop windows is now made in plain code instead of with a shader built on the spot, which took 5 to 18 seconds of the load on the PC"
+  },
+  {
+   "v": 618,
+   "asked": "2026-12-15T22:54:00-06:00",
+   "live": "2026-12-16T00:39:31-06:00",
+   "dh": 6,
+   "tris": 6271324,
+   "chars": 3480121,
+   "what": "Townsfolk look both ways at the curb, follow passing cars with their eyes, glance in shop windows, step aside early for people coming the other way and pass slower walkers, walk brisker and hunched in rain and cold and slower on hot afternoons, shelter under Main Street's shop fronts in a downpour, stop to talk with friends they meet, and the dogs on leads stop to sniff; umbrellas no longer jump between people."
   }
  ]
 };
