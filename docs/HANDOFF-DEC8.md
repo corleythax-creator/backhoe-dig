@@ -323,3 +323,13 @@ PC reloads (same tab) took 39-118 s against 29-38 s for a new window (v620-v626 
   and the first `skyEnvUpdate` (needsPMREMUpdate) fills that same target. A generator filling a target it did not make
   first makes its working targets (`_allocateTargets`, the extra one thrown away). Checked headless: the lent target
   filled is the same, texel sum for texel sum, as a fresh `fromCubemap`. skyEnvPre does not dispose a lent target.
+- v628 PC rows 753-759: the lent target works (lent on 756/759, filled in place). Remaining sky wait (core.js
+  `_fromTexture`, 1.7-4.2 s on two reloads) was skyEnvPre compiling the blur materials on an empty BufferGeometry:
+  no position attribute, so other program keys; the real ones were built at the first picture.
+
+## v629 (Dec 16): the sky's blur shaders built ahead on the real plane
+
+- skyEnvPre compiles CubemapToCubeUV and the GGX blur on `g._lodMeshes[0].geometry` (three.js's own plane). Headless:
+  2 PMREM programs in all (was 4), "shaders 7 to 11, 11 once the sky's picture was made" (nothing new at the picture).
+- Left after v628 (getProgramInfoLog > 1 s on reloads, sync compiles in draws behind the cover): storm.js:77 (cloud
+  volume), rain.js:170 (`rcRender`), main.js:730 (`warmDraw`), post.js:280 (main draw into postRT).

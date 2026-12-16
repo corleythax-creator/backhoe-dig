@@ -469,7 +469,10 @@ function skyEnvPre(){if(skyEnvPre.on)return;skyEnvPre.on=1;const gen=skyEnvPre.g
   try{skyEnvScene.background=scene.background;renderer.setRenderTarget(skyEnvRT,0);ps.push(renderer.compileAsync(skyEnvScene,skyEnvCam.children[0]));
     g=new THREE.PMREMGenerator(renderer);g._setSize(skyEnvRT.width);rt=skyEnvPre.rt=g._allocateTargets();renderer.setRenderTarget(rt);
     if(!g._cubemapMaterial)g.compileCubemapShader();const cam=new THREE.OrthographicCamera();
-    for(const m of [g._cubemapMaterial,g._blurMaterial,g._ggxMaterial])if(m)ps.push(renderer.compileAsync(new THREE.Mesh(new THREE.BufferGeometry(),m),cam));
+    // (v629) on three.js's own plane, with its position: an empty geometry made other shaders (no position attribute),
+    // never used, and the real two were built at the first picture (the owner's v628 test, row 759: 1.7 to 4.2 s)
+    const pg=g._lodMeshes&&g._lodMeshes[0]?g._lodMeshes[0].geometry:new THREE.PlaneGeometry(1,1);
+    for(const m of [g._cubemapMaterial,g._blurMaterial,g._ggxMaterial])if(m)ps.push(renderer.compileAsync(new THREE.Mesh(pg,m),cam));
     // (v627) the speck is asked for with our own blurred target standing in for the sky's cube: the same kind and size,
     // so the same shader. Asked for with the cube itself, three.js made the blurred copy right then to learn its size,
     // drawing with the three blur shaders before they were built, and the page waited 5.5 to 8.3 s in this file on every
