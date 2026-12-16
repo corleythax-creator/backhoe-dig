@@ -21,6 +21,31 @@ const canvas=$('#view');
 const rendererT0=performance.now();
 const renderer=new THREE.WebGLRenderer({canvas,antialias:true});
 try{const t1=performance.now();renderer.getContext().getParameter(renderer.getContext().VERSION);pfMark('Graphics context made',rendererT0,`created in ${Math.round(t1-rendererT0)} ms, first answer from the card ${Math.round(performance.now()-t1)} ms later · this file began at ${Math.round(rendererT0)} ms`)}catch(e){}
+// (v642, a test behind ?shpre) every shader the last visit ended with is asked for at once, from its own source text, as
+// soon as the graphics context exists: Chrome builds them one at a time on one thread, and the game's own requests came
+// over 30 s, so whatever was asked for last held the loading (PC tests Dec 16: hair, brewery, see-through town parts).
+// The game's own identical request later is then answered from what was built. The list (each program's two sources,
+// gzipped, IndexedDB bhd-shpre) is written a minute into play of a ?shpre visit
+const SHPRE=/[?&]shpre\b/.test(location.search),shPreS={P:[],n:0,rec:false};
+function shPreDb(){return new Promise((ok,no)=>{const r=indexedDB.open('bhd-shpre',1);r.onupgradeneeded=()=>r.result.createObjectStore('s');r.onsuccess=()=>ok(r.result);r.onerror=()=>no(r.error)})}
+async function shPreGet(){const db=await shPreDb();const v=await new Promise((ok,no)=>{const q=db.transaction('s').objectStore('s').get('list');q.onsuccess=()=>ok(q.result);q.onerror=()=>no(q.error)});db.close();
+  if(!v)return null;return JSON.parse(await new Response(new Blob([v]).stream().pipeThrough(new DecompressionStream('gzip'))).text())}
+async function shPrePut(L){const b=await new Response(new Blob([JSON.stringify(L)]).stream().pipeThrough(new CompressionStream('gzip'))).arrayBuffer(),db=await shPreDb();
+  await new Promise((ok,no)=>{const t=db.transaction('s','readwrite');t.objectStore('s').put(b,'list');t.oncomplete=ok;t.onerror=()=>no(t.error)});db.close();return b.byteLength}
+function shPreAsk(L){const gl=renderer.getContext(),t0=performance.now();
+  for(const [v,f] of L){try{const p=gl.createProgram(),a=gl.createShader(gl.VERTEX_SHADER),b=gl.createShader(gl.FRAGMENT_SHADER);gl.shaderSource(a,v);gl.shaderSource(b,f);
+    gl.compileShader(a);gl.compileShader(b);gl.attachShader(p,a);gl.attachShader(p,b);gl.linkProgram(p);shPreS.P.push([p,a,b])}catch(e){}}
+  shPreS.n=shPreS.P.length;pfMark('Shaders asked from last visit',t0,shPreS.n+' programs')}
+function shPreRec(){if(shPreS.rec)return;shPreS.rec=true;const gl=renderer.getContext(),seen=new Set(),L=[];
+  for(const p of renderer.info.programs||[])try{const sh=gl.getAttachedShaders(p.program)||[];let v='',f='';
+    for(const x of sh){const t=gl.getShaderParameter(x,gl.SHADER_TYPE),src=gl.getShaderSource(x)||'';if(t===gl.VERTEX_SHADER)v=src;else f=src}
+    const k=v+'\0'+f;if(v&&f&&!seen.has(k)){seen.add(k);L.push([v,f])}}catch(e){}
+  shPrePut(L).then(n=>console.log('shpre: kept',L.length,'programs,',Math.round(n/1024),'KB'),e=>console.warn('shpre:',e))}
+if(SHPRE){shPreGet().then(L=>{if(L&&L.length)shPreAsk(L)}).catch(e=>console.warn('shpre:',e));
+  const iv=setInterval(()=>{if(typeof LOADP==='undefined'||!LOADP.done)return;const gl=renderer.getContext(),ext=gl.getExtension('KHR_parallel_shader_compile');
+    if(!shPreS.done){shPreS.done=1;let r=0;if(ext)for(const [p] of shPreS.P)if(gl.getProgramParameter(p,ext.COMPLETION_STATUS_KHR))r++;pfMark('Shaders from last visit at the cover',performance.now(),`${r} of ${shPreS.n} built`)}
+    if(performance.now()-(PF_BOOT.done||0)<60000)return;clearInterval(iv);shPreRec();
+    for(const [p,a,b] of shPreS.P){gl.deleteProgram(p);gl.deleteShader(a);gl.deleteShader(b)}shPreS.P.length=0},5000)}
 // (Dec 16) solid things are drawn grouped by shader, then by material: three.js sorts them by material alone, and on
 // Main Street at night about 250 of the ~600 draws in the view switched shader, each switch sending the camera and every
 // lamp's numbers again (about a third fewer switches; the picture is the same, as depth decides what shows). A

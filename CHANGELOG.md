@@ -4,6 +4,7 @@ Every version of Corley's Island, newest first, grouped by the day it went live 
 
 ## Wednesday, December 16, 2026
 
+- **v642** (2:33 PM) Loading test: ?shpre asks for every shader of the last visit at the very start, for a side-by-side test on the PC.
 - **v641** (2:24 PM) Loading: back to one close-up townsperson behind the loading screen (the second one gave no measured gain and cost 64 MB of pictures).
 - **v640** (2:11 PM) Island tour: the realism pictures can no longer leave the tour stuck before its reload
 - **v639** (1:23 PM) Loading: the close-up townspeople's shaders are asked for as soon as the people code is in, long hair first.

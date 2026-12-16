@@ -360,3 +360,13 @@ PC reloads (same tab) took 39-118 s against 29-38 s for a new window (v620-v626 
   asked at ~31 s). v641 takes the extra long-haired close-up out again (back to v635's tfUhBoot, guard limits back).
   Idea left: ask for the whole fixed list of ~286 shaders early with stand-ins. Also: the first load after a release
   whose shaders changed is cold (row 832, v639: 56 s, 20 s of rebuild), the next ~28 s.
+
+## v642 (Dec 16): `?shpre`, every shader of the last visit asked for at once (a test)
+
+- core.js `shPreAsk`/`shPreRec`: with `?shpre`, a minute into play the game keeps each program's two source texts
+  (from `getAttachedShaders`/`getShaderSource`, deduped, gzipped into IndexedDB `bhd-shpre`), and the next `?shpre`
+  visit compiles and links all of them with plain WebGL right after the context is made (no status read, so Chrome
+  builds them in the background), deleting them a minute into play. Marks "Shaders asked from last visit" and "Shaders
+  from last visit at the cover" (how many were built by then). Headless: 215 kept, asked in 49 ms, all link.
+- A/B on one version: `?nosync` vs `?nosync&shpre` alternating (the first shpre visit only records). Unknown: whether
+  Chrome reuses a program already building when the game asks for the same one, or builds it twice.
