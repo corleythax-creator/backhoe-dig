@@ -58,9 +58,12 @@ function townRoomOpen(R,at){const h=at??townHour();
   const H=townHrs(R);if(!H)return true;if(R.kind==='office'&&R.si!==7&&R.si!==23&&townWeekend())return false;return h>=H[0]&&h<H[1]}
 const townAmPm=h=>h%24===0?'midnight':h===12?'noon':(h%12||12)+(h<12?' AM':' PM');
 // how busy the town is this hour, 0 to 1: the walkers and cars (R undefined) and a room's customers
-const TOWN_CURVE=[[0,0.05],[5,0.05],[6.5,0.35],[8,0.8],[10,0.7],[12,1],[14,0.85],[17,0.95],[19,0.75],[21,0.45],[23,0.15],[24,0.05]];
-function townBusy(R){const h=townHour();let i=1;while(i<TOWN_CURVE.length-1&&TOWN_CURVE[i][0]<h)i++;const [a,u]=TOWN_CURVE[i-1],[b,w]=TOWN_CURVE[i];
-  let v=u+(w-u)*Math.min(1,Math.max(0,(h-a)/(b-a)));if(townWeekend())v*=h<10?0.7:1.1;
+// (Dec 16, routine.js) a weekday has its rush hours, people on their way to work about 7:30 to 8:30 and home again
+// about 5 to 6, and a quieter middle of the morning; a weekend wakes late and stays busy from noon into the evening
+const TOWN_CURVE=[[0,0.05],[5,0.06],[6.5,0.4],[7.75,0.9],[9,0.65],[10.5,0.6],[12,0.95],[13.5,0.75],[15,0.75],[17.25,1],[18.5,0.8],[20,0.55],[21.5,0.35],[23,0.12],[24,0.05]],
+  TOWN_CURVE_WE=[[0,0.1],[6,0.05],[8,0.25],[10,0.65],[12,1],[15,1],[17,0.95],[19,0.85],[21,0.6],[23,0.25],[24,0.1]];
+function townBusy(R){const h=townHour(),C=townWeekend()?TOWN_CURVE_WE:TOWN_CURVE;let i=1;while(i<C.length-1&&C[i][0]<h)i++;const [a,u]=C[i-1],[b,w]=C[i];
+  let v=u+(w-u)*Math.min(1,Math.max(0,(h-a)/(b-a)));
   // the season (isle.js): more about on summer days, fewer in winter
   if(typeof isleCal==='function'&&isleOn()){const se=isleCal().season;v*=se==='summer'?1.08:se==='winter'?0.92:1}
   // a pub or a brewery fills by its own evening (townfolk.js tfShopW), whatever the streets are doing
