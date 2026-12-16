@@ -467,7 +467,7 @@ function skyEnvUpdate(k){skyEnvK=k;if(!skyEnvPre.ok){skyEnvPre();return}
 function skyEnvPre(){if(skyEnvPre.on)return;skyEnvPre.on=1;const gen=skyEnvPre.gen=(skyEnvPre.gen||0)+1;const t0=performance.now(),n0=renderer.info.programs?renderer.info.programs.length:0;
   const t=renderer.getRenderTarget(),f=renderer.getActiveCubeFace(),l=renderer.getActiveMipmapLevel(),ps=[];let g=null,rt=null;
   try{skyEnvScene.background=scene.background;renderer.setRenderTarget(skyEnvRT,0);ps.push(renderer.compileAsync(skyEnvScene,skyEnvCam.children[0]));
-    g=new THREE.PMREMGenerator(renderer);g._setSize(skyEnvRT.width);rt=g._allocateTargets();renderer.setRenderTarget(rt);
+    g=new THREE.PMREMGenerator(renderer);g._setSize(skyEnvRT.width);rt=skyEnvPre.rt=g._allocateTargets();renderer.setRenderTarget(rt);
     if(!g._cubemapMaterial)g.compileCubemapShader();const cam=new THREE.OrthographicCamera();
     for(const m of [g._cubemapMaterial,g._blurMaterial,g._ggxMaterial])if(m)ps.push(renderer.compileAsync(new THREE.Mesh(new THREE.BufferGeometry(),m),cam));
     // (v627) the speck is asked for with our own blurred target standing in for the sky's cube: the same kind and size,
@@ -481,7 +481,7 @@ function skyEnvPre(){if(skyEnvPre.on)return;skyEnvPre.on=1;const gen=skyEnvPre.g
   let done=false;const go=how=>{if(done)return;done=true;if(gen!==skyEnvPre.gen){setTimeout(()=>{try{if(rt)rt.dispose();if(g)g.dispose()}catch(e){}},2000);return}const n1=renderer.info.programs?renderer.info.programs.length:0;skyEnvPre.ok=true;
     try{skyEnvUpdate(skyEnvK)}catch(e){console.warn(e)}
     try{pfMark('Sky shaders built ahead',t0,`${how} · shaders ${n0} to ${n1}, ${renderer.info.programs.length} once the sky's picture was made`)}catch(e){}
-    setTimeout(()=>{try{if(rt)rt.dispose();if(g)g.dispose()}catch(e){}},2000)};
+    setTimeout(()=>{try{if(rt&&!rt.lent)rt.dispose();if(g)g.dispose()}catch(e){}},2000)};
   Promise.all(ps.map(p=>p&&p.catch?p.catch(()=>{}):p)).then(()=>go('ready'));setTimeout(()=>go('time up'),15000)}
 skyEnvUpdate(1);
 // the map's size in pixels a side: 64, or 256 for Ultra's sky lighting (post.js), sharp enough to show the clouds in
@@ -489,7 +489,15 @@ skyEnvUpdate(1);
 // keeps the blurred copy it makes for physically based materials (PMREM) and fills it again when the cube is caught,
 // whatever its size: one that no longer fits the cube is thrown away here and a new one made
 {const P=THREE.PMREMGenerator.prototype,f=P._fromTexture;
-  P._fromTexture=function(e,t){if(t&&e.isCubeTexture&&e.image[0]&&t.height!==4*Math.pow(2,Math.floor(Math.log2(e.image[0].width)))){t.dispose();t=null}return f.call(this,e,t)}}
+// (v628) until the sky's first picture is made (skyEnvPre), a shiny material made ready before then (the townsfolk, as
+// they load) is given skyEnvPre's own target of the right kind and size, still blank, as the sky's blurred copy: asked
+// for the real one, three.js made it on the spot with blur shaders not yet built, 5.5 to 11 s idle in this function on
+// every v627 reload on the owner's PC (rows 742-752). The first picture fills that same target, which three.js then keeps
+  P._fromTexture=function(e,t){if(!t&&e===skyEnv&&!skyEnvPre.ok&&skyEnvPre.rt&&!skyEnvPre.rt.lent){const r=skyEnvPre.rt;r.lent=1;return r}
+    if(t&&e.isCubeTexture&&e.image[0]&&t.height!==4*Math.pow(2,Math.floor(Math.log2(e.image[0].width)))){t.dispose();t=null}
+    // (a target lent above is filled by a generator that never made its own: its working targets and blur meshes first)
+    if(t&&e.isCubeTexture&&e.image[0]&&(!this._pingPongRenderTarget||this._pingPongRenderTarget.height!==t.height)){this._setSize(e.image[0].width);this._allocateTargets().dispose()}
+    return f.call(this,e,t)}}
 // (v627) a size changed while the first picture still waits for its shaders (Ultra's sky lighting chosen at the start)
 // asks again for the new size's, so that picture is not made with shaders built on the spot
 function skyEnvSize(n){if(skyEnvRT.width===n)return;skyEnv.image[0].width=skyEnv.image[0].height=n;skyEnvRT.width=skyEnvRT.height=n;

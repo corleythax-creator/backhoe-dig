@@ -310,3 +310,16 @@ PC reloads (same tab) took 39-118 s against 29-38 s for a new window (v620-v626 
   summary mark "Near world all drawn" says how many waited and how many were left to play.
 - `?keepctx`: pagehide skips `renderer.forceContextLoss()`. A test of whether dropping the context is why a reload
   rebuilds nearly every shader (280 asked for, GPU busy till ~71 s on row 740). Compare reloads with and without it.
+- v627 PC rows 741-752: the skyEnvPre stall is gone and `?keepctx` made no clear difference (ruled out). The same
+  idle `getProgramInfoLog` (5.5-11 s a reload) moved to core.js's PMREM `_fromTexture` wrapper, called from
+  townfolk.js load callbacks before the sky's shaders were ready: a townsperson's shiny material made three.js build
+  the sky's blurred copy on the spot (WebGLEnvironments `getPMREM`, fresh branch). The v627 hold in warmNearTick
+  never acted on those loads.
+
+## v628 (Dec 16): the sky's blurred copy is lent until it is ready
+
+- core.js `_fromTexture` wrapper: before `skyEnvPre.ok`, a first request for skyEnv's blurred copy gets
+  `skyEnvPre.rt` (made by skyEnvPre's own generator, same kind and size, blank) and nothing is drawn; three.js keeps it
+  and the first `skyEnvUpdate` (needsPMREMUpdate) fills that same target. A generator filling a target it did not make
+  first makes its working targets (`_allocateTargets`, the extra one thrown away). Checked headless: the lent target
+  filled is the same, texel sum for texel sum, as a fresh `fromCubemap`. skyEnvPre does not dispose a lent target.
