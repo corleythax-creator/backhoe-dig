@@ -92,12 +92,12 @@ function mnrCurb(p,dt){if(!mnrOn())return false;if(p.mnXd)return false;
   p.mnXl-=dt;if(p.mnXl>0)return true;p.mnXl=0;p.mnXd=1;return false}
 // a new walk taken (townfolk.js tfPick): ready to look again at the next curb
 function mnrNewWalk(p){p.mnXd=0;p.mnXl=0;p.mnXr=undefined}
-// in a hard rain with no umbrella, by a shop front (a, the way to it): how far toward it to step to be under a roof
-// (an awning, a porch: rain.js's shelter map, rcOver, which covers the ground round the camera), or -1 for no shelter
-// there; townfolk.js tfWalkStep steps them in, sets the wait and turns them to face the street
-function mnrShel(p,dt,a){if(!mnrOn()||p.shel||p.tg||p.goal||p.mnJog||tf.t<(p.shelNo||0)||typeof rcOver!=='function')return -1;const r=typeof weather==='object'?weather.r||0:0;
-  if(!(r>0.5)||mnrUmb(p,r)||!(Math.random()<dt*0.3*ss(0.5,0.8,r)))return -1;
-  for(const d of [0,0.5,1,1.5]){const x=p.x+Math.sin(a)*d,z=p.z+Math.cos(a)*d,h=rcOver(x,z)-p.y;if(h>2&&h<7&&(d===0||!SOLIDS.some(s=>!s.foot&&solidOut(s,x,z,0.3))))return d}return -1}
+// in a hard rain with no umbrella, by a Main Street shop front (a, the way to it; its awnings and porches): how far
+// toward it to step in under it, or -1 for no shelter (not at the cross street's corners, nor where a solid stands);
+// townfolk.js tfWalkStep steps them in, sets the wait and turns them to face the street
+function mnrShel(p,dt,a){if(!mnrOn()||p.shel||p.tg||p.goal||p.mnJog||tf.t<(p.shelNo||0))return -1;const r=typeof weather==='object'?weather.r||0:0;
+  if(!(r>0.5)||Math.abs(p.z-MST.cz)<9||Math.abs(p.x)<MSX-0.8||mnrUmb(p,r)||!(Math.random()<dt*0.3*ss(0.5,0.8,r)))return -1;
+  for(const d of [0.6,0.3]){const x=p.x+Math.sin(a)*d,z=p.z+Math.cos(a)*d;if(!SOLIDS.some(s=>!s.foot&&solidOut(s,x,z,0.3)))return d}return -1}
 // two friends meeting on the walk (bonds.js bdTick): now and then they stop and talk a while, not just say hello
 function mnrChat(a,b){if(!mnrOn()||!a.w||!b.w||a.tg||b.tg||a.goal||b.goal||a.shel||b.shel||Math.random()>0.45)return 2.5;
   const s=8+Math.random()*16,n=performance.now()/1000;a.mnChat=b.mnChat=n+s;return s}
