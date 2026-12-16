@@ -36,7 +36,9 @@ GFX.low.inLight=GFX.med.inLight=false;GFX.high.inLight=true;GFX.low.inSh=GFX.med
 GFX.low.grime=false;GFX.med.grime=GFX.high.grime=true;
 // mtnQ the mountains lit and shaded per pixel with haze toward the sun (scenery.js; Low keeps the simple ones), peb the
 // share of pebbles, stones and sticks drawn round the camera (pebbles.js)
-GFX.low.mtnQ=0;GFX.med.mtnQ=GFX.high.mtnQ=1;GFX.low.peb=0;GFX.med.peb=0.5;GFX.high.peb=1;
+GFX.low.mtnQ=0;GFX.med.mtnQ=GFX.high.mtnQ=1;
+// fwood the far shores' woods (farwoods.js, item 241): the share of the trees drawn, 0 none
+GFX.low.fwood=0;GFX.med.fwood=0.5;GFX.high.fwood=1;GFX.low.peb=0;GFX.med.peb=0.5;GFX.high.peb=1;
 GFX.low.wild=0.35;GFX.med.wild=0.65;GFX.high.wild=0.85;
 // the town's lawn clumps, weeds and fallen leaves (turf.js): the share drawn and how far out (m)
 // brushR how far out the undergrowth is drawn (m, brush.js brushLod)
@@ -108,7 +110,7 @@ GFX.low.vrSS=GFX.med.vrSS=1;GFX.high.vrSS=1.25;GFX.ultra.vrSS=1.4;
 // shadows close round you (a small shadow area), the detailed machines, ground detail and filmic light kept, and what
 // costs the most cut back: grass blades, undergrowth and full-detail trees only near you, a shorter haze so less is
 // drawn far off, the plain puddle surface and fewer raindrops. Picked for you in the headset, never on a screen
-GFX.quest=Object.assign({},GFX.med,{name:'Quest',pr:1,auto:false,sh:2048,shR:16,tex:'med',aniso:4,dirt:2,lawnFar:8,fog:0.7,wmFine:false,lakeQ:0,cloudQ:0,
+GFX.quest=Object.assign({},GFX.med,{name:'Quest',fwood:0,pr:1,auto:false,sh:2048,shR:16,tex:'med',aniso:4,dirt:2,lawnFar:8,fog:0.7,wmFine:false,lakeQ:0,cloudQ:0,
   rainN:700,rainSp:180,splashN:260,wakeN:160,brush:0.3,brushR:60,wild:0.35,turf:0.35,turfR:22,model:true,treeR:50,tuft:[0.5,10,30,0.15],vrSS:0.9});
 GFX.quest.town=1;
 GFX.quest.extraLt=false;GFX.quest.bfLt=false;GFX.quest.contact=false;
@@ -262,7 +264,7 @@ function gfxApply(){const g=gfxCur=Object.assign({},GFX[gfxKey],gfxOver);
   // machine models: the detailed one from its file, or the simple shapes (models.js)
   mdlGfx(g.model);
   // the mountains and the pebbles (scenery.js, pebbles.js)
-  mtnGfx(g.mtnQ);if(typeof pebGfx==='function')pebGfx(g.peb);
+  mtnGfx(g.mtnQ);if(typeof farWoodsGfx==='function')farWoodsGfx(g.fwood);if(typeof pebGfx==='function')pebGfx(g.peb);
   // wear, dust, caked mud and clear-coated paint on the detailed machines, with the relief setting (models.js)
   wearGfx(g.pbr&&g.model,g.coat);
   // the bridges: their detail parts, pictures (not on Low) and relief (bridges.js)
@@ -370,6 +372,7 @@ const GFX_ROWS=[
   ['Effects'],
   {id:'dirt',label:'Dirt detail',hint:'Clods, flying dirt and lumpy loads. 16x is for screenshots.',opts:[[1,'1x'],[2,'2x'],[4,'4x'],[16,'16x']]},
   {id:'lakeQ',label:'Lake water',hint:'Fine ripples close up and rain rings on the lake, or plainer water.',opts:[[0,'Simple'],[1,'Good'],[2,'Fine']]},
+  {id:'fwood',label:'Far-shore woods',hint:'Trees standing on the lower slopes of the mountains across the lake, turning with the seasons. One draw for all of them. Not drawn on Low.',opts:[[0,'Off'],[0.5,'Thin'],[1,'Full']]},
   {id:'farRooms',label:'Rooms behind far windows',hint:'Far buildings\' windows show a room behind the glass, lit in the evening, instead of looking hollow.',opts:onOff},
   {id:'closeDet',label:'Close-up detail',hint:'A fine grain on walls and paving when you stand right up to them, so they don\'t go soft and flat.',opts:onOff},
   {id:'pools',label:'Light on the ground',hint:'Every lit lamp, shop front, neon sign and car headlight in town lays its light on the sidewalk, road and walls at night, without adding real lights.',opts:onOff},
