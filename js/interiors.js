@@ -299,7 +299,9 @@ function rmHome(R,h){const {s0,s1,o0,o1,H,u,inn}=h,pb=o0+2.75,sm=(s0+s1)/2,kd=(s
   const pp=R.ports;R.ports=null;rmWall(R,'s',pb,1,s0,s1,0.1,H,inn,inn,[{m:kd,w:1.4,y0:0,y1:2.05},{m:bd,w:0.9,y0:0,y1:2.05}]);rmWall(R,'o',sm,1,o0,pb,0.1,H,inn,inn,[]);R.ports=pp;
   for(const [o,s] of [[(pb+o1)/2,(s0+s1)/2],[(o0+pb)/2,kd],[(o0+pb)/2,bd]])rmLit(R,0.45,0.45,o,s,H-0.07);
   // the living room: the TV against the partition between its doorways, the sofa facing it, a rug and coffee table
-  const so=Math.min(pb+3.0,o1-1.4);R.box(1.4,0.5,0.4,0x2a2c2f,pb+0.3,sm,0);R.box(1.2,0.7,0.05,0x111214,pb+0.22,sm,0.62);R.solid(pb+0.3,sm,1.45,0.45);
+  const so=Math.min(pb+3.0,o1-1.4);
+  R.lounge={tv:R.P(pb+0.25,sm),bed:R.P(o0+1.06,Math.min(bd+0.4,s1-0.85)),rug:R.P((pb+so)/2+0.2,sm)};
+  R.box(1.4,0.5,0.4,0x2a2c2f,pb+0.3,sm,0);R.box(1.2,0.7,0.05,0x111214,pb+0.22,sm,0.62);R.solid(pb+0.3,sm,1.45,0.45);
   R.box(2.6,0.01,2.0,rug,(pb+so)/2+0.2,sm,0.03);R.box(1.1,0.4,0.55,wood,pb+1.75,sm,0.03);R.solid(pb+1.75,sm,1.15,0.6);
   R.box(2.0,0.42,0.85,sofa,so,sm,0);R.box(2.0,0.48,0.2,sofa,so+0.33,sm,0.42);for(const t of [-1,1])R.box(0.18,0.24,0.85,sofa,so,sm+t*0.91,0.42);
   for(const t of [-0.45,0.45])R.box(0.86,0.12,0.6,new THREE.Color(sofa).multiplyScalar(1.12).getHex(),so-0.08,sm+t,0.42);R.solid(so,sm,2.1,0.95);

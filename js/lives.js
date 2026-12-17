@@ -45,7 +45,7 @@ const LIFE={ok:false,who:{},items:{}};
 function lifeH(s){let h=2166136261;for(const c of String(s))h=Math.imul(h^c.charCodeAt(0),16777619);return (h>>>0)/4294967296}
 // once the town is built and the characters are known: homes and jobs
 function lifeInit(){if(LIFE.ok||typeof tf!=='object'||!tf.chars||!tf.chars.length)return false;
-  const homes=TF_ROOMS.filter(R=>R.home).sort((a,b)=>a.x-b.x||a.z-b.z);if(!homes.length)return false;
+  const homes=TF_ROOMS.filter(R=>R.home&&!R.residence).sort((a,b)=>a.x-b.x||a.z-b.z);if(!homes.length)return false;
   const adults=tf.chars.filter(c=>c.body!=='k').map(c=>c.id),used=new Set(),house={};
   const groups=LIFE_HOMES.map(g=>g.filter(id=>adults.includes(id))).filter(g=>g.length);
   for(const id of adults)if(!groups.some(g=>g.includes(id)))groups.push([id]);

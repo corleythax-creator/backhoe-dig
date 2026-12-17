@@ -881,7 +881,7 @@ async function bfSync1(){if(typeof FX==='undefined'||!FX.length)return;const gen
       const [lib,pl]=await Promise.all([get('library.json'),get(BF_PLACES)]);bf.lib=Object.fromEntries(lib.buildings.map(b=>[b.id,b]));bf.places=pl.places.filter(p=>bf.lib[p.id])}
     // nearest the player first (as the game opens, nearest where it will put him: controls.js START_AT); the buildings round him (the nearest at least) all at once, then the cover can lift
     const me=!bf.ready&&typeof startAuto==='function'&&startAuto()?START_AT:typeof wk!=='undefined'&&isFinite(wk.x)?wk:camera.position,d2=p=>(p.x-me.x)**2+(p.z-me.z)**2,
-      todo=bf.places.filter(p=>bfWant(p.area)&&!p.built&&(!BF_ONLY||BF_ONLY.has(p.id))).sort((a,b)=>d2(a)-d2(b));
+      todo=bf.places.filter(p=>bfWant(p.area)&&!SUB.porches.some(r=>Math.hypot(r.x-p.x,r.z-p.z)<4)&&!p.built&&(!BF_ONLY||BF_ONLY.has(p.id))).sort((a,b)=>d2(a)-d2(b));
     const put=async ps=>{const K=await Promise.all(ps.map(p=>bfKind(p.id)));if(gen!==bf.gen)return false;
       ps.forEach((p,i)=>{if(p.built)return;p.built=1;const L=Object.assign({},p),item=bfItem(L);if(!item||item.bf)return;bfBuild(L,K[i],item);bf.lots.push(L)});bfLay();return true};
     bf.done=false;const first=todo.filter((p,i)=>!i||d2(p)<BF_FIRST*BF_FIRST);

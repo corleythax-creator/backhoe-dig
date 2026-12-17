@@ -13,7 +13,7 @@
 // Kid or Clerk until they tell you their name on a first talk, and brings up seeing you in the shops now and then
 // (fmWho, fmLine, lives.js; what you buy is seen through townPay).
 // Game scripts share one global scope and load in index.html order; see CLAUDE.md.
-const town={met:{},pep:0,gT:0,chipT:0,sig:0,regT:0,wel:null,shut:null,shop:null};
+const town={decor:0,met:{},pep:0,gT:0,chipT:0,sig:0,regT:0,wel:null,shut:null,shop:null};
 // ---------- money ----------
 const townCash=()=>(TU.cashStart||0)+stats.earned-stats.fuelCost-(stats.spent||0);
 const townCap=s=>s.charAt(0).toUpperCase()+s.slice(1);
@@ -90,10 +90,11 @@ function townMake(p,G){const i=tf.chars.findIndex(c=>c.id===G.look);if(i<0)retur
 function townRegsTick(){const day=fuelDayNo(),h=townHour();
   for(const G of TOWN_REGS){if(G.p&&(G.p.dead||tf.people.indexOf(G.p)<0)){if(G.p.dead)G.gone=day;G.p.reg=null;G.p=null}
     if(G.p||G.gone===day)continue;
+    if(G.id==='walt'&&neighborhood.morning()){neighborhood.regular(G);continue}
     if(G.si!=null||G.nm){const p=tf.people.find(p=>p.room&&townRegAt(G,p.room)&&p.spot.staff&&!p.spot.band&&!p.reg&&!p.dead&&!p.hurt&&(!tfSeen(p.x,p.z,1.5)||Math.hypot(p.x-wk.x,p.z-wk.z)>30));if(p)townMake(p,G)}
     else if(h>=G.walk[0]&&h<G.walk[1]&&!(G.noSun&&townDow()===0)){const p=tfSpawnWalker(false);if(p)townMake(p,G)}}}
 // ---------- what Carry does near people: order at a counter, or talk ----------
-function townMenu(R){if(R.si!=null)return TOWN_MENU[R.si]||null;if(!/Brewing Co\.$/.test(R.nm||''))return null;
+function townMenu(R){if(R.si===11&&neighborhood.social())return [...TOWN_MENU[11],['Saturday community pot',0,'p']];if(R.si!=null)return TOWN_MENU[R.si]||null;if(!/Brewing Co\.$/.test(R.nm||''))return null;
   const hb=/^Harbor/.test(R.nm),M=hb?TOWN_HARBOR:TOWN_BREW,d=townDow();
   return hb?[...M.slice(0,4),['On tap today: '+TOWN_TAPS[d],8.5,'d'],...M.slice(4)]:M}
 // is this regular's place R: a shop by its sign (si), a bar by its name (nm)
@@ -120,7 +121,7 @@ function townTalk(p){townLook(p);const G=p.reg,C=tf.chars[p.ci]||{},h=townHour()
   if(typeof gun==='object'&&gun.eq)line=say('grGun');
   else if(typeof gun==='object'&&gun.stars>0)line=say('tkBusy');
   else if(G&&(!town.met[G.id]||!mem))line=townRegLine(G);
-  else if(mem){line=mem;if(G)town.met[G.id]++}
+  else if(mem){line=mem;if(G){town.met[G.id]++;town.sig++}}
   else if(p.room&&p.room.home){if(!known)who='Resident';line=say('tkHome')}
   else if(staff)line=say('tkStaff');
   else if(K)line=talkKidSay(p,'');
@@ -140,13 +141,15 @@ function townOpen(R,p){town.shop={R,p};if(document.pointerLockElement)document.e
   $('#tsHead').textContent=townShopName(R);$('#tsWho').textContent=G?say('say',{who:town.met[G.id]?townFirst(G):'Clerk',line:townRegLine(G)}):fmKnown(p)||mem?say('say',{who:fmWho(p,'Clerk'),line:wel}):wel;townDraw();$('#townShop').hidden=false}
 function townClose(){town.shop=null;$('#townShop').hidden=true}
 function townDraw(){const S=town.shop;if(!S)return;const M=townMenu(S.R)||[],off=townOff(S.R);
-  $('#tsList').innerHTML=M.map((m,i)=>{const pr=m[1]*(1-off);return `<div class="gsRow"><div class="gsTxt"><b>${m[0]}</b><small>${m[2]==='p'?'A spring in your step':m[2]==='d'?'A glass in your hand':m[2]==='c'?'A cold glass in your hand':m[2]==='s'?'Sleep till 7 AM':m[2]==='b'?'What you have to spend':''}${off&&m[1]?(m[2]?' · ':'')+(off>0?Math.round(off*100)+'% off, a friend':Math.round(-off*100)+'% more: they don\'t trust you'):''}</small></div>`+
+  $('#tsList').innerHTML=M.map((m,i)=>{const pr=m[1]*(1-off);return `<div class="gsRow"><div class="gsTxt"><b>${m[0]}</b><small>${m[2]==='p'?(S.R.si===11?'Take a cup to a free seat':'A spring in your step'):m[2]==='d'?'A glass in your hand':m[2]==='c'?'A cold glass in your hand':m[2]==='s'?'Sleep till 7 AM':m[2]==='b'?'What you have to spend':''}${off&&m[1]?(m[2]?' · ':'')+(off>0?Math.round(off*100)+'% off, a friend':Math.round(-off*100)+'% more: they don\'t trust you'):''}</small></div>`+
     `<button data-i="${i}">${m[1]?'Buy '+usd(pr):m[2]==='b'?'Ask':'Take'}</button></div>`}).join('')+`<div class="gsCash">In your wallet: <b>${usd(townCash())}</b></div>`}
 $('#tsList').addEventListener('click',e=>{const b=e.target.closest('button'),S=town.shop;if(!b||!S)return;const m=(townMenu(S.R)||[])[+b.dataset.i];if(!m)return;
   const pr=Math.round(m[1]*(1-townOff(S.R))*100)/100;
   if(m[2]==='b'){toast(say('bankBal',{cash:usd(townCash()),earned:usd(stats.earned),spent:usd(stats.spent||0)}),'',6000);return}
   if(!townPay(pr,m[0]))return;
   if(pr&&typeof repDeed==='function')repDeed('buy',[tfWho(S.p)]);
+  if(S.R.si===11&&m[2]==='p'){
+    town.pep=TU.pepTime||180;barDrink(m[0],'coffee');townClose();return}
   if(m[2]==='p'){town.pep=TU.pepTime||180;toast(say('shopPep',{item:m[0]}),'good',3600)}
   else if((m[2]==='d'||m[2]==='c')&&typeof barDrink==='function'){barDrink(m[0].replace(/^On tap today: /,''),m[2]==='d'?'beer':'soft');townClose();return}
   else if(m[2]==='s'){townClose();dn.t+=((420-dnMin(dn.t))%1440+1440)%1440*60000;dnSave();toast(say('shopSleep'),'good',4200);return}
@@ -161,7 +164,7 @@ function townTick(dt){if(town.pep>0)town.pep=Math.max(0,town.pep-dt);
   if(town.shop&&(mode!=='walk'||Math.hypot(wk.x-town.shop.p.x,wk.z-town.shop.p.z)>3.5||tf.people.indexOf(town.shop.p)<0))townClose();
   if(!tf.on||tf.load!==2)return;
   if((town.regT-=dt)<=0){town.regT=1;townRegsTick()}
-  if(mode!=='walk'||!walker.visible)return;
+  if(mode!=='walk'||wk.inside||wk.sit)return;
   townDoors();
   // passersby: each gets one chance to greet as he goes by
   if((town.gT-=dt)>0)return;const armed=typeof gun==='object'&&(gun.eq||gun.stars>0);
@@ -180,5 +183,5 @@ function townDoors(){let R=null;for(const Q of TF_ROOMS){if(Q.si==null&&!Q.nm)co
   const G=s.reg,mem=Math.random()<(TU.memSay??0.4)?fmLine(s,R):null;
   toast(say('say',{who:fmWho(s,'Clerk'),line:mem||(G&&town.met[G.id]?say('reg_back'):say('shopWelcome',{shop:townShopName(R)}))}),'',mem?4200:3000)}
 // ---------- saved with the rigs (save.js) ----------
-function townSave(){return {m:town.met}}
-function townLoad(d){if(!d||typeof d!=='object'||!d.m||typeof d.m!=='object')return;for(const G of TOWN_REGS){const n=d.m[G.id];if(isFinite(n)&&n>0)town.met[G.id]=Math.min(1e6,n|0)}}
+function townSave(){return {m:town.met,decor:town.decor}}
+function townLoad(d){if(!d||typeof d!=='object'||!d.m||typeof d.m!=='object')return;if([0,1,2].includes(d.decor))town.decor=d.decor;for(const G of TOWN_REGS){const n=d.m[G.id];if(isFinite(n)&&n>0)town.met[G.id]=Math.min(1e6,n|0)}}

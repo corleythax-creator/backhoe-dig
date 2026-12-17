@@ -31,6 +31,7 @@ function useCtx(){
   const c=pbCtx(),lbl=c&&(c.lbl||(c.a==='buy'?'Buy '+PB_KINDS[c.k].s+' '+usd(TOWN_PB[c.k]):PB_BTN[c.a]));
   // something in your hands, or a pickup's load at its tailgate, comes first
   if(c&&(pbS.hold||c.a==='unload'))return {lbl,run:pbAct};
+  const atHome=neighborhood.use();if(atHome)return atHome;
   if(wkNear())return {lbl:say('useIn'),run:seatToggle};
   // a storm's leavings to clear, Lakeside Fuel's site board or its kiosk (isle.js)
   {const i=typeof isleUse==='function'&&isleUse();if(i)return i}
