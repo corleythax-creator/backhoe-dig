@@ -849,14 +849,14 @@ function tfCarStep(c,dt){const P=c.path;
 // and walk out when done (tfExit). Other rooms fill and empty as before (out of sight)
 function tfRoomsTick(dt){tf.rmT=(tf.rmT||0)-dt;if(tf.rmT>0)return;tf.rmT=0.25;if(!tf.shopsOk)tfShopsInit();
   const cx=camera.position.x,cz=camera.position.z,cap=Math.min(TF_ROOM_CAP,tfShopLeft());let n=tf.people.reduce((k,p)=>k+(p.room||p.goTo||p.go&&!p.go.out?1:0),0);
-  for(const R of TF_ROOMS){const d=R.off?1e9:Math.hypot(R.x-cx,R.z-cz)-R.r;
+  for(const R of TF_ROOMS){if(R.residence)continue;const d=R.off?1e9:Math.hypot(R.x-cx,R.z-cz)-R.r;
     if(d>TF_RFAR){if(R.n||R.cInc)for(const p of tf.people.slice())if(p.room===R||(p.go||p.goTo)&&(p.go||p.goTo).R===R)tfDrop(p);R.live=0;continue}
     if(d>TF_RNEAR&&!R.n&&!(R.live&&R.ent))continue;const E=R.live?tfEnt(R):null;
-    const open=townRoomOpen(R),staff=R.spots.filter(sp=>sp.staff).length,cust=R.grp?(open&&(R.patio||townBusy()>0.35)?R.spots.length:0):Math.max(tf.q&&R.minC&&!R.bfOn?R.minC:0,Math.round((R.big?R.big[tf.q]:TF_RN[tf.q])*townBusy(R))),
+    const open=townRoomOpen(R),staff=R.spots.filter(sp=>sp.staff).length,cust=R.si===11?Math.max(neighborhood.crowd(),Math.round((R.big?R.big[tf.q]:TF_RN[tf.q])*townBusy(R))):R.grp?(open&&(R.patio||townBusy()>0.35)?R.spots.length:0):Math.max(tf.q&&R.minC&&!R.bfOn?R.minC:0,Math.round((R.big?R.big[tf.q]:TF_RN[tf.q])*townBusy(R))),
       want=open?Math.min(R.spots.length,staff+cust):0;
     if(E){n+=tfDoorRoom(R,E,open?Math.min(cust,R.spots.length-staff):0,n<cap);continue}
     R.live=1;if(R.n>want)townRoomEmpty(R,want);
-    while(R.n<want&&(n<cap||R.patio)){const free=R.spots.filter(sp=>!sp.who),st=free.filter(sp=>sp.staff),sp=st.length?st[0]:free[(Math.random()*free.length)|0];if(!sp)break;
+    while(R.n<want&&(n<cap||R.patio)){const free=neighborhood.places(R).filter(sp=>!sp.who),st=free.filter(sp=>sp.staff),sp=st.length?st[0]:free[(Math.random()*free.length)|0];if(!sp)break;
       tfRoomPut(R,sp);n++}}}
 // someone put straight at a spot in a room (a seated one outdoors now and then with a drink in hand)
 function tfRoomPut(R,sp){const p=tfPerson({room:R,spot:sp,x:sp.x,z:sp.z,yaw:sp.yaw,sit:sp.sit?1:0,t:6+Math.random()*30,look:0,s:sp.at||0});p.y=sp.path&&R.ground?baseHeight(sp.x,sp.z):sp.y;sp.who=p;R.n++;
@@ -982,7 +982,7 @@ function tfDoorRoom(R,E,wantC,room){let sIn=0,sCome=0,cIn=0;const ps=[],cap=TU.t
   const wantS=tfStaffOn(R)?R.spots.filter(sp=>sp.staff).length:0;R.wantC=wantC;R.cIn=cIn;
   // going, one at a time: the customers the hour no longer wants, then (once they are out) the staff after hours
   if((R.exT=(R.exT||0)-0.25)<=0){R.exT=1.2+Math.random()*2;let p=null;
-    if(cIn>wantC)p=ps.find(p=>!p.spot.staff&&ok(p));else if(sIn>wantS&&!cIn&&!R.cInc)p=ps.filter(p=>p.spot.staff&&ok(p)).sort((a,b)=>(a.reg?1:0)-(b.reg?1:0))[0];
+    if(cIn>wantC)p=ps.find(p=>!p.spot.staff&&ok(p)&&!(p.reg?.id==="walt"&&neighborhood.morning()));else if(sIn>wantS&&!cIn&&!R.cInc)p=ps.filter(p=>p.spot.staff&&ok(p)).sort((a,b)=>(a.reg?1:0)-(b.reg?1:0))[0];
     if(p&&!tfExit(p)&&!tfSeen(p.x,p.z,1.5))tfDrop(p)}
   if(!room||(tf.trans||0)>=cap)return 0;
   // coming: the staff to their posts first, then the customers the hour wants (walkers going by turn in too)

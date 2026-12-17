@@ -7,7 +7,7 @@
 // and a board fence round the back yard; some have a second car at the curb. Round it all, woods: back-yard trees,
 // then thickening woods and thickets to the edges of the mainland's ground, so the town fades into the country.
 // Game scripts share one global scope and load in index.html order; see CLAUDE.md.
-const SUB={RW:6,GS:0.9,SW:1.4,lots:[],houses:0};
+const SUB={RW:6,GS:0.9,SW:1.4,lots:[],houses:0,porches:[]};
 // [x0, z0, x1, z1] centre lines (each along x or z)
 const SUB_STREETS=[[-63,658.8,-63,750],[-63,750,-63,782],[-107,598,-107,645.2],[-107,658.8,-107,750],[-155,598,-155,750],[-155,598,-107,598],
   [-155,700,-30,700],[-155,750,-63,750],[-140,652,-155,652],[107,658.8,107,734],[17.5,734,160,734],[160,618,160,750],[140,652,160,652]];
@@ -94,6 +94,20 @@ function subHouse(K,x,z,f,kind,u){const W=kind==='ranch'?13:kind==='cape'?9.6:10
     const [lx,lz]=R.P(D/2+0.1,ds+0.85);K.lit(new THREE.BoxGeometry(0.14,0.24,0.12),0xffe2a8,lx,yF+1.8,lz,f)}
   const pw=kind==='col'?W-1.6:2.2,pd=kind==='col'?2.2:1.4,po=D/2+pd/2;
   R.box(pw,0.16,pd,'deckG',po,ds,-0.16);{const [px,pz]=R.P(po,ds);walkPad(px,pz,Math.abs(cf)*pw/2+Math.abs(sf)*pd/2,Math.abs(sf)*pw/2+Math.abs(cf)*pd/2,0,yF)}
+  // Keep four original porches and their furniture together, including the player's house.
+  if(kind==='col'&&SUB.porches.length<4){
+    const mine=!SUB.porches.length;
+    R.residence=mine;SUB.porches.push(R);
+    R.porch=[];
+    for(const side of [-1,1]){
+      const a=-side*0.24;
+      rmChair(R,po,side*2.1,a,0x855634,1);
+      const sp=R.spots.pop();sp.porch=true;R.porch.push(sp);
+      R.solid(po,side*2.1,0.45,0.45);
+    }
+    R.cyl(0.23,0.16,0.36,12,0x995739,po,-3.55,0);
+    R.cyl(0.215,0.215,0.025,12,0x39291d,po,-3.55,0.35);
+  }
   if(kind==='col'){for(const s of [-pw/2+0.15,-1.1,1.1,pw/2-0.15]){R.box(0.2,2.6,0.2,WH,D/2+pd-0.15,s,0);const [cx,cz]=R.P(D/2+pd-0.15,s);SOLIDS.push({x:cx,z:cz,hx:0.12,hz:0.12})}
     const [rx,rz]=R.P(D/2+pd/2+0.1,0);K.box(pw+0.4,0.12,pd+0.5,roof,rx,yF+2.72,rz,f,0.12);R.box(pw+0.3,0.22,0.08,WH,D/2+pd+0.12,0,2.5);
     for(const t of [-1,1]){const s0=t*1.1,s1=t*(pw/2-0.15),m=(s0+s1)/2,l=Math.abs(s1-s0);R.box(l,0.07,0.07,WH,D/2+pd-0.15,m,0.9);R.box(l,0.05,0.05,WH,D/2+pd-0.15,m,0.12);

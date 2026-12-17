@@ -102,13 +102,13 @@ function barTick(dt){if(typeof bf==='undefined')return;
   else for(const G of bar.gtr)if(G)G.visible=false;
   barSndTick(dt)}
 // ---------- a drink in your hand ----------
-function barDrink(item,kind){if(typeof pubServeMe==='function')pubServeMe();const had=bar.drink;bar.drink={n:item,k:kind,left:1};bar.sipT=-1;toast(say(had?'barSwap':'barGot',{item}),'good',had?3200:5600);barGlass()}
+function barDrink(item,kind){if(kind!=='coffee'&&typeof pubServeMe==='function')pubServeMe();const had=bar.drink;bar.drink={n:item,k:kind,left:1};bar.sipT=-1;toast(say(had?'barSwap':'barGot',{item}),'good',had?3200:5600);barGlass()}
 function barGlass(){if(bar.glass)return bar.glass;const g=new THREE.Group();
   const body=new THREE.Mesh(new THREE.CylinderGeometry(0.039,0.031,1,16).translate(0,0.5,0),new THREE.MeshStandardMaterial({color:0xc8861c,roughness:0.12,envMap:skyEnv,envMapIntensity:0.7}));
   const foam=new THREE.Mesh(new THREE.CylinderGeometry(0.039,0.039,0.02,16).translate(0,0.01,0),new THREE.MeshStandardMaterial({color:0xf2e8cf,roughness:0.85}));
   const shell=new THREE.Mesh(new THREE.CylinderGeometry(0.043,0.034,0.158,16,1,true).translate(0,0.079,0),new THREE.MeshStandardMaterial({color:0xffffff,roughness:0.05,transparent:true,opacity:0.22,envMap:skyEnv,envMapIntensity:1,depthWrite:false,side:THREE.DoubleSide}));
   const base=new THREE.Mesh(new THREE.CylinderGeometry(0.034,0.034,0.008,16).translate(0,0.004,0),shell.material);
-  g.add(body,foam,shell,base);g.userData={body,foam};g.visible=false;scene.add(g);return bar.glass=g}
+  g.add(body,foam,shell,base);g.userData={body,foam,shell};g.visible=false;scene.add(g);return bar.glass=g}
 function barSip(){if(!bar.drink||bar.sipT>=0)return;bar.sipT=0;bar.autoT=10+Math.random()*8;started()}
 function barSwallow(){const D=bar.drink;if(!D)return;D.left=Math.max(0,D.left-0.2);if(D.left>0.01)return;bar.drink=null;
   if(D.k==='beer'){bar.buzz=Math.min(3,bar.buzz+1);if(bar.buzz>=2&&!bar.buzzTold){bar.buzzTold=1;toast(say('barBuzz'),'',4200);return}}else town.pep=Math.max(town.pep,(TU.pepTime||180)/2);
@@ -119,7 +119,12 @@ function barPlace(){
   if(bar.buzz>1&&TU.barBuzz>0&&!bench.on){const k=(bar.buzz-1)*0.5*TU.barBuzz,t=performance.now()/1000;camera.rotateZ(Math.sin(t*0.83)*0.022*k+Math.sin(t*0.31)*0.012*k);camera.rotateX(Math.sin(t*0.57+1)*0.008*k)}
   const D=bar.drink,g=bar.glass;if(!g)return;
   if(!D||mode!=='walk'||wk.inside||wk.swim||bench.on||gunHas()||fistUp()||pbS.hold){g.visible=false;return}
-  g.visible=true;const U=g.userData,h=0.012+0.128*D.left;U.body.scale.y=h;U.body.material.color.setHex(D.k==='beer'?(/Stout|Porter/.test(D.n)?0x2a1608:/Wheat|Hazy|Kolsch|Helles|Lemon/.test(D.n)?0xe0b040:/Amber|Sour/.test(D.n)?0xa84a1c:0xc8861c):/Lemon/.test(D.n)?0xe8dc8a:0x3a1c0c);
+  g.visible=true;const U=g.userData;
+  if(U.coffee!==(D.k==='coffee')){
+    U.coffee=D.k==='coffee';const m=U.shell.material;
+    m.opacity=U.coffee?1:0.22;m.depthWrite=U.coffee;m.roughness=U.coffee?0.8:0.05;
+    m.color.setHex(U.coffee?0xeee2cb:0xffffff)}
+  const h=0.012+0.128*D.left;U.body.scale.y=h;U.body.material.color.setHex(D.k==='beer'?(/Stout|Porter/.test(D.n)?0x2a1608:/Wheat|Hazy|Kolsch|Helles|Lemon/.test(D.n)?0xe0b040:/Amber|Sour/.test(D.n)?0xa84a1c:0xc8861c):/Lemon/.test(D.n)?0xe8dc8a:0x3a1c0c);
   U.foam.position.y=h;U.foam.visible=D.k==='beer'&&D.left>0.05;
   const s=bar.sipT>=0?Math.sin(Math.PI*Math.min(1,bar.sipT)):0,S=bar.seat,v=bar.v;
   if(S&&S.sp.tf&&s<0.02){const sp=S.sp;g.position.set(sp.x+Math.sin(sp.yaw)*sp.tf+Math.cos(sp.yaw)*-0.14,sp.y-(sp.dy||0)+sp.th,sp.z+Math.cos(sp.yaw)*sp.tf-Math.sin(sp.yaw)*-0.14);g.rotation.set(0,0,0);return}
@@ -129,8 +134,8 @@ function barPlace(){
 // ---------- a seat ----------
 // the free seat at hand: a chair or a stool of a bar's room (a Daylight seat, or the game's own), on his floor
 function barSeatNear(){let best=null,bd=1.25;
-  for(const R of TF_ROOMS){if(R.home||R.grp||R.off||Math.hypot(R.x-wk.x,R.z-wk.z)>(R.r||10)+26)continue;tfShopW(R);if(R.vk!=='pm')continue;
-    for(const sp of R.spots){if(!sp.sit||sp.staff||sp.who||sp.path)continue;const d=Math.hypot(sp.x-wk.x,sp.z-wk.z);if(d<bd&&Math.abs(sp.y-(sp.dy||0)-wk.y)<0.7){bd=d;best={sp,R}}}}
+  for(const R of TF_ROOMS){if((R.home&&!R.porch)||R.grp||R.off||Math.hypot(R.x-wk.x,R.z-wk.z)>(R.r||10)+26)continue;if(!R.porch){tfShopW(R);if(R.vk!=='pm'&&R.vk!=='am')continue}
+    for(const sp of R.porch||R.spots){if(!sp.sit||sp.staff||sp.who||sp.path)continue;const d=Math.hypot(sp.x-wk.x,sp.z-wk.z);if(d<bd&&Math.abs(sp.y-(sp.dy||0)-wk.y)<0.7){bd=d;best={sp,R}}}}
   return best}
 function barSitDown(){const S=barSeatNear();if(!S)return;if(gun.eq)gunEquip(false,true);fist.on=false;
   bar.seat={sp:S.sp,R:S.R,px:wk.x,pz:wk.z,py:wk.y,x:S.sp.x,z:S.sp.z};S.sp.who=bar.me;wk.sit=1;
@@ -150,7 +155,7 @@ function barSit(dt,mx,mz){const S=bar.seat;if(!S){wk.sit=0;return false}const sp
 // what Use does about the bar (ctx.js): seated, a sip or up; on his feet with nothing else at hand, a seat or a sip
 function barCtx(seated,seatOnly){const sip=()=>bar.drink&&bar.sipT<0?{lbl:say('barSip'),run:barSip}:null;
   if(seated)return sip()||{lbl:say('barStand'),run:()=>barStand()};
-  if(typeof tf!=='undefined'&&tf.on&&barSeatNear())return {lbl:say('barSit'),run:barSitDown};
+  if(typeof tf!=='undefined'&&barSeatNear())return {lbl:say('barSit'),run:barSitDown};
   return seatOnly?null:sip()}
 // ---------- the sound of the place ----------
 // a plucked string (Karplus and Strong): a burst of noise going round a delay one period long, softened each time
