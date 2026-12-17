@@ -417,7 +417,7 @@ function dwLayout(){for(let i=SOLIDS.length-1;i>=0;i--)if(SOLIDS[i].dw)SOLIDS.sp
   const near=(x,z,R)=>{let n=0,c=1e9;for(let i=Math.floor((x-R)/10);i<=Math.floor((x+R)/10);i++)for(let j=Math.floor((z-R)/10);j<=Math.floor((z+R)/10);j++){const L=G.get(key(i,j));
     if(L)for(const b of L){const d=Math.hypot(b.x-x,b.z-z);if(d<R)n++;if(d<c)c=d}}return[n,c]};
   // a spot the deadwood may take: natural ground, off the roads and out of the water
-  const free=(x,z)=>{if(paintAt(x,z))return false;roadAt(x,z);if(RD_o<1.5||RD_gd<RD_gw/2+1.5)return false;return typeof WATER==='undefined'||baseHeight(x,z)>WATER+0.4};
+  const free=(x,z)=>{if(typeof cedarClear==='function'&&cedarClear(x,z))return false;if(paintAt(x,z))return false;roadAt(x,z);if(RD_o<1.5||RD_gd<RD_gw/2+1.5)return false;return typeof WATER==='undefined'||baseHeight(x,z)>WATER+0.4};
   const o=new THREE.Object3D(),col=new THREE.Color(),nw=dwShapes.map(()=>[0,0]),ne=dwShapes.map(()=>0),others=SOLIDS.filter(s=>!s.foot);
   for(const g in treeGroups){if(!DW_GROUPS.has(g))continue;for(const a of treeGroups[g]){if(treeFallen.size&&treeFallen.has(treeKey(a.x,a.z)))continue;
     const h=hash(a.x*5.3+2.1,a.z*3.7-1.3);if(h>0.085)continue;const k=h<0.03?0:h<0.05?1:h<0.07?2:3,sh=dwShapes[k];

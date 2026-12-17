@@ -13,7 +13,7 @@
 // Kid or Clerk until they tell you their name on a first talk, and brings up seeing you in the shops now and then
 // (fmWho, fmLine, lives.js; what you buy is seen through townPay).
 // Game scripts share one global scope and load in index.html order; see CLAUDE.md.
-const town={decor:0,met:{},pep:0,gT:0,chipT:0,sig:0,regT:0,wel:null,shut:null,shop:null};
+const town={tent:false,decor:0,met:{},pep:0,gT:0,chipT:0,sig:0,regT:0,wel:null,shut:null,shop:null};
 // ---------- money ----------
 const townCash=()=>(TU.cashStart||0)+stats.earned-stats.fuelCost-(stats.spent||0);
 const townCap=s=>s.charAt(0).toUpperCase()+s.slice(1);
@@ -183,5 +183,5 @@ function townDoors(){let R=null;for(const Q of TF_ROOMS){if(Q.si==null&&!Q.nm)co
   const G=s.reg,mem=Math.random()<(TU.memSay??0.4)?fmLine(s,R):null;
   toast(say('say',{who:fmWho(s,'Clerk'),line:mem||(G&&town.met[G.id]?say('reg_back'):say('shopWelcome',{shop:townShopName(R)}))}),'',mem?4200:3000)}
 // ---------- saved with the rigs (save.js) ----------
-function townSave(){return {m:town.met,decor:town.decor}}
-function townLoad(d){if(!d||typeof d!=='object'||!d.m||typeof d.m!=='object')return;if([0,1,2].includes(d.decor))town.decor=d.decor;for(const G of TOWN_REGS){const n=d.m[G.id];if(isFinite(n)&&n>0)town.met[G.id]=Math.min(1e6,n|0)}}
+function townSave(){return {m:town.met,decor:town.decor,tent:town.tent}}
+function townLoad(d){if(!d||typeof d!=='object'||!d.m||typeof d.m!=='object')return;town.tent=d.tent===true;if([0,1,2].includes(d.decor))town.decor=d.decor;for(const G of TOWN_REGS){const n=d.m[G.id];if(isFinite(n)&&n>0)town.met[G.id]=Math.min(1e6,n|0)}}

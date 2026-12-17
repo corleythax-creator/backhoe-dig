@@ -5,14 +5,17 @@
 // on its barge replaces the trestles with steel spans one at a time (mainTick).
 const mainGround=[groundPatch(-514,514,-640,-196,4,[MAIN_FINE[0]]),groundPatch(...MAIN_FINE[0],1,[]),
   groundPatch(...MAIN_TOWN,4,[MAIN_FINE[1],TD_BOX]),groundPatch(...MAIN_FINE[1],1,[]),groundPatch(-702,702,480,1068,6,[MAIN_TOWN,MAIN_FOOT]),
-  groundPatch(...MAIN_FOOT,4,[MAIN_ROAD]),groundPatch(...MAIN_ROAD,2,[])];
+  groundPatch(...MAIN_FOOT,4,[MAIN_ROAD,[110,162,780,824]]),groundPatch(...MAIN_ROAD,2,[]),groundPatch(110,162,780,824,0.5,[])];
 // where a finer mesh meets a coarser one, its edge takes the coarser one's straight runs (the side x0, x1, z0 or z1 of
 // patch P, from lo to hi along it, against cells of CO metres from o), so no crack opens between them
 function mainStitch(P,side,lo,hi,CO,o){const pa=P.g.attributes.position,ax=side[0]==='x',fix=side[1]==='0'?0:ax?P.NX:P.NZ;
   for(let k=0;k<=(ax?P.NZ:P.NX);k++){const i=ax?fix:k,j=ax?k:fix,x=P.X0+i*P.CO,z=P.Z0+j*P.CO,t=ax?z:x;if(t<lo||t>hi)continue;
     const c0=o+Math.floor((t-o)/CO+1e-6)*CO,f=(t-c0)/CO;if(f<1e-6)continue;const h0=ax?baseHeight(x,c0):baseHeight(c0,z),h1=ax?baseHeight(x,c0+CO):baseHeight(c0+CO,z);
     pa.array[(j*P.VX+i)*3+1]=h0+(h1-h0)*f}pa.needsUpdate=true}
-{const [,,T,,,Fo,R]=mainGround;for(const sd of ['x0','x1'])mainStitch(R,sd,780,952,4,780);for(const sd of ['z0','z1'])mainStitch(R,sd,-110,110,4,-258);
+{const [,,T,,,Fo,R,creek]=mainGround;
+  for(const sd of ['x0','x1'])mainStitch(creek,sd,780,824,4,780);
+  for(const sd of ['z0','z1'])mainStitch(creek,sd,110,162,4,-258);
+  for(const sd of ['x0','x1'])mainStitch(R,sd,780,952,4,780);for(const sd of ['z0','z1'])mainStitch(R,sd,-110,110,4,-258);
   for(const sd of ['x0','x1']){mainStitch(Fo,sd,780,1068,6,480);mainStitch(T,sd,480,780,6,480)}mainStitch(Fo,'z1',-258,258,6,-702);
   for(const [a,b] of [[-450,-258],[258,450]])mainStitch(T,'z1',a,b,6,-702)}
 // the town and waterfront on a 2 m mesh of their own (TD_BOX, terrain.js), which the map editor's Shape and Paint work

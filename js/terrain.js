@@ -237,6 +237,24 @@ const FH_BB=[-100,112,768,950],FH_C=8,FH_NX=Math.ceil((FH_BB[1]-FH_BB[0])/FH_C),
 // the ground with the foothills on it, the overlook levelled and the road graded in: each stretch of road within reach
 // in turn (in order up the road) takes the ground to its height across its width and down banks either side, their
 // width growing with the height to cut or fill (grassed, about 1 in 2), up to 10 m
+// Cedar Creek. The pond, two level clearings and the brook share their
+// elevations with the visible water, the trail and the walker's floor.
+const CEDAR_PATH=[[30,770],[46,775],[57,770],[74,777],[88,774],[100,781],[109,779],[116,783],[122,781],[128,782],[134,785],[135,790],[133,797],[138,804],[131,810],[119,813],[127,820],[121,824],[111,830],[102,828],[97,833]];
+function cedarX(z){return 146+1.1*Math.sin((z-794)*0.44)}
+function cedarLevel(z){return 2.55+(z-794)*0.12+1.45*ss(799,800,z)+Math.max(0,z-802)*0.17}
+function cedarGround(x,z,y){
+  if(z<780||z>823||x<110||x>162)return y;
+  const flat=(cx,cz,w,d,h)=>{const r=Math.max(Math.abs(x-cx)-w,Math.abs(z-cz)-d);if(r<2)y=h+(y-h)*ss(0,2,r)};
+  flat(116,790,3.9,4.6,3);flat(126,785,3.4,2.9,2.35);
+  flat(133.5,790,2,1.6,2.55);
+  const r=Math.hypot((x-146)/9,(z-790)/6);
+  if(r<1.55)y=1.77+0.93*ss(0.56,1.09,r)+(y-2.7)*ss(1.09,1.55,r);
+  if(z>=794&&z<818){
+    const u=Math.abs(x-cedarX(z)),k=ss(794,796,z)*(1-ss(815,818,z));
+    if(u<3.4)y+=(cedarLevel(z)-0.26+0.65*ss(0.55,1.55,u)-y)*k*(1-ss(1.55,3.4,u));
+  }
+  return y;
+}
 function fhGround(x,z,h){let n=h+fhHill(x,z);
   const od=Math.hypot((x-FH_OV.x)/FH_OV.rx,(z-FH_OV.z)/FH_OV.rz);if(od<1.6&&FH_OV.y!==null)n=FH_OV.y+(n-FH_OV.y)*ss(1,1.6,od);
   if(FH_G.length&&x>FH_BB[0]&&x<FH_BB[1]&&z>FH_BB[2]&&z<FH_BB[3]){const L=FH_G[Math.floor((z-FH_BB[2])/FH_C)*FH_NX+Math.floor((x-FH_BB[0])/FH_C)],w=FH.w/2;
@@ -244,7 +262,7 @@ function fhGround(x,z,h){let n=h+fhHill(x,z);
       const r=q.ha+(q.hb-q.ha)*t;n=r+(n-r)*ss(w,w+Math.min(10,1.5+2*Math.abs(n-r)),d);if(d<nd){nd=d;nr=r}}
     // (and the roadway itself always at the road's height, wherever another leg's bank reaches it)
     if(nd<w+1.5)n=nr+(n-nr)*ss(w,w+1.5,nd)}
-  return n}
+  return z>=780&&z<824&&x>=110&&x<=162?cedarGround(x,z,n):n}
 // the road's heights: sampled every 2 m from the ground under it, smoothed, held to a 10% grade; the overlook level with its end
 (function(){const S=[];for(let i=0;i<FH_RD.length-1;i++){const [ax,az]=FH_RD[i],[bx,bz]=FH_RD[i+1],n=Math.max(1,Math.ceil(Math.hypot(bx-ax,bz-az)/2));
     for(let k=0;k<n;k++)S.push([ax+(bx-ax)*k/n,az+(bz-az)*k/n])}S.push(FH_RD[FH_RD.length-1].slice());
