@@ -1,7 +1,7 @@
 // Corley's Island build-time tracking, read as data by build.html and the master dashboard. Add a version entry when one ships.
 window.EFFORT = {
  "project": "Corley's Island",
- "updated": "2026-12-16T23:42:00Z",
+ "updated": "2026-12-17T03:33:00Z",
  "rateUsd": 100,
  "method": {
   "dh": "Developer hours without AI: what one experienced three.js developer would need to build each version's features by hand, judged feature by feature.",
@@ -312,9 +312,9 @@ window.EFFORT = {
   },
   {
    "d": "2026-12-16",
-   "dh": 92.5,
-   "act": 13.5,
-   "versions": 34
+   "dh": 100.5,
+   "act": 14,
+   "versions": 35
   }
  ],
  "extra": [
@@ -6174,6 +6174,15 @@ window.EFFORT = {
    "tris": 6156884,
    "chars": 3625842,
    "what": "Weekends and weekdays feel different: weekday rush hours, children at school on school days and a yellow school bus at the shelter at 7:35 and 3:20, families on weekends with children running ahead, people stopping at the promenade to look at the lake, shopkeepers unlocking and locking their doors, the garbage truck on Tuesday and Friday mornings, the mail carrier Monday to Saturday, and a box truck restocking the places that serve food and drink"
+  },
+  {
+   "v": 651,
+   "asked": "2026-12-16T20:30:00-06:00",
+   "live": "2026-12-16T21:33:46-06:00",
+   "dh": 8,
+   "tris": 6254340,
+   "chars": 3635106,
+   "what": "Lakeside mornings. Use Play to go home or visit Mountain Coffee. Sit on the porch, change your rug, sleep until seven, or join Walt for coffee. Saturday's community pot is free from nine to noon. Listen for porch chimes and conversations, and watch the planters change with the seasons."
   }
  ]
 };

@@ -4,6 +4,7 @@ Every version of Corley's Island, newest first, grouped by the day it went live 
 
 ## Wednesday, December 16, 2026
 
+- **v651** (9:33 PM) Lakeside mornings. Use Play to go home or visit Mountain Coffee. Sit on the porch, change your rug, sleep until seven, or join Walt for coffee. Saturday's community pot is free from nine to noon. Listen for porch chimes and conversations, and watch the planters change with the seasons.
 - **v650** (5:42 PM) Weekends and weekdays feel different: weekday rush hours, children at school on school days and a yellow school bus at the shelter at 7:35 and 3:20, families on weekends with children running ahead, people stopping at the promenade to look at the lake, shopkeepers unlocking and locking their doors, the garbage truck on Tuesday and Friday mornings, the mail carrier Monday to Saturday, and a box truck restocking the places that serve food and drink
 - **v649** (5:14 PM) Townsfolk: the heads-level change now only raises the two standing clips that bow the head and nobody with a phone out (one at the bus stop stood face to the sky, v646 PC test).
 - **v648** (4:50 PM) Make your own character: ☰ Play → My character (F4) on foot. Man or woman, age, build, height, face, skin, eyes, hair and about 35 realistic clothes and hats, each in your own colour. Saved and synced.
