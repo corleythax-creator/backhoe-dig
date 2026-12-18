@@ -15,7 +15,7 @@ const cedar=(()=>{
   const mesh=(g,m,x,y,z,parent=root)=>{
     const a=new T.Mesh(g,m);a.position.set(x,y,z);parent.add(a);return a;
   };
-  const pebble=(x,y,z,r)=>kit.put(rock,new T.IcosahedronGeometry(r,0).scale(1,0.73,0.85),x,y,z,rand()*6);
+  const pebble=(x,y,z,r)=>kit.put(rock,new T.IcosahedronGeometry(r,1).scale(.74+rand()*.45,.49+rand()*.38,.62+rand()*.47),x,y,z,rand()*6);
   // Cabin on a stone plinth, with an open porch facing the trail.
   box(stone,116,2.84,789.5,6.4,0.44,7.8);
   box(wood,116,3.09,789.5,6.5,0.12,7.9);
@@ -84,7 +84,31 @@ const cedar=(()=>{
   for(const x of [135,137.8,140.4])for(const z of [789.12,790.88])kit.cyl(wood,0.1,1.65,x,2.23,z);
   kit.cyl(wood,0.26,0.45,140,2.9,790);seat(140,2.68,790,Math.PI/2,'dock');
   const water=shopStd(0x306561,0.08,0.17,{transparent:true,opacity:0.88,side:T.DoubleSide});
-  kit.put(water,new T.CircleGeometry(1,64).scale(9.5,6.35,1),146,2.43,790,0,-Math.PI/2);
+  // Reuse one tiled wave field for pond specular highlights and stream flow.
+  const waves=document.createElement('canvas');waves.width=waves.height=128;
+  const ink=waves.getContext('2d');ink.fillStyle='#808080';ink.fillRect(0,0,128,128);
+  for(let j=0;j<140;j++){
+    const x=rand()*128,y=rand()*128;
+    ink.strokeStyle=j%2?'#ffffff70':'#00000070';ink.lineWidth=.45+rand();
+    for(const dx of [-128,0]){ink.beginPath();ink.moveTo(x+dx,y);ink.bezierCurveTo(x+dx+7,y-1,x+dx+15,y+1,x+dx+20,y);ink.stroke()}
+  }
+  const wave=new T.CanvasTexture(waves);wave.wrapS=wave.wrapT=T.RepeatWrapping;wave.repeat.set(.46,.94);
+  water.userData.cedarWater=true;water.bumpMap=wave;water.bumpScale=.042;water.opacity=.69;water.depthWrite=false;
+  const pond=new T.CircleGeometry(1,96).scale(9.5,6.35,1),edge=pond.attributes.position;
+  for(let i=1;i<edge.count;i++){
+    const a=(i-1)*Math.PI/48,r=.99+.045*Math.sin(5*a)+.025*Math.sin(13*a);
+    edge.setXY(i,edge.getX(i)*r,edge.getY(i)*r);
+  }
+  kit.put(water,pond,146,2.43,790,0,-Math.PI/2);
+  for(let j=0;j<100;j++){
+    const a=j*2.4,r=rand()*.81,x=146+8.2*r*Math.cos(a),z=790+5.5*r*Math.sin(a);
+    pebble(x,G(x,z),z,.04+rand()*.155);
+  }
+  const pad=shopStd(0x527445,0,.6);
+  for(let j=0;j<26;j++){
+    const a=j*2.4,r=rand()*1.1;
+    kit.put(pad,new T.CircleGeometry(.09+rand()*.12,11,0,5.94),148+r*Math.cos(a),2.442+(j%3)*.003,786.35+r*.62*Math.sin(a),a,-Math.PI/2);
+  }
   for(let i=0;i<85;i++){
     const a=rand()*6.28,x=146+8.12*Math.cos(a),z=790+5.4*Math.sin(a);
     if(Math.abs(z-790)>1.18&&Math.abs(x-146)>1.2)pebble(x,G(x,z),z,0.1+rand()*0.43);
@@ -142,6 +166,79 @@ const cedar=(()=>{
   for(const [x,y,z] of [camp,hearth])for(const a of [-0.65,0.65])box(dark,x,y+0.1,z,0.9,0.16,0.15,a);
   kit.put(wood,new T.CylinderGeometry(0.22,0.23,2.3,12).rotateZ(Math.PI/2),125,2.58,785.9);
   seat(125,2.35,785.9,Math.PI,'log');
+  // Joinery and weathering. Preserve the existing central walking lane.
+  const linen=shopStd(0xe6d8b9,0,.98),iron=shopStd(0x373b37,.4,.64);
+  const oval=(m,x,y,z,w,h,d)=>kit.put(m,new T.SphereGeometry(1,14,9).scale(w,h,d),x,y,z);
+  for(const s of [-1,1]){
+    const x=116+s*1.86;
+    box(dark,116+s*3.53,5.79,789.5,.16,.23,8.82);
+    for(const z of [785.12,793.88])box(trim,116+s*1.77,6.68,z,.14,.23,4.03,Math.PI/2,s*.47);
+    for(let z=785.8;z<794;z+=1.04)box(wood,116+s*1.53,6.34,z,.14,.22,3.5,Math.PI/2,s*.47);
+    for(let j=0;j<4;j++)box(wood,116+s*2.84,4.55,788.12+j*1.6,.14,2.8,.14);
+    for(const k of [-1,1]){
+      for(let j=0;j<9;j++)box(green,x+k*.93,4.12+j*.134,787.613,.37,.065,.05,0,-.3);
+      for(let j=0;j<4;j++)box(linen,x+k*(.57+j*.047),4.61,787.97+j%2*.035,.064,1.38,.04);
+      kit.cyl(brass,.024,1.33,x+k*.68,4.64,787.96);
+    }
+    box(wood,x,4.02,787.94,1.63,.07,.26);
+    for(let i=0;i<7;i++)box(rock,x+s*.5,2.83,786+i*1.08,.46,.33,.99);
+    for(let i=0;i<15;i++)box(dark,116+s*3.105,3.25+i*.18,790.5,.022,.012,5.32);
+    box(dark,116+s*2.998,3.24,785.8,.24,.16,.24);
+  }
+  box(iron,116,7.595,789.5,.23,.12,8.86);
+  box(wood,116,7.28,789.5,.2,.26,8.6);
+  for(const z of [788.1,790.5,792.9])box(wood,116,5.89,z,5.94,.23,.16);
+  for(let j=0;j<30;j++)box(dark,116,3.151,785.7+j*.26,6.45,.003,.009);
+  for(let i=0;i<5;i++)box(rock,116,7.43+i*.142,792.86,1.045,.035,.681);
+  box(iron,116,8.04,792.86,1.2,.1,.82);
+  box(dark,116,8.096,792.86,.76,.02,.44);
+  const glass=shopStd(0xb6d7da,.28,.16,{transparent:true,opacity:.23,depthWrite:false});
+  for(const x of [114.14,117.86])box(glass,x,4.65,787.84,1.37,1.18,.015);
+  // Automatic swing door opens toward the porch and stays out of the path.
+  const hinge=new T.Group();root.add(hinge);hinge.position.set(115.39,3.15,787.7);
+  mesh(new T.BoxGeometry(1.22,2.25,.075),green,.61,1.125,0,hinge);
+  for(const s of [-1,1]){
+    mesh(new T.SphereGeometry(.049,10,6),brass,1.1,1.04,s*.095,hinge);
+    for(const h of [.56,1.68])mesh(new T.BoxGeometry(.95,.84,.046),wood,.61,h,s*.042,hinge);
+  }
+  // Woven blankets, bedside reading and a brass lamp.
+  oval(linen,113.91,3.87,792.37,.52,.125,.31);
+  for(let j=0;j<9;j++)box(j%2?green:linen,113.91,3.808,790.45+j*.046,1.343,.063,.047);
+  for(const x of [115.04,116.96])for(let j=0;j<21;j++)box(linen,x,3.182,789+j*.109,.083,.009,.038);
+  box(wood,113.64,3.51,789.62,.72,.72,.68);wall(113.64,789.62,.72,.68);
+  kit.cyl(brass,.068,.34,113.64,4.04,789.62);
+  kit.put(lamp,new T.CylinderGeometry(.13,.21,.245,16),113.64,4.24,789.62);
+  for(let j=0;j<3;j++)box(j===1?red:green,113.86,3.899+j*.048,789.8,.28,.045,.2,j*.16);
+  // Galley with inset sink, tap, hob, kettle, crockery and a small table.
+  box(green,118.46,3.59,789.64,.73,.88,2.43);wall(118.46,789.64,.74,2.45);
+  box(wood,118.46,4.06,789.64,.81,.08,2.54);
+  for(let i=0;i<4;i++){
+    const z=788.75+i*.59;box(wood,118.075,3.62,z,.045,.73,.54);box(brass,118.04,3.89,z,.055,.033,.21);
+    kit.cyl(i%2?green:linen,.054,.14,118.64,4.92,z);
+  }
+  box(wood,118.64,4.81,789.64,.43,.08,2.38);
+  box(iron,118.42,4.109,789.03,.52,.02,.6);box(dark,118.42,4.122,789.03,.45,.009,.53);
+  kit.cyl(brass,.018,.29,118.735,4.25,789.03);box(brass,118.64,4.39,789.03,.2,.034,.034);
+  box(iron,118.42,4.13,790.33,.61,.06,.7);
+  oval(red,118.42,4.29,790.33,.17,.15,.17);kit.cyl(iron,.08,.05,118.42,4.44,790.33);
+  kit.put(iron,new T.TorusGeometry(.133,.016,6,16),118.42,4.45,790.33);
+  kit.cyl(wood,.38,.084,117.36,3.87,790.62);kit.cyl(dark,.09,.69,117.36,3.5,790.62);wall(117.36,790.62,.6,.6);
+  kit.cyl(linen,.049,.107,117.32,3.967,790.69);
+  kit.put(linen,new T.TorusGeometry(.036,.009,6,12),117.375,3.967,790.69);
+  box(red,117.45,3.936,790.5,.23,.04,.17,.27);
+  for(const x of [116.9,117.1]){box(dark,x,3.23,788.29,.145,.16,.33);kit.cyl(rock,.079,.32,x,3.36,788.37)}
+  for(let j=0;j<7;j++)box(wood,137.36+j*.48,2.679,790,.467,.025,1.86);
+  for(let j=0;j<9;j++){
+    const x=99+rand()*10,z=828+rand()*5;
+    kit.put(wood,new T.CylinderGeometry(.098,.15,1.73,9).rotateZ(1.54),x,G(x,z)+.09,z,rand()*3);
+  }
+  for(let j=0;j<350;j++){
+    const x=102+rand()*37,z=773+rand()*36;
+    if((x>111&&x<131&&z>782&&z<795)||G(x,z)<2.49)continue;
+    const y=G(x,z);
+    kit.put(j%3?soil:wood,new T.CircleGeometry(.052+rand()*.05,5).scale(1,.43,1),x,y+.046,z,rand()*6,-1.52);
+    if(j%5===0)for(let k=0;k<5;k++)kit.put(green,new T.ConeGeometry(.051,.53,4),x+.1*Math.sin(k*1.26),y+.12,z+.1*Math.cos(k*1.26),k*1.26,.75);
+  }
   kit.add(root);
   const tent=new T.Group();root.add(tent);tent.position.set(128,2.35,785);
   const canvas=new T.MeshStandardMaterial({color:0xc38b3b,roughness:0.85,side:T.DoubleSide});
@@ -169,6 +266,10 @@ const cedar=(()=>{
     const m=new T.SpriteMaterial({color,map:soft,opacity,depthWrite:false,blending:add?T.AdditiveBlending:T.NormalBlending});
     const s=new T.Sprite(m);s.scale.set(w,h,1);s.position.set(x,y,z);root.add(s);return s;
   }
+  for(const [x,y,z,w,d] of [[113.91,3.155,791.56,2.25,3.35],[117.8,3.155,787.15,2.4,1.15],[117.36,3.155,790.62,1.3,1.2],[118.28,3.155,789.64,1.65,3.4],[125,2.367,785.9,3,1.2]]){
+    const shadow=mesh(new T.PlaneGeometry(w,d),new T.MeshBasicMaterial({map:soft,color:0x1c110a,transparent:true,opacity:.61,depthWrite:false}),x,y,z);
+    shadow.rotation.x=-Math.PI/2;
+  }
   const fires=[camp,hearth].map(([x,y,z])=>{
     const group=new T.Group();root.add(group);group.position.set(x,y+0.13,z);
     for(let i=0;i<5;i++){
@@ -178,6 +279,52 @@ const cedar=(()=>{
     return {x,z,lit:false,group,halo:glow(x,y+0.45,z,0xff8a24,0.6,2.5,2.1,true)};
   });
   for(const s of [-1,1])glow(116+s*2.75,4.94,785.72,0xffb44a,0.48,1.1,1.35,true);
+  const shoal=new T.InstancedMesh(new T.SphereGeometry(1,10,6).scale(.078,.092,.24),shopStd(0x656344,.15,.54),8);
+  const pose=new T.Object3D();shoal.frustumCulled=false;root.add(shoal);
+  const spray=Array.from({length:4},()=>glow(146,3.2,798.8,0xd9f1ee,.24,1,1));
+  const ember=new T.InstancedMesh(new T.SphereGeometry(.014,4,3),lamp,20);
+  ember.frustumCulled=false;root.add(ember);
+  const heat=fires.map(f=>{
+    const light=new T.PointLight(0xff963e,0,5.2,2);
+    light.position.copy(f.group.position);light.position.y+=.48;light.position.z-=.34;
+    // Keep global island shader permutations unchanged.
+    if(typeof beginRetreat==='function')root.add(light);
+    const pool=mesh(new T.PlaneGeometry(3.1,3.1),new T.MeshBasicMaterial({map:soft,transparent:true,depthWrite:false,blending:T.AdditiveBlending,color:0xff8025}),f.x,f.group.position.y-.121,f.z-.4);
+    pool.rotation.x=-Math.PI/2;
+    return {light,pool};
+  });
+  function detail(t){
+    wave.offset.set(.018*t,-.12*t);
+    const pondNear=Math.hypot(camera.position.x-146,camera.position.z-790)<34;
+    shoal.visible=pondNear;
+    if(pondNear){
+      for(let j=0;j<8;j++){
+        const a=t*(.19+.021*j)+j*2.4,r=1+j*.42;
+        pose.position.set(146+r*Math.sin(a),2.08+.121*Math.sin(2*a),790+.66*r*Math.cos(a));
+        pose.rotation.set(0,Math.atan2(Math.cos(a),-.66*Math.sin(a))+.15*Math.sin(t*8+j),0);
+        pose.updateMatrix();shoal.setMatrixAt(j,pose.matrix);
+      }
+      shoal.instanceMatrix.needsUpdate=true;
+    }
+    spray.forEach((s,j)=>{
+      s.visible=pondNear;if(!pondNear)return;
+      const u=(t*.76+j*.25)%1;s.position.set(cedarX(799)+Math.sin(j*4)*.66,cedarLevel(799)+u*.81,799-u*.58);
+      s.scale.setScalar(.44+u*1.25);s.material.opacity=.42*(1-u);
+    });
+    let n=0;
+    fires.forEach((f,j)=>{
+      const {light,pool}=heat[j];pool.visible=f.lit;light.intensity=f.lit?4.6+.68*Math.sin(t*9):0;
+      if(!f.lit)return;
+      pool.material.opacity=.32+.05*Math.sin(t*9);
+      for(let i=0;i<10;i++){
+        const u=(t*(.54+i*.024)+i*.37)%1;
+        pose.position.copy(f.group.position);pose.position.x+=Math.sin(i*3+t)*(.14+u*.08);
+        pose.position.y+=u*.94;pose.position.z+=.1*Math.cos(i+t);
+        pose.scale.setScalar(1-u);pose.updateMatrix();ember.setMatrixAt(n++,pose.matrix);
+      }
+    });
+    pose.scale.setScalar(1);ember.visible=n>0;ember.count=n;if(n)ember.instanceMatrix.needsUpdate=true;
+  }
   const smoke=Array.from({length:6},()=>glow(116,8,792.86,0x999993,0,1,1));
   const mist=Array.from({length:7},(_,i)=>glow(142+rand()*10,2.85+rand()*0.4,786+rand()*8,0xcddbd6,0,10,1.9));
   const dust=new T.BufferGeometry(),pts=new Float32Array(180*3);
@@ -213,6 +360,7 @@ const cedar=(()=>{
     let phase=0,wait=0;
     return dt=>{
       const p=g.position,d=Math.hypot(wk.x-p.x,wk.z-p.z);g.visible=camera.position.distanceTo(p)<32;
+      if(!g.visible)return;g.children[1].rotation.x=.1*Math.sin(time*3);
       if(!phase){
         if((wait-=dt)>0&&d>3)return;
         if(d<4)g.rotation.y=Math.atan2(p.x-wk.x,p.z-wk.z);
@@ -240,7 +388,7 @@ const cedar=(()=>{
   const docked=()=>bar.seat?.sp.kind==='dock'&&wk.sit;
   function seated(){
     if(!docked())return null;
-    if(!cast)return {lbl:'Cast line',run(){cast={bite:time+6+rand()*12};toast('Watch the float. Walk to stand up.')}};
+    if(!cast)return {lbl:'Cast line',run(){cast={start:time,bite:time+6+rand()*12};toast('Watch the float. Walk to stand up.')}};
     return {lbl:time>=cast.bite?'Reel & release':'Reel in',run(){
       if(time>=cast.bite)toast('You released a '+['bluegill','yellow perch','smallmouth bass'][Math.floor(rand()*3)]+'.','good');
       cast=null;
@@ -250,8 +398,12 @@ const cedar=(()=>{
     if(!docked())cast=null;
     tackle.visible=!!cast;if(!cast)return;
     const bite=time>=cast.bite,e=(time*(bite?1.8:0.6))%1;
-    float.position.y=-0.22+Math.sin(time*3)*0.024-(bite?0.13*Math.sin(e*Math.PI):0);
-    const a=line.geometry.attributes.position;a.setY(1,float.position.y);a.needsUpdate=true;
+    const u=Math.min(1,(time-cast.start)*1.6);
+    float.position.x=2.47+2.53*u;
+    ripple.visible=u===1;
+    rod.rotation.z=-1.07+.12*Math.sin(u*Math.PI)+(bite?.04*Math.sin(time*13):0);
+    float.position.y=2.33*(1-u)+1.08*Math.sin(Math.PI*u)-0.22+Math.sin(time*3)*0.024-(bite?0.13*Math.sin(e*Math.PI):0);
+    const a=line.geometry.attributes.position;a.setXYZ(0,1.33-1.3*Math.sin(rod.rotation.z),1.49+1.3*Math.cos(rod.rotation.z),.24);a.setXYZ(1,float.position.x,float.position.y,.24);a.needsUpdate=true;
     ripple.scale.setScalar(0.08+e*(bite?0.56:0.29));ripple.material.opacity=0.7*(1-e);
   }
   function sleep(){
@@ -323,7 +475,11 @@ const cedar=(()=>{
     root.visible=Math.hypot(p.x-102,p.z-803)<165;
     if(!root.visible)return;
     if(!root.parent)scene.add(root);
-    time+=dt;tent.visible=town.tent;roll.visible=!town.tent;fish();
+    time+=dt;detail(time);
+    const open=Math.hypot(wk.x-116,wk.z-787.7)<2.85;
+    hinge.rotation.y=T.MathUtils.damp(hinge.rotation.y,open?1.58:0,9,dt);
+    if(Math.abs(wk.z-787.7)<.9&&Math.abs(wk.x-116)<1)hinge.rotation.y=1.58;
+    tent.visible=town.tent;roll.visible=!town.tent;fish();
     smoke.forEach((s,i)=>{
       s.visible=fires[1].lit;if(!s.visible)return;
       const u=(time*0.19+i/6)%1;
