@@ -137,7 +137,7 @@ function barSeatNear(){let best=null,bd=1.25;
   for(const R of TF_ROOMS){if((R.home&&!R.porch)||R.grp||R.off||Math.hypot(R.x-wk.x,R.z-wk.z)>(R.r||10)+26)continue;if(!R.porch){tfShopW(R);if(R.vk!=='pm'&&R.vk!=='am')continue}
     for(const sp of R.porch||R.spots){if(!sp.sit||sp.staff||sp.who||sp.path)continue;const d=Math.hypot(sp.x-wk.x,sp.z-wk.z);if(d<bd&&Math.abs(sp.y-(sp.dy||0)-wk.y)<0.7){bd=d;best={sp,R}}}}
   return best}
-function barSitDown(){const S=barSeatNear();if(!S)return;if(gun.eq)gunEquip(false,true);fist.on=false;
+function barSitDown(target){const S=target?.sp?target:barSeatNear();if(!S)return;if(gun.eq)gunEquip(false,true);fist.on=false;
   bar.seat={sp:S.sp,R:S.R,px:wk.x,pz:wk.z,py:wk.y,x:S.sp.x,z:S.sp.z};S.sp.who=bar.me;wk.sit=1;
   Object.assign(wk,{x:S.sp.x,z:S.sp.z,y:S.sp.y-0.34,vy:0,yaw:S.sp.yaw,view:S.sp.yaw,spd:0,ground:true});if(camMode!=='cab')orbitYaw=0;
   if(!bar.satTold){bar.satTold=1;toast(say('barSat'),'',4200)}started()}

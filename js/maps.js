@@ -181,6 +181,7 @@ function mapAt(px,py){const [w,h]=mapBox();return {x:mapV.cx+(px-w/2)*mapV.mpp,z
 function mapFocus(){return wk.inside?WK_RIDES[wk.inside].o:mode==='boat'?btCur():mode==='heavy'?hvCur():mode==='bike'?bk:mode==='walk'?wk:mode==='truck'?tr:mode==='mow'?mw:mode==='skid'?sk:st}
 // what a spot on the map is called
 function mapPlace(x,z){
+  if(x>94&&x<161&&z>778&&z<839)return x>136?'Cedar Creek':z>805?'Cedar Ridge':'Cedar Creek cabin';
   {const R=mapBizNear(x,z);if(R)return townShopName(R)}
   for(const b of BRIDGES){const [t,u]=deckLocal(b,x,z);if(t>0&&t<b.len&&Math.abs(u)<b.hw+1)return b.dock?'Dock':b.temp?'Temporary bridge':b.foot?'Covered footbridge':'Bridge'}
   if(jesR(x,z)<JES_R+4)return "Jessica's Island";if(dexR(x,z)<DEX_R+4)return "Dexter's Island";if(famR(x,z)<FAM_R+4)return 'Family Island';
@@ -252,7 +253,7 @@ function tpGo(k,quiet){if(!tpPick||bench.on)return;
   if(k==='foot'&&wk.inside)wk.inside=null;
   const p=tpSpot(k,tpPick.x,tpPick.z);if(!p){toast(say('tpNoRoom'),'bad');return}
   const from=wk.inside?WK_RIDES[wk.inside].o:wk,dist=Math.hypot(p.x-from.x,p.z-from.z)/FT;
-  if(k==='foot'){Object.assign(wk,{x:p.x,z:p.z,vy:0,ground:true,airT:0,jumpQ:0,landT:0,spd:0,inside:null});wk.y=wkFloor(p.x,p.z,0,1e9);setMode('walk')}
+  if(k==='foot'){if(wk.sit)barStand(true);Object.assign(wk,{x:p.x,z:p.z,vy:0,ground:true,airT:0,jumpQ:0,landT:0,spd:0,inside:null});wk.y=wkFloor(p.x,p.z,0,1e9);setMode('walk')}
   else{const R=WK_RIDES[k],o=R.o;Object.assign(o,{x:p.x,z:p.z,yaw:p.yaw,pitch:0,roll:0,sink:0,spin:0});o.y=surfAt(p.x,p.z);
     if(o===tr)Object.assign(tr,{v:0,steer:0,stuck:0,mud:0});else if(o===mw)Object.assign(mw,{l:0,r:0,vl:0,vr:0,v:0,w:0});else if(o===sk)Object.assign(sk,{v:0,w:0});
     wk.inside=k;walker.visible=false;setMode(rideOf(mode)===k?mode:R.m)}

@@ -27,10 +27,11 @@ const ctxEl={};for(const c of CTX)ctxEl[c[0]]=$('#'+c[0]);
 // the best thing to do here: {lbl, run}, or null
 function useCtx(){
   if(!ctxFoot())return wk.inside&&rideOf(mode)?{lbl:say('useOut'),run:seatToggle}:null;
-  if(wk.sit){const b=barCtx(true);if(b)return b}
+  if(wk.sit){const fish=cedar.seated();if(fish)return fish;const b=barCtx(true);if(b)return b}
   const c=pbCtx(),lbl=c&&(c.lbl||(c.a==='buy'?'Buy '+PB_KINDS[c.k].s+' '+usd(TOWN_PB[c.k]):PB_BTN[c.a]));
   // something in your hands, or a pickup's load at its tailgate, comes first
   if(c&&(pbS.hold||c.a==='unload'))return {lbl,run:pbAct};
+  const woods=cedar.use();if(woods)return woods;
   const atHome=neighborhood.use();if(atHome)return atHome;
   if(wkNear())return {lbl:say('useIn'),run:seatToggle};
   // a storm's leavings to clear, Lakeside Fuel's site board or its kiosk (isle.js)

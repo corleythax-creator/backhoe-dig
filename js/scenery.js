@@ -631,7 +631,7 @@ function rocksTown(){for(let i=SOLIDS.length-1;i>=0;i--)if(SOLIDS[i].rk)SOLIDS.s
   const trunks=[];for(const g in treeGroups)for(const a of treeGroups[g])if(a.x>RT_BOX[0]-5&&a.x<RT_BOX[1]+5&&a.z>RT_BOX[2]-5&&a.z<RT_BOX[3]+5)trunks.push(a);
   const others=SOLIDS.slice();
   // open natural ground r round x, z
-  const open=(x,z,r)=>{if(baseHeight(x,z)<WATER+2||paintAt(x,z)||Math.abs(roadOff(x,z))<ROAD_W/2+2.5||raiseAt(x,z)>0.01)return false;
+  const open=(x,z,r)=>{if(typeof cedarClear==='function'&&cedarClear(x,z))return false;if(baseHeight(x,z)<WATER+2||paintAt(x,z)||Math.abs(roadOff(x,z))<ROAD_W/2+2.5||raiseAt(x,z)>0.01)return false;
     for(let k=0;k<6;k++){const a=k*1.047,px=x+Math.cos(a)*r,pz=z+Math.sin(a)*r;if(raiseAt(px,pz)>0.01||paintAt(px,pz)||Math.abs(baseHeight(px,pz)-baseHeight(x,z))>0.5)return false}
     for(const t of trunks)if(Math.hypot(t.x-x,t.z-z)<r+2)return false;
     for(const q of others)if(Math.abs(x-q.x)<q.hx+r+2&&Math.abs(z-q.z)<q.hz+r+2)return false;

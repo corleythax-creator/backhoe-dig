@@ -23,6 +23,10 @@ function fhStrip(K,mat,P,u0,u1,lift){const Q=[],n=P.length,tri=(a,b,c)=>{if((b[2
 function fhDense(P,step){const out=[];for(let i=0;i<P.length-1;i++){const [ax,az]=P[i],[bx,bz]=P[i+1],n=Math.max(1,Math.ceil(Math.hypot(bx-ax,bz-az)/step));
   for(let k=0;k<n;k++)out.push([ax+(bx-ax)*k/n,az+(bz-az)*k/n])}out.push(P[P.length-1].slice());return out}
 
+function cedarClear(x,z){return x>26&&x<160&&z>766&&z<837&&(
+    fhLineD(CEDAR_PATH,x,z)<2||Math.hypot(x-116,z-790)<6.5||
+    Math.hypot(x-126,z-785)<5||Math.hypot((x-146)/11,(z-790)/8)<1||
+    (z>794&&z<818&&Math.abs(x-cedarX(z))<3.5)||Math.hypot(x-97,z-833)<4);}
 (function(){const K=shopKit(),F=famKit(),LK=famKit(),BK=famKit(),G=baseHeight,P=FH.pts,w=FH.w/2,n=P.length;
   const asph=shopLib('asphalt'),grav=shopLib('gravel'),flag=shopLib('flagstone'),yel=wornPaint(0xd8b024,0.35),wht=wornPaint(0xe9e7e0,0.3),GALV=0x9aa0a4;
   // ---------- the road ----------
@@ -87,5 +91,14 @@ function fhDense(P,step){const out=[];for(let i=0;i<P.length-1;i++){const [ax,az
     if(fhRoadD(x,z)<w+3.5||fhLineD(FH_TRAIL,x,z)<2.4||Math.hypot((x-O.x)/O.rx,(z-O.z)/O.rz)<1.4)continue;
     if(near(x,z))continue;pts.push([x,z]);const k=ck(Math.floor(x/4),Math.floor(z/4));if(!cell.has(k))cell.set(k,[]);cell.get(k).push([x,z])}
   for(const [x,z] of pts){const pine=rnd()<0.35+0.4*ss(800,940,z);trees.push(treeEntry(pine?'pine':'leafy',x,z,rnd()*6.3,0.8+rnd()*0.6,(rnd()*6)|0))}
-  treeGroup('foothills',trees);
+  // Preserve all trees outside the walk, including their seeded appearance.
+  for(const list of [trees,treeGroups.suburbs])for(let j=list.length-1;j>=0;j--)
+    if(cedarClear(list[j].x,list[j].z))list.splice(j,1);
+  const more=[];
+  for(let i=0;i<380;i++){
+    const x=86+rnd()*78,z=770+rnd()*69;
+    if(cedarClear(x,z)||fhRoadD(x,z)<9||near(x,z)||more.some(a=>(x-a.x)**2+(z-a.z)**2<11))continue;
+    more.push(treeEntry(rnd()<0.68?'pine':'leafy',x,z,rnd()*6.28,0.9+rnd()*0.55,i%6));
+  }
+  treeGroup('foothills',trees.concat(more));
   K.add();famAdd(F);famAddSpot('lamp',LK);famAddSpot('bench',BK)})();
