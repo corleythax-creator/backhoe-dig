@@ -955,7 +955,7 @@ wetPatchAll();
 // (a frame of 0.2 s or more that put no mark of its own in the timeline is named here, v491: two freezes of 1.4 and
 // 5.7 s in the owner's v490 report were in neither the drawing's mark nor the parts' (prof.js), so nothing said what
 // they were. With what was up: the map editor, the start card, the mode, and the frame's slowest timed parts)
-function frameNamed(now){const t=performance.now(),n=PF_BOOT.tl.length;try{frame(now)}finally{const ms=performance.now()-t;
+function frameNamed(now){if(islandGraphicsLost||renderer.getContext().isContextLost())return;const t=performance.now(),n=PF_BOOT.tl.length;try{frame(now)}finally{const ms=performance.now()-t;
   if(ms>=200&&PF_BOOT.tl.length===n&&LOADP.done)try{const A=typeof pfAlways==='object'?pfAlways.acc:{},top=Object.entries(A).filter(e=>e[1]>=5).sort((a,b)=>b[1]-a[1]).slice(0,5).map(e=>(typeof pfName==='function'?pfName(e[0]):e[0])+' '+Math.round(e[1])+' ms').join(', '),c=camera.position;
     pfMark('Slow frame, no part named',t,`${typeof edOn!=='undefined'&&edOn?'map editor open':help.hidden?mode:'start card up'} @${Math.round(c.x)},${Math.round(c.z)} · ${top||'no timed part over 5 ms'} · ${renderer.info.programs.length} shaders, ${renderer.info.memory.geometries} meshes, ${renderer.info.memory.textures} pictures`)}catch(e){}}}
 document.addEventListener('visibilitychange',()=>{tabSeen.t=performance.now()});

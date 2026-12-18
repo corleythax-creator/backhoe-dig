@@ -1,0 +1,25 @@
+<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Cedar Creek · Corley's Island</title>
+<style>
+*{box-sizing:border-box;user-select:none}body{margin:0;background:#20382e;color:#fff;font:14px system-ui;overflow:hidden;touch-action:none}
+canvas{display:block}nav,footer,#notice,#stick,#meter{position:fixed;display:flex;align-items:center;gap:7px;left:max(14px,env(safe-area-inset-left));right:max(14px,env(safe-area-inset-right))}
+nav{top:max(12px,env(safe-area-inset-top));flex-wrap:wrap}footer{left:auto;bottom:max(20px,env(safe-area-inset-bottom));justify-content:flex-end}
+button,a,#notice,output{font:inherit;color:inherit;background:#14291fe8;border:1px solid #fff3;padding:11px 14px;border-radius:22px;text-decoration:none;cursor:pointer}
+#use{background:#f6db9c;color:#212f24;font-weight:650}#notice{top:24%;margin:auto;width:fit-content;text-align:center;pointer-events:none}
+#stick{bottom:28px;width:100px;height:100px;background:#19352d66;border:1px solid #fffa;border-radius:50%;justify-content:center}i{background:#fffc;border-radius:50%;width:34px;height:34px}
+#meter{top:72px;right:auto;font:12px monospace;pointer-events:none}
+[hidden]{display:none!important}@media(max-width:600px){button,a,output{padding:10px;font-size:12px}nav{gap:4px}#stick{width:78px;height:78px}#meter{top:100px}}
+</style>
+<canvas id="view"></canvas>
+<nav><a href="./">Island</a><button id="cedarGo">Cabin</button><button hidden id="reload">Retry</button><button id="camp">Camp</button><button id="dock">Dock</button><button id="ridge">Ridge</button><button id="clock">Time</button><button id="stats">FPS</button><button id="audio">Sound off</button></nav>
+<output id="meter" hidden></output><div id="notice" role="status">Opening Cedar Creek…</div>
+<div id="stick"><i></i></div><footer><button id="cedarSit">Sit</button><button id="use" hidden></button></footer>
+<script type="module">
+try{
+ window.THREE=await import('https://cdn.jsdelivr.net/npm/three@0.180.0/build/three.module.min.js');
+ for(const file of ['retreat','cedar']){
+   await new Promise((ok,fail)=>{const s=document.createElement('script');s.src='js/'+file+'.js';s.onload=ok;s.onerror=fail;document.body.append(s)});
+ }
+ beginRetreat();
+}catch(e){console.error(e);document.querySelector('#notice').textContent='Could not start 3D. Reload to retry or tap Island.'}
+</script></html>

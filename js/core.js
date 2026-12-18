@@ -67,7 +67,11 @@ const gpuMem=(function(){const gl=renderer.getContext(),tex=new Map(),buf=new Ma
   w('renderbufferStorageMultisample',(t,s,f,W,H)=>{if(!bRb)return;const b=W*H*4*Math.max(1,s);tot.rb+=b-(rb.get(bRb)||0);rb.set(bRb,b)});
   w('deleteRenderbuffer',o=>{tot.rb-=rb.get(o)||0;rb.delete(o)});
   // the screen: front and back colour, depth, and with antialiasing a 4x multisampled colour and depth copy
-  const screen=()=>{const W=gl.drawingBufferWidth,H=gl.drawingBufferHeight,aa=gl.getContextAttributes().antialias;return W*H*(4+4+4+(aa?4*8:0))};
+  canvas.addEventListener('webglcontextlost',()=>{
+    for(const table of [tex,buf,rb,bound,units,bBuf])table.clear();
+    tot.tex=tot.buf=tot.rb=unit=0;bRb=null;
+  });
+  const screen=()=>{const W=gl.drawingBufferWidth,H=gl.drawingBufferHeight,aa=gl.getContextAttributes()?.antialias;return W*H*(4+4+4+(aa?4*8:0))};
   return ()=>({textures:tot.tex,geometry:tot.buf,targets:tot.rb,screen:screen(),texCount:tex.size,bufCount:buf.size})})();
 // phones (touch-first, short side 1000 CSS px or less) are held back by pixels, not triangles (speed test, Oct 17: 43 fps
 // at 1x scene load and still 39 at three times the triangles): cap them at 1.5x and give them cheaper shadows
@@ -79,8 +83,23 @@ renderer.setPixelRatio(pr);
 // just before it draws (applying them after a draw left that frame black, which flashed on phones)
 // a phone short on memory can reset the graphics, which shows black; say so, and keep a count for the speed test
 let glResets=0;try{glResets=+localStorage.getItem('bhd_glresets')||0}catch(e){}
-let pageGoing=false;
-canvas.addEventListener('webglcontextlost',e=>{if(pageGoing)return;e.preventDefault();glResets++;try{localStorage.setItem('bhd_glresets',glResets)}catch(e){}
+let pageGoing=false, islandGraphicsLost=false, islandRecoveryTimer;
+canvas.addEventListener('webglcontextrestored',()=>{
+  clearTimeout(islandRecoveryTimer);
+  document.getElementById('graphicsRetry')?.remove();
+  pr=Math.min(pr,1);viewDirty=true;renderer.shadowMap.needsUpdate=true;
+  islandGraphicsLost=false;
+});
+canvas.addEventListener('webglcontextlost',e=>{if(pageGoing)return;e.preventDefault();islandGraphicsLost=true;
+  clearTimeout(islandRecoveryTimer);
+  islandRecoveryTimer=setTimeout(()=>{
+    if(!islandGraphicsLost||pageGoing)return;
+    const a=document.createElement('a');a.id='graphicsRetry';a.href='cedar.html';
+    a.textContent='Graphics interrupted · Open lightweight Cedar Creek';
+    a.style.cssText='position:fixed;z-index:2147483647;top:30%;left:10%;background:#173629;color:white;padding:16px;pointer-events:auto';
+    document.body.append(a);
+  },6000);
+  glResets++;try{localStorage.setItem('bhd_glresets',glResets)}catch(e){}
   if(typeof toast==='function')toast(say('glReset'),'bad',4500)});
 renderer.shadowMap.enabled=true; renderer.shadowMap.type=THREE.PCFShadowMap;
 // lighting is done in linear space and tone mapped like a camera; colours stay written as the sRGB values they were
