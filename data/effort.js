@@ -1,7 +1,7 @@
 // Corley's Island build-time tracking, read as data by build.html and the master dashboard. Add a version entry when one ships.
 window.EFFORT = {
  "project": "Corley's Island",
- "updated": "2026-12-17T03:33:00Z",
+ "updated": "2026-12-18T05:06:00Z",
  "rateUsd": 100,
  "method": {
   "dh": "Developer hours without AI: what one experienced three.js developer would need to build each version's features by hand, judged feature by feature.",
@@ -315,6 +315,12 @@ window.EFFORT = {
    "dh": 100.5,
    "act": 14,
    "versions": 35
+  },
+  {
+   "d": "2026-12-17",
+   "dh": 12,
+   "act": 0.5,
+   "versions": 1
   }
  ],
  "extra": [
@@ -6183,6 +6189,15 @@ window.EFFORT = {
    "tris": 6254340,
    "chars": 3635106,
    "what": "Lakeside mornings. Use Play to go home or visit Mountain Coffee. Sit on the porch, change your rug, sleep until seven, or join Walt for coffee. Saturday's community pot is free from nine to noon. Listen for porch chimes and conversations, and watch the planters change with the seasons."
+  },
+  {
+   "v": 652,
+   "asked": "2026-12-16T22:12:00-06:00",
+   "live": "2026-12-17T23:06:08-06:00",
+   "dh": 12,
+   "tris": 8186206,
+   "chars": 3656726,
+   "what": "Cedar Creek. Choose Play → Cedar Creek cabin or take the spur off Lookout Trail. Light the hearth, pitch a tent, fish from the dock or follow the gold markers past the falls to the ridge. Watch for rabbits and morning mist. Your tent stays up between visits. Release check on software graphics used 255 shaders and 16.74 s of startup time (v651 took 19.07 s here). One-time load guard exception."
   }
  ]
 };

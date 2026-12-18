@@ -2,7 +2,8 @@
 // by material. Animated scenery only advances while the camera is nearby.
 const cedar=(()=>{
   const T=THREE,G=baseHeight,root=new T.Group(),kit=shopKit(),seats=[];
-  scene.add(root);
+  // Scene warm-up traverses hidden objects too. Keep the woodland group out
+  // until the first approach, while the terrain and collisions stay available.
   let seed=113;
   const rand=()=>((seed=seed*16807%2147483647)/2147483647);
   const wood=shopLib('planks'),stone=shopLib('flagstone'),roof=shopLib('shingles'),
@@ -321,6 +322,7 @@ const cedar=(()=>{
     const p=camera.position;
     root.visible=Math.hypot(p.x-102,p.z-803)<165;
     if(!root.visible)return;
+    if(!root.parent)scene.add(root);
     time+=dt;tent.visible=town.tent;roll.visible=!town.tent;fish();
     smoke.forEach((s,i)=>{
       s.visible=fires[1].lit;if(!s.visible)return;

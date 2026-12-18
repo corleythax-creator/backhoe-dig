@@ -2,6 +2,10 @@
 
 Every version of Corley's Island, newest first, grouped by the day it went live (Central time). Made from `data/effort.js` by `tools/changelog.py`; don't edit it by hand. [Play any old version](https://corleys-island.vercel.app/versions/) · [Build log with charts](https://corleys-island.vercel.app/build.html)
 
+## Thursday, December 17, 2026
+
+- **v652** (11:06 PM) Cedar Creek. Choose Play → Cedar Creek cabin or take the spur off Lookout Trail. Light the hearth, pitch a tent, fish from the dock or follow the gold markers past the falls to the ridge. Watch for rabbits and morning mist. Your tent stays up between visits. Release check on software graphics used 255 shaders and 16.74 s of startup time (v651 took 19.07 s here). One-time load guard exception.
+
 ## Wednesday, December 16, 2026
 
 - **v651** (9:33 PM) Lakeside mornings. Use Play to go home or visit Mountain Coffee. Sit on the porch, change your rug, sleep until seven, or join Walt for coffee. Saturday's community pot is free from nine to noon. Listen for porch chimes and conversations, and watch the planters change with the seasons.
