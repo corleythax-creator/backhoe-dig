@@ -99,7 +99,28 @@ const cedar=(()=>{
     const a=(i-1)*Math.PI/48,r=.99+.045*Math.sin(5*a)+.025*Math.sin(13*a);
     edge.setXY(i,edge.getX(i)*r,edge.getY(i)*r);
   }
-  kit.put(water,pond,146,2.43,790,0,-Math.PI/2);
+  // Keep the pond separate from the stream so depth colors survive material batching.
+  const rings=14,segments=edge.count-1,vertices=[],tones=[],texCoords=[],faces=[];
+  const deep=new T.Color(0x174442),shallows=new T.Color(0x72957a),tint=new T.Color();
+  for(let row=0;row<=rings;row++)for(let i=0;i<segments;i++){
+    const f=row/rings,x=edge.getX(i+1)*f,z=-edge.getY(i+1)*f;
+    const y=G(146+x,790+z),depth=T.MathUtils.clamp((2.43-y)/.65,0,1);
+    tint.copy(shallows).lerp(deep,depth);
+    vertices.push(x,0,z);tones.push(tint.r,tint.g,tint.b);texCoords.push(x*.72,z*.89);
+    if(row){
+      const a=row*segments+i,b=row*segments+(i+1)%segments;
+      faces.push(a-segments,a,b);if(row>1)faces.push(a-segments,b,b-segments);
+    }
+  }
+  pond.dispose();
+  const basin=new T.BufferGeometry();
+  for(const [name,values,n] of [['position',vertices,3],['color',tones,3],['uv',texCoords,2]])
+    basin.setAttribute(name,new T.Float32BufferAttribute(values,n));
+  basin.setIndex(faces);basin.computeVertexNormals();
+  const lake=water.clone();lake.vertexColors=true;lake.color.set(0xffffff);lake.side=T.FrontSide;
+  lake.opacity=.63;lake.roughness=.14;lake.userData.cedarWater=true;
+  mesh(basin,lake,146,2.43,790);
+  water.userData.cedarWater=false;
   for(let j=0;j<100;j++){
     const a=j*2.4,r=rand()*.81,x=146+8.2*r*Math.cos(a),z=790+5.5*r*Math.sin(a);
     pebble(x,G(x,z),z,.04+rand()*.155);
@@ -152,7 +173,7 @@ const cedar=(()=>{
   sign(133.5,791.7,'RIDGE TRAIL','Falls  ↑   ·   Follow the gold');
   // A tucked-away lookout and a second perch over the cascade.
   for(const [x,z] of [[97,833],[138,805]]){
-    const y=G(x,z);pebble(x,y-0.36,z,1.16);seat(x,y,z,Math.PI,'rock');
+    const y=G(x,z);pebble(x,y-0.36,z,1.16);seat(x,y,z,x===97&&typeof beginRetreat==='function'?Math.PI-.43:Math.PI,'rock');
   }
   // The old surveyor's hearth lies at the end of the unmarked spur.
   for(let row=0;row<6;row++)for(let j=0;j<4;j++){
@@ -294,7 +315,8 @@ const cedar=(()=>{
     return {light,pool};
   });
   function detail(t){
-    wave.offset.set(.018*t,-.12*t);
+    wave.offset.set(.028*t+.02*Math.sin(t*.37),-.095*t);
+    lake.bumpScale=.036+.011*Math.sin(t*.52);
     const pondNear=Math.hypot(camera.position.x-146,camera.position.z-790)<34;
     shoal.visible=pondNear;
     if(pondNear){
