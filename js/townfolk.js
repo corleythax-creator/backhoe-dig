@@ -275,12 +275,20 @@ const TF_BL_PARS=`attribute vec4 hfAnim2;
 // the stretch of Human Forge's shader from hfMatOf to the end of hfMat (-1 when it is not as expected)
 function tfBlCut(v){const i=v.indexOf('mat4 hfMatOf(vec4 an, float rt) {'),j=v.indexOf('mat4 hfMat() {',i),k=v.indexOf('return m;',j),e=v.indexOf('}',k);
   return i<0||j<0||k<0||e<0||v.indexOf('hfMatOf(',e)>=0?null:[i,e+1]}
-function tfBlendMat(M){if(!M||M.userData.tfBl)return;M.userData.tfBl=1;const ob=M.onBeforeCompile,ck=M.customProgramCacheKey;
-  M.onBeforeCompile=function(sh,r){if(ob)ob.call(this,sh,r);const v=sh.vertexShader,c=tfBlCut(v);if(!c||v.indexOf('hfM = hfMat();')<0||v.indexOf('mat4 hfM;')<0){console.warn('townsfolk: clip blending left out (the crowd shader has changed)');return}
+// TF_ADD supplies the exact clip offset each frame, with Forge speed and fade both zero.
+// Drop its unused previous clip and fade inputs for bodies, shadows and held phones.
+// Retain our own hfAnim2 transition and leave the separate close-up rigs untouched.
+function tfBlendMat(M,phone=false){if(!M||M.userData.tfBl)return;M.userData.tfBl=1;const ob=M.onBeforeCompile,ck=M.customProgramCacheKey;
+  M.onBeforeCompile=function(sh,r){if(ob)ob.call(this,sh,r);const v=sh.vertexShader
+      .replace('attribute vec4 hfAnimB;', '#define hfAnimB hfAnim\n')
+      .replace('attribute vec4 hfFade;', 'const vec4 hfFade = vec4(0.0);');
+    sh.vertexShader=v;if(phone)return;
+    const c=tfBlCut(v);if(!c||v.indexOf('hfM = hfMat();')<0||v.indexOf('mat4 hfM;')<0){console.warn('townsfolk: clip blending left out (the crowd shader has changed)');return}
     const w=v.slice(0,c[0])+TF_BL_MAT+v.slice(c[1]);sh.vertexShader=w.replace('mat4 hfM;',TF_BL_PARS+'mat4 hfM;')};
-  M.customProgramCacheKey=function(){return (ck?ck.call(this):'')+'|tfBl2'};M.needsUpdate=true}
+  M.customProgramCacheKey=function(){return (ck?ck.call(this):'')+(phone?'|tfPh3':'|tfBl3')};M.needsUpdate=true}
 function tfBlendOn(c){const m=c.object,G=m.geometry;G.setAttribute('hfAnim2',new THREE.InstancedBufferAttribute(new Float32Array(c.max*4),4));
-  tfBlendMat(m.material);if(m.customDepthMaterial)tfBlendMat(m.customDepthMaterial)}
+  tfBlendMat(m.material);if(m.customDepthMaterial)tfBlendMat(m.customDepthMaterial);
+  for(const o of m.children)if(/^forge_phones_/.test(o.name))tfBlendMat(o.material,true)}
 // a clip change: the one left is held where it was and eased out (not into or out of a made fall, which has its own
 // timing; into the mocap fall it is)
 function tfBlendFrom(p,k){if(p.fk&&(TU.tfBlend??0.3)>0.02&&(!p.dead||TF_FALLK.has(k))){p.bk=p.fk;p.bct=p.ct||0;p.bw=0}else p.bw=1}
