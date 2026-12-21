@@ -77,7 +77,7 @@ pbStockDraw();
 // ---------- the beds ----------
 function pbBedOf(h){if(!h.pb){const g=new THREE.Group();h.g.add(g);h.pb={g,it:[],fl:0,pv:0}}return h.pb}
 // the bed floor's height: the detailed model's liner sits a little lower than the kit-built one's
-const pbFloor=h=>h.mdl&&mdl.hvOn?1.015:1.075;
+const pbFloor=h=>h.fleetBody?1.015:1.075;
 function pbCellTop(b,c){let t=0;for(const i of b.it)if(i.c===c)t=Math.max(t,i.y+PB_KINDS[i.k].h);return t}
 // the cell a k goes in: the lowest stack it still fits on, front ones first; -1 when the bed is full
 function pbFits(b,k){if(b.it.length>=TU.bedMax)return -1;let best=-1,bt=9;

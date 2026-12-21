@@ -49,6 +49,7 @@ function gpuTAdd(ms){gpuT.ms=gpuT.n?gpuT.ms+(ms-gpuT.ms)*0.06:ms;gpuT.n++}
 function frame(now){
   // frame cap (Graphics panel): skip this display refresh if the last frame was too recent
   if(gfxCur.fps&&!bench.on&&!vrOn()&&now-last<900/gfxCur.fps)return;
+  if(fleetMeter)fleetMeter(now);
   gfxFrame(now-last);
   matPbrSync();
   const dt=Math.min(0.05,(now-last)/1000);last=now;crushT-=dt;
@@ -263,7 +264,7 @@ function frame(now){
     gv.style.color=st.strikes?'var(--danger)':st.exposed?'var(--ok)':''}
   }
   // flying dirt
-  particlesTick(dt);dustTick(dt);grimeTick();pebTick(dt);mtnTick();mdlTick(dt);wkMdlPose();
+  particlesTick(dt);dustTick(dt);grimeTick();pebTick(dt);mtnTick();mdlTick(dt);islandFleet.tick(dt);wkMdlPose();
   // groundwater, the tailgate stream and the dirt sounds
   digTilesTick(dt);if(!bench.on)waterTick(dt);mudTick(dt);rainTick(dt);if(typeof isleTick==="function")isleTick(dt);if(typeof seasonTick==="function")seasonTick(dt);if(typeof roomLightsTick==="function")roomLightsTick(dt);if(typeof windTick==="function")windTick(dt);if(typeof litterTick==="function")litterTick(dt);if(typeof sfTick==="function")sfTick(dt);if(typeof twTick==="function")twTick(dt);if(typeof sfPaperTick==="function")sfPaperTick(dt);if(typeof printsTick==="function")printsTick(dt);if(typeof washTick==="function")washTick(dt);if(typeof birdsTick==="function")birdsTick(dt);if(typeof smkTick==="function")smkTick(dt);if(typeof critTick==="function")critTick(dt);if(typeof leafTick==="function")leafTick(dt);lakeTick(dt);grassTick(dt);jesTick(dt);mainTick(dt);marinaTick(dt);tfTick(dt);if(typeof carLightsTick==="function")carLightsTick(dt);if(typeof dressTick==="function")dressTick(dt);stlTick(dt);talkTick(dt);townTick(dt);neighborhood.tick(dt);cedar.tick(dt);barTick(dt);if(typeof pubTick==="function")pubTick(dt);if(typeof rtTick==="function")rtTick(dt);petsTick(dt);if(typeof dogsTick==="function")dogsTick(dt);brTick(dt);treesTick(dt);plantTick();
   pourStream(streams[1],tr.pourP,hAt(tr.pourP.x,tr.pourP.z),tr.pourRate,tr.loadC,now/1000);
@@ -348,7 +349,7 @@ function frame(now){
     // the frame rate as the clock has it (dt is capped at 0.05 s, so counted in game time it never read under 20)
     const f=Math.round(fpsFrames/Math.max(fpsTime,(now-fpsT0)/1000));fpsT0=now;
     const fe=$('#fpsVal');fe.textContent=f;fe.style.color=f>=50?'var(--ok)':f>=30?'var(--gas)':'var(--danger)';
-    // auto resolution: step down when slow (under 48 fps above 1x; under 30 it goes on below 1x, to PR_MIN, a soft
+    // auto resolution: step down when slow (under 56 fps, continuing below 1x, to PR_MIN, a soft
     // picture being better than a slow one; twice as fast under 20); step back up only after a long steady run, and
     // never within 30 s of a step down. Only in play: the start card's warm-up frames don't count
     // (v574) not while the page is hidden or covered, nor for 6 s after it shows again: the browser then runs the frame about
@@ -360,9 +361,10 @@ function frame(now){
     // steps down (1.69x to 1.19x within two minutes of loading, v536) cost sharpness for nothing. Three seconds after a
     // step the frame rate is set against what it was: under 8% better, the resolution goes back and stays for 90 s
     // (the Graphics guard below then counts it as at its floor, so a really slow picture still steps the level down)
+    islandFleet.sample(f,play&&gfxCur.auto);
     if(prTry){if(!play)prTry=null;else if(++prTry.n>1){prTry.s+=f;if(prTry.n>=7){const a=prTry.s/6;
       if(a<prTry.f0*1.08){const p1=pr;pr=prTry.p0;viewDirty=true;prNoHelp=now+90000;lowN=0;if(LOADP.done)pfMark('Resolution put back',performance.now(),`${p1}x to ${pr}x: ${a.toFixed(0)} fps at the lower one against ${prTry.f0} before, so the graphics card is not what holds the frame`)}prTry=null}}}
-    if(play&&gfxCur.auto&&!prTry&&now>prNoHelp&&pr>Math.min(PR_MIN,maxPR)&&f<(pr>1?48:30)){if(++lowN>=(f<20?2:3)){const p0=pr;pr=Math.max(Math.min(PR_MIN,maxPR),f>=30?1:0,pr-(f<20?0.5:0.25));viewDirty=true;lowN=0;prHold=now+30000;if(pr<p0)prTry={p0,f0:f,n:0,s:0};if(LOADP.done)pfMark('Resolution changed',performance.now(),`${p0}x to ${pr}x at ${f} fps`)}}else lowN=0;
+    if(play&&gfxCur.auto&&!prTry&&now>prNoHelp&&pr>Math.min(PR_MIN,maxPR)&&f<56){if(++lowN>=(f<20?2:3)){const p0=pr;pr=Math.max(Math.min(PR_MIN,maxPR),pr>1?1:0,pr-(f<20?0.5:0.25));viewDirty=true;lowN=0;prHold=now+30000;if(pr<p0)prTry={p0,f0:f,n:0,s:0};if(LOADP.done)pfMark('Resolution changed',performance.now(),`${p0}x to ${pr}x at ${f} fps`)}}else lowN=0;
     // (v576) by the card's time where it is measured: over 15.6 ms for 3 s above 1x, a step down (it has no room left at 60 Hz);
     // and a step up only when the card would still be under 13.5 ms with the extra pixels
     const gms=gpuT.n>60?gpuT.ms:0;

@@ -1,8 +1,8 @@
 // Corley's Island: detailed machine models from files (models/*.glb, glTF), on physically based materials. The
 // excavator's and the dump truck's come from tools/build_model.js, and any model that keeps its contract
 // (tools/models/excavator.js and truck.js: a node per moving part, in that part's own frame, materials named for the
-// game's) can replace them, and so can the heavy machines' (tools/models/dozer.js, loader.js, semi.js, pickup.js,
-// atv.js and backhoe.js). With the Graphics setting's Machine models on Detailed, each file is fetched once and its
+// game's) can replace them, and so can the heavy machines' (tools/models/dozer.js, loader.js, semi.js,
+// and backhoe.js). The four smaller vehicles use fleet.js. With the Graphics setting's Machine models on Detailed, each file is fetched once and its
 // parts go into the game's own part groups in place of the simple shapes, which stay for the Simple setting; the parts
 // the model leaves to the game (the excavator's rams, hoses and linkage; the truck's chassis, tanks, lights, cab inside
 // and wheels) switch to the same physically based materials. Only how the machines look changes, never how they dig
@@ -37,13 +37,14 @@ const WEAR_GLSL='uniform float uWear,uDirt;varying vec3 vWrP,vWrN;\n'+
 // after the roughness and metalness are read: the masks and what they do to the colour, roughness and metalness
 const WEAR_FS='vec3 wp=vWrP,wn=normalize(vWrN);float wEdge=smoothstep(3.0,14.0,length(fwidth(wn))/max(length(fwidth(wp)),1e-4));\n'+
   'float wA=wF(wp*3.1),wB=wN(wp*23.0),wUp=smoothstep(0.35,0.9,wn.y),wChip=0.0,wHt=0.0;\n'+
-  '#ifdef WR_PAINT\n wChip=uWear*smoothstep(0.8,0.86,wA*0.45+wB*0.55+wEdge*0.35);\n'+
+  '#ifdef WR_PAINT\n wChip=uWear*smoothstep(0.83,0.94,wA*0.45+wB*0.55+wEdge*0.3);\n'+
   ' diffuseColor.rgb=mix(diffuseColor.rgb,vec3(0.085,0.08,0.075)+vec3(0.06,0.025,0.0)*wB,min(wChip,1.0));metalnessFactor=mix(metalnessFactor,0.85,min(wChip,1.0));roughnessFactor=mix(roughnessFactor,0.45,min(wChip,1.0));\n'+
   ' float wFade=uWear*smoothstep(0.45,0.8,wF(wp*0.6+9.0));diffuseColor.rgb*=1.0+0.1*wFade;roughnessFactor=min(1.0,roughnessFactor+0.12*wFade);\n'+
   ' diffuseColor.rgb*=1.0-0.2*uWear*(1.0-abs(wn.y))*smoothstep(0.55,0.85,wN(vec3((wp.x+wp.z)*11.0,wp.y*0.7,0.0)));wHt-=0.002*wChip;\n'+
   '#endif\n#ifdef WR_STEEL\n float wPol=min(1.0,uWear*(wEdge*0.9+0.45*smoothstep(0.72,0.86,wN(vec3(wp.x*45.0,wp.y*2.5,wp.z*45.0)))));\n'+
   ' roughnessFactor=mix(roughnessFactor,0.2,wPol);metalnessFactor=mix(metalnessFactor,1.0,wPol);diffuseColor.rgb=mix(diffuseColor.rgb,vec3(0.38,0.37,0.35),wPol*0.7);\n'+
-  ' float wRu=uWear*smoothstep(0.64,0.8,wF(wp*2.3+7.0))*(1.0-wEdge);diffuseColor.rgb=mix(diffuseColor.rgb,vec3(0.15,0.065,0.03)*(0.7+0.6*wB),wRu*0.75);\n'+
+  ' float wRu=uWear*smoothstep(0.64,0.8,wF(wp*2.3+7.0))*(1.0-wEdge);diffuseColor.rgb=mix(diffuseColor.rgb,vec3(0.15,0.065,0.03)*(0.7+0.6*wB),wRu*0.58);\n'+
+  ' float wGrease=clamp(uWear*(1.0-wUp)*wEdge*smoothstep(0.56,0.76,wA)*(1.0-wRu),0.0,1.0);diffuseColor.rgb*=1.0-0.54*wGrease;roughnessFactor=mix(roughnessFactor,0.17,wGrease);\n'+
   ' metalnessFactor=mix(metalnessFactor,0.15,wRu);roughnessFactor=mix(roughnessFactor,0.95,wRu);wHt+=0.001*wRu*wB;\n'+
   '#endif\n float wDust=min(1.0,uWear*wUp*smoothstep(0.45,0.8,wA)*0.4);diffuseColor.rgb=mix(diffuseColor.rgb,vec3(0.30,0.25,0.19)*(0.9+0.2*wB),wDust);\n'+
   ' roughnessFactor=mix(roughnessFactor,1.0,wDust);metalnessFactor*=1.0-wDust;\n'+
@@ -82,7 +83,7 @@ function mdlMatsMake(){if(mdlMats)return mdlMats;const P=(h,o)=>mdlStd(h,Object.
   mdlMats={paint:P(0xe8701d),paintD:P(0xb8561a),paintW:P(0xe9ecea),paintR:P(0xb3291f),paintB:P(0x1d3557),paintY:P(0xf2b705),deck:mdlLib('planks',{turn:Math.PI/2}),
     steel:St(0x2b2d2c),steelL:St(0x55595a),bed:St(0x6c7378,{metal:0.35}),bedD:St(0x4c5257,{metal:0.35}),bucket:St(0x6a6e70,{metal:0.85}),
     chrome:mdlStd(0xc9ccc8,{metal:1,rough:0.18}),rim:mdlStd(0xb9bdbf,{metal:0.85,rough:0.35}),
-    rubber:mdlStd(0x1b1c1b,{tex:'rubber',relief:0.8}),track:mdlStd(0x34332f,{tex:'steel',metal:0.5,relief:1}),tire:mdlStd(0x1b1c1b,{tex:'rubber',relief:1}),
+    rubber:mdlStd(0x1b1c1b,{tex:'rubber',relief:0.8}),track:mdlStd(0x34332f,{tex:'steel',metal:0.5,relief:1}),tire:mdlStd(0x28292a,{tex:'rubber',relief:0.82,rough:0.94}),
     lens:LENS,redL:REDL,amber:AMBER,
     black:mdlStd(0x2a2c2e,{rough:0.55}),
     // the town's cars (townfolk.js gives each its own paint): gloss black trim, textured black plastic, the underside,
@@ -90,7 +91,7 @@ function mdlMatsMake(){if(mdlMats)return mdlMats;const P=(h,o)=>mdlStd(h,Object.
     carpaint:mdlStd(0x9aa0a6,{rough:0.35,metal:0.3,env:1.2,coat:1,coatR:0.05}),gloss:mdlStd(0x0e0f10,{rough:0.15,env:1.2}),plastic:mdlStd(0x1e1f20,{tex:'rubber',relief:0.4,rough:0.8,noWear:1}),
     under:mdlStd(0x151617,{rough:0.9}),plate:mdlStd(0xe8e6df,{rough:0.4}),disc:St(0x6b6e70),caliper:mdlStd(0x2b2d30,{rough:0.5}),seat:mdlStd(0x34363a,{rough:0.85}),trim:mdlStd(0x8c8f92,{rough:0.6}),
     // the cab glass (tint) is see-through, so from the seat you look out at the world, not at a dark pane
-    mirror:mdlStd(0xdde4ea,{metal:1,rough:0.04}),glass:glass.material,tint:Object.assign(mdlStd(0x1c2328,{rough:0.04,env:1.6}),{transparent:true,opacity:0.45,depthWrite:false}),
+    mirror:mdlStd(0xdde4ea,{metal:1,rough:0.04}),glass:glass.material,tint:Object.assign(mdlStd(0x7896a4,{rough:0.10,env:0.94}),{transparent:true,opacity:0.26,depthWrite:false}),
     screen:new THREE.MeshBasicMaterial({map:mdlScreenTex(),toneMapped:false})};
   mdlMats.glass.userData.noWet=true;
   return mdlMats}
@@ -187,7 +188,8 @@ const MDL_SORTS=['paint','steel','rubber','chrome','glass','lamp'],mdlVC={};
 // the materials for vertex-coloured parts: the vertex colour carries the hue, the photo detail the wear
 function mdlVCMat(sort,side){const key=sort+side;if(mdlVC[key])return mdlVC[key];
   const o=sort==='paint'?{tex:'paint',coat:1}:sort==='steel'?{tex:'steel',metal:0.6}:sort==='rubber'?{tex:'rubber',relief:0.8}:sort==='chrome'?{metal:1,rough:0.2}:sort==='glass'?{rough:0.06,env:1.4}:{rough:0.15,emissive:0x2a261c};
-  const m=mdlStd(0xffffff,o);m.vertexColors=true;m.side=side;return mdlVC[key]=m}
+  const m=mdlStd(0xffffff,o);m.vertexColors=true;m.side=side;
+  if(sort==='glass'){m.transparent=true;m.opacity=.26;m.depthWrite=false;m.envMapIntensity=.9}return mdlVC[key]=m}
 // a vertex-coloured geometry regrouped by sort, with box-projected texture coordinates
 function mdlSplit(g){g=g.index?g.toNonIndexed():g;const P=g.attributes.position,Nm=g.attributes.normal,C=g.attributes.color,n=P.count/3,c=new THREE.Color(),tris=MDL_SORTS.map(()=>[]);
   for(let t=0;t<n;t++){c.fromBufferAttribute(C,t*3);tris[MDL_SORTS.indexOf(mdlSort(c))].push(t)}
@@ -205,16 +207,16 @@ function mdlFlatPbr(m){if(mdlFlat.has(m))return mdlFlat.get(m);let r=null;
     if(r)r.side=m.side}
   mdlFlat.set(m,r);return r}
 // the machines this covers, and what on them is not paintwork (the loads, tinted as they fill)
-function mdlOthers(){return [mower,skid,bike,...boats.filter(b=>!b.K).map(b=>b.g),...hvs.flatMap(h=>h.trailer?[h.g,h.trailer]:[h.g])]}
+function mdlOthers(){return [mower,skid,bike,...boats.filter(b=>!b.K).map(b=>b.g),...hvs.filter(h=>!h.K.car).flatMap(h=>h.trailer?[h.g,h.trailer]:[h.g])]}
 function mdlOthersOn(on){const skip=new Set([skLoad,...hvs.flatMap(h=>[h.heap,h.hheap])]),gm=typeof grimeMats!=='undefined'&&grimeMats;
-  for(const root of mdlOthers())root.traverse(o=>{if(!o.isMesh||skip.has(o)||o.isInstancedMesh)return;const u=mdlSide(o);
+  for(const root of mdlOthers())root.traverse(o=>{if(!o.isMesh||skip.has(o)||o.userData.fleet||o.isInstancedMesh)return;const u=mdlSide(o);
     if(on){if(u.mdlO)return;const mt=o.material;if(Array.isArray(mt))return;
       if(mt.vertexColors&&o.geometry.attributes.color){u.mdlO=[o.geometry,mt];if(!u.mdlG)u.mdlG=mdlSplit(o.geometry);o.geometry=u.mdlG;o.material=MDL_SORTS.map(k=>mdlVCMat(k,mt.side))}
       else{const g=gm&&gm.find(e=>e.m===mt),pb=mdlFlatPbr(g?g.base:mt);if(!pb)return;u.mdlO=[null,mt];if(g){u.mdlOB=g.base;const c=mdlClone(pb);g.m=c;g.base=pb;o.material=c}else o.material=pb}}
     else if(u.mdlO){const [geo,mt]=u.mdlO;if(geo)o.geometry=geo;else{const g=gm&&gm.find(e=>e.m===o.material);if(g){g.m=mt;g.base=u.mdlOB}}o.material=mt;u.mdlO=null}})
   mdl.othersOn=on}
-// ---------- the dozers, loaders, semis, pickups and four-wheelers (both sets, heavy.js): their own detailed models ----------
-const MDL_HV=['dozer','loader','semi','pickup','atv','backhoe'];mdl.hv={};mdl.hvOn=false;
+// ---------- the dozers, loaders, semis and backhoes (both sets, heavy.js): their own detailed models ----------
+const MDL_HV=['dozer','loader','semi','backhoe'];mdl.hv={};mdl.hvOn=false;
 function mdlLoadHv(k){if(mdl.hv[k]!==undefined)return;mdl.hv[k]=null;
   mdlLoaderReady(()=>new THREE.GLTFLoader().load(`models/${k}.glb`,gl=>{mdl.hv[k]=gl.scene;mdl.hvOn=!mdl.want},undefined,()=>{}))}
 // a machine's part groups (hvMake), by the model's node names
@@ -287,7 +289,7 @@ const MDL_KIT={};mdl.kit={};mdl.kitOn=false;mdl.kitN=0;mdl.kitDirty=false;
 const MDL_NEAR=300,_mdlV=new THREE.Vector3();
 const mdlNear=g=>g.getWorldPosition(_mdlV).distanceTo(camera.position)<MDL_NEAR;
 function mdlKitNear(K){for(const set of K.sets())for(const name in set){const g=set[name];if(!g)continue;if(mdlNear(g))return true;break}return false}
-// (the dozers, loaders, semis, pickups and four-wheelers the same way, mdlHvOn)
+// (the dozers, loaders, semis and backhoes the same way, mdlHvOn)
 function mdlKitLoad(){for(const h of hvs)if(MDL_HV.includes(h.k)&&mdl.hv[h.k]===undefined&&mdlNear(h.g))mdlLoadHv(h.k);
   for(const f in MDL_KIT)if(mdl.kit[f]===undefined&&mdlKitNear(MDL_KIT[f])){mdl.kit[f]=null;mdlLoad(f,sc=>{mdl.kit[f]=sc;mdl.kitDirty=true})}}
 function mdlKitOn(on){mdl.kitOn=on;mdl.kitDirty=false;mdl.kitN++;if(on)mdlKitLoad();
@@ -384,17 +386,19 @@ function mdlGfx(detail){mdl.want=!!detail;mdlExOn(mdl.want);mdlTrOn(mdl.want)}
 // group, until you come back within 20 m less (checked each second): from town the machines across the water cost
 // over a hundred draws in detail where they are a few pixels. Kits with their own after() swap (boats, the mini
 // excavator) stay as they are
-const MDL_FAR=240;
-function mdlKitFar(){if(!mdl.kitOn)return;const cp=camera.position;
+// Retain the former range on Ultra. Detail below a few pixels is
+// disproportionately expensive when several yards are in view at once.
+function mdlRange(){return PHONE?72:gfxKey==='ultra'?240:gfxKey==='high'?164:110}
+function mdlKitFar(){if(!mdl.kitOn)return;const cp=camera.position,MDL_FAR=mdlRange();
   for(const f in MDL_KIT){const K=MDL_KIT[f];if(K.after||!mdl.kit[f])continue;const keep=K.keep?new Set(K.keep()):null;
     for(const set of K.sets()){let g0=null;for(const n in set)if(set[n]){g0=set[n];break}if(!g0)continue;const d=g0.getWorldPosition(_mdlV).distanceTo(cp);
       for(const name in set){const par=set[name];if(!par)continue;const u=mdlSide(par);if(!u.kit)continue;
         const far=u.far?d>MDL_FAR-20:d>MDL_FAR;if(far===!!u.far)continue;u.far=far;
         for(const c of par.children)if((c.isMesh||c.userData.simple)&&!(keep&&keep.has(c)))c.visible=c.name.startsWith('mdl_')?!far:far}}}}
-// the heavy machines the same way (dozers, loaders, semis, pickups, four-wheelers: some 500,000 triangles of them were
+// the heavy machines the same way (dozers, loaders, semis, backhoes: some 500,000 triangles of them were
 // drawn in detail from the town, a quarter mile off): past MDL_FAR their simple shapes show and the detailed parts and
 // rams hide (mdlHvOn shows them all again when it runs; the one being driven is never far)
-function mdlHvFar(){if(!mdl.hvOn)return;const cp=camera.position;
+function mdlHvFar(){if(!mdl.hvOn)return;const cp=camera.position,MDL_FAR=mdlRange();
   for(const h of hvs){if(!h.mdl||!h.mdl.length)continue;const d=h.g.getWorldPosition(_mdlV).distanceTo(cp),far=h.far?d>MDL_FAR-20:d>MDL_FAR;if(far===!!h.far)continue;h.far=far;
     for(const g of Object.values(mdlHvParts(h)))if(g)for(const c of g.children)if((c.isMesh||c.userData.simple)&&c!==h.heap&&c!==h.hheap)c.visible=c.name.startsWith('mdl_')?!far:far;
     for(const r of h.rams||[])r.ga.visible=r.gb.visible=!far}}
