@@ -13,7 +13,7 @@ const sk={x:0,z:0,y:0,yaw:0,pitch:0,roll:0,v:0,w:0,a:0,c:0.15,load:0,loadC:[0.5,
 const skid=new THREE.Group();scene.add(skid);
 const skArm=new THREE.Group(),skBkt=new THREE.Group(),skWheels=[];
 (function(){
-  const Y=M(0xf2b705,{shininess:30}),D=M(0x2b2d30),BLK=M(0x1d1d1f),RIM=M(0xd9a404),GL=M(0x3c4a52,{shininess:60}),RED=M(0xc0392b,{emissive:0x300000}),STEEL=M(0x8a8a86,{shininess:30});
+  const Y=M(0xf2b705,{shininess:30}),D=M(0x2b2d30),BLK=M(0x1d1d1f),RIM=M(0xd9a404),GL=M(0x789aaa,{shininess:90,transparent:true,opacity:.26,depthWrite:false}),RED=M(0xc0392b,{emissive:0x300000}),STEEL=M(0x8a8a86,{shininess:30});
   const body=new THREE.Group();skid.add(body);
   box(1.5,0.7,2.2,Y,0,0.75,0,body);box(1.42,0.62,0.75,D,0,1.38,-0.82,body);box(1.3,0.05,0.6,BLK,0,1.7,-0.82,body);
   for(const x of [-0.58,0.58])box(0.06,0.06,0.06,RED,x,1.0,-1.11,body);

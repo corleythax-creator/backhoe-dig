@@ -49,13 +49,20 @@ const hvGlassMat=M(DEX_GLASS,{transparent:true,opacity:0.22,shininess:90,specula
 function hvGlass(par,build){const b=hvKit();build(b);const m=new THREE.Mesh(famMerge(b.K.solid),hvGlassMat);m.renderOrder=2;par.add(m);return m}
 // the dirt heaped in front of the blade or in the bucket
 function hvHeap(parent,x,y,z){const m=new THREE.Mesh(new THREE.IcosahedronGeometry(0.5,1),M(0x7a5232,{map:null}));m.position.set(x,y,z);m.visible=false;parent.add(m);return m}
+// The seat, bolsters and headrest are part of the existing single low-detail draw.
+function hvCushion(b,x,y,z){
+  b.box(.53,.15,.51,0x333638,x,y,z);
+  b.box(.49,.52,.11,0x36383c,x,y+.285,z-.225,-.1);
+  b.box(.32,.16,.12,0x26292d,x,y+.604,z-.254);
+  for(const s of [-1,1])b.box(.078,.23,.404,0x23252a,x+s*.283,y+.097,z)
+}
 function hvMake(k,home){const K=HV_KINDS[k],g=new THREE.Group();scene.add(g);home=home||{x:K.x,z:K.z,yaw:K.yaw};
   const h={k,K,g,home,x:home.x,z:home.z,y:0,yaw:home.yaw,pitch:0,roll:0,v:0,w:0,steer:0,ty:home.yaw,a:0,c:0.1,rip:0,drag:1,load:0,loadC:[0.5,0.34,0.21],loadMix:[0,0,0,1],loadWet:0,run:0,thr:0,hyd:0,top:1,circ:[]};
   const Y=DEX_Y,D=DEX_D,GL=DEX_GLASS,STEEL=0x8a8a86;
   if(k==='dozer'){const b=hvKit();
     for(const sx of [-1.05,1.05]){b.box(0.55,0.75,3.0,D,sx,0.4,0);for(const sz of [-1.45,1.45])b.cyl(0.38,0.38,0.56,10,0x3a3c40,sx,0.4,sz,0,Math.PI/2)}
     b.box(1.55,0.9,2.6,Y,0,1.2,-0.15);b.box(1.3,0.55,1.2,Y,0,1.85,0.6);b.cyl(0.07,0.07,0.8,6,D,0.4,2.4,0.8);
-    b.box(1.3,1.15,1.3,GL,0,2.25,-0.65);b.box(1.5,0.12,1.5,Y,0,2.9,-0.65);for(const sx of [-0.68,0.68])for(const sz of [-1.3,0])b.box(0.08,1.2,0.08,Y,sx,2.25,sz);
+    hvGlass(g,w=>w.box(1.3,1.15,1.3,GL,0,2.25,-0.65));hvCushion(b,0,1.68,-.74);b.box(1.5,0.12,1.5,Y,0,2.9,-0.65);for(const sx of [-0.68,0.68])for(const sz of [-1.3,0])b.box(0.08,1.2,0.08,Y,sx,2.25,sz);
     for(const sx of [-0.5,0.5])b.box(0.2,0.5,0.3,D,sx,0.85,-1.8);hvMesh(b,g);
     // the ripper: a beam on two links carrying one shank and its tooth, lowered and raised on its rams (h.rip: 0 up, 1 down)
     const rp=new THREE.Group();rp.position.set(0,0,-2.05);g.add(rp);h.ripG=rp;
@@ -69,7 +76,7 @@ function hvMake(k,home){const K=HV_KINDS[k],g=new THREE.Group();scene.add(g);hom
   if(k==='loader'){const b=hvKit();
     for(const sx of [-1.15,1.15])for(const sz of [-1.3,1.4])b.wheel(0.8,0.62,sx,0.8,sz);
     b.box(1.8,1.0,2.6,Y,0,1.35,-1.0);b.box(1.6,0.9,1.5,Y,0,2.2,-1.65);b.box(2.0,0.8,0.45,D,0,1.35,-2.5);b.cyl(0.08,0.08,0.9,6,D,-0.45,2.95,-1.7);
-    b.box(1.3,1.45,1.3,GL,0,2.6,-0.15);b.box(1.55,0.12,1.55,Y,0,3.38,-0.15);for(const sx of [-0.66,0.66])for(const sz of [-0.8,0.5])b.box(0.08,1.5,0.08,Y,sx,2.6,sz);
+    hvGlass(g,w=>w.box(1.3,1.45,1.3,GL,0,2.6,-0.15));hvCushion(b,0,2.23,-.32);b.box(1.55,0.12,1.55,Y,0,3.38,-0.15);for(const sx of [-0.66,0.66])for(const sz of [-0.8,0.5])b.box(0.08,1.5,0.08,Y,sx,2.6,sz);
     b.box(1.2,0.8,1.6,Y,0,1.25,1.0);for(const sx of [-0.62,0.62])b.box(0.14,1.2,0.3,Y,sx,1.65,0.8);hvMesh(b,g);
     // the lift arms and the bucket on their ends, kept level as the arms rise
     const ar=new THREE.Group();ar.position.set(0,2.1,0.8);g.add(ar);h.arm=ar;
@@ -79,7 +86,10 @@ function hvMake(k,home){const K=HV_KINDS[k],g=new THREE.Group();scene.add(g);hom
     for(const sx of [-1.35,1.35])u.box(0.07,0.95,1.0,Y,sx,-0.42,0.48);u.box(2.74,0.06,0.14,STEEL,0,-0.9,1.0);hvMesh(u,bk);
     h.heap=hvHeap(bk,0,-0.62,0.5)}
   if(k==='semi'){const RED=0xb3262c,CHROME=0xc8ccd0,b=hvKit();
-    b.box(1.0,0.4,7.0,D,0,1.0,0.3);b.box(2.4,2.5,2.0,RED,0,2.45,1.5);hvGlass(g,w=>w.box(2.2,0.9,0.06,GL,0,3.0,2.52));
+    b.box(1.0,0.4,7.0,D,0,1.0,0.3);b.box(2.12,1.2,2.0,RED,0,1.83,1.5);
+    b.box(2.15,.12,2.06,RED,0,3.37,1.5);hvGlass(g,w=>w.box(2.0,.89,1.91,GL,0,2.87,1.5));
+    for(const s of [-1,1]){hvCushion(b,s*.5,2.33,1.35);
+      for(const z of [.57,1.34,2.43])b.box(.103,.91,.1,RED,s*1.006,2.87,z)}
     b.box(2.1,1.2,1.8,RED,0,1.85,3.4);b.box(1.5,1.0,0.1,CHROME,0,1.85,4.32);b.box(2.3,0.25,0.3,CHROME,0,0.75,4.4);
     for(const sx of [-1.1,1.1]){b.cyl(0.09,0.09,2.4,8,CHROME,sx*1.08,3.1,0.4);b.cyl(0.32,0.32,1.0,10,CHROME,sx*1.15,0.95,2.0,Math.PI/2)}
     for(const sx of [-1.05,1.05]){b.wheel(0.55,0.32,sx,0.55,3.4,CHROME);for(const sz of [-1.1,-2.4])b.wheel(0.55,0.5,sx,0.55,sz,CHROME)}
