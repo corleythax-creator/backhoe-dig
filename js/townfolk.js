@@ -166,9 +166,10 @@ float tfSkin(vec3 c){float mx=max(c.r,max(c.g,c.b)),mn=min(c.r,min(c.g,c.b)),s=(
   return step(c.b,c.g)*step(c.g,c.r)*smoothstep(0.18,0.3,s)*(1.0-smoothstep(0.62,0.78,s))*smoothstep(0.04,0.1,mx)*smoothstep(0.02,0.06,c.r-c.b);}`;
 function tfSkinLook(M,id){if(!M||M.userData.tfLook||!M.isMeshStandardMaterial)return M;M.userData.tfLook=1;const uUp={value:id&&tfSkinUp[id]||1},uAd={value:id&&tfTops[id]?tfTops[id].a:0};const ob=M.onBeforeCompile,ck=M.customProgramCacheKey;
   M.onBeforeCompile=(sh,r)=>{if(ob)ob.call(M,sh,r);sh.uniforms.uTfLook=tfLookU;sh.uniforms.uTfUp=uUp;sh.uniforms.uTfAdd=uAd;const cl=sh.vertexShader.includes('attribute float hfCloth;')&&sh.fragmentShader.includes('vHfFb0'),cw=!cl&&sh.vertexShader.includes('hfM = hfMat();');
+    // (light past full sun on them, a lamp a few steps off with street lamps beside it, eased down: faces and coats washed out in the worker's headlamp)
     sh.fragmentShader=sh.fragmentShader.replace('#include <common>','#include <common>\n'+TF_LOOK_F)
       .replace('#include <roughnessmap_fragment>','#include <roughnessmap_fragment>\nfloat tfSk=tfSkin(diffuseColor.rgb)*min(uTfLook,1.0);'+(cl?'if(vHfFb0.y>0.0)tfSk=0.0;':cw?'tfSk*=1.0-min(vTfCl,1.0);':'')+'roughnessFactor=mix(roughnessFactor,0.55,tfSk);')
-      .replace('#include <aomap_fragment>','#include <aomap_fragment>\n{float rim=pow(1.0-clamp(abs(dot(normal,normalize(vViewPosition))),0.0,1.0),3.0);vec3 lit=reflectedLight.directDiffuse+reflectedLight.indirectDiffuse;\n'+
+      .replace('#include <aomap_fragment>','#include <aomap_fragment>\n{vec3 q=reflectedLight.directDiffuse/max(diffuseColor.rgb,vec3(0.004));float L=max(q.r,max(q.g,q.b)),L2=L>1.3?1.3+(L-1.3)*0.3:L;float k=L2/max(L,1e-3);reflectedLight.directDiffuse*=k;reflectedLight.directSpecular*=k;}\n{float rim=pow(1.0-clamp(abs(dot(normal,normalize(vViewPosition))),0.0,1.0),3.0);vec3 lit=reflectedLight.directDiffuse+reflectedLight.indirectDiffuse;\n'+
         'reflectedLight.indirectDiffuse+=lit*rim*mix(vec3(0.16),vec3(0.42,0.16,0.09),tfSk)*uTfLook;reflectedLight.directDiffuse*=mix(vec3(1.0),vec3(1.05,0.985,0.96),tfSk*min(uTfLook,1.0));}')
       // (hair's shine kept to a few times what the hair itself gives back: a lamp close by laid grey bars over black hair)
       .replace('reflectedLight.directSpecular += hs * diffuseColor.a;','{vec3 hd=reflectedLight.directDiffuse+reflectedLight.indirectDiffuse,h3=reflectedLight.directSpecular+hs;float hb=max(hc.r,max(hc.g,hc.b))+1e-4,hk=max(hd.r,max(hd.g,hd.b))/hb*(hb*1.5+0.009)+1e-5,h2=max(h3.r,max(h3.g,h3.b));reflectedLight.directSpecular=h3*mix(1.0,hk/(hk+h2),min(uTfLook,1.0));}');
@@ -185,7 +186,7 @@ function tfSkinLook(M,id){if(!M||M.userData.tfLook||!M.isMeshStandardMaterial)re
     // which turned skin and shut eyelids orange, lips red and coats maroon: three.js's own step for these people
     // (the light people of Low and Medium too)
     sh.fragmentShader=sh.fragmentShader.replace('#include <color_fragment>',SC0.color_fragment)};
-  M.customProgramCacheKey=()=>(ck?ck.call(M):'')+'|tfLook2';M.needsUpdate=true;return M}
+  M.customProgramCacheKey=()=>(ck?ck.call(M):'')+'|tfLook3';M.needsUpdate=true;return M}
 // The jacket or sweater of each look, marked on its mesh (the garment that covers most of the chest, by
 // its fabric; a close-up's in the third byte of _CLOTH, a crowd's as 2 added to u, and 4 on other clothes, as a crowd has no attribute to spare), and its mean colour, so it can be given another: more people are about than looks (32), and two
 // of one look side by side were the same person twice (tfTopOf). A suit, or a top whose cloth is the trousers' too, stays.
