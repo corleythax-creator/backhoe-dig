@@ -33,6 +33,8 @@ const smkU={map:{value:smkTex},uLum:{value:1},uH:{value:500},uTint:{value:new TH
 const smkMat=new THREE.ShaderMaterial({uniforms:smkU,transparent:true,depthWrite:false,
   vertexShader:`attribute float aS,aA,aC;uniform float uH;uniform vec2 uLamp;varying float vA,vC,vL;
     void main(){vec4 mv=modelViewMatrix*vec4(position,1.0);float d=-mv.z;vA=aA*clamp(1.6-d/300.0,0.0,1.0);vC=aC;vL=uLamp.x*(1.0-smoothstep(uLamp.y+3.0,uLamp.y+14.0,position.y));
+      // (a breath a step or two from your eyes is thinned out: it hid the face you were looking at)
+      if(aS<0.6)vA*=0.25+0.75*smoothstep(1.0,4.0,d);
       gl_PointSize=aA>0.001?min(512.0,aS*uH/max(0.3,d)):0.0;gl_Position=projectionMatrix*mv;
       // (a small puff is drawn as if half a metre nearer: cut off where it met someone's coat, a breath left a hard-edged pale patch on it)
       if(aS<0.6){vec4 q=projectionMatrix*vec4(mv.xyz*max(0.2,1.0-0.5/max(0.5,d)),1.0);gl_Position.z=q.z/q.w*gl_Position.w;}}`,

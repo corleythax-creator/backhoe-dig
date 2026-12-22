@@ -37,6 +37,7 @@
  *     they look at, the gaze held still in the world while the head turns (as eyes do), now and then a glance away
  *     (larger when idle), a blink with some big jumps.
  *
+ * 1.4.2 (2026-12-22): a blink with a jump of the eyes no longer stays shut till the next one (tick() fed it back to itself);
  * 1.4.1 (2026-12-22): the lids' colour is half the cheek's, half the forehead's (the cheek alone came out orange in low sun);
  *   tick()'s `real`: the seconds since the last tick by the clock, so a blink is as short when a game's own time runs slow
  * 1.4 (2026-12-22): the mouth's shadow is drawn on the mouth's lining alone (found on the picture), never on the lips'
@@ -78,7 +79,7 @@
  */
 (function (root) {
   'use strict';
-  const VERSION = '1.4.1';
+  const VERSION = '1.4.2';
   const sm = (a, b, x) => { const t = Math.max(0, Math.min(1, (x - a) / (b - a))); return t * t * (3 - 2 * t); };
   const clamp = (x, a, b) => (x < a ? a : x > b ? b : x);
   const wrap = (a) => { while (a > Math.PI) a -= 2 * Math.PI; while (a < -Math.PI) a += 2 * Math.PI; return a; };
@@ -1020,14 +1021,14 @@ vec2 hfEyeUv(vec2 uv) {
       big.parent.add(mouth); mouth.bind(S, new THREE.Matrix4());
     }
     const E = new THREE.Euler(), Q = new THREE.Quaternion(), Qh = new THREE.Quaternion(), V = new THREE.Vector3(), V2 = new THREE.Vector3();
-    const st = { blink: 0, yaw: 0, pitch: 0, jaw: 0, lids: 0, nextBlink: 1 + Math.random() * 3, bt: -1, sacT: 0, sy: 0, sp: 0, ey: 0, ep: 0, jt: 0, jv: 0, jaw0: 0, viseme: null, vw: 1, react: null, reactW: 0 };
+    const st = { blink: 0, own: 0, yaw: 0, pitch: 0, jaw: 0, lids: 0, nextBlink: 1 + Math.random() * 3, bt: -1, sacT: 0, sy: 0, sp: 0, ey: 0, ep: 0, jt: 0, jv: 0, jaw0: 0, viseme: null, vw: 1, react: null, reactW: 0 };
     const turn = (j, x, y) => { E.set(x, y, 0, 'YXZ'); bones[j].quaternion.copy(q0[j]).multiply(Q.setFromEuler(E)); };
     // the living layer's state (1.1)
     const LV = {
       t: 0, inUpdate: false, dt: 0, talkSet: null, look: false, react: null, reactT: 0, reactD: 0,
       // saccades: the gaze in the world (yaw, pitch), a move's start, end and time, the hold, the small offset, a glance
       gy: 0, gp: 0, fy: 0, fp: 0, ty: 0, tp: 0, sT: 1, sD: 0, hold: 0.5, oy: 0, op: 0, wait: -1, glT: 4 + Math.random() * 5, gl: 0, gly: 0, glp: 0,
-      iy: null, ip: 0, vy: 0, vp: 0, first: true, blT: -1, blink: 0,
+      iy: null, ip: 0, vy: 0, vp: 0, first: true, blT: -1, blE: 0, blink: 0,
       // mouth shapes: weights now, the syllable, talk rhythm of our own (tick), the brows' flash
       vw: new Float32Array(VNAMES.length), vCur: -1, jPrev: 0, rising: false, quiet: 1, act: 0, ownSylT: 0, ownSyl: 0.2, ownA: 0, ownPhr: 0, ownPause: 0,
       flash: 0, flashT: 0, wasQuiet: true,
@@ -1134,7 +1135,7 @@ vec2 hfEyeUv(vec2 uv) {
             const ty = iy + vy * pred + LV.oy + LV.gly, tp = ip + vp * pred + LV.op + LV.glp, amp = Math.hypot(wrap(ty - LV.gy), tp - LV.gp);
             LV.fy = LV.gy; LV.fp = LV.gp; LV.ty = ty; LV.tp = tp; LV.sT = 0;
             LV.sD = clamp(0.022 + 2.2 * amp * 180 / Math.PI / 1000, 0.03, amp > 0.35 ? 0.09 : 0.06);
-            if (amp > 0.2 && LV.blT < 0 && Math.random() < 0.45) LV.blT = 0;   // a blink with a big jump
+            if (amp > 0.2 && LV.blT < 0 && LV.t - LV.blE > 1.5 && Math.random() < 0.45) LV.blT = 0;   // a blink with a big jump
           }
         }
         // the eyes in the head, as far as they turn
@@ -1144,7 +1145,7 @@ vec2 hfEyeUv(vec2 uv) {
         ey = cy; ep = cp;
       }
       // own blinks (with the jumps), laid over the hero's
-      if (LV.blT >= 0) { const t = (LV.blT += dt); LV.blink = t < 0.05 ? t / 0.05 : t < 0.075 ? 1 : Math.max(0, 1 - (t - 0.075) / 0.08); if (t > 0.155) { LV.blT = -1; LV.blink = 0; } }
+      if (LV.blT >= 0) { const t = (LV.blT += dt); LV.blink = t < 0.05 ? t / 0.05 : t < 0.075 ? 1 : Math.max(0, 1 - (t - 0.075) / 0.08); if (t > 0.155) { LV.blT = -1; LV.blink = 0; LV.blE = LV.t; } }
       blink = Math.max(blink, LV.blink);
       // --- pupils and the eyes' shine: the light every two seconds (or the option), eased (opening slower than closing)
       if (fl.wet) {
@@ -1190,7 +1191,7 @@ vec2 hfEyeUv(vec2 uv) {
       },
       apply() {
         // the upper lid down over the eye as it closes (and a little as the eye looks down), the lower lid up a little
-        const shut = Math.min(1, st.blink + st.lids * 0.6), down = Math.max(0, st.pitch) * 0.55, up = Math.max(0, -st.pitch) * 0.35;
+        const shut = Math.min(1, st.blink + st.lids * 0.6), down = Math.max(0, st.pitch) * 0.4, up = Math.max(0, -st.pitch) * 0.35;
         const ug = down * (1 - 0.6 * shut) - up * (1 - shut), uL = shut * FB.close[0] + ug, uR = shut * FB.close[1] + ug, l = -(shut * 0.16 + up * 0.15) + down * 0.2;
         turn(0, uL, 0); turn(3, uR, 0); U.hfLC.value.w = FB.under ? clamp(Math.max(uL / FB.close[0], uR / FB.close[1]), 0, 1) : 0; turn(1, l, 0); turn(4, l, 0);
         turn(2, st.pitch, st.yaw); turn(5, st.pitch, st.yaw); turn(6, Math.min(st.jaw, fl.teeth || fl.visemes ? fl.jawMax : 9), 0);
@@ -1209,12 +1210,13 @@ vec2 hfEyeUv(vec2 uv) {
         // (1.4.1) p.real: the seconds since the last tick by the clock, when they may be more than dt (a game slows its own
         // time on a slow machine or in a window left behind, and a blink of a quarter second stayed shut for three)
         const bdt = Math.max(dt, +p.real || 0);
-        // blinks: every two to six seconds (more often while talking), a fast close and a slower open
-        if (p.blink !== undefined) st.blink = p.blink;
+        // blinks: every two to six seconds (more often while talking), a fast close and a slower open. Kept apart from
+        // st.blink, which live() writes with its own blinks in it: fed back in, a blink with an eye jump stayed shut (up to 5 s)
+        if (p.blink !== undefined) st.own = p.blink;
         else {
           st.nextBlink -= dt;
           if (st.bt < 0 && st.nextBlink <= 0) { st.bt = 0; st.nextBlink = (p.talk ? 1.6 : 2.2) + Math.random() * (p.talk ? 3 : 4.5); if (Math.random() < 0.12) st.nextBlink = 0.35; }
-          if (st.bt >= 0) { st.bt += bdt; const t = st.bt; st.blink = t < 0.07 ? t / 0.07 : t < 0.11 ? 1 : Math.max(0, 1 - (t - 0.11) / 0.12); if (t > 0.23) { st.bt = -1; st.blink = 0; } }
+          if (st.bt >= 0) { st.bt += bdt; const t = st.bt; st.own = t < 0.07 ? t / 0.07 : t < 0.11 ? 1 : Math.max(0, 1 - (t - 0.11) / 0.12); if (t > 0.23) { st.bt = -1; st.own = 0; } }
         }
         st.lids += ((p.lids || 0) - st.lids) * Math.min(1, dt * 3);
         // the eyes: on what they look at (fast, as eyes move), or looking about in small jumps
@@ -1245,7 +1247,7 @@ vec2 hfEyeUv(vec2 uv) {
         if (LV.react && EXPR[LV.react]) jv += EXPR[LV.react].jaw * rw;
         st.jaw += (jv - st.jaw) * Math.min(1, dt * 18);
         LV.look = !!(p.look && p.look.isVector3);
-        live(dt, { blink: st.blink, yaw: fl.saccades ? st.ey : st.yaw, pitch: fl.saccades ? st.ep : st.pitch, jaw: st.jaw, lids: st.lids, talk, react: LV.react || null, reactW: rw, eased: false });
+        live(dt, { blink: st.own, yaw: fl.saccades ? st.ey : st.yaw, pitch: fl.saccades ? st.ep : st.pitch, jaw: st.jaw, lids: st.lids, talk, react: LV.react || null, reactW: rw, eased: false });
         return face.apply();
       },
       /* (1.1) turn the new things on or off later ({ teeth, visemes, wrinkles, wet, saccades, brows, light }); the
