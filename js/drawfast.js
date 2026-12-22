@@ -69,7 +69,8 @@ function dfUpload(gl,seq,values,textures){
     switch(e.k){
       case 1:if(u.cache[0]!==v)u.setValue(gl,v,textures);break;
       case 2:{if(e.v!==v){e.v=v;e.r=v&&typeof v==='object'?dfRec(v):null}const r=e.r;if(r===null){u._dfR=null;u.setValue(gl,v,textures);break}
-        if(r.ep!==DF.ep)dfLook(r);if(u._dfR===r&&u._dfV===r.ver)break;u.setValue(gl,v,textures);u._dfR=r;u._dfV=r.ver;break}
+        // (a single colour or point is looked at each time: a townsperson's eyes are placed as each part of them is drawn)
+        if(r.ep!==DF.ep||r.n<=4)dfLook(r);if(u._dfR===r&&u._dfV===r.ver)break;u.setValue(gl,v,textures);u._dfR=r;u._dfV=r.ver;break}
       case 3:case 4:{if(!v||!v.isTexture||v.isVideoTexture){u.setValue(gl,v,textures);break}
         if(!v._dfN){DF.tex.add(v);v._dfN=1}else v._dfN++;
         const unit=v._dfU||textures.allocateTextureUnit(),h=u.cache;if(h[0]!==unit){gl.uniform1i(u.addr,unit);h[0]=unit}
