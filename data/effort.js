@@ -1,7 +1,7 @@
 // Corley's Island build-time tracking, read as data by build.html and the master dashboard. Add a version entry when one ships.
 window.EFFORT = {
  "project": "Corley's Island",
- "updated": "2026-12-22T21:59:00Z",
+ "updated": "2026-12-22T22:45:00Z",
  "rateUsd": 100,
  "method": {
   "dh": "Developer hours without AI: what one experienced three.js developer would need to build each version's features by hand, judged feature by feature.",
@@ -330,9 +330,9 @@ window.EFFORT = {
   },
   {
    "d": "2026-12-22",
-   "dh": 118,
-   "act": 6,
-   "versions": 13
+   "dh": 125,
+   "act": 6.5,
+   "versions": 14
   }
  ],
  "extra": [
@@ -6354,6 +6354,15 @@ window.EFFORT = {
    "tris": 6268885,
    "chars": 3912690,
    "what": "Changing the Graphics level in play keeps the last view up while the new one gets ready, instead of locking the game up; Cedar Creek's shaders rest longer before they are first drawn; the load report says when the page arrived"
+  },
+  {
+   "v": 669,
+   "asked": "2026-12-22T09:19:00-06:00",
+   "live": "2026-12-22T16:45:28-06:00",
+   "dh": 7,
+   "tris": 6217422,
+   "chars": 3912690,
+   "what": "Townsfolk after the second PC photos: shoes are whole under wide trouser legs, nothing comes through a coat in a stride, flies stay closed under short sweaters, far fewer shirt slivers through hoodies, calmer brows"
   }
  ]
 };
