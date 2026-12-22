@@ -91,7 +91,9 @@ function townRegsTick(){const day=fuelDayNo(),h=townHour();
   for(const G of TOWN_REGS){if(G.p&&(G.p.dead||tf.people.indexOf(G.p)<0)){if(G.p.dead)G.gone=day;G.p.reg=null;G.p=null}
     if(G.p||G.gone===day)continue;
     if(G.id==='walt'&&neighborhood.morning()){neighborhood.regular(G);continue}
-    if(G.si!=null||G.nm){const p=tf.people.find(p=>p.room&&townRegAt(G,p.room)&&p.spot.staff&&!p.spot.band&&!p.reg&&!p.dead&&!p.hurt&&(!tfSeen(p.x,p.z,1.5)||Math.hypot(p.x-wk.x,p.z-wk.z)>30));if(p)townMake(p,G)}
+    if(G.si!=null||G.nm){const S=tf.people.filter(p=>p.room&&townRegAt(G,p.room)&&p.spot.staff&&!p.spot.band&&!p.reg&&!p.dead&&!p.hurt),
+        // (whoever stands there in that look already is them, not a second one beside them)
+        p=S.find(p=>p.body===G.look)||S.find(p=>!tfSeen(p.x,p.z,1.5)||Math.hypot(p.x-wk.x,p.z-wk.z)>30);if(p)townMake(p,G)}
     else if(h>=G.walk[0]&&h<G.walk[1]&&!(G.noSun&&townDow()===0)){const p=tfSpawnWalker(false);if(p)townMake(p,G)}}}
 // ---------- what Carry does near people: order at a counter, or talk ----------
 function townMenu(R){if(R.si===11&&neighborhood.social())return [...TOWN_MENU[11],['Saturday community pot',0,'p']];if(R.si!=null)return TOWN_MENU[R.si]||null;if(!/Brewing Co\.$/.test(R.nm||''))return null;

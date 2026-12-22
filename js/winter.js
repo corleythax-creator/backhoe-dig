@@ -388,6 +388,13 @@ function wnFeet(p,c,i){const k=p.wn.sk,[a,b,s,F,U,X]=WN_V;for(const e of ['l','r
     // (the ball of the foot is lower than the ankle: the sole's own way is up from that line)
     X.crossVectors(U,F).normalize();U.crossVectors(F,X);const q=WN_FT.pitch,C=Math.cos(q),S=Math.sin(q);s.copy(F).multiplyScalar(C).addScaledVector(U,S);U.multiplyScalar(C).addScaledVector(F,-S);const z=L/WN_FT.len;
     a.addScaledVector(U,-(WN_UP+WN_FT.up)*z).addScaledVector(s,WN_FT.fwd*z);WN_M.makeBasis(X.multiplyScalar(z*(p.uh?WN_FT.wideU:WN_FT.wide)),U.multiplyScalar(z),s.multiplyScalar(z*WN_FT.long));WN_M.setPosition(a);wnPut(k,WN_M)}}
+// on the way down and back up: the pair hung from the hand by their laces; stood in the snow by the bench till they are on
+function wnHeld(p,c,i){const w=p.wn,k=/^(k9|m|k7|cal_k)/.test(p.body)?'skh':'skf',V=WN_V,s=clamp(p.sc,0.7,1.05)*(WN_KID.test(p.body)?0.82:1),sx=Math.cos(p.yaw),sz=-Math.sin(p.yaw),fx=-sz,fz=sx;
+  if(!c.boneAt(i,'hand_r',V[0]))return;const down=w.st==='lace'||w.st==='unlace';if(down){V[0].set(p.x-sx*0.42+fx*0.35,p.y,p.z-sz*0.42+fz*0.35)}
+  // (hand_r is at the wrist: the knuckles a little under it; out from the leg, which is on their right, -x of their own)
+  else V[0].y-=0.07;
+  for(const e of [0,1]){const o=e?0.06:-0.055,a=down?0:e?0.35:0.12,h=down?0:0.43*s+e*0.035;WN_O.position.set(V[0].x+(down?sx*o*1.6:-sx*0.07)+fx*o*(down?0:0.8),V[0].y-h,V[0].z+(down?sz*o*1.6:-sz*0.07)+fz*o*(down?0:0.8));WN_O.rotation.set(a,p.yaw+(e?0.25:-0.15),0);WN_O.scale.setScalar(s);WN_O.updateMatrix();wnPut(k,WN_O.matrix);
+    if(!down){V[1].set(0,0.27,0.0).applyMatrix4(WN_O.matrix);wnLine(V[0],V[1],0.004)}}}
 // (wideU: round the fuller shoes of the close-up people)
 const WN_FT={len:0.139,pitch:0.285,up:0.08,fwd:0.012,wide:1.16,wideU:1.26,long:1.2};
 // everything they wear and hold, after the people are placed (tfDraw): p.wnC their crowd, p.wnI their place in it
@@ -400,6 +407,7 @@ function wnDraw(){if(!wn.ready)return;for(const k in wn.im)wn.im[k].count=0;cons
         const pt=clamp(-Math.asin(clamp((V[1].y-V[0].y)/0.62,-0.9,0.9)),-0.4,0.8);WN_O.rotation.set(pt,Math.atan2(dx,dz),0);WN_O.updateMatrix();wnPut('rod',WN_O.matrix);V[2].set(0,-0.006,0.62).applyMatrix4(WN_O.matrix);V[3].set(H[0],WN_ICE(),H[1]);wnLine(V[2],V[3],0.0014)}}
     if(i==null||i<0)continue;
     if(w.sk&&d2<4900)wnFeet(p,c,i);
+    else if(w.k==='skate'&&!w.run&&!w.sk&&d2<4900)wnHeld(p,c,i);
     if(w.k==='shovel'&&d2<8100){if(w.clip==='shovel'&&p.fk==='shovel'&&c.propAt(i,WN_M)){WN_M.multiply(WN_SHM);wnPut('shovel',WN_M)}
       else if(c.boneAt(i,'hand_r',V[0])){WN_O.position.set(V[0].x,V[0].y-0.12,V[0].z);WN_O.rotation.set(1.05,p.yaw,0);WN_O.scale.setScalar(1);WN_O.updateMatrix();wnPut('shovel',WN_O.matrix)}}
     if((w.clip==='skate'||w.clip==='skate_kid')&&d2<900){const u=(p.ct||0)/(p.wnD||1),h=u<0.5?0:1;if(w.sn!==h){w.sn=h;wnSnd(p,'skate')}}}

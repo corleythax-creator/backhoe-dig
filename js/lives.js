@@ -71,6 +71,8 @@ function lifeNow(id){const L=lifeOf(id);if(!L)return {s:'out',w:'out and about'}
 // tfLook's lean (townfolk.js): lower draws them. A counter's staff spot: whoever works it in their hours; a house: its
 // people while they are home; the streets, a car, a customer: those out and about. Never a hard no.
 function lifeScore(id,o){const L=lifeOf(id);if(!L||!o)return 0;const n=lifeNow(id).s,R=o.room;
+  // (once: there already, the next behind that counter or at that table is someone else, not them again)
+  if(R&&L[R.home?'home':'room']===R&&tf.people.some(q=>q.body===id&&(q.room===R||(q.go||q.goTo)&&(q.go||q.goTo).R===R)))return 60;
   if(R&&!R.home&&o.spot&&o.spot.staff)return L.room===R&&n==='work'?-100:n==='out'?0:60;
   if(R&&R.home)return L.home===R&&n==='home'?-100:n==='out'?20:60;
   return n==='out'?0:60}
