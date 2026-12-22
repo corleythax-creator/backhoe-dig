@@ -1,7 +1,7 @@
 // Corley's Island build-time tracking, read as data by build.html and the master dashboard. Add a version entry when one ships.
 window.EFFORT = {
  "project": "Corley's Island",
- "updated": "2026-12-22T16:38:00Z",
+ "updated": "2026-12-22T17:41:00Z",
  "rateUsd": 100,
  "method": {
   "dh": "Developer hours without AI: what one experienced three.js developer would need to build each version's features by hand, judged feature by feature.",
@@ -330,9 +330,9 @@ window.EFFORT = {
   },
   {
    "d": "2026-12-22",
-   "dh": 62,
-   "act": 3,
-   "versions": 6
+   "dh": 76,
+   "act": 3.5,
+   "versions": 7
   }
  ],
  "extra": [
@@ -6291,6 +6291,15 @@ window.EFFORT = {
    "tris": 6424619,
    "chars": 3895013,
    "what": "The Victorian house and Cedar Creek now get ready one small step at a time after the game loads, and wait for the graphics card to finish before they first show, to end the 1 to 2 second freezes after a reload."
+  },
+  {
+   "v": 662,
+   "asked": "2026-12-22T09:19:00-06:00",
+   "live": "2026-12-22T11:41:54-06:00",
+   "dh": 14,
+   "tris": 6357927,
+   "chars": 3895013,
+   "what": "Up close, townspeople no longer have dark smears at the mouth or jaw, blinks close where each person's lids meet, hair stays under hats, and brows and stubble look softer. All 32 people were rebuilt."
   }
  ]
 };
