@@ -1,7 +1,7 @@
 // Corley's Island build-time tracking, read as data by build.html and the master dashboard. Add a version entry when one ships.
 window.EFFORT = {
  "project": "Corley's Island",
- "updated": "2026-12-22T02:14:00Z",
+ "updated": "2026-12-22T05:46:00Z",
  "rateUsd": 100,
  "method": {
   "dh": "Developer hours without AI: what one experienced three.js developer would need to build each version's features by hand, judged feature by feature.",
@@ -324,9 +324,9 @@ window.EFFORT = {
   },
   {
    "d": "2026-12-21",
-   "dh": 31,
-   "act": 1,
-   "versions": 2
+   "dh": 121,
+   "act": 1.5,
+   "versions": 3
   }
  ],
  "extra": [
@@ -6222,6 +6222,15 @@ window.EFFORT = {
    "tris": 6232581,
    "chars": 3737794,
    "what": "Cedar Creek opens cleanly. The quick start works again for anyone who has played before, and shows the view at once while the 3D gets ready. The cabin now appears once the graphics card has it ready, so arriving early no longer waits on its shaders."
+  },
+  {
+   "v": 655,
+   "asked": "2026-12-21T21:09:00-06:00",
+   "live": "2026-12-21T23:46:11-06:00",
+   "dh": 90,
+   "tris": 5581229,
+   "chars": 3801557,
+   "what": "The Victorian house stands on the mainland lakefront: three floors, ten furnished rooms, two flights of stairs, attic and turret, porch and fenced garden. Doors open as you come up, fires burn, the piano plays, lamps follow the clock, and its indoor light follows the sun and season."
   }
  ]
 };
