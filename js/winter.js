@@ -193,7 +193,9 @@ const WN_TOPS=[[-11,568.6],[-24.5,568.6],[3,574]],WN_DOWN=[[-16.6,561.5],[-16.8,
 const wnR=(a,b)=>a+Math.random()*(b-a),wnAng=a=>Math.atan2(Math.sin(a),Math.cos(a));
 function wnY(x,z){const i=lkIceTop(x,z);return Math.max(baseHeight(x,z)+(z>562?tfLift(x,z):0),i>-1e8?WN_ICE():-1e9)+(x>-15.4&&x<-6.6&&z>545.4&&z<563.2?wnDeep(x,z)-0.03:0)}
 // someone new, in one of the looks that can do it (k: WN_CAST) least seen in town just now
-function wnPerson(k,x,z,not){const C=tf.chars,ids=WN_CAST[k].filter(id=>!(not&&not.test(id)));let b=-1,bs=1e9;for(let i=0;i<C.length;i++){if(!ids.includes(C[i].id)||tfOff(i))continue;const c=tf.M[C[i].id]&&tf.M[C[i].id].fg;if(!c||c===1||!c.clips)continue;const s=tf.use[i]+Math.random()+(wn.people.some(p=>p.body===C[i].id)?4:0);if(s<bs){bs=s;b=i}}
+function wnPerson(k,x,z,not){const C=tf.chars,ids=WN_CAST[k].filter(id=>!(not&&not.test(id)));let b=-1,bs=1e9;for(let i=0;i<C.length;i++){if(!ids.includes(C[i].id)||tfOff(i))continue;const c=tf.M[C[i].id]&&tf.M[C[i].id].fg;if(!c||c===1||!c.clips)continue;
+    // (never two of a look near each other: a face seen twice is nobody's)
+    if(wn.people.some(p=>p.body===C[i].id&&Math.hypot(p.x-x,p.z-z)<120))continue;const s=tf.use[i]+Math.random();if(s<bs){bs=s;b=i}}
   if(b<0)return null;const p=tfPerson({x,z});tf.use[p.ci]--;p.ci=b;p.body=C[b].id;tf.use[b]++;tfTwin(p);p.path=[[x,z]];p.y=wnY(x,z);p.vt=1.15+Math.random()*0.25;p.wn={k,st:'',t:0,clip:null,rate:1,tilt:0,roll:0};wn.people.push(p);return p}
 function wnFree(p){const w=p.wn;if(!w)return;if(w.seat)w.seat.who=null;if(w.h!=null)WN_HOLES[w.h].who=null;if(w.J&&w.J.who===p)w.J.who=null;p.sit=false;p.wn=null;p.path=null;p.carry=null;const i=wn.people.indexOf(p);if(i>=0)wn.people.splice(i,1)}
 function wnGone(p){wnFree(p);if(tf.people.includes(p))tfDrop(p)}
@@ -312,12 +314,14 @@ function wnJobs(dt){if((wn.jT=(wn.jT||0)-dt)>0){if(wn.wJob&&!wn.walks)if(wn.wJob
   if(!wn.walks){if(on&&SUB.yard&&!wn.wJob&&SUB.yard.some(y=>Math.hypot(y.hx-cx,y.hz-cz)<170))wn.wJob=wnWalks();return}
   if(on!==wn.wOn){wn.wOn=on;if(!on){wn.wa.visible=wn.wb.visible=false;for(const J of wn.jobs){J.no=-1;if(J.who)wnFree(J.who)}return}wn.wUp=1}if(!on)return;
   const h=townHour(),no=Math.floor((dn.t-new Date(dn.t).getTimezoneOffset()*60000)/86400000);let busy=0;for(const J of wn.jobs)if(J.who)busy++;
-  for(const J of wn.jobs){const Y=J.Y,far=Math.hypot(Y.hx-cx,Y.hz-cz),u=(Y.u*37.7+no*0.618)%1,at=u<0.6?7+u*6:15+(u-0.6)*9,S=J.L[0][0],M=J.L[1],hid=()=>far>110||wnHidden(M[0][0],M[0][1])&&wnHidden(M[1][0],M[1][1])&&wnHidden((M[0][0]+M[1][0])/2,(M[0][1]+M[1][1])/2);
+  // (the nearest first)
+  for(const J of [...wn.jobs].sort((a,b)=>Math.hypot(a.Y.hx-cx,a.Y.hz-cz)-Math.hypot(b.Y.hx-cx,b.Y.hz-cz))){const Y=J.Y,far=Math.hypot(Y.hx-cx,Y.hz-cz),u=(Y.u*37.7+no*0.618)%1,at=u<0.6?7+u*6:15+(u-0.6)*9,S=J.L[0][0],M=J.L[1],hid=()=>far>110||wnHidden(M[0][0],M[0][1])&&wnHidden(M[1][0],M[1][1])&&wnHidden((M[0][0]+M[1][0])/2,(M[0][1]+M[1][1])/2);
     if(J.no!==no){if(J.no>=0&&!hid())continue;if(J.who)continue;J.no=no;J.st=0;J.done=0;wn.wUp=1}
     // (left half done: someone else will finish it, once out of sight)
     if(J.st===1&&!J.who&&hid()){J.st=2;J.done=J.len;wn.wUp=1}
-    if(J.st||u>0.82||h<at)continue;
-    if(h-at<1.2){if(busy<3&&far<125&&rain<0.3&&wnHidden(S[0],S[1])){const p=wnPerson('shovel',S[0],S[1]);if(p){busy++;J.who=p;J.st=1;p.wn.J=J;p.wn.st='dig';p.wn.clip='shovel';J.done=hid()?wnR(0,J.len*0.3):0;wn.wUp=1}}}
+    // (some walks wait to be shoveled until you are about, any time of the day, so there is someone to see at it)
+    const late=u>0.5&&h>7&&h<18.3;if(J.st||u>0.82||h<at&&!late)continue;
+    if(late||h-at<1.2){if(busy<(late?2:3)&&far<125&&rain<0.3&&wnHidden(S[0],S[1])){const p=wnPerson('shovel',S[0],S[1]);if(p){busy++;J.who=p;J.st=1;p.wn.J=J;p.wn.st='dig';p.wn.clip='shovel';J.done=hid()?wnR(0,J.len*0.3):0;wn.wUp=1}}}
     else if(hid()){J.st=2;J.done=J.len;wn.wUp=1}}}
 function wnStepShovel(p,dt){const w=p.wn,J=w.J,B=0.98;
   if(w.st==='dig'){let S=J.L[1];if(J.done<J.L[0].len-0.01)S=J.L[0];const a=S[0],b=S[1],yaw=Math.atan2(b[0]-a[0],b[1]-a[1]),d=J.done-S.at-B,x=a[0]+Math.sin(yaw)*d,z=a[1]+Math.cos(yaw)*d;
@@ -353,7 +357,7 @@ function wnFill(all){const q=tf.q||1,want=wn.want=wnWant(),n=k=>wn.people.filter
   const kd=wn.kd=((wn.kd||0)+1)%4;
   if(kd<1&&n('skate')<ns){if(all||wnHidden(WN_RINK.x,WN_RINK.z)&&wnHidden(WN_RINK.x+10,WN_RINK.z)&&wnHidden(WN_RINK.x-10,WN_RINK.z)){const a=Math.random()*6.28,k=wnR(0.5,0.85),p=wnPerson('skate',...wnRim(a,k));if(p){p.wn.sk=/^(k9|m|k7|cal_k)/.test(p.body)?'skh':'skf';wnSt(p,'skate');p.wn.v=p.spd=1.5;p.wn.end=wnR(40,420);const t=wnRim(a-0.2,k);p.yaw=Math.atan2(t[0]-p.x,t[1]-p.z)}}
     else{const t=top();if(t){const p=wnPerson('skate',t[0],t[1]);if(p){wnSt(p,'in');p.yaw=Math.PI}}}}
-  else if(kd===1&&n('watch')<(ns>3?q>1?2:1:0)&&ok(-22.6,541.8)){const i=n('watch'),p=wnPerson('shovel',-22.6-i*0.8,541.4+i*0.5,WN_KID);if(p){p.wn.k='watch';p.wn.t=wnR(90,300);p.yaw=Math.atan2(WN_RINK.x-p.x,WN_RINK.z-p.z);if(!i)p.carry='cup'}}
+  else if(kd===1&&n('watch')<(ns>3?q>1?2:1:0)&&ok(-22.6,541.8)){const i=n('watch'),p=wnPerson('watch',-22.6-i*0.8,541.4+i*0.5);if(p){p.wn.t=wnR(90,300);p.yaw=Math.atan2(WN_RINK.x-p.x,WN_RINK.z-p.z);if(!i)p.carry='cup'}}
   else if(kd===2&&n('sled')<nd){const t=[WN_RUN.x+1.2+n('sled')*0.8,560+n('sled')*0.8];if(ok(...t)){const p=wnPerson('sled',...t);if(p){p.yaw=Math.PI;p.wn.runs=6+Math.floor(Math.random()*8);p.wn.sled={x:t[0],y:p.y,z:t[1]-0.6,yaw:Math.PI,tilt:0,rope:0};wnSt(p,'wait',wnR(1,5));p.wn.q=wn.qn=(wn.qn||0)+1}}}
   else if(kd===3&&n('fish')<nf){const i=WN_HOLES.findIndex(h=>!h.who&&ok(h[0],h[1]));if(i>=0){const H=WN_HOLES[i],a=H[2],p=wnPerson('fish',H[0]-Math.sin(a)*0.98,H[1]-Math.cos(a)*0.98);if(p){H.who=p;p.wn.h=i;p.wn.t=wnR(300,900);p.wn.clip='icefish';p.yaw=a}}}}
 // the lake's side of it stands while the rink's ice bears: tested at its middle and round it
