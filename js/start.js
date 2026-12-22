@@ -83,7 +83,7 @@ function loadStep(bad){if(LOADP.done)return;if(bad){loadEnd();return}const jsN=d
   // the last step, once all of that is done (LOADP.rest, when): the street's reflection takes its first picture
   // (forgetown.js stProbeDraw, six frames), so what it draws for the first time is drawn behind the cover; 15 s at most
   if(rest&&!LOADP.rest)LOADP.rest=now;
-  const done=rest&&(!(typeof stProbeWait==='function'&&stProbeWait())&&!(typeof stBakeWait==='function'&&stBakeWait())||now-LOADP.rest>15000)||now>LOADP.cap*1000||LOADP.err&&now-LOADP.errT>4000;
+  const done=rest&&(!(typeof stProbeWait==='function'&&stProbeWait())&&!(typeof stBakeWait==='function'&&stBakeWait())&&!(typeof victorian==='object'&&victorian.wait())||now-LOADP.rest>15000)||now>LOADP.cap*1000||LOADP.err&&now-LOADP.errT>4000;
   if(js>=1&&!LOADP.tJ)LOADP.tJ=now;if(LOADP.goal!==undefined&&al>=at&&!LOADP.tA)LOADP.tA=now;
   let p=45*js+30*a*(game?1:.8)+25*w;
   if(LOADP.pace){const q=LOADP.pace,t=q[0]+q[1]+q[2]+q[3],tail=LOADP.rest?Math.min(1,(now-LOADP.rest)/Math.max(500,LOADP.paceTail||3000)):0;p=100*(q[0]*js+q[1]*a*(game?1:.8)+q[2]*w+q[3]*tail)/t}
@@ -128,6 +128,7 @@ function loadSteps(js,jsN,al,at,done){const W=typeof warmAll!=='undefined'?warmA
   row('town',"Town's buildings",loadTownIn(),typeof bf!=='undefined'&&bf.lots.length?`${bf.lots.length}`:'');
   const bq=typeof brQ!=='undefined'?brQ.length:0;row('bridges',"Bridges' and docks' pictures",typeof brBusy==='function'&&!brBusy()&&LOADP.warm,bq?`${bq} left`:'');
   if(typeof stProbeCan==='function'&&stProbeCan())row('street','Street in the shop windows',!stProbeWait(),'');
+  if(typeof victorian==='object'&&!LOADP.vic&&victorian.wait())LOADP.vic=1;if(LOADP.vic)row('manor','The Victorian house',!victorian.wait(),'');
   let cur=done?-1:rows.findIndex(r=>!r[1]);
   const ul=document.getElementById('startLoadSteps'),h=rows.map(([nm,ok,t],i)=>`<li class="${ok?'ok':i===cur?'now':''}"><b>${nm}</b><span>${t}</span></li>`).join('');
   if(ul.dataset.h!==h){ul.dataset.h=h;ul.innerHTML=h}}

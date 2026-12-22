@@ -185,14 +185,22 @@ float vhN(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);vec4 h=fract(sin(ve
   const picsIn=async()=>{const t0=performance.now();while(performance.now()-t0<20000&&[...pics.values()].some(t=>!t.image||!(t.image.width||t.image.length)))await new Promise(r=>setTimeout(r,100))};
   function load(d){if(S.busy||S.err>2)return;const run=async(f,next)=>{S.busy=true;const t0=performance.now();try{await f();S.step=next;pfMark(next===1?'Victorian house in':'Victorian house furnished',t0,`${Math.round(d/FT)} ft off, ${renderer.info.programs.length} shaders`)}catch(e){S.err++;console.warn('Victorian house:',e);setTimeout(()=>S.busy=false,8000);return}S.busy=false};
     const ready=g=>new Promise(r=>bring(g,r)),mark=async(n,f)=>{const t=performance.now();await f();pfMark('Victorian house '+n+' read',t)};
-    if(S.step===0&&d<300)run(async()=>{await mark('light',lightLoad);await mark('walls',buildHouse);await mark('pictures',picsIn);await ready([part.out,part.leaves,part.f0,part.f1,part.f2])},1);
-    else if(S.step===1&&d<130)run(async()=>{await mark('furniture',buildThings);await mark('furniture pictures',picsIn);await ready([part.tout,part.t0,part.t1,part.t2])},2)}
+    if(S.step===0&&d<300)run(async()=>{await mark('light',lightLoad);await mark('walls',buildHouse);await mark('pictures',picsIn);for(const g of [[part.out,part.leaves],[part.f0],[part.f1],[part.f2]])await ready(g)},1);
+    else if(S.step===1&&d<130)run(async()=>{await mark('furniture',buildThings);await mark('furniture pictures',picsIn);for(const g of [[part.t0],[part.t1],[part.t2,part.tout]])await ready(g)},2)}
   // ---------- each frame ----------
   const V=new T.Vector3(),W=new T.Vector3(),inv=new T.Matrix4();let mixT=0;
   // the lamps by the clock: lit from dusk, most put out for the night, a low light by day
   function lampWant(){const h=townHour(),dark=1-ss(-3,7,dn.el);return dark*(h>5.4&&h<23.4?1:.3)+(1-dark)*.4}
-  function shown(){const c=V,dx=Math.max(0,Math.abs(c.x-.5)-7),dz=Math.max(0,Math.abs(c.z-.5)-7),d=Math.hypot(dx,dz,Math.max(0,c.y-12)),near=(LITE()?14:34)*(TU.vicRooms??1),fl=c.y<4.1?0:c.y<7.4?1:2,inn=d<.01&&Math.abs(c.x)<8;
-    for(let i=0;i<3;i++){const on=inn?Math.abs(i-fl)<2:d<near*(i===2?.7:1);part['f'+i].visible=on;part['t'+i].visible=on&&S.step>1}
+  // the first time a floor is shown its parts come in a few a frame (all together was a 0.17 s frame on the owner's PC),
+  // from a little further off than it is seen: until then the window panes are dark. At once indoors and behind the
+  // loading cover
+  const NEW=new Map(),FEW=5;
+  function show(k,d,near,now){const g=part[k];if(NEW.get(g)===0){g.visible=now||d<near;return}
+    if(!now&&d>=near+10){g.visible=false;return}
+    let q=NEW.get(g);if(!q){q=[];g.traverse(o=>{if(o.isMesh&&o.visible)q.push(o)});for(const o of q)o.visible=false;NEW.set(g,q)}
+    g.visible=true;for(let i=now||!LOADP.done?q.length:FEW-NEW.n;i>0&&q.length;i--){q.pop().visible=true;NEW.n++}if(!q.length)NEW.set(g,0)}
+  function shown(){NEW.n=0;const c=V,dx=Math.max(0,Math.abs(c.x-.5)-7),dz=Math.max(0,Math.abs(c.z-.5)-7),d=Math.hypot(dx,dz,Math.max(0,c.y-12)),near=(LITE()?14:34)*(TU.vicRooms??1),fl=c.y<4.1?0:c.y<7.4?1:2,inn=d<.01&&Math.abs(c.x)<8;
+    for(let i=0;i<3;i++){const n=inn?(Math.abs(i-fl)<2?1:-99):near*(i===2?.7:1);show('f'+i,d,n,inn&&n>0);if(S.step>1)show('t'+i,d,n,inn&&n>0);else part['t'+i].visible=false}
     part.tout.visible=S.step>1&&d<90;part.leaves.visible=d<120;
     // from further off a window is a dark pane by day and a lit one at night
     if(S.glow){const k=ss(near*.72,near*.98,d),m=S.glow.material,l=Math.min(1,L.lamp*1.05);S.glow.visible=!inn&&k>.01;m.opacity=k;const n=l>.4?(l-.3):0,a=Math.min(1,(hemiL0.intensity/Math.PI)*.35);m.color.setRGB(.1*a+n*1,.11*a+n*.68,.13*a+n*.34)}
@@ -207,11 +215,18 @@ float vhN(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);vec4 h=fract(sin(ve
     const note=(f,at,len,v)=>{const o=actx.createOscillator(),g=sndGain(0,out);o.frequency.value=f;o.connect(g);g.gain.setValueAtTime(0,t+at);g.gain.linearRampToValueAtTime(v,t+at+.008);g.gain.exponentialRampToValueAtTime(.0008,t+at+len);o.start(t+at);o.stop(t+at+len+.05)};
     q[0].forEach((m,i)=>[1,2,3].forEach(h=>note(hz(m)*h,i?.28+i%2*.28:0,1.6/h,.09/h/h)));q[1].forEach((m,i)=>[1,2,3].forEach(h=>note(hz(m)*h,i*.28,1.4/h,.15/h/h)))}
   function use(){if(S.step<2||!vicYard(wk.x,wk.z))return null;W.set(wk.x,wk.y,wk.z).applyMatrix4(inv);const p=P.uses.find(u=>u.kind==='piano'&&Math.hypot(W.x-u.x,W.z-u.z)<1.5&&W.y>F1-.5&&W.y<F2-1);return p?{lbl:say('vicPiano'),run:piano}:null}
-  function tick(dt){if(!LOADP.done)return;const c=camera.position,d=Math.hypot(c.x-VIC_YARD.x,c.z-VIC_YARD.z);load(d);if(S.ahead){drawAhead();return}
+  // (opening the game close by, where you left off: it is made behind the loading cover, which waits for it, start.js
+  // loadStep, 15 s at most. NIGH is its yard and the street before it: the marina, where a first visit starts, is 82 m off, and
+  // from there or anywhere else loading never touches it)
+  const NIGH=55;
+  const away=()=>{const c=camera.position,f=p=>Math.hypot(p.x-VIC_YARD.x,p.z-VIC_YARD.z);return LOADP.done?f(c):Math.min(f(c),wk.inside?1e9:f(wk))};
+  function wait(){return S.step<2&&S.err<3&&!document.hidden&&away()<NIGH}
+  function tick(dt){const c=camera.position,d=away();if(!LOADP.done&&(d>=NIGH||!LOADP.gameT))return;load(d);// (behind the cover it draws only once the game's own shaders are through, main.js loadHold)
+    if(S.ahead){if(!loadHold())drawAhead();return}
     if(S.step<1)return;root.visible=d<420;if(!root.visible)return;
     root.updateMatrixWorld();inv.copy(root.matrixWorld).invert();U.uVhM.value.copy(inv);V.copy(c).applyMatrix4(inv);
     const w=lampWant();L.lamp+=(w-L.lamp)*Math.min(1,dt*1.2);if(Math.abs(w-L.lamp)<.01)L.lamp=w;U.uVhL.value=L.lamp*(TU.vicLamp??1);
     if(L.at>=0)mixGo(2.5);else if((mixT-=dt)<0){mixT=d<60?.5:3;mixWant();if(far(L.want,L.w)>.03)mixStart()}
     if(S.cast)S.cast.castShadow=d<110;for(const k of ['out'])part[k].visible=true;shown();if(d<60){doorTick(dt);cedarArt.FU.uT.value=(cedarArt.FU.uT.value+dt)%600}}
-  return {tick,use,root,get step(){return S.step},S,L,U,part,doors,mats,
+  return {tick,use,wait,root,get step(){return S.step},S,L,U,part,doors,mats,
     /** the world place of a point of the house (tests) */at:(x,y,z)=>new T.Vector3(x,y,z).applyMatrix4(root.matrixWorld)}})();
