@@ -512,12 +512,12 @@ diffuseColor.rgb=mix(diffuseColor.rgb*(1.-.2*uPk),vec3(.6,.62,.66)*(.88+.2*c),sn
   // arriving meanwhile froze 4.9 s, the first draw waiting behind them). Its shaders and pictures are made, then each
   // part is drawn once out of sight, a few milliseconds' worth a frame, then the place appears. Behind the loading cover the load does this
   // itself, and the quick start builds its shaders before its first picture. shown: 0 being made, 1 drawing ahead, 2 in
-  let idle=0,snowT=0,shown=0,ahead=null,making=null,makeT=0;
+  let close=false,idle=0,snowT=0,shown=0,ahead=null,making=null,makeT=0;
   function ready(){
     if(typeof gpuWarm!=='function'||!LOADP.done){scene.add(root);shown=2;return}
-    const t0=performance.now(),look=()=>{if(warmPend(root)===2&&performance.now()-t0<60000)return setTimeout(look,250);
-      scene.add(root);ahead={all:[]};root.traverse(o=>{if(o.isMesh||o.isPoints||o.isLine||o.isSprite)ahead.all.push(o)});shown=1};
-    gpuWarm(root).then(look,look)}
+    const t0=performance.now(),look=R=>{if(warmPend(root)===2&&performance.now()-t0<60000)return setTimeout(look,250,R);
+      scene.add(root);ahead={all:[],R};root.traverse(o=>{if(o.isMesh||o.isPoints||o.isLine||o.isSprite)ahead.all.push(o)});shown=1};
+    warmSlow(root,'Cedar Creek',()=>close).then(look,()=>look())}
   function drawAhead(near){
     root.visible=true;ahead.now=near;
     if(aheadStep(ahead,o=>{const up=[];for(let p=o.parent;p&&p!==root;p=p.parent)if(!p.visible){p.visible=true;up.push(p)}try{warmNearOne(o)}catch(e){}for(const p of up)p.visible=false},o=>o)){pfMark('Cedar Creek drawn unseen',ahead.t,aheadSay(ahead));shown=2}
@@ -526,9 +526,10 @@ diffuseColor.rgb=mix(diffuseColor.rgb*(1.-.2*uPk),vec3(.6,.62,.66)*(.88+.2*c),sn
     const inWoods=ctxFoot()&&wk.x>88&&wk.x<165&&wk.z>769&&wk.z<843;
     if(document.body.classList.contains('cedar-woods')!==inWoods)document.body.classList.toggle('cedar-woods',inWoods);
     if(!docked())cast=null;
-    const p=camera.position,near=Math.hypot(p.x-102,p.z-803)<165;
+    const p=camera.position,near=close=Math.hypot(p.x-102,p.z-803)<165;
     // (built out of sight a quarter minute into play, or when you get here first, then shown once it is ready: below)
-    if(!built){if(!near&&!(typeof LOADP==='object'&&LOADP.done&&(idle+=dt)>15))return;making=build();makeT=performance.now()}
+    // (and after the Victorian house if that is coming in: one at a time, the nearer first)
+    if(!built){if(!near&&!(typeof LOADP==='object'&&LOADP.done&&(idle+=dt)>15&&!(typeof victorian==='object'&&victorian.S.busy)))return;making=build();makeT=performance.now()}
     if(making){const t0=performance.now(),slow=typeof gpuWarm==='function'&&LOADP.done;let r;
       do r=making.next();while(!r.done&&!(slow&&performance.now()-t0>3));
       if(!r.done)return;making=null;root.visible=false;if(slow)pfMark('Cedar Creek built',makeT);ready()}
