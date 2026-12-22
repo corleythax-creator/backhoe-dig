@@ -198,7 +198,7 @@ function plyStart(){const L=plySaved();if(!L)return false;
 function plyBusy(on){ply.busy=on;const e=ply.panel&&ply.panel.querySelector('#plyBusy');if(e)e.textContent=on?'Building…':''}
 function plyApply(look){const gen=++ply.gen;ply.look=look;plyBusy(true);
   return plyBuild(look).then(async g=>{if(gen!==ply.gen)return plyDispose(g);
-    try{if(typeof gpuWarm==='function'){walker.add(g);g.visible=false;await gpuWarm(g);walker.remove(g);g.visible=true}}catch(e){}
+    try{if(typeof gpuWarm==='function'){walker.add(g);g.visible=false;await gpuWarm(g,true);walker.remove(g);g.visible=true}}catch(e){}
     if(gen!==ply.gen)return plyDispose(g);plySwap(g);plyBusy(false)},e=>{console.warn('look',e);if(gen===ply.gen)plyBusy(false)})}
 function plySwap(g){const old=wkMdl.g;if(old){walker.remove(old);if(old.name==='player')plyDispose(old)}
   if(typeof gun==='object'){gun.headOff=null;gun.vmBody=null}wkMdlSetup(g)}
