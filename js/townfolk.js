@@ -183,12 +183,13 @@ function tfSkinLook(M,id){if(!M||M.userData.tfLook||!M.isMeshStandardMaterial)re
       sh.fragmentShader=sh.fragmentShader.replace('#include <common>','#include <common>\nvarying float vTfTop,vTfCl;').replace('#include <color_fragment>',''+(sh.fragmentShader.includes('float hfInHair()')?'if(vTfCl<0.5&&hfInHair()<0.5)diffuseColor.rgb*=uTfUp/(1.0+diffuseColor.rgb*(uTfUp-1.0));':'')+'if(vTfTop>1.5)diffuseColor.rgb=vec3(uTfAdd+dot(diffuseColor.rgb,vec3(0.2126,0.7152,0.0722)));\n#include <color_fragment>')}
     // Human Forge's pictures are read as sRGB by the card; the game's own colour step (core.js) took them from sRGB once more,
     // which turned skin and shut eyelids orange, lips red and coats maroon: three.js's own step for these people
-    if(cl||cw)sh.fragmentShader=sh.fragmentShader.replace('#include <color_fragment>',SC0.color_fragment)};
+    // (the light people of Low and Medium too)
+    sh.fragmentShader=sh.fragmentShader.replace('#include <color_fragment>',SC0.color_fragment)};
   M.customProgramCacheKey=()=>(ck?ck.call(M):'')+'|tfLook2';M.needsUpdate=true;return M}
 // The jacket or sweater of each look, marked on its mesh (the garment that covers most of the chest, by
 // its fabric; a close-up's in the third byte of _CLOTH, a crowd's as 2 added to u, and 4 on other clothes, as a crowd has no attribute to spare), and its mean colour, so it can be given another: more people are about than looks (32), and two
 // of one look side by side were the same person twice (tfTopOf). A suit, or a top whose cloth is the trousers' too, stays.
-const TF_TOPS=['#7e3f39','#466880','#94794c','#5c6a4a','#a39b8b','#5b566e','#8a5c40','#4a706d','#747e86','#46587a'].map(c=>[1,3,5].map(i=>(parseInt(c.slice(i,i+2),16)/255)**2.2)).map(c=>({r:c[0],g:c[1],b:c[2]})),TF_TOP1=new THREE.Vector3(0,0,0),tfTops={},tfSkinUp={},TF_SKIN_L=0.07;
+const TF_TOPS=['#7e3f39','#466880','#94794c','#5c6a4a','#a39b8b','#5b566e','#8a5c40','#4a706d','#747e86','#46587a'].map(c=>[1,3,5].map(i=>(parseInt(c.slice(i,i+2),16)/255)**2.2)).map(c=>({r:c[0],g:c[1],b:c[2]})),TF_TOP1=new THREE.Vector3(0,0,0),tfTops={},tfSkinUp={};
 function tfTopMark(g,H,uv){const C=g.attributes.hfCloth,P=g.attributes.position,X=g.index;if(!C||C.itemSize!==4||!P||!X)return null;const a=C.array,n=P.count,N={},L={};let lb=0;
   for(let i=0;i<n;i++){const k=a[i*4],y=P.getY(i)/H;if(!k)continue;if(y>0.62&&y<0.78)N[k]=(N[k]||0)+1;if(y<0.2&&y>0.1){lb++;L[k]=(L[k]||0)+1}}
   let f=0;for(const k in N)if(!f||N[k]>N[f])f=+k;if((L[f]||0)>lb*0.1)f=0;
@@ -202,8 +203,6 @@ function tfTopSet(id,t){const G=t.lods.md||t.lods.hi||Object.values(t.lods)[0],H
   try{const c=document.createElement('canvas'),S=c.width=c.height=256,x=c.getContext('2d',{willReadFrequently:true});x.drawImage(im,0,0,S,S);const D=x.getImageData(0,0,S,S).data,U=G.attributes.uv,A=G.userData.tfTop,m=[0,0,0],hr=t.hair&&t.hair.rect;let n=0,sl=0,sn=0;if(!A)return;const at=(u,w)=>(Math.min(S-1,Math.max(0,(t.tex.flipY?1-w:w)*S|0))*S+Math.min(S-1,Math.max(0,u*S|0)))*4,ln=v=>Math.pow(v/255,2.2);
     for(let i=0;i<U.count;i+=2){const u=U.getX(i)-2*A[i],w=U.getY(i),q=at(u,w);if(A[i]===1){for(let j=0;j<3;j++)m[j]+=ln(D[q+j]);n++}
       else if(!A[i]&&!(hr&&u>=hr[0]&&u<=hr[2]&&w>=hr[1]&&w<=hr[3])){sl+=ln(D[q])*0.2126+ln(D[q+1])*0.7152+ln(D[q+2])*0.0722;sn++}}
-    // (very dark skin a little lighter than its picture: in the winter light it lost its features)
-    if(sn>20)tfSkinUp[id]=clamp(TF_SKIN_L/(sl/sn),1,2);
     if(n<20)return;for(let j=0;j<3;j++)m[j]/=n;const l=Math.max(0.006,m[0]*0.2126+m[1]*0.7152+m[2]*0.0722);
     // (a dark one's shades drawn closer to its mean (a, added to each): brought up to a lighter colour, differences too small to see in black cloth came out as pale patches)
     const v=clamp(l/0.07,0.2,1);tfTops[id]={l,a:l*(1-v)/v,k:TF_TOPS.map(c=>new THREE.Vector3(c.r*v/l,c.g*v/l,c.b*v/l))}}catch(e){}}
