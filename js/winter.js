@@ -365,13 +365,20 @@ function wnFill(all){const q=tf.q||1,want=wn.want=wnWant(),n=k=>wn.people.filter
   else if(kd===3&&n('fish')<nf){const i=WN_HOLES.findIndex(h=>!h.who&&ok(h[0],h[1]));if(i>=0){const H=WN_HOLES[i],a=H[2],p=wnPerson('fish',H[0]-Math.sin(a)*0.98,H[1]-Math.cos(a)*0.98);if(p){H.who=p;p.wn.h=i;p.wn.t=wnR(300,900);p.wn.clip='icefish';p.yaw=a}}}}
 // the lake's side of it stands while the rink's ice bears: tested at its middle and round it
 function wnBears(){const R=WN_RINK;for(const [x,z] of [[R.x,R.z-R.b],[R.x-R.a,R.z],[R.x+R.a,R.z],[R.x,R.z+R.b*0.8],[R.x,R.z],[WN_HOLES[2][0],WN_HOLES[2][1]]])if(!(lkSheetAt(x,z)>0.9))return false;return true}
+// behind the loading cover (main.js loadMadeTick, v670), when the ice or the snow will want it: made in play, its first drawing
+// froze the owner's PC up to 4.1 s (row 1030)
+function wnLoad(){if(wn.ready||(TU.winterLife??1)<=0||!gfxCur.forge)return;if(!wn.look){wn.look=1;wn.bear=wnBears();wn.snow=snowPack()>0.3}
+  if(!wn.job){if(!(wn.bear&&Math.hypot(wk.x-WN_RINK.x,wk.z-WN_RINK.z)<300||wn.snow))return;wn.job=wnBuild()}
+  for(const t=performance.now();!wn.built&&performance.now()-t<12;)if(wn.job.next().done)wnBuilt()}
+const wnMaking=()=>!!wn.job&&!wn.ready;
+function wnBuilt(){wn.built=1;scene.add(wn.g,wn.ig);wn.g.visible=wn.ig.visible=false;Promise.all([gpuWarm(wn.g),gpuWarm(wn.ig)]).then(()=>{wn.ready=1})}
 function wnTick(dt){dt=Math.min(dt,0.1);
   for(const p of wn.people.slice())if(!tf.people.includes(p)||p.dead||!p.wn){if(p.wn){const w=p.wn;if(w.seat)w.seat.who=null;if(w.h!=null)WN_HOLES[w.h].who=null;if(w.J)w.J.who=null;p.wn=null}const i=wn.people.indexOf(p);if(i>=0)wn.people.splice(i,1)}
   const can=(TU.winterLife??1)>0&&tf.on&&!!gfxCur.forge&&LOADP.done&&tf.F&&tf.F.st===2;if(!can){if(wn.g&&wn.g.visible){wn.g.visible=false;wnSolid(false)}if(wn.ig)wn.ig.visible=false;for(const p of wn.people.slice())wnGone(p);if(wn.walks){wn.wa.visible=wn.wb.visible=false;wn.wOn=null}return}
   const cx=camera.position.x,cz=camera.position.z,d=Math.hypot(cx-WN_RINK.x,cz-WN_RINK.z);if((wn.t-=dt)<=0){wn.t=1;wn.bear=wnBears();wn.snow=snowPack()>0.3}
   // made the first time either is wanted: a piece a frame, its shaders built before it is shown
   if(!wn.job&&(wn.bear&&d<300||wn.snow)&&performance.now()-PF_BOOT.done>(d<160?2500:12000))wn.job=wnBuild();
-  if(wn.job&&!wn.built){if(wn.job.next().done){wn.built=1;scene.add(wn.g,wn.ig);wn.g.visible=wn.ig.visible=false;Promise.all([gpuWarm(wn.g),gpuWarm(wn.ig)]).then(()=>{wn.ready=1})}return}
+  if(wn.job&&!wn.built){if(wn.job.next().done)wnBuilt();return}
   if(!wn.ready)return;wn.ig.visible=true;
   const lake=wn.bear&&d<420;if(lake!==wn.g.visible){wn.g.visible=lake;wnSolid(lake);if(!lake)for(const p of wn.people.slice())if(p.wn.k!=='shovel')wnGone(p)}
   if(lake){const dark=propLampU.uK.value;wn.bulb.emissiveIntensity=dark*1.7;wn.glow.emissiveIntensity=dark*1.1;
