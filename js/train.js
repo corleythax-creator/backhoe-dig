@@ -22,13 +22,18 @@ function trnMtn(r,a){const t=Math.pow(Math.max(0,(r-790)/290),1/0.85),env=ss(0,0
   const n=(1-Math.abs(Math.sin(a*7+r*0.013)))*0.5+(1-Math.abs(Math.sin(a*17+r*0.031+1.3)))*0.3+(1-Math.abs(Math.sin(a*37-r*0.05+2.1)))*0.2;
   return WATER-6+env*(0.45+0.55*side)*(30+240*n*n)}
 
-// the far haze: like the mountains these draw without the fog; they fade toward its colour instead, more as the fog
-// closes in (rain), less as the map editor pushes it back
-const trnHazeU={value:0.45};
-function trnHaze(m){m.fog=false;m.onBeforeCompile=s=>{s.uniforms.uHz={value:scene.fog.color};s.uniforms.uHk=trnHazeU;
-  s.fragmentShader=s.fragmentShader.replace('void main() {','uniform vec3 uHz;uniform float uHk;\nvoid main() {')
-    .replace('#include <fog_fragment>','gl_FragColor.rgb=mix(gl_FragColor.rgb,uHz,uHk);')};
-  m.customProgramCacheKey=()=>'trnHaze';trn.mats.push(m);return m}
+// the far haze: like the mountains these draw without the fog and take the mountains' own haze (mountains.js MTN_HAZE:
+// thicker with distance, in rain too), so a train is as clear or as faint as the shore behind it
+function trnHaze(m){m.fog=false;m.onBeforeCompile=s=>{Object.assign(s.uniforms,MTN_U);
+  s.vertexShader='varying vec3 vTrnP;\n'+s.vertexShader.replace('#include <project_vertex>',`#include <project_vertex>
+  {vec4 tp=vec4(transformed,1.0);
+  #ifdef USE_INSTANCING
+    tp=instanceMatrix*tp;
+  #endif
+  vTrnP=(modelMatrix*tp).xyz;}`);
+  s.fragmentShader='uniform vec3 uSun,uSunC,uHaze;uniform float uHzD,uHzB,uGlow;varying vec3 vTrnP;\n'+s.fragmentShader
+    .replace('#include <fog_fragment>',MTN_HAZE('vTrnP'))};
+  m.customProgramCacheKey=()=>'trnHaze2';trn.mats.push(m);return m}
 
 // ---- the line: samples every 4 m along the arc, its ends curving out to the tunnel portals ----
 (function(){const n=Math.ceil((TRN_A1-TRN_A0)*TRN_R/4),A=[],R=[];
@@ -144,7 +149,6 @@ function trainTick(dt){const M=trnMeshes(),cnt={};for(const k of TRN_TYPES)cnt[k
   // fetched once the camera is within 500 m of the line (trnNear): from the mesa it is 800 m off, the boxes in the haze
   if(mdl.want&&trnNear())trnModels();const want=!!(mdl.want&&trn.glb);
   if(trn.glbOn!==want){trn.glbOn=want;for(const t of TRN_TYPES){const im=M[t],G=want&&trn.glb[t];[im.geometry,im.material]=G||im.userData.box}}
-  trnHazeU.value=clamp(0.42+0.7*(1-scene.fog.far/(760*gfxFog)),0.2,0.97);
   const v=TU.trSpeed,P=Math.max(TU.trEvery,(trn.L+TRN_LMAX)/v+20),t=Date.now()/1000,K=Math.floor(t/P),night=1-dayKU.value;let nl=0,nb=0,nw=0;trn.live=[];
   const lit=(TU.trLights??1)>0.5&&night>0.05,winK=lit?clamp((Math.abs(Math.hypot(camera.position.x,camera.position.z)-TRN_R)-6)/25,0,1):0;
   for(const k of trn.runs.keys())if(k<K-1)trn.runs.delete(k);

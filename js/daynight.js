@@ -62,7 +62,7 @@ function dnKey(tab,h,col,out){if(h<=tab[0][0])return out.setHex(tab[0][col]);
   for(let i=1;i<tab.length;i++)if(h<tab[i][0]){const a=tab[i-1],b=tab[i],u=(h-a[0])/(b[0]-a[0]);return out.copy(dnCa.setHex(a[col])).lerp(dnCb.setHex(b[col]),u)}
   return out.setHex(tab[tab.length-1][col])}
 const DAY={bg:new THREE.Color(0xbfd2dd),hemiI:0.5,lum:1,fogK:1,cloud:new THREE.Color(1,1,1)};
-const DN_HOR0=new THREE.Color(0xbfd2dd),dnHemiSky=new THREE.Color(),dnHemiGnd=new THREE.Color(),dnMoonC=new THREE.Color(0x9db3dc),
+const dnHemiSky=new THREE.Color(),dnHemiGnd=new THREE.Color(),dnMoonC=new THREE.Color(0x9db3dc),
   dnSunC=new THREE.Color(),dnMoonDir=new THREE.Vector3(),dnWarm=new THREE.Color(1,0.72,0.4);
 
 // ---------- lamps: halos round the lit heads and the light they throw on the ground (FAM_LAMPS, family.js) ----------
@@ -221,9 +221,6 @@ function dnTick(dt){
   scene.background.copy(DAY.bg);scene.fog.color.copy(DAY.bg);if(hemiL0)hemiL0.intensity=DAY.hemiI*LI;
   // the map editor pushes the haze back as its camera pulls away, so the island never fades into the sky
   if(edOn||bench.on){const k=edOn?Math.max(1,ed.dist/300):1;scene.fog.near=90*k;scene.fog.far=760*gfxFog*k;sky.material.color.setRGB(1,1,1);skySunVis.value=1}else scene.fog.near=90;
-  // the mountains take the horizon's light, the far range all of it
-  dnCa.copy(skyU.uHor.value);dnCa.r/=DN_HOR0.r;dnCa.g/=DN_HOR0.g;dnCa.b/=DN_HOR0.b;
-  if(MTN_MATS[0])MTN_MATS[0].emissive.setHex(0x6a7686).multiply(dnCa);if(MTN_MATS[1])MTN_MATS[1].color.copy(dnCa);
   // lamps, windows and headlights come on as the sun goes down
   const lamp=1-ss(-5,2,h),win=1-ss(-7,1,h),ll=TU.lampLight;
   famGlowMat.color.setScalar(0.65+0.35*lamp);famWinMat.emissive.copy(dnWarm).multiplyScalar(0.7*win*Math.min(1.5,ll));

@@ -27,6 +27,9 @@ function snowPack(){if(typeof seasonColdDay!=='function')return 0;const d=season
 const SNOW_GLSL=`{if(uSeason.w*uSnK>0.001){vec3 snU=normalize((viewMatrix*vec4(0.0,1.0,0.0,0.0)).xyz);float snUp=clamp(dot(normalize(normal),snU),0.0,1.0);
   vec3 snW=cameraPosition+(-vViewPosition)*mat3(viewMatrix);float snN=0.55*snVN(snW.xz*2.3)+0.45*snVN(snW.xz*0.6+4.1);
   float snT=step(1.5,uSnK),snS=smoothstep(0.7-0.5*uSeason.w,0.85-0.3*uSeason.w,snN)*smoothstep(0.1,0.38,uSeason.w)*smoothstep(mix(0.55,0.12,snT),mix(0.9,0.55,snT),snUp)*min(uSnK,1.0);
+  // (Dec 22) a wood further off is grey twigs and dark boughs with snow among them: left as white as a near branch, its
+  // thin bright twigs broke up into speckles from across the bay
+  snS*=1.0-0.66*step(1.1,uSnK)*smoothstep(14.0,120.0,length(vViewPosition));
   diffuseColor.rgb=mix(diffuseColor.rgb,vec3(0.9,0.92,0.96),snS*0.92);
   // (item 220) snow sparkles in low sun: here and there a crystal faces you and flashes, changing as you move
   if(uSnSp>0.001){float spD=length(vViewPosition);if(spD<32.0){float spQ=64.0/exp2(floor(log2(max(1.0,spD*0.3))));vec3 spV=normalize(vViewPosition);
@@ -36,7 +39,7 @@ const SNOW_GLSL=`{if(uSeason.w*uSnK>0.001){vec3 snU=normalize((viewMatrix*vec4(0
 const SNOW_VN=`float snH(vec2 c){return fract(sin(dot(c,vec2(12.9898,78.233)))*43758.5453);}
 float snVN(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.0-2.0*f);return mix(mix(snH(i),snH(i+vec2(1,0)),f.x),mix(snH(i+vec2(0,1)),snH(i+vec2(1,1)),f.x),f.y);}
 `;
-// k: how much it takes (0 to 1; 2 for thin things, the trees' branches and needles: as much, on surfaces only partly
+// k: how much it takes (0 to 1; 1.4 for leaves and needles, which keep less of it further off; 2 for thin things, the trees' branches and needles: as much, on surfaces only partly
 // facing up, as snow lies along the top of a branch) (a uniform of its own, so materials that take none, a building's floors and furniture, share the
 // same shader as those that do: the town's buildings all get the patch, forgetown.js bfPhong, and their shells k 1)
 // (Daylight names floors 'floor ...', library pieces by their model: those stay dry even on a shell)
@@ -83,7 +86,7 @@ function snowPiles(k){const im=snowPileIM;if(k<0.25){if(im.visible){im.visible=f
 // tops of the branches and on the needles, their own uniform so the same shaders serve with and without it
 // (125) the leaf cards take it only where they face up (k 1): at k 2 every card's sunny side caught a fleck, and a crown
 // still in leaf read from the street as white specks; the branches keep k 2
-for(const k of ['bark','birch','pbark','fol'])if(typeof treeMats!=='undefined'&&treeMats[k])snPatch(treeMats[k],k==='fol'?1:2);
+for(const k of ['bark','birch','pbark','fol'])if(typeof treeMats!=='undefined'&&treeMats[k])snPatch(treeMats[k],k==='fol'?1.4:2);
 // drifts: one long low bank along the lee side of each building's footprint (SOLIDS foot:1, the side facing the way the
 // day's wind blows to, DWIND), deepest at the wall and tapering out, broken where a door is (RM_DOORS) and left off where
 // the ground in front is a plough's road (roadAmt). Drawn in the plain snow (snowDriftMat); built again when the
