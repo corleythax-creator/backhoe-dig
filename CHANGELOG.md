@@ -4,6 +4,7 @@ Every version of Corley's Island, newest first, grouped by the day it went live 
 
 ## Tuesday, December 22, 2026
 
+- **v658** (2:33 AM) The picture stays at the screen's own resolution unless the graphics card is truly over its limit, the ploughed snow piles are smooth gritty snow that no longer glows at night, painted signs read the right way round from behind, and townsfolk's pictures go to the graphics card before their shaders are built
 - **v657** (1:13 AM) The same picture for less work: numbers and pictures the graphics card already holds are not sent again, the scene is looked through once a frame instead of five times, the resolution only steps down when the graphics card is what the frame waits on, and rain by the Victorian house no longer stops the game for a second
 - **v656** (12:50 AM) Opening the game in the Victorian house's yard brings the house and all its furniture in behind the loading screen, and walking up to it shows its rooms a few pieces a frame instead of all at once.
 

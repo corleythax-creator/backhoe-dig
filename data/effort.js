@@ -1,7 +1,7 @@
 // Corley's Island build-time tracking, read as data by build.html and the master dashboard. Add a version entry when one ships.
 window.EFFORT = {
  "project": "Corley's Island",
- "updated": "2026-12-22T07:13:00Z",
+ "updated": "2026-12-22T08:33:00Z",
  "rateUsd": 100,
  "method": {
   "dh": "Developer hours without AI: what one experienced three.js developer would need to build each version's features by hand, judged feature by feature.",
@@ -330,9 +330,9 @@ window.EFFORT = {
   },
   {
    "d": "2026-12-22",
-   "dh": 19,
-   "act": 1,
-   "versions": 2
+   "dh": 25,
+   "act": 1.5,
+   "versions": 3
   }
  ],
  "extra": [
@@ -6255,6 +6255,15 @@ window.EFFORT = {
    "tris": 6170369,
    "chars": 3817056,
    "what": "The same picture for less work: numbers and pictures the graphics card already holds are not sent again, the scene is looked through once a frame instead of five times, the resolution only steps down when the graphics card is what the frame waits on, and rain by the Victorian house no longer stops the game for a second"
+  },
+  {
+   "v": 658,
+   "asked": "2026-12-22T02:04:00-06:00",
+   "live": "2026-12-22T02:33:07-06:00",
+   "dh": 6,
+   "tris": 6255132,
+   "chars": 3820974,
+   "what": "The picture stays at the screen's own resolution unless the graphics card is truly over its limit, the ploughed snow piles are smooth gritty snow that no longer glows at night, painted signs read the right way round from behind, and townsfolk's pictures go to the graphics card before their shaders are built"
   }
  ]
 };

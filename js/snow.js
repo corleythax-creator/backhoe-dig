@@ -51,9 +51,26 @@ function snPatch(m,k){if(!m||!(m.isMeshStandardMaterial||m.isMeshPhongMaterial||
   m.customProgramCacheKey=()=>key;m.needsUpdate=true;return m}
 // the plough's piles along the curbs: lumpy mounds every few metres, as tall as the pack allows
 const SNOW_PILE_N=96;
-const snowPileIM=(()=>{const g=new THREE.IcosahedronGeometry(1,2),P=g.attributes.position;
-  for(let i=0;i<P.count;i++){const x=P.getX(i),y=P.getY(i),z=P.getZ(i),n=1+0.18*Math.sin(x*5.1+z*3.7)*Math.cos(y*4.3+x*2.1);P.setXYZ(i,x*n,Math.max(-0.1,y)*n,z*n)}g.computeVertexNormals();
-  const im=new THREE.InstancedMesh(g,new THREE.MeshStandardMaterial({color:0xe8ecf2,roughness:0.82}),SNOW_PILE_N);im.count=0;im.visible=false;im.receiveShadow=true;scene.add(im);return im})();
+// (Dec 22) smooth and lumpy, and grey with the street's grit: they were white facets (their corners were not shared, so
+// every triangle had a light of its own) that burnt out to a glow under the street lamps at night
+const snowPileMat=(()=>{const m=new THREE.MeshStandardMaterial({color:0xb9bec6,roughness:0.95});
+  m.onBeforeCompile=sh=>{sh.fragmentShader=SNOW_VN+sh.fragmentShader.replace('#include <normal_fragment_maps>',`#include <normal_fragment_maps>
+  {vec3 pW=cameraPosition+(-vViewPosition)*mat3(viewMatrix);vec2 pQ=pW.xz+pW.y*vec2(0.7,-0.6);float pA=snVN(pQ*2.1),pB=snVN(pQ*7.0+3.7),pC=snVN(pQ*23.0);
+  // crumbs and lumps in the light, fading out before they are smaller than a pixel
+  float pH=(0.05*pB+0.014*pC)*(1.0-smoothstep(8.0,28.0,length(vViewPosition)));vec3 pX=dFdx(-vViewPosition),pY=dFdy(-vViewPosition),pR=cross(pY,normal),pS=cross(normal,pX);float pD=dot(pX,pR);
+  normal=normalize(abs(pD)*normal-sign(pD)*(dFdx(pH)*pR+dFdy(pH)*pS));
+  float pG=smoothstep(0.35,0.95,0.5*pA+0.35*pB+0.15*pC+0.25*(1.0-clamp(dot(normal,normalize((viewMatrix*vec4(0.0,1.0,0.0,0.0)).xyz)),0.0,1.0)));
+  diffuseColor.rgb=mix(diffuseColor.rgb,vec3(0.2,0.185,0.165),pG*0.75);}`)
+  // held back where a lamp or a shop window is close, so the lumps still show there instead of burning out
+  .replace('#include <opaque_fragment>','{float pL=max(outgoingLight.r,max(outgoingLight.g,outgoingLight.b)),pE=max(0.0,pL-0.45);if(pE>0.0)outgoingLight*=(0.45+pE/(1.0+2.2*pE))/pL;}\n#include <opaque_fragment>')};
+  m.customProgramCacheKey=()=>'snpile2';return m})();
+const snowPileIM=(()=>{const src=new THREE.IcosahedronGeometry(1,6),S=src.attributes.position,at=new Map(),P=[],I=[];
+  for(let i=0;i<S.count;i++){const x=S.getX(i),y=S.getY(i),z=S.getZ(i),k=[x,y,z].map(v=>Math.round(v*1e4)).join();let n=at.get(k);
+    if(n===undefined){n=P.length/3;at.set(k,n);const r=1+0.18*Math.sin(x*5.1+z*3.7)*Math.cos(y*4.3+x*2.1)+0.07*Math.sin(x*11.3-z*4.9+1.3)*Math.cos(z*9.7+y*6.1)+0.03*Math.sin(x*23+z*19);P.push(x*r,Math.max(-0.1,y)*r,z*r)}I.push(n)}
+  const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(P,3));g.setIndex(I);g.computeVertexNormals();
+  const im=new THREE.InstancedMesh(g,snowPileMat,SNOW_PILE_N);im.count=0;im.visible=false;im.receiveShadow=true;scene.add(im);return im})();
+// the drifts and the icicles' plain snow
+const snowDriftMat=new THREE.MeshStandardMaterial({color:0xe8ecf2,roughness:0.82});
 function snowPiles(k){const im=snowPileIM;if(k<0.25){if(im.visible){im.visible=false;im.count=0}return}
   if(Math.abs(k-SNOW.piles)<0.05&&im.visible)return;SNOW.piles=k;const o=new THREE.Object3D(),s=ss(0.25,0.8,k);let n=0;
   const put=(x,z,a,i)=>{if(n>=SNOW_PILE_N)return;const r=Math.sin(i*12.9898)*43758.5453,j=r-Math.floor(r);
@@ -69,14 +86,14 @@ function snowPiles(k){const im=snowPileIM;if(k<0.25){if(im.visible){im.visible=f
 for(const k of ['bark','birch','pbark','fol'])if(typeof treeMats!=='undefined'&&treeMats[k])snPatch(treeMats[k],k==='fol'?1:2);
 // drifts: one long low bank along the lee side of each building's footprint (SOLIDS foot:1, the side facing the way the
 // day's wind blows to, DWIND), deepest at the wall and tapering out, broken where a door is (RM_DOORS) and left off where
-// the ground in front is a plough's road (roadAmt). Drawn with the piles' material (one shader); built again when the
+// the ground in front is a plough's road (roadAmt). Drawn in the plain snow (snowDriftMat); built again when the
 // pack, the day's wind or the buildings change (the map editor moves them), looked at every few seconds
 const SNOW_DRIFT_N=240;
 const snowDriftIM=(()=>{const g=new THREE.PlaneGeometry(1,1,16,6);g.rotateX(-Math.PI/2);const P=g.attributes.position;
   // x along the wall (-0.5..0.5), z out from it (0 at the wall to 1): highest at the wall, ends rounded, a few ripples
   for(let i=0;i<P.count;i++){const u=P.getX(i)*2,v=P.getZ(i)+0.5,e=Math.pow(Math.max(0,1-u*u),0.45),r=1+0.12*Math.sin(u*7.3+v*3.1);
     P.setXYZ(i,u/2,Math.pow(Math.max(0,1-v),1.6)*e*r-0.04,v*(0.75+0.25*e))}
-  g.computeVertexNormals();const im=new THREE.InstancedMesh(g,snowPileIM.material,SNOW_DRIFT_N);im.count=0;im.visible=false;im.receiveShadow=true;im.frustumCulled=false;scene.add(im);return im})();
+  g.computeVertexNormals();const im=new THREE.InstancedMesh(g,snowDriftMat,SNOW_DRIFT_N);im.count=0;im.visible=false;im.receiveShadow=true;im.frustumCulled=false;scene.add(im);return im})();
 SNOW.dk='';SNOW.dt=0;
 function snowDrifts(k,dt){const im=snowDriftIM;if(k<0.2){if(im.visible){im.visible=false;im.count=0;SNOW.dk=''}return}
   if((SNOW.dt-=dt||0.5)>0&&im.visible)return;SNOW.dt=4;
@@ -109,7 +126,7 @@ function snowDrifts(k,dt){const im=snowDriftIM;if(k<0.2){if(im.visible){im.visib
 // longest in clusters along an eave, none on a stretch here and there. Tuning icicles (0 none)
 const ICE_N=4000,ICE={k:-1,t:0,x:1e9,z:1e9,n:0,sig:0,force:0};
 const iceIM=(()=>{const g=new THREE.ConeGeometry(1,1,5,1,true);g.translate(0,-0.5,0);g.rotateX(Math.PI);g.translate(0,-1,0);
-  const im=new THREE.InstancedMesh(g,snowPileIM.material,ICE_N);im.count=0;im.visible=false;im.frustumCulled=false;scene.add(im);return im})();
+  const im=new THREE.InstancedMesh(g,snowDriftMat,ICE_N);im.count=0;im.visible=false;im.frustumCulled=false;scene.add(im);return im})();
 // (v614) the roofs come from the building's kind (forgetown.js bfPack: K.roofs, every mesh whose material is Daylight's
 // 'shingle', taken before the shell is joined and instanced), so every pitched shingle roof in town gets them, not only
 // the three that kept their own picture; the eaves are found once a kind, in its own space, and placed per building

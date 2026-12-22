@@ -38,10 +38,10 @@ const tabSeen={t:0};
 // room to spare from one at its limit, both show 60: the owner's v573 tour sat at 2x with the card at 16 to 18 ms a frame
 // (16.7 is all there is at 60 Hz), so every busy view dropped frames, 590 of them. The tour test (its own queries) and
 // the Profiler's recording feed or replace it while they run: only one such query can be open at a time
-const gpuT={ms:0,n:0,free:[],busy:[],hiN:0};
+const gpuT={ms:0,n:0,free:[],busy:[],hiN:0,on:false};   // on: the card can be timed here
 function gpuTAdd(ms){gpuT.ms=gpuT.n?gpuT.ms+(ms-gpuT.ms)*0.06:ms;gpuT.n++}
 {let gl=null,ext=null;try{gl=renderer.getContext();ext=gl.getExtension&&typeof gl.createQuery==='function'?gl.getExtension('EXT_disjoint_timer_query_webgl2'):null}catch(e){ext=null}
-  if(ext){const pr0=postRender;postRender=function(){const T=gpuT;let q=null;
+  if(ext){gpuT.on=true;const pr0=postRender;postRender=function(){const T=gpuT;let q=null;
     try{while(T.busy.length){const b=T.busy[0];if(!gl.getQueryParameter(b,gl.QUERY_RESULT_AVAILABLE))break;T.busy.shift();if(!gl.getParameter(ext.GPU_DISJOINT_EXT))gpuTAdd(gl.getQueryParameter(b,gl.QUERY_RESULT)/1e6);T.free.push(b)}
       const other=typeof tour!=='undefined'&&tour.on&&tour.gq||typeof PF!=='undefined'&&PF.on||renderer.xr.isPresenting;
       if(!other&&T.busy.length<4){q=T.free.pop()||gl.createQuery();gl.beginQuery(ext.TIME_ELAPSED_EXT,q)}}catch(e){q=null}
@@ -365,8 +365,13 @@ function frame(now){
     if(prTry){if(!play)prTry=null;else if(++prTry.n>1){prTry.s+=f;if(prTry.n>=7){const a=prTry.s/6;
       if(a<prTry.f0*1.08){const p1=pr;pr=prTry.p0;viewDirty=true;prNoHelp=now+90000;lowN=0;if(LOADP.done)pfMark('Resolution put back',performance.now(),`${p1}x to ${pr}x: ${a.toFixed(0)} fps at the lower one against ${prTry.f0} before, so the graphics card is not what holds the frame`)}prTry=null}}}
     // (Dec 22) and where the card is timed, only when its own time is near the frame's (or under 30 fps): the owner's v654
-    // tour walked Main Street at 0.75x, a soft picture, with the card at 12 ms and the game's own code at 17
-    if(play&&gfxCur.auto&&!prTry&&now>prNoHelp&&pr>Math.min(PR_MIN,maxPR)&&f<56&&(f<30||gpuT.n<=60||gpuT.ms>14.5)){if(++lowN>=(f<20?2:3)){const p0=pr;pr=Math.max(Math.min(PR_MIN,maxPR),pr>1?1:0,pr-(f<20?0.5:0.25));viewDirty=true;lowN=0;prHold=now+30000;if(pr<p0)prTry={p0,f0:f,n:0,s:0};if(LOADP.done)pfMark('Resolution changed',performance.now(),`${p0}x to ${pr}x at ${f} fps`)}}else lowN=0;
+    // tour walked Main Street at 0.75x, a soft picture, with the card at 12 ms and the game's own code at 17.
+    // (v658) never before the card has been timed, nor for a few slow frames as the cover lifts (v657 went to 0.75x at
+    // "8 fps" there and stayed for two minutes); and below the screen's own pixels only when the card is past 18 ms
+    if(play&&gfxCur.auto&&!prTry&&now>prNoHelp&&pr>Math.min(PR_MIN,maxPR)&&f<56&&(!gpuT.on||gpuT.n>60&&gpuT.ms>(pr>1?14.5:18))){if(++lowN>=(f<20?2:3)){const p0=pr;pr=Math.max(Math.min(PR_MIN,maxPR),pr>1?1:0,pr-(f<20?0.5:0.25));viewDirty=true;lowN=0;prHold=now+30000;if(pr<p0)prTry={p0,f0:f,n:0,s:0};if(LOADP.done)pfMark('Resolution changed',performance.now(),`${p0}x to ${pr}x at ${f} fps`)}}else lowN=0;
+    // and back to the screen's own pixels as soon as the card would manage them, whatever the frame rate: at 50 fps held
+    // by the game's own code the way up below (58 and over) never came
+    if(play&&gfxCur.auto&&!prTry&&pr<Math.min(1,maxPR)-0.01&&gpuT.n>60&&now>prHold&&gpuT.ms*Math.pow(Math.min(1,maxPR)/pr,1.2)<17){if(++gpuT.upN>=4){const p0=pr;pr=Math.min(1,maxPR);viewDirty=true;gpuT.upN=0;gpuT.n=0;hiN=0;prHold=now+30000;if(LOADP.done)pfMark('Resolution changed',performance.now(),`${p0}x to ${pr}x: the graphics card has room (${gpuT.ms.toFixed(1)} ms)`)}}else gpuT.upN=0;
     // (v576) by the card's time where it is measured: over 15.6 ms for 3 s above 1x, a step down (it has no room left at 60 Hz);
     // and a step up only when the card would still be under 13.5 ms with the extra pixels
     const gms=gpuT.n>60?gpuT.ms:0;
@@ -379,7 +384,7 @@ function frame(now){
     // graphics guard: still slow at the lowest resolution (under 40 fps on Ultra, under 26 on the others), or under 15
     // at any resolution, and the setting steps down one level (gfx.js): after about 15 s, about 8 s under 20 fps and
     // about 4 s under 15, so an unplayable picture never lasts
-    if(play&&!edOn&&!navigator.webdriver&&GFX_DOWN[gfxKey]&&f<(gfxKey==='ultra'?40:26)&&(pr<=PR_MIN+0.01||f<15||now<prNoHelp)){ultraLowN+=f<15?4:f<20?2:1;if(ultraLowN>=30)ultraGuard(f)}else ultraLowN=0;
+    if(play&&!edOn&&!navigator.webdriver&&GFX_DOWN[gfxKey]&&f<(gfxKey==='ultra'?40:26)&&(pr<=PR_MIN+0.01||f<15||now<prNoHelp||gpuT.on&&pr<=1.01&&gpuT.n>60&&gpuT.ms<=18)){ultraLowN+=f<15?4:f<20?2:1;if(ultraLowN>=30)ultraGuard(f)}else ultraLowN=0;
     {const re=$('#resVal'),low=gfxCur.auto&&pr<maxPR-0.01;re.textContent=pr.toFixed(2).replace(/0$/,'')+'x';re.style.color=low?'var(--gas)':'';re.title=low?`Resolution lowered from ${maxPR}x to hold the frame rate`:''}
     // (Dec 8) graphics memory on the meter, from what the game has asked the card to hold (core.js gpuMem): amber past
     // four fifths of the budget (Tuning memBudget, MB; 0 no budget), red over it, and once over, a line in the load report
@@ -946,9 +951,13 @@ function gpuWarm1(o){gpuLine.n++;const tx=new Set(),ok=im=>im&&(im.width||im.dat
   o.traverse(m=>{for(const M of [].concat(m.material||[]))for(const k in M){const t=M[k];if(t&&t.isTexture&&ok(t.image))tx.add(t)}});
   // (and its shadow shaders, warmShadows: left out, a person or car coming into town had them built in the frame it
   // first cast a shadow, waiting behind every shader still being built: 4 to 5 s freezes on Windows, v436)
-  const pm0=performance.now(),pg0=renderer.info.programs.length;let p=null,q=null;try{p=warmCompile(o,scene)}catch(e){}try{q=warmShadows(o)}catch(e){}
+  const pm0=performance.now(),pg0=renderer.info.programs.length,build=()=>{let p=null,q=null;try{p=warmCompile(o,scene)}catch(e){}try{q=warmShadows(o)}catch(e){}
+    return Promise.all([p&&p.then?p.catch(()=>{}):null,q&&q.then?q.catch(()=>{}):null])};
   const pd=[];if(o!==scene)o.traverse(m=>{if(m.isMesh||m.isPoints||m.isLine){gpuPend.add(m);pd.push(m)}});
-  return Promise.all([p&&p.then?p.catch(()=>{}):null,q&&q.then?q.catch(()=>{}):null,gpuUp(tx)]).then(r=>{gpuLine.n--;for(const m of pd)gpuPend.delete(m);pfMark('Warmed '+(o.name||o.type||'scene'),pm0,`${tx.size} pictures, shaders ${pg0} to ${renderer.info.programs.length}`);return r})}
+  // (v658) in play the pictures go up first and the shaders are built after: a picture sent while shaders are building
+  // waits behind them (2.75 s in gpuWarmTick in the owner's v657 report, a townsperson with ten new shaders). Behind the
+  // loading cover both at once, as before: a wait shows nothing there
+  return (LOADP.done&&o!==scene?gpuUp(tx).then(build):Promise.all([build(),gpuUp(tx)])).then(r=>{gpuLine.n--;for(const m of pd)gpuPend.delete(m);pfMark('Warmed '+(o.name||o.type||'scene'),pm0,`${tx.size} pictures, shaders ${pg0} to ${renderer.info.programs.length}`);return r})}
 // (v624) in play one warm at a time, and each one's shaders finished off before its caller shows it. A shader that is
 // built still has its list of uniforms read from the card the first time it draws, and that read waits behind
 // whatever else the card is building: a marina boat drawn for the first time while the next boat's shaders were
