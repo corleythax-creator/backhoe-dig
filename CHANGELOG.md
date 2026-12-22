@@ -4,6 +4,7 @@ Every version of Corley's Island, newest first, grouped by the day it went live 
 
 ## Tuesday, December 22, 2026
 
+- **v669** (4:45 PM) Townsfolk after the second PC photos: shoes are whole under wide trouser legs, nothing comes through a coat in a stride, flies stay closed under short sweaters, far fewer shirt slivers through hoodies, calmer brows
 - **v668** (3:59 PM) Changing the Graphics level in play keeps the last view up while the new one gets ready, instead of locking the game up; Cedar Creek's shaders rest longer before they are first drawn; the load report says when the page arrived
 - **v667** (2:55 PM) Townsfolk after the PC photos: eyes no longer stay shut for seconds after a sideways glance, brows no longer scowl, skin and coats keep their own colour in the headlamp at night, breath thins out up close, and Low and Medium graphics draw the same people as High, in the same winter clothes
 - **v666** (1:44 PM) Townsfolk: the game read their colours twice, which turned skin dark red or orange, lips coral and coats maroon; corrected for everyone. The nine darkest people have a lighter, natural brown and natural lips, two have new hair, children have no make-up, blinks are quick again, trousers no longer tear open at the hip, and lamps close by no longer wash people out
