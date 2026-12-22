@@ -989,10 +989,16 @@ function gpuWarm1(o){gpuLine.n++;const tx=new Set(),ok=im=>im&&(im.width||im.dat
 // building froze the owner's PC 11.1 s (tour row 704, two 5 to 6 s draws of 52 and 56 vertices, no new shader in
 // them; the dock leg's stalls of 0.6 to 2.8 s since v586 were the same). So the read is made as the warm ends, with
 // nothing else of ours building. Behind the loading cover warms run side by side as before
-const gpuTouched=new WeakSet(),gpuLine={p:Promise.resolve(),n:0};
-function gpuTouch(){for(const p of renderer.info.programs||[]){if(gpuTouched.has(p))continue;try{if(typeof p.isReady==='function'&&!p.isReady())continue;p.getUniforms();p.getAttributes();gpuTouched.add(p)}catch(e){}}}
-function gpuWarm(o){if(!LOADP.done||o===scene)return gpuWarm1(o);
-  return gpuRun(()=>gpuWarm1(o))}
+const gpuTouched=new WeakMap(),gpuLine={p:Promise.resolve(),n:0};
+function gpuTouch(){for(const p of renderer.info.programs||[]){if(gpuTouched.has(p))continue;try{if(typeof p.isReady==='function'&&!p.isReady())continue;p.getUniforms();p.getAttributes();gpuTouched.set(p,performance.now())}catch(e){}}}
+// (v665) and what got a new shader in play rests before its caller shows it (AHEAD_REST, as aheadStep): shown the moment it was
+// built, the rink and the winter things held the owner's PC 0.8 to 2.7 s, 80 to 190 ms after their warm ended, in five reloads
+// (rows 967, 969, 986, 988, 1000). Not for what the player is waiting for (now: the player's own look, a gun)
+function gpuWarm(o,now){if(!LOADP.done||o===scene)return gpuWarm1(o);const was=new WeakSet(renderer.info.programs||[]);
+  return gpuRun(()=>gpuWarm1(o)).then(async r=>{if(now||!(o instanceof THREE.Object3D)||!AHEAD_REST)return r;const L=aheadNew(o),t=performance.now();
+    for(const p of renderer.info.programs||[])if(!was.has(p)&&/Depth|Distance/.test(p.type||''))L.push(p);
+    let w=0;for(const p of L)w=Math.max(w,(gpuTouched.get(p)??t)+AHEAD_REST-t);
+    if(w>0){await new Promise(q=>setTimeout(q,w));pfMark('Rested '+(o.name||o.type),t,`${new Set(L).size} new shaders`)}return r})}
 // (v661: the read waits for whatever the card has in hand, with the page held: 0.76 and 0.87 s on the owner's reloads,
 // rows 950 and 957, behind another thing's first draw. So it is made once the card has caught up)
 function gpuRun(f){const run=()=>Promise.race([f(),new Promise(r=>setTimeout(r,20000))]).then(async r=>{

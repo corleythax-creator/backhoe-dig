@@ -46,7 +46,7 @@ const gunM={};for(const k of GUN_K){const g=new THREE.Group();g.visible=k===gun.
 const gunEnvMat=m=>{m.envMap=skyEnv;m.envMapIntensity=0.8;m.side=THREE.FrontSide};
 function gunGltf(k,url,fit){mdlLoaderReady(()=>new THREE.GLTFLoader().load(url,gl=>{const g=gl.scene;fit(g);
   g.traverse(o=>{if(!o.isMesh)return;if(/bullet/.test(o.name)){o.visible=false;return}o.castShadow=true;o.frustumCulled=false;gunEnvMat(o.material)});
-  const add=()=>{gunM[k].add(g);gunM[k].ready=1};if(LOADP.done&&typeof gpuWarm==='function')gpuWarm(g).then(add,add);else add()},undefined,e=>console.warn(k+':',e)))}
+  const add=()=>{gunM[k].add(g);gunM[k].ready=1};if(LOADP.done&&typeof gpuWarm==='function')gpuWarm(g,true).then(add,add);else add()},undefined,e=>console.warn(k+':',e)))}
 gunGltf('pistol','models/pistol/pistol.gltf',g=>{g.rotation.y=-Math.PI/2;g.position.set(0,GUN_GRIP,0.004)});
 // the rifle (6 MB of model and pictures) loads only once it is wanted: owned (a save), or within 80 m of a gun shop,
 // whose rack shows one; not at the start, where it held up the loading and then uploaded its pictures in the first

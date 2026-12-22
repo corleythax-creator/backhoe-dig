@@ -371,7 +371,7 @@ function wnTick(dt){dt=Math.min(dt,0.1);
   const cx=camera.position.x,cz=camera.position.z,d=Math.hypot(cx-WN_RINK.x,cz-WN_RINK.z);if((wn.t-=dt)<=0){wn.t=1;wn.bear=wnBears();wn.snow=snowPack()>0.3}
   // made the first time either is wanted: a piece a frame, its shaders built before it is shown
   if(!wn.job&&(wn.bear&&d<300||wn.snow)&&performance.now()-PF_BOOT.done>(d<160?2500:12000))wn.job=wnBuild();
-  if(wn.job&&!wn.built){if(wn.job.next().done){wn.built=1;scene.add(wn.g,wn.ig);wn.g.visible=true;wn.ig.visible=true;wn.g.visible=false;const w=new THREE.Group();w.name='the rink and winter things';gpuWarm(wn.g).then(()=>gpuWarm(wn.ig)).then(()=>{wn.ready=1})}return}
+  if(wn.job&&!wn.built){if(wn.job.next().done){wn.built=1;scene.add(wn.g,wn.ig);wn.g.visible=wn.ig.visible=false;Promise.all([gpuWarm(wn.g),gpuWarm(wn.ig)]).then(()=>{wn.ready=1})}return}
   if(!wn.ready)return;wn.ig.visible=true;
   const lake=wn.bear&&d<420;if(lake!==wn.g.visible){wn.g.visible=lake;wnSolid(lake);if(!lake)for(const p of wn.people.slice())if(p.wn.k!=='shovel')wnGone(p)}
   if(lake){const dark=propLampU.uK.value;wn.bulb.emissiveIntensity=dark*1.7;wn.glow.emissiveIntensity=dark*1.1;
