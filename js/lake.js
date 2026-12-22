@@ -222,7 +222,7 @@ function lkIceTex(){const N=128,A=new Uint8Array(N*N*4),h=(i,j,s)=>{let n=(i*374
     A[k]=Math.round(255*f(0));A[k+1]=Math.max(0,Math.min(255,Math.round((d2-d1)*C*255+(vn(u*24,v*24,24,9)-0.5)*16)));A[k+2]=Math.round(255*f(5));A[k+3]=255}
   const t=new THREE.DataTexture(A,N,N);t.wrapS=t.wrapT=THREE.RepeatWrapping;t.magFilter=THREE.LinearFilter;t.minFilter=THREE.LinearMipmapLinearFilter;t.generateMipmaps=true;t.needsUpdate=true;return t}
 function lkSheetDay(){const v=TU.lakeSheet??1;if(v<=0)return 0;if(v>=1.5)return 1;
-  const d=typeof seasonDay==='function'?seasonDay():180,w=(d-335+365)%365;return ss(18,40,w)*(1-ss(92,112,w))}
+  const d=typeof seasonDay==='function'?seasonDay():180,w=(d-335+365)%365;return ss(12,32,w)*(1-ss(92,112,w))}
 // how much of the sheet stands at x, z (0 to 1): as the shader works it out, from the depth there and the channels
 function lkSheetAt(x,z){const S=lkSheet.s;if(S<=0)return 0;const i=Math.floor((x-LK_BOX[0])/LK_C),j=Math.floor((z-LK_BOX[1])/LK_C),
     inb=i>=0&&j>=0&&i<LK_NX&&j<LK_NZ,dn=inb?Math.min(1,Math.max(0,WATER-(LK_TOP-lkBedA[j*LK_NX+i]/20))/12):1,ch=inb?lkChanA[j*LK_NX+i]/255:1;
