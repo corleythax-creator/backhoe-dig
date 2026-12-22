@@ -48,13 +48,14 @@ const cedar=(()=>{
       sh.fragmentShader=`uniform float uPk;float tH(vec2 p){p=fract(p*vec2(123.34,345.45));p+=dot(p,p+34.345);return fract(p.x*p.y);}
 float tN(vec2 p){p=mat2(.8,.6,-.6,.8)*p;vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(tH(i),tH(i+vec2(1,0)),f.x),mix(tH(i+vec2(0,1)),tH(i+vec2(1,1)),f.x),f.y);}
 `+sh.fragmentShader.replace('#include <color_fragment>',`#include <color_fragment>
-{vec2 tp=vMapUv*1.4;tp+=.45*vec2(tN(tp*.7+4.),tN(tp*.9+17.))+.16*vec2(tN(tp*4.3+31.),tN(tp*5.1+7.));
+{vec2 tp=vMapUv*1.4;float hot=1.-smoothstep(1.1,2.5,distance(tp,vec2(125.,784.)));tp+=.45*vec2(tN(tp*.7+4.),tN(tp*.9+17.))+.16*vec2(tN(tp*4.3+31.),tN(tp*5.1+7.));
 float a=tN(tp*1.1),b=tN(tp.yx*vec2(2.7,-2.9)+tp*.9+9.),c=tN(tp*mat2(.3,.95,-.95,.3)*7.3+3.),n=a*.5+b*.32+c*.18,e=diffuseColor.a;
 diffuseColor.a=smoothstep(.2,.72,e+(n-.5)*.9)*.95;
-// in snow: packed grey-white underfoot, the soil showing through where it is worn
-float sn=uPk*smoothstep(.3,.74,b*.45+c*.3+a*.25+.42*(1.-e));
+// in snow: packed grey-white underfoot, the soil showing through where it is worn and round the
+// campfire, whose heat keeps it bare
+float sn=uPk*smoothstep(.3,.74,b*.45+c*.3+a*.25+.42*(1.-e))*(1.-.9*hot);
 diffuseColor.rgb=mix(diffuseColor.rgb*(1.-.2*uPk),vec3(.6,.62,.66)*(.88+.2*c),sn*.93);}`)};
-    const key=m.customProgramCacheKey();m.customProgramCacheKey=()=>key+'|tread';return m}
+    const key=m.customProgramCacheKey();m.customProgramCacheKey=()=>key+'|tread2';return m}
   // ---------- building it ----------
   function build(){built=true;
   const kit=A.kit(),warm=A.kit(),own=A.own;
@@ -304,7 +305,7 @@ diffuseColor.rgb=mix(diffuseColor.rgb*(1.-.2*uPk),vec3(.6,.62,.66)*(.88+.2*c),sn
   P.smoke=Array.from({length:14},(_,i)=>glow(i<8?116:125,8,784,0x9a9b9c,0,1,1));
   const embers=P.embers=new T.InstancedMesh(new T.SphereGeometry(.008,4,3),new T.MeshBasicMaterial({color:0xff9a3c}),28);embers.frustumCulled=false;root.add(embers);
   // ---------- small life ----------
-  const pose=new T.Object3D(),shoal=new T.InstancedMesh(new T.SphereGeometry(1,10,6).scale(.045,.06,.2),QUICK?new T.MeshBasicMaterial({color:0x26281d}):A.mat(0x4b4a34,{metal:.15,rough:.5}),8);shoal.frustumCulled=false;root.add(shoal);
+  const pose=new T.Object3D(),shoal=new T.InstancedMesh(new T.SphereGeometry(1,10,6).scale(.045,.06,.2),new T.MeshBasicMaterial({color:0x26281d}),8);shoal.frustumCulled=false;root.add(shoal);
   const spray=Array.from({length:4},()=>glow(146,3.2,798.8,0xd9f1ee,.24,1,1));
   P.detail=t=>{
     wave.offset.set(.028*t+.02*Math.sin(t*.37),-.095*t);lake.bumpScale=.036+.011*Math.sin(t*.52);

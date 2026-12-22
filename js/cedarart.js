@@ -36,14 +36,15 @@ const cedarArt=(()=>{
   const texs=new Map();
   function pic(name,colour=true){if(texs.has(name))return texs.get(name);
     const t=new T.TextureLoader().load('textures/'+name+'.jpg');t.wrapS=t.wrapT=T.RepeatWrapping;t.anisotropy=8;t.colorSpace=colour?COL:T.NoColorSpace;texs.set(name,t);return t}
-  // The quick start keeps to one shader for all of it, as each more is a wait before its first picture: a plain colour is
-  // a white picture tinted, and every material draws both sides
-  const blank=QUICK&&(()=>{const t=new T.DataTexture(new Uint8Array([255,255,255,255]),1,1);t.colorSpace=COL;t.needsUpdate=true;return t})();
+  // As few shaders as can be, since each is a wait before a first picture and counts against the game's load guard: a
+  // plain colour is a white picture tinted, what has no scanned relief draws both sides, and snow.js's patch is on all
+  // of it (at 0 where none lies). The quick start has no relief at all, so there it is one shader
+  const blank=(()=>{const t=new T.DataTexture(new Uint8Array([255,255,255,255]),1,1);t.colorSpace=COL;t.needsUpdate=true;return t})();
   // tile: metres a picture covers; snow: how much the day's snow lies on it (the game's snow.js)
-  function mat(color,o={}){const {tile=1.2,snow=0,rough=.9,metal=0,plain,...rest}=o,m=shopStd(color,metal,rough,QUICK?{map:blank,...rest,side:T.DoubleSide}:rest);
+  function mat(color,o={}){const {tile=1.2,snow=0,rough=.9,metal=0,plain,...rest}=o,m=shopStd(color,metal,rough,rest.normalMap?rest:{map:blank,...rest,side:T.DoubleSide});
     // (see-through and two-sided: drawn once, not back then front)
     if(rest.transparent)m.forceSinglePass=true;
-    m.userData.tile=tile;if(!plain)lit(m);if(snow&&typeof snPatch==='function')snPatch(m,snow);return m}
+    m.userData.tile=tile;if(!plain)lit(m);if(!plain&&typeof snPatch==='function')snPatch(m,snow);return m}
   const relief=(name,n=1)=>QUICK?{}:{normalMap:pic(name+'_n',false),roughnessMap:pic(name+'_r',false),normalScale:new T.Vector2(n,n)};
   const photo=(name,tile,o={})=>{const {tint=0xffffff,n=1,...rest}=o;return mat(tint,{map:pic(name),...relief(name,n),rough:QUICK?.9:1,tile,...rest})};
   // cloth and small things, painted: draw(g, size) on a square canvas
