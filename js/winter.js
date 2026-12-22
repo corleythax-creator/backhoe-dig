@@ -365,7 +365,7 @@ function wnFill(all){const q=tf.q||1,want=wn.want=wnWant(),n=k=>wn.people.filter
   else if(kd===3&&n('fish')<nf){const i=WN_HOLES.findIndex(h=>!h.who&&ok(h[0],h[1]));if(i>=0){const H=WN_HOLES[i],a=H[2],p=wnPerson('fish',H[0]-Math.sin(a)*0.98,H[1]-Math.cos(a)*0.98);if(p){H.who=p;p.wn.h=i;p.wn.t=wnR(300,900);p.wn.clip='icefish';p.yaw=a}}}}
 // the lake's side of it stands while the rink's ice bears: tested at its middle and round it
 function wnBears(){const R=WN_RINK;for(const [x,z] of [[R.x,R.z-R.b],[R.x-R.a,R.z],[R.x+R.a,R.z],[R.x,R.z+R.b*0.8],[R.x,R.z],[WN_HOLES[2][0],WN_HOLES[2][1]]])if(!(lkSheetAt(x,z)>0.9))return false;return true}
-// behind the loading cover (main.js loadMadeTick, v670), when the ice or the snow will want it: made in play, its first drawing
+// behind the loading cover (main.js loadMadeTick, v671), when the ice or the snow will want it: made in play, its first drawing
 // froze the owner's PC up to 4.1 s (row 1030)
 function wnLoad(){if(wn.ready||(TU.winterLife??1)<=0||!gfxCur.forge)return;if(!wn.look){wn.look=1;wn.bear=wnBears();wn.snow=snowPack()>0.3}
   if(!wn.job){if(!(wn.bear&&Math.hypot(wk.x-WN_RINK.x,wk.z-WN_RINK.z)<300||wn.snow))return;wn.job=wnBuild()}

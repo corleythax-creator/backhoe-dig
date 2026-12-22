@@ -224,7 +224,7 @@ float vhN(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);vec4 h=fract(sin(ve
   // from there or anywhere else loading never touches it)
   const NIGH=55;
   const away=()=>{const c=camera.position,f=p=>Math.hypot(p.x-VIC_YARD.x,p.z-VIC_YARD.z);return LOADP.done?f(c):Math.min(f(c),wk.inside?1e9:f(wk))};
-  // (v670: and from anywhere within 300 m, not on a phone, where the start at the marina is: made in play, its first drawing froze the
+  // (v671: and from anywhere within 300 m, not on a phone, where the start at the marina is: made in play, its first drawing froze the
   // owner's PC up to 5.5 s, a rest before it or not, v668 rows 1028 and 1030. main.js loadMade waits for it, a little)
   const making=()=>{const d=away();return !LOADP.done&&d<300&&S.err<3&&S.step<(d<200?2:1)};
   function wait(){return S.step<2&&S.err<3&&!document.hidden&&away()<NIGH}

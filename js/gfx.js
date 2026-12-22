@@ -214,7 +214,7 @@ function vrGfxSync(){$('#vrGfxRow').hidden=!IS_QUEST;document.querySelectorAll('
 // the preset with the panel's changes on top, put into effect
 const prKeep={v:0,t:0,k:()=>gfxKey+'|'+maxPR};
 function prKept(){try{const o=JSON.parse(localStorage.getItem('bhd_prKeep')||'null');return o&&o.k===prKeep.k()&&o.pr>0?o.pr:0}catch(e){return 0}}
-// (v670) The number of lamps and shadows and drawing by way of the effects' picture are part of every shader. Changed in play, High to
+// (v671) The number of lamps and shadows and drawing by way of the effects' picture are part of every shader. Changed in play, High to
 // Medium was 510 new shaders and a 118 s wait on the owner's PC, Medium to Low the whole 120 s (v668). So a level picked in play keeps
 // those as the game loaded with, and has them all from the next load; everything else changes at once.
 // gfxShape: what the load had of them, null while loading. One of them picked by itself in the panel still changes there and then

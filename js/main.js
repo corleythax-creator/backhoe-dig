@@ -825,7 +825,7 @@ function aheadStep(A,draw,mesh){const t0=performance.now();if(A.t===undefined)Ob
     if(L.length){for(const p of L)cardSeen.add(p);for(const p of aheadNew(o))cardSeen.add(p);A.f=1;A.held++;A.fn=o.name||(o.material&&o.material.name)||o.type;cardMark();A.ft=cardF.t;return false}
   }while(performance.now()-t0<4);return false}
 const aheadSay=A=>`${A.n} parts, the longest ${Math.round(A.max)} ms, ${renderer.info.programs.length-A.p} new shaders`+(A.held?` · ${A.held} drawn one at a time, the card's longest ${Math.round(A.wait)} ms (${A.who})`:'');
-// (v670) what used to be made in play in the first minute, the Victorian house, Cedar Creek and the rink, each with shaders of its own: their first
+// (v671) what used to be made in play in the first minute, the Victorian house, Cedar Creek and the rink, each with shaders of its own: their first
 // drawing froze the owner's PC 1.4 to 5.5 s after two of four loads, a 15 s rest before it or not (v668 rows 1028, 1030). They are made as
 // soon as the game's scripts are in, their shaders built beside the rest, and drawn first with the near world behind the loading
 // cover, which waits LOAD_MADE ms for them at most once everything else is ready; what is later than that comes in play as before.
