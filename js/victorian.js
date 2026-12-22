@@ -174,13 +174,13 @@ float vhN(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);vec4 h=fract(sin(ve
     const look=()=>{if(warmPend(hold)===2&&performance.now()-t0<60000)return setTimeout(look,250);
       const all=[];for(const g of groups){g.visible=false;root.add(g);g.traverse(o=>{if(o.isMesh)all.push([g,o])})}S.ahead={all,done}};
     gpuWarm(hold).then(look,look)}
-  // (each part is drawn once in a 16 by 16 corner of the picture: what counts is that the card has seen it)
-  function drawAhead(){const t0=performance.now(),A=S.ahead,rt=typeof postRT!=='undefined'&&postRT,box=renderer.getScissor(new T.Vector4()),was=renderer.getScissorTest(),rb=rt&&rt.scissor.clone(),rw=rt&&rt.scissorTest;
-    if(A.n===undefined){A.n=A.all.length;A.t=t0;A.p=renderer.info.programs.length;A.max=0}
+  // (each part is drawn once in a 16 by 16 corner of the picture, one new shader at a time (aheadStep, main.js): what counts is that the card has seen it)
+  function drawAhead(){const A=S.ahead,rt=typeof postRT!=='undefined'&&postRT,box=renderer.getScissor(new T.Vector4()),was=renderer.getScissorTest(),rb=rt&&rt.scissor.clone(),rw=rt&&rt.scissorTest;
     renderer.setScissor(0,0,16,16);renderer.setScissorTest(true);if(rt){rt.scissor.set(0,0,16,16);rt.scissorTest=true}
-    try{do{const q=A.all.pop();if(!q)break;const t=performance.now();q[0].visible=true;try{warmNearOne(q[1])}catch(e){}q[0].visible=false;A.max=Math.max(A.max,performance.now()-t)}while(performance.now()-t0<4)}
+    let end;A.now=away()<130;
+    try{end=aheadStep(A,q=>{q[0].visible=true;try{warmNearOne(q[1])}catch(e){}q[0].visible=false},q=>q[1])}
     finally{renderer.setScissor(box);renderer.setScissorTest(was);if(rt){rt.scissor.copy(rb);rt.scissorTest=rw}}
-    if(!A.all.length){S.ahead=null;pfMark('Victorian house drawn unseen',A.t,`${A.n} parts, the longest ${Math.round(A.max)} ms, ${renderer.info.programs.length-A.p} new shaders`);A.done()}}
+    if(end){S.ahead=null;pfMark('Victorian house drawn unseen',A.t,aheadSay(A));A.done()}}
   // (its pictures too, 20 s at most: what came in after it was shown would turn up a piece at a time)
   const picsIn=async()=>{const t0=performance.now();while(performance.now()-t0<20000&&[...pics.values()].some(t=>!t.image||!(t.image.width||t.image.length)))await new Promise(r=>setTimeout(r,100))};
   function load(d){if(S.busy||S.err>2)return;const run=async(f,next)=>{S.busy=true;const t0=performance.now();try{await f();S.step=next;pfMark(next===1?'Victorian house in':'Victorian house furnished',t0,`${Math.round(d/FT)} ft off, ${renderer.info.programs.length} shaders`)}catch(e){S.err++;console.warn('Victorian house:',e);setTimeout(()=>S.busy=false,8000);return}S.busy=false};

@@ -84,7 +84,9 @@
   // ---------- finding the face on one level's geometry (rest pose, the mesh's own space: x left, y up, z ahead) ----------
   // the face's bones, 1-based codes in F.fb: lidU_l 1, lidL_l 2, eye_l 3, lidU_r 4, lidL_r 5, eye_r 6, jaw 7,
   // lipU 8, lipL 9, lipCorner_l 10, lipCorner_r 11, brow_l 12, brow_r 13
-  function find(geo, head, tex, v11, lip11) {
+  // (a generator, so a close-up made in play can be worked out a few milliseconds a frame: the runtime's slowly(); rig()
+  // runs it straight through)
+  function* findG(geo, head, tex, v11, lip11) {
     v11 = v11 !== false;   // (1.1) the lips, brows and the lips' line moved to where they meet; false: 1.0's weights
     lip11 = v11 && lip11 !== false;   // (1.2) false: 1.0's mouth under 1.1's brows and mouth corners (rig()'s fallback)
     const key = v11 ? (lip11 ? 'true' : 'brows') : 'false';
@@ -95,15 +97,16 @@
     if (!ix || !geo.attributes.skinIndex) return done(null);
     // welded by place (seams split a piece into several), then the pieces (connected parts)
     const wm = new Map(), wid = new Int32Array(n);
-    for (let i = 0; i < n; i++) { const k = Math.round(A[i * 3] * 2e4) + ',' + Math.round(A[i * 3 + 1] * 2e4) + ',' + Math.round(A[i * 3 + 2] * 2e4); let w = wm.get(k); if (w === undefined) { w = wm.size; wm.set(k, w); } wid[i] = w; }
+    for (let i = 0; i < n; i++) { const k = Math.round(A[i * 3] * 2e4) + ',' + Math.round(A[i * 3 + 1] * 2e4) + ',' + Math.round(A[i * 3 + 2] * 2e4); let w = wm.get(k); if (w === undefined) { w = wm.size; wm.set(k, w); } wid[i] = w; if ((i & 2047) === 2047) yield; }
     const par = new Int32Array(wm.size); for (let i = 0; i < par.length; i++) par[i] = i;
     const f = (x) => { while (par[x] !== x) { par[x] = par[par[x]]; x = par[x]; } return x; };
-    for (let t = 0; t < ix.length; t += 3) { const a = f(wid[ix[t]]), b = f(wid[ix[t + 1]]), c = f(wid[ix[t + 2]]); if (b !== a) par[b] = a; const c2 = f(c); if (c2 !== a) par[c2] = a; }
+    for (let t = 0; t < ix.length; t += 3) { const a = f(wid[ix[t]]), b = f(wid[ix[t + 1]]), c = f(wid[ix[t + 2]]); if (b !== a) par[b] = a; const c2 = f(c); if (c2 !== a) par[c2] = a; if (t % 24576 === 0) yield; }
     const comp = new Int32Array(n), C = new Map();
     for (let i = 0; i < n; i++) {
       const r = f(wid[i]); comp[i] = r; let c = C.get(r);
       if (!c) C.set(r, c = { id: r, n: 0, mn: [1e9, 1e9, 1e9], mx: [-1e9, -1e9, -1e9] });
       c.n++; for (let k = 0; k < 3; k++) { const v = A[i * 3 + k]; if (v < c.mn[k]) c.mn[k] = v; if (v > c.mx[k]) c.mx[k] = v; }
+      if ((i & 8191) === 8191) yield;
     }
     const comps = [...C.values()]; comps.forEach((c) => { c.c = [0, 1, 2].map((k) => (c.mn[k] + c.mx[k]) / 2); c.s = [0, 1, 2].map((k) => c.mx[k] - c.mn[k]); });
     // the eyeballs: round, about an inch across, in front of the head bone and a little above it, off the middle
@@ -135,6 +138,7 @@
       let bl = 1e9;
       for (const i of front.values()) { const c = tex ? tex(UV[i * 2], UV[i * 2 + 1]) : null, l = c ? c[0] + c[1] + c[2] : 0; if (!pupils[s] || l < bl) { bl = l; pupils[s] = [UV[i * 2], UV[i * 2 + 1]]; } }
     }
+    yield;
     // the head's skin: the biggest piece reaching the eyes' height
     const skin = comps.filter((c) => !eyeIds.has(c.id) && c.mn[1] < L.c[1] && c.mx[1] > L.c[1] && c.mn[2] < L.c[2] && c.mx[2] > L.c[2]).reduce((a, b) => (!a || b.n > a.n ? b : a), null);
     if (!skin) return done(null);
@@ -161,7 +165,7 @@
         if (depth > 0.0008 && (!dip || y > dip.y)) dip = { y, z: zs[i], depth };
       }
     }
-    let seam = null;
+    let seam = null; yield;
     // (1.1) where the lips meet down the middle line: the one point there where the face's picture, the upper and the
     // lower lip's insides all meet (its place cut three ways on the picture: three or more copies), the frontmost
     if (lip11 && UV) {
@@ -206,6 +210,7 @@
       if (bi && bi.i >= 0 && ks.length > 6) { const b = ks[bi.i]; seam = [0, ey + b * 0.0015, lb.get(b).z]; }
     }
     if (!seam && dip && dip.depth > 0.0008) seam = [0, dip.y, dip.z];
+    yield;
     // the weights: up to three new bones a point (fb codes as above, 0 none), and (1.1) what the skin's shader is told
     // of each point: fa = [wrinkles (the face's skin), the mouth's strip, the lips' side (0 upper, 1 lower), the lower
     // lid's wet line], fe = [eyeball, inner corner (pink), the pupil's u, v on the picture]
@@ -238,6 +243,7 @@
     const cardW = new Map();
     for (let i = 0; i < n; i++) {
       const c = comp[i], x = A[i * 3], y = A[i * 3 + 1], z = A[i * 3 + 2];
+      if ((i & 1023) === 1023) yield;
       if (eyeIds.has(c)) {
         const s = eyes[0].parts.has(c) ? 0 : 1, e = eyes[s]; put(i, 3 + 3 * s, 1);
         fe[i * 4] = 1; if (pupils[s]) { fe[i * 4 + 2] = pupils[s][0]; fe[i * 4 + 3] = pupils[s][1]; }
@@ -334,6 +340,7 @@
       const zone = (v) => Math.abs(A[v * 3]) < 1.5 * cw && Math.abs(A[v * 3 + 1] - seam[1]) < 0.05 * k && A[v * 3 + 2] > seam[2] - 0.12 * k;
       for (let t = 0; t < ix.length; t += 3) {
         const a = ix[t], b = ix[t + 1], c = ix[t + 2];
+        if (t % 6144 === 0) yield;
         if (comp[a] !== skin.id || !zone(a) || !zone(b) || !zone(c)) continue;
         for (let u = 0; u <= 8; u++) for (let w = 0; w <= 8 - u; w++) {
           const p = u / 8, q = w / 8, r = 1 - p - q;
@@ -342,6 +349,7 @@
           if (cx >= 0 && cx < GW && cy >= 0 && cy <= 2 * gy && z > D[cy * GW + cx]) D[cy * GW + cx] = z;
         }
       }
+      yield;
       for (let i = 0; i < n; i++) {
         if (!zone(i) || fe[i * 4] === 1) continue;
         const x = A[i * 3], dy = A[i * 3 + 1] - seam[1], cx = Math.round(x / 0.001) + gx, cy = Math.round(dy / 0.001) + gy;
@@ -667,7 +675,8 @@ vec2 hfEyeUv(vec2 uv) {
 
   // ---------- rigging a hero ----------
   const NAMES = ['lidU_l', 'lidL_l', 'eye_l', 'lidU_r', 'lidL_r', 'eye_r', 'jaw', 'lipU', 'lipL', 'lipCorner_l', 'lipCorner_r', 'brow_l', 'brow_r'];
-  function rig(THREE, h, o) {
+  function rig(THREE, h, o) { const g = rigG(THREE, h, o); for (;;) { const r = g.next(); if (r.done) return r.value; } }
+  function* rigG(THREE, h, o) {
     o = o || {};
     if (h.face && h.face.bones) return h.face;   // rigged already (the runtime rigs heroes itself since 1.12)
     const fl = Object.assign({}, DEFAULTS, root.HumanForgeFace && root.HumanForgeFace.defaults, o);
@@ -679,7 +688,7 @@ vec2 hfEyeUv(vec2 uv) {
     const HM = new THREE.Matrix4().copy(S0.boneInverses[hi]).invert(), HMi = S0.boneInverses[hi], head = new THREE.Vector3().setFromMatrixPosition(HM);
     const levels = o.levels || ['ultra', 'hi'];
     const found = [];
-    for (const m of meshes) { const lv = m.name.replace(/^body_/, ''); if (!levels.includes(lv)) continue; const F = find(m.geometry, head, sampler(m.material), !!(fl.teeth || fl.visemes || fl.brows), !o.fellBack); if (F) found.push([m, F]); }
+    for (const m of meshes) { const lv = m.name.replace(/^body_/, ''); if (!levels.includes(lv)) continue; yield; const F = yield* findG(m.geometry, head, sampler(m.material), !!(fl.teeth || fl.visemes || fl.brows), !o.fellBack); if (F) found.push([m, F]); }
     if (!found.length) return null;
     // (1.1) a level whose lips' corners are open at rest (over 8 mm; 3 mm before 1.2.1, when the library's lips were
     // cut down unevenly and the seam sat too high under full lips: they would part in flaps) takes 1.0's mouth: the
@@ -687,12 +696,12 @@ vec2 hfEyeUv(vec2 uv) {
     // stay, and the mouth's corners keep their bones, so a reaction still lifts the brows and turns the corners up
     if (fl.fallback !== false && (fl.teeth || fl.visemes) && !o.fellBack) {
       const bad = found.filter(([m, F]) => m.name !== 'body_ultra' && F.v11 && F.cgap > 0.008 * F.k).map(([m]) => m.name);
-      if (bad.length) return rig(THREE, h, Object.assign({}, o, { teeth: false, visemes: false, fellBack: bad }));
+      if (bad.length) return yield* rigG(THREE, h, Object.assign({}, o, { teeth: false, visemes: false, fellBack: bad }));
     }
     // each eye's pupil where the picture has it (the darkest spot near the eye's front point), for the pupils' stretch
     for (const [m, F] of found) {
       if (F.refined || !F.pupils[0] || !F.pupils[1]) continue; F.refined = true;
-      const c = F.pupils.map((p) => iris(m.material, p).c), fe = F.fe;
+      yield; const c = F.pupils.map((p) => iris(m.material, p).c), fe = F.fe;
       for (let i = 0; i < fe.length; i += 4) if (fe[i] === 1) for (let s = 0; s < 2; s++) if (fe[i + 2] === Math.fround(F.pupils[s][0]) && fe[i + 3] === Math.fround(F.pupils[s][1])) { fe[i + 2] = c[s][0]; fe[i + 3] = c[s][1]; break; }
     }
     // the bones where the best level (the most points) found them
@@ -722,8 +731,9 @@ vec2 hfEyeUv(vec2 uv) {
     for (const m of meshes) {
       const fd = found.find((x) => x[0] === m);
       if (fd) {
-        const F = fd[1], g = m.geometry.clone(), n0 = g.attributes.position.count;
+        yield; const F = fd[1], g = m.geometry.clone(), n0 = g.attributes.position.count;
         if (g.attributes.skinIndex.array instanceof Uint8Array && base + NAMES.length > 255) continue;
+        yield;
         // (1.1) the lips unzipped: each triangle from the upper lip's edge to the lower lip takes doubles of its upper points
         const src = [], srcD = [], srcS = [];   // the doubles' sources, whether with the double's weights (else the point's), in shadow
         const fa = F.fa, fe = F.fe;
@@ -751,6 +761,7 @@ vec2 hfEyeUv(vec2 uv) {
             if (want === 2 && l2 < lo) continue;
             for (let q = 0; q < 3; q++) { const v = I[t + q]; if (F.dup[v] !== want) continue; let d = map.get(v); if (d === undefined) { d = n0 + src.length; src.push(v); srcD.push(1); map.set(v, d); } I[t + q] = d; }
           }
+          yield;
           // the ultra level: what still spans the lips' line on their strip (the corners, flaps of the lining standing in
           // front of the teeth) takes doubles of its own, drawn in the mouth's shadow as the lips part
           if (open) {
@@ -766,12 +777,13 @@ vec2 hfEyeUv(vec2 uv) {
               for (let q = 0; q < 3; q++) { const v = I[t + q]; let d = mapS.get(v); if (d === undefined) { d = n0 + src.length; src.push(v); srcD.push(0); srcS[d - n0] = 1; mapS.set(v, d); } I[t + q] = d; }
             }
           }
+          yield;
           if (src.length) {
             const nn = n0 + src.length;
             for (const nm of Object.keys(g.attributes)) {
               const a = g.attributes[nm], sz = a.itemSize, arr = new a.array.constructor(nn * sz); arr.set(a.array);
               for (let j = 0; j < src.length; j++) for (let q = 0; q < sz; q++) arr[(n0 + j) * sz + q] = a.array[src[j] * sz + q];
-              g.setAttribute(nm, new THREE.BufferAttribute(arr, sz, a.normalized));
+              g.setAttribute(nm, new THREE.BufferAttribute(arr, sz, a.normalized)); yield;
             }
             if (nn > 65535 && !(I instanceof Uint32Array)) g.setIndex(new THREE.BufferAttribute(Uint32Array.from(I), 1)); else g.index.needsUpdate = true;
           }
@@ -779,6 +791,7 @@ vec2 hfEyeUv(vec2 uv) {
         const SI = g.attributes.skinIndex, SW = g.attributes.skinWeight, n = SI.count;
         const QW = SW.normalized && SW.array instanceof Uint8Array ? 255 : SW.normalized && SW.array instanceof Uint16Array ? 65535 : 0;
         for (let i = 0; i < n; i++) {
+          if ((i & 4095) === 4095) yield;
           const o = i < n0 ? i : src[i - n0], FB = i < n0 || !srcD[i - n0] ? F.fb : F.fbD, FW = i < n0 || !srcD[i - n0] ? F.fw : F.fwD;
           let fsum = 0, nf = 0;
           for (let q = 0; q < 3; q++) { const b = FB[o * 3 + q]; if (!b) break; fsum += FW[o * 3 + q]; nf++; }
@@ -810,7 +823,7 @@ vec2 hfEyeUv(vec2 uv) {
             ws[0] += QW - t; const A = SW.array; for (let q = 0; q < 4; q++) A[i * 4 + q] = ws[q];
           } else SW.setXYZW(i, ws[0] / s, ws[1] / s, ws[2] / s, ws[3] / s);
         }
-        SI.needsUpdate = SW.needsUpdate = true;
+        SI.needsUpdate = SW.needsUpdate = true; yield;
         // (1.1) what the skin's shader is told of each point (a double: the lower lip's)
         let A2 = fa, B2 = fe;
         if (src.length) {
@@ -862,6 +875,7 @@ vec2 hfEyeUv(vec2 uv) {
         if (ob) ob.call(this, r, sc, cam, geo, mt, gr);
       };
     }
+    yield;
     // the mouth's inside: (1.1) teeth, gums, tongue and throat in their own small mesh and material; without teeth the
     // 1.0 dark ball, drawn with the skin's own material, coloured from the pupil's spot
     let mouth = null, mouthMat = null;
@@ -1158,5 +1172,6 @@ vec2 hfEyeUv(vec2 uv) {
     return face.apply();
   }
 
-  root.HumanForgeFace = { rig, find, version: VERSION, defaults: {} };
+  const find = (...a) => { const g = findG(...a); for (;;) { const r = g.next(); if (r.done) return r.value; } };
+  root.HumanForgeFace = { rig, rigG, find, version: VERSION, defaults: {} };
 })(typeof window !== 'undefined' ? window : globalThis);
