@@ -204,6 +204,7 @@ const WORDS=[
   ['startBack','Other','Back where you left off: {place}.'],
   ['startIsl','Other','Starting on {island}, {how}.','{island}: the lakeside town, the Family Island, Dexter\'s or Jessica\'s Island; {how}: on foot, in the excavator…'],
   ['gfx','Other','Graphics: {name}','{name}: Low, Medium, High'],
+  ['gfxHold','Other','Getting {name} graphics ready… {s} s','{name}: Low, Medium, High; {s}: seconds so far. Shown over the last picture while the graphics card builds the new level'],
   ['petCat','Other','She shuts her eyes, leans into your hand and purrs.'],['petCatBtn','Other','Pet the cat','The Get in button by the cat in Jessica\'s library'],
   ['lookOn','Other','My character: drag to turn round, the wheel to come closer. Done keeps it ([look]), Cancel or Esc puts back what you had.'],['lookWalk','Other','Step out on foot to change how you look.'],['lookSaved','Other','Your look is kept (and goes with your save to your other devices).'],['lookFail','Other','The character pieces could not be loaded. Check the connection and try again.'],
   ['photoOn','Other','Photo mode: drag to look, [lUp] [lLeft] [lDown] [lRight] to fly, [rUp] [rDown] up and down, the wheel forward and back. [photo] or Esc to leave.'],['photoSaved','Other','Picture saved ({w} x {h}).'],['photoBarBack','Other','Tap anywhere to bring the bar back.'],
