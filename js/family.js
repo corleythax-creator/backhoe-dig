@@ -135,15 +135,20 @@ function famSignTex(S,H){const cv=document.createElement('canvas');cv.width=Math
   const g=cv.getContext('2d'),n=S.lines.length,fs=0.7/n;
   famSignPaint(g,0,0,cv.width,cv.height,S.bg,S.fg,false,S.lines.map((t,i)=>[t,fs*(i?0.72:0.9),0.5+(i-(n-1)/2)*0.78/n,i?600:700]),S.lines[0].length*31+n);
   const tex=new THREE.CanvasTexture(cv);tex.anisotropy=8;tex.colorSpace=THREE.SRGBColorSpace;return tex}
+// a sign has a face each way, so from behind it reads the right way round (Dec 22: one sheet seen from both sides showed
+// "LAKESIDE" backwards from Main Street)
+function famSignGeo(w,h){const g=new THREE.PlaneGeometry(w,h),P=[...g.attributes.position.array],N=[...g.attributes.normal.array],U=[...g.attributes.uv.array],I=[...g.index.array];
+  for(let i=0;i<4;i++){P.push(-P[i*3],P[i*3+1],-P[i*3+2]);N.push(0,0,-1);U.push(U[i*2],U[i*2+1])}for(let i=0;i<6;i++)I.push(I[i]+4);
+  g.setAttribute('position',new THREE.Float32BufferAttribute(P,3));g.setAttribute('normal',new THREE.Float32BufferAttribute(N,3));g.setAttribute('uv',new THREE.Float32BufferAttribute(U,2));g.setIndex(I);return g}
 function famSign(lines,w,h,x,y,z,ry,bg,fg){
-  const S={lines,w,h,bg,fg,full:null},m=new THREE.Mesh(new THREE.PlaneGeometry(w,h),famSignMat(S.small=famSignTex(S,64),{side:THREE.DoubleSide}));S.m=m;famSigns.push(S);
+  const S={lines,w,h,bg,fg,full:null},m=new THREE.Mesh(famSignGeo(w,h),famSignMat(S.small=famSignTex(S,64)));S.m=m;famSigns.push(S);
   m.position.set(x,y,z);m.rotation.y=ry;scene.add(m);return m}
 // a sign that is a picture (textures/<name>.jpg, its .ktx2 on the card): painted the board's colour until it arrives,
 // filled in place by texInto (the same texture, so the material's shader is the one it started with)
 function famSignPic(url,w,h,x,y,z,ry,bg){const cv=document.createElement('canvas');cv.width=cv.height=4;const g=cv.getContext('2d');g.fillStyle=bg||'#1f2a30';g.fillRect(0,0,4,4);
   const t=new THREE.Texture(cv);t.colorSpace=THREE.SRGBColorSpace;t.anisotropy=8;t.needsUpdate=true;t.generateMipmaps=true;t.minFilter=THREE.LinearMipmapLinearFilter;
   texInto(t,url);
-  const m=new THREE.Mesh(new THREE.PlaneGeometry(w,h),famSignMat(t,{side:THREE.DoubleSide}));m.position.set(x,y,z);m.rotation.y=ry;scene.add(m);return m}
+  const m=new THREE.Mesh(famSignGeo(w,h),famSignMat(t));m.position.set(x,y,z);m.rotation.y=ry;scene.add(m);return m}
 const _famSgV=new THREE.Vector3();
 function famSignTick(){let did=false;for(const S of famSigns){const m=S.m,d=m.getWorldPosition(_famSgV).distanceTo(camera.position);
     if(S.full&&d>45*S.h){m.material.map=S.small;S.full.dispose();S.full=null}
