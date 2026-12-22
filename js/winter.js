@@ -251,8 +251,8 @@ const WN_RUN={x:-12.4,z0:559,z1:528,up:-8.6};
 // the bank's own at its edges; how deep it lies at x, z
 const WN_HILL=[-15.4,-6.6,545.4,563.2];
 function wnDeep(x,z){const H=WN_HILL,e=ss(0,1.1,Math.min(x-H[0],H[1]-x,(H[3]-z)*0.9,(z-H[2])*0.8)+0.25*(wnN(x*0.9,z*0.9)-0.5));if(e<=0)return 0;
-  // (over the drawn ground too, whose triangles cut across the hollows of the slope)
-  const b=baseHeight(x,z);return e*(0.2+0.05*wnN(x*1.1+5,z*0.6)+clamp((baseHeight(x,z-1.1)+baseHeight(x,z+1.1))/2-b,0,0.3))}
+  // (it fills the hollows and rounds the edges of the slope: laid over the ground's height evened out round about)
+  let m=0;for(let j=-2;j<=2;j++)for(let i=-1;i<=1;i++)m+=baseHeight(x+i*0.8,z+j*0.7);return e*Math.max(0.08,m/15-baseHeight(x,z)+0.2+0.05*wnN(x*1.1+5,z*0.6))}
 function wnHillMesh(){const [x0,x1,z0,z1]=WN_HILL,nx=50,nz=64,P=[],I=[];for(let j=0;j<=nz;j++)for(let i=0;i<=nx;i++){const x=x0+(x1-x0)*i/nx,z=z0+(z1-z0)*j/nz,d=wnDeep(x,z);
     // (the runners' two grooves, the trodden way up)
     const rx=Math.abs(Math.abs(x-WN_RUN.x)-0.19),gr=0.03*Math.max(0,1-rx/0.13),tr=Math.abs(x-WN_RUN.up)<0.4?0.05*wnN(x*4,z*2.6):0;P.push(x,Math.max(baseHeight(x,z),lkIceTop(x,z)>-1e8?WATER+0.03:-1e9)+d-gr-tr-0.05*(1-Math.min(1,d/0.05)),z)}
