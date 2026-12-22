@@ -284,7 +284,7 @@ function beginRetreat(){
   const ms=last?now-last:0;last=now;
   // Bound long pauses but retain real walking speed through ordinary hitches.
   tick(Math.min(.25,ms/1000));renderer.render(scene,camera);
-  if(!ready){ready=true;toast('Drag to look · Stick or WASD to walk · E to interact',null,4800)}
+  if(!ready){ready=true;canvas.classList.add('on');toast('Drag to look · Stick or WASD to walk · E to interact',null,4800)}
   if(ms<=0)return;
   elapsed+=ms;span+=ms;frames.push(ms);total++;worst=Math.max(worst,ms);if(ms>50)stalls++;
   bad=ms>=75?bad+1:0;

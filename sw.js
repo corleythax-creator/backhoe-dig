@@ -29,10 +29,14 @@ self.addEventListener('fetch',e=>{const req=e.request;if(req.method!=='GET'||req
   const u=new URL(req.url);
   if(u.origin===self.location.origin){
     if(!u.pathname.startsWith(BASE))return;const rel=decodeURIComponent(u.pathname).slice(BASE.length);
-    if(req.mode==='navigate'){if(rel!==''&&rel!=='index.html')return;
+    // Cedar Creek's quick start is a page of its own: a fresh list for it too (Dec 21: it was left on the list kept by
+    // the last visit to the game, got one old script beside three new ones and could not start)
+    if(req.mode==='navigate'){if(rel==='cedar.html'){manP=loadMan(true);return}if(rel!==''&&rel!=='index.html')return;
       manP=loadMan(true);// fetched alongside the page, before it asks for its files
       e.respondWith(fetch(req).then(r=>{if(r.ok){const k=r.clone();caches.open(META).then(c=>c.put(BASE+'index.html',k)).catch(()=>{})}return r},
         ()=>caches.open(META).then(c=>c.match(BASE+'index.html')).then(r=>r||Response.error())));return}
+    // a script named with its fingerprint (cedar.html, stamped by tools/swfiles.py) needs no list: that copy or the network
+    if(/^\?h=[0-9a-f]{10}$/.test(u.search)){e.respondWith(kept(req,u.origin+u.pathname+u.search,true).catch(()=>fetch(req)));return}
     if(u.search)return;
     if(man&&!man.f[rel])return;// not a game file: straight to the network
     e.respondWith((async()=>{let m=null;try{m=await(manP||(manP=loadMan(false)))}catch(x){}

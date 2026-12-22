@@ -440,7 +440,7 @@ diffuseColor.rgb=mix(diffuseColor.rgb*(1.-.2*uPk),vec3(.6,.62,.66)*(.88+.2*c),sn
   $('#cedarGo').onclick=()=>{
     showMenu(false);if(bench.on||pbS.hold)return;
     if(wk.sit)barStand();tpSet({x:116,z:780.4});tpGo('foot',true);wk.yaw=wk.view=0;
-    toast('Cedar Creek · Cabin ahead. Follow the gold markers right for camp and fishing.','',6000);
+    toast(shown===2?'Cedar Creek · Cabin ahead. Follow the gold markers right for camp and fishing.':'Cedar Creek · Getting the cabin ready. It appears here in a moment.','',6000);
   };
   $('#cedarSit').onclick=()=>{
     showMenu(false);
@@ -479,17 +479,29 @@ diffuseColor.rgb=mix(diffuseColor.rgb*(1.-.2*uPk),vec3(.6,.62,.66)*(.88+.2*c),sn
       }
     }
   }
-  let idle=0,snowT=0;
+  // Shown only when the card has it all (Dec 21: the owner's PC took 23 s over its shaders in the background, and
+  // arriving meanwhile froze 4.9 s, the first draw waiting behind them). Its shaders and pictures are made, then each
+  // part is drawn once out of sight, a few milliseconds' worth a frame, then the place appears. Behind the loading cover the load does this
+  // itself, and the quick start builds its shaders before its first picture. shown: 0 being made, 1 drawing ahead, 2 in
+  let idle=0,snowT=0,shown=0,ahead=null;
+  function ready(){
+    if(typeof gpuWarm!=='function'||!LOADP.done){scene.add(root);shown=2;return}
+    const t0=performance.now(),look=()=>{if(warmPend(root)===2&&performance.now()-t0<60000)return setTimeout(look,250);
+      scene.add(root);ahead=root.children.slice();shown=1};
+    gpuWarm(root).then(look,look)}
+  function drawAhead(){
+    const t0=performance.now();root.visible=true;
+    do{const o=ahead.pop();if(!o){shown=2;return}try{warmNearOne(o)}catch(e){}}while(performance.now()-t0<4);
+    root.visible=false}
   function tick(dt){
     const inWoods=ctxFoot()&&wk.x>88&&wk.x<165&&wk.z>769&&wk.z<843;
     if(document.body.classList.contains('cedar-woods')!==inWoods)document.body.classList.toggle('cedar-woods',inWoods);
     if(!docked())cast=null;
     const p=camera.position,near=Math.hypot(p.x-102,p.z-803)<165;
-    // (built out of sight a quarter minute into play, its shaders and pictures made ready in the background; at once if
-    // you get here first)
-    if(!built){if(!near&&!(typeof LOADP==='object'&&LOADP.done&&(idle+=dt)>15))return;build();root.visible=false;if(!near&&typeof gpuWarm==='function'){root.traverse(o=>{o.frustumCulled=o.frustumCulled});gpuWarm(root).catch(()=>{})}}
+    // (built out of sight a quarter minute into play, or when you get here first, then shown once it is ready: below)
+    if(!built){if(!near&&!(typeof LOADP==='object'&&LOADP.done&&(idle+=dt)>15))return;build();root.visible=false;ready()}
+    if(shown<2){if(shown)drawAhead();return}
     root.visible=near;if(!near)return;
-    if(!root.parent)scene.add(root);
     time+=dt;A.FU.uT.value=time%600;light(dt);P.detail(time);
     if((snowT-=dt)<0){snowT=3;P.snow(pack());const d=seasonDay();P.xmas.visible=P.wreath.visible=d>=335||d<=6}
     const open=Math.hypot(wk.x-116,wk.z-787.7)<2.85,hinge=P.hinge;
@@ -505,5 +517,5 @@ diffuseColor.rgb=mix(diffuseColor.rgb*(1.-.2*uPk),vec3(.6,.62,.66)*(.88+.2*c),sn
     for(const step of P.hares)step(Math.min(dt,0.1));
     audio(dt);
   }
-  return {tick,use,seated,root,fires,kit:P};
+  return {tick,use,seated,root,fires,kit:P,get shown(){return shown===2}};
 })();

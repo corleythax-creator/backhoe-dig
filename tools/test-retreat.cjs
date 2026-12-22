@@ -3,7 +3,7 @@ const fs=require('fs'),vm=require('vm'),assert=require('node:assert/strict');
 const three=require(process.argv[2]||'three'),events={},nodes={},storage={};
 let frame,draws=0,loss=false;
 const ctx=new Proxy({createRadialGradient:()=>({addColorStop(){}})},{get:(o,k)=>o[k]||(()=>{})});
-const el=()=>({style:{},getContext:()=>ctx,addEventListener:(n,f)=>events[n]=f,click(){this.onclick()},classList:{contains:()=>true,toggle(){}}});
+const el=()=>({style:{},getContext:()=>ctx,addEventListener:(n,f)=>events[n]=f,click(){this.onclick()},classList:{contains:()=>true,add(){},toggle(){}}});
 class Renderer {
  shadowMap={};info={render:{}};
  getContext(){return {isContextLost:()=>loss}}

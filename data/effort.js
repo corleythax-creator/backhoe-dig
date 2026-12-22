@@ -1,7 +1,7 @@
 // Corley's Island build-time tracking, read as data by build.html and the master dashboard. Add a version entry when one ships.
 window.EFFORT = {
  "project": "Corley's Island",
- "updated": "2026-12-22T00:54:00Z",
+ "updated": "2026-12-22T02:14:00Z",
  "rateUsd": 100,
  "method": {
   "dh": "Developer hours without AI: what one experienced three.js developer would need to build each version's features by hand, judged feature by feature.",
@@ -324,9 +324,9 @@ window.EFFORT = {
   },
   {
    "d": "2026-12-21",
-   "dh": 26,
-   "act": 0.5,
-   "versions": 1
+   "dh": 31,
+   "act": 1,
+   "versions": 2
   }
  ],
  "extra": [
@@ -6213,6 +6213,15 @@ window.EFFORT = {
    "tris": 6415712,
    "chars": 3736750,
    "what": "Cedar Creek rebuilt. A real log cabin with a fieldstone hearth, quilted bed and snow on the roof, a campfire that lights the camp at night, a clear view as you arrive and from the ridge, a proper trail, and a quick start with the game's own snowy trees. Play → Cedar Creek cabin."
+  },
+  {
+   "v": 654,
+   "asked": "2026-12-21T19:49:00-06:00",
+   "live": "2026-12-21T20:14:36-06:00",
+   "dh": 5,
+   "tris": 6232581,
+   "chars": 3737794,
+   "what": "Cedar Creek opens cleanly. The quick start works again for anyone who has played before, and shows the view at once while the 3D gets ready. The cabin now appears once the graphics card has it ready, so arriving early no longer waits on its shaders."
   }
  ]
 };

@@ -2,7 +2,7 @@
 <title>Cedar Creek · Corley's Island</title>
 <style>
 *{box-sizing:border-box;user-select:none}body{margin:0;background:#20382e;color:#fff;font:14px system-ui;overflow:hidden;touch-action:none}
-canvas{display:block}nav,footer,#notice,#stick,#meter{position:fixed;display:flex;align-items:center;gap:7px;left:max(14px,env(safe-area-inset-left));right:max(14px,env(safe-area-inset-right))}
+canvas{display:block;position:relative;opacity:0;transition:opacity .4s}canvas.on{opacity:1}#still{position:fixed;inset:0;width:100%;height:100%;object-fit:cover}nav,footer,#notice,#stick,#meter{position:fixed;display:flex;align-items:center;gap:7px;left:max(14px,env(safe-area-inset-left));right:max(14px,env(safe-area-inset-right))}
 nav{top:max(12px,env(safe-area-inset-top));flex-wrap:wrap}footer{left:auto;bottom:max(20px,env(safe-area-inset-bottom));justify-content:flex-end}
 button,a,#notice,output{font:inherit;color:inherit;background:#14291fe8;border:1px solid #fff3;padding:11px 14px;border-radius:22px;text-decoration:none;cursor:pointer}
 #use{background:#f6db9c;color:#212f24;font-weight:650}#notice{top:24%;margin:auto;width:fit-content;text-align:center;pointer-events:none}
@@ -10,19 +10,22 @@ button,a,#notice,output{font:inherit;color:inherit;background:#14291fe8;border:1
 #meter{white-space:pre-line;max-width:90vw;line-height:1.55;top:72px;right:auto;font:12px monospace;pointer-events:none}
 [hidden]{display:none!important}@media(max-width:600px){button,a,output{padding:10px;font-size:12px}nav{gap:4px}#stick{width:78px;height:78px}#meter{top:100px}}
 </style>
+<!-- the first view as a picture, up at once while the graphics card builds the real one (tools/cedar_still.cjs takes it) -->
+<img id="still" alt=""><script>{const d=(Date.now()-Date.UTC(new Date().getUTCFullYear(),0,0))/864e5;document.querySelector('#still').src='textures/cedar_still_'+(d<66||d>=329?'snow':'green')+'.webp'}</script>
 <canvas id="view"></canvas>
 <nav><a href="./">Island</a><button id="cedarGo">Cabin</button><button hidden id="reload">Retry</button><button id="camp">Camp</button><button id="dock">Dock</button><button id="ridge">Ridge</button><button id="clock">Time</button><button id="stats">FPS</button><button id="audio">Sound off</button></nav>
 <output id="meter" hidden></output><div id="notice" role="status">Opening Cedar Creek…</div>
 <div id="stick"><i></i></div><footer><button id="cedarSit">Sit</button><button id="use" hidden></button></footer>
-<link rel="preload" as="script" href="js/cedarland.js">
-<link rel="preload" as="script" href="js/retreat.js">
-<link rel="preload" as="script" href="js/cedarart.js">
-<link rel="preload" as="script" href="js/cedar.js">
+<!-- each script is asked for by its fingerprint (tools/swfiles.py writes them), so the four always come from one release -->
+<link rel="preload" as="script" href="js/cedarland.js?h=cabbca5552">
+<link rel="preload" as="script" href="js/retreat.js?h=b5cb964129">
+<link rel="preload" as="script" href="js/cedarart.js?h=c54ab48c4f">
+<link rel="preload" as="script" href="js/cedar.js?h=d2bb036869">
 <script type="module">
 try{
  window.THREE=await import('https://cdn.jsdelivr.net/npm/three@0.180.0/build/three.module.min.js');
- for(const file of ['cedarland','retreat','cedarart','cedar']){
-   await new Promise((ok,fail)=>{const s=document.createElement('script');s.src='js/'+file+'.js';s.onload=ok;s.onerror=fail;document.body.append(s)});
+ for(const link of document.querySelectorAll('link[as=script]')){
+   await new Promise((ok,fail)=>{const s=document.createElement('script');s.src=link.href;s.onload=ok;s.onerror=fail;document.body.append(s)});
  }
  beginRetreat();
 }catch(e){console.error(e);document.querySelector('#notice').textContent='Could not start 3D. Reload to retry or tap Island.'}
