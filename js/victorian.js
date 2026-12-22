@@ -64,16 +64,17 @@ float vhN(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);vec4 h=fract(sin(ve
        .replace('#include <color_fragment>','#include <color_fragment>\nif(uVary>0.)diffuseColor.rgb*=1.+uVary*(vhN(vhP.xy*.8+vhP.zz*1.1)+vhN(vhP.zy*2.3+vhP.xx*2.1)-1.);\nvec3 vhDry=diffuseColor.rgb;')
        .replace('#include <roughnessmap_fragment>','#include <roughnessmap_fragment>\nfloat vhWet=uVhW*vhO*vhO;roughnessFactor=mix(roughnessFactor*vVh.y,min(roughnessFactor*vVh.y,.3),vhWet*.8);')
        .replace('#include <metalnessmap_fragment>','#include <metalnessmap_fragment>\nmetalnessFactor=min(1.,metalnessFactor+vVh.z);')
-       .replace('#include <emissivemap_fragment>',`totalEmissiveRadiance*=step(.5,vhO);diffuseColor.rgb=mix(vhDry,diffuseColor.rgb,smoothstep(.45,.8,vhO))*(1.-.3*vhWet);
-        #include <emissivemap_fragment>
-        totalEmissiveRadiance+=vhDry*vVh.w*(.25+uVhL*5.)+uShade*smoothstep(.32,.6,dot(vhDry,vec3(.3,.6,.1)))*vec3(1.,.66,.34)*uVhL*1.3;`)
        .replace('#include <lights_fragment_begin>',LIGHTS+'\nreflectedLight.directDiffuse*=mix(1.,uVhS,vhI);reflectedLight.directSpecular*=mix(1.,uVhS,vhI);')
        .replace('#include <lights_fragment_maps>',`#include <lights_fragment_maps>
         {vec3 hn=(uVhM*vec4(inverseTransformDirection(normal,viewMatrix),0.)).xyz,hr=(uVhM*vec4(inverseTransformDirection(reflect(-geometryViewDir,normal),viewMatrix),0.)).xyz;
         vec3 e=vhTC.rgb*vhTC.rgb;e*=e*uVhP.x;vec3 r=(vhTD.rgb*255.-128.)/127.;
         irradiance*=vhO;iblIrradiance=mix(iblIrradiance*vhO+vec3(1.,.62,.32)*(vhTD.a*vhTD.a*uVhP.y*uVhL*16.),vhE(e,r,hn)*3.14159,vhI);vec3 mr=vhE(e,r,hr);if(roughnessFactor<.35&&vhI>.5){vec3 q=texture(uVhC,vhAt(vhP+vhG*.1+hr*2.6)).rgb;q*=q;q*=q*uVhP.x;mr=mix(q*1.6,mr,smoothstep(.08,.35,roughnessFactor));}radiance=mix(radiance*vhO,mr,vhI);}`);
       sh.fragmentShader=f};
-    m.customProgramCacheKey=()=>'victorian'+(leafy?' leaf':'');if(typeof snPatch==='function'&&!m.transparent)snPatch(m,own.snow??1);return m}
+    m.customProgramCacheKey=()=>'victorian'+(leafy?' leaf':'');if(typeof snPatch==='function'&&!m.transparent)snPatch(m,own.snow??1);
+    // (after the snow's own change, snow.js, which puts snow on whatever faces up: none of it stays indoors)
+    const f0=m.onBeforeCompile;m.onBeforeCompile=function(sh,r){f0.call(this,sh,r);sh.fragmentShader=sh.fragmentShader.replace('#include <emissivemap_fragment>',`totalEmissiveRadiance*=step(.5,vhO);diffuseColor.rgb=mix(vhDry,diffuseColor.rgb,smoothstep(.45,.8,vhO))*(1.-.3*vhWet);
+        #include <emissivemap_fragment>
+        totalEmissiveRadiance+=vhDry*vVh.w*(.25+uVhL*5.)+uShade*smoothstep(.32,.6,dot(vhDry,vec3(.3,.6,.1)))*vec3(1.,.66,.34)*uVhL*1.3;`)};return m}
   // the traced light, read once: each source's planes r g b x y z a byte a point, colours as (v/peak)^1/4
   const Q4=new Float32Array(256);for(let i=0;i<256;i++)Q4[i]=(i/255)**4;
   const L={src:{},info:null,ix:null,w:null,want:null,at:-1,A:null,B:null,T:0,lamp:0};

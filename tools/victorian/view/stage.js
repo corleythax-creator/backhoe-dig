@@ -16,3 +16,5 @@ const shopStd=(c,metal,rough,o)=>new THREE.MeshStandardMaterial(Object.assign({c
 const warmPend=()=>0,warmNearOne=()=>{},gpuWarm=()=>Promise.resolve();
 function mdlLoaderReady(cb){if(THREE.GLTFLoader)return cb();Promise.all([import('three/addons/loaders/GLTFLoader.js'),import('three/addons/libs/meshopt_decoder.module.js')]).then(([m,d])=>{THREE.GLTFLoader=class extends m.GLTFLoader{constructor(a){super(a);this.setMeshoptDecoder(d.MeshoptDecoder)}};cb()})}
 const tan=new THREE.Mesh(new THREE.PlaneGeometry(200,200).rotateX(-Math.PI/2),new THREE.MeshStandardMaterial({color:0x55663a,roughness:1,envMap:skyEnv}));tan.position.set(147,-2.8,592);tan.receiveShadow=true;scene.add(tan);
+function pfMark(){}
+var FT=0.3048;
