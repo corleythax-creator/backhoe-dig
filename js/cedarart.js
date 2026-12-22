@@ -96,11 +96,12 @@ const cedarArt=(()=>{
       g.rotateY(o.roll??Math.PI/2);const set=G=>{Q.setFromUnitVectors(V,B.clone().sub(A).normalize());M.compose(A.clone().add(B).multiplyScalar(.5),Q,one);G.applyMatrix4(M);return own(G)};
       put(m,set(own(g)));
       if(end)for(const s of [-1,1])put(end,set(own(new T.CircleGeometry(s>0?r*(o.taper||1):r,sides).rotateX(-s*Math.PI/2).translate(0,s*L/2,0))))}
-    function add(to){const out=[];for(const [m,list] of parts){let c=0;for(const g of list)c+=g.attributes.position.count;const G=new T.BufferGeometry();
+    function add(to){return [...addEach(to)]}
+    function* addEach(to){for(const [m,list] of parts){let c=0;for(const g of list)c+=g.attributes.position.count;const G=new T.BufferGeometry();
         for(const [k,s] of [['position',3],['normal',3],['uv',2]]){const F=new Float32Array(c*s);let o=0;for(const g of list){F.set(g.attributes[k].array,o);o+=g.attributes[k].array.length}G.setAttribute(k,new T.BufferAttribute(F,s))}
-        for(const g of list)g.dispose();G.computeBoundingSphere();const e=new T.Mesh(G,m);e.castShadow=e.receiveShadow=true;if(m.transparent)e.castShadow=false;e.layers.enable(RAIN_LAYER);to.add(e);out.push(e)}
-      parts.clear();return out}
-    return {put,box,cyl,ball,log,add,own}}
+        for(const g of list)g.dispose();G.computeBoundingSphere();const e=new T.Mesh(G,m);e.castShadow=e.receiveShadow=true;if(m.transparent)e.castShadow=false;e.layers.enable(RAIN_LAYER);to.add(e);yield e}
+      parts.clear()}
+    return {put,box,cyl,ball,log,add,addEach,own}}
   // a boulder: a rounded stone knocked out of true, smooth across its faces
   function boulder(r,seed,d=2){const g=new T.IcosahedronGeometry(1,d),P=g.attributes.position,Nn=g.attributes.normal,v=new T.Vector3(),s=seed*7.13,sx=.8+.4*Math.abs(Math.sin(s)),sy=.55+.25*Math.abs(Math.sin(s*1.7)),sz=.75+.4*Math.abs(Math.cos(s*2.3));
     const f=(x,y,z)=>1+.13*Math.sin(x*2.3+s)*Math.cos(z*2.1-s)+.08*Math.sin(y*4.1+x*3.2+s*2)+.05*Math.sin(z*7.3-y*5.1+s);

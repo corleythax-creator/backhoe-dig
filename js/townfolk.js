@@ -194,7 +194,7 @@ function tfTex(B){if(B.texing)return;B.texing=1;const put=t=>{t.colorSpace=THREE
 const TF_FG_CLIPS=['walk','walk_brisk','walk_easy','walk_sway','walk_old','idle','talk','sit','drive','run','point','die_b','die_f','cower',...AC_CLIPS],TF_ONCE=new Set(['reach_high','pick_up_low','sit_down','stand_up']),TF_FALL=['hit_chest','fall_down'],TF_FALLK=new Set(TF_FALL);
 function tfForge(){const F=tf.F||(tf.F={st:0});if(F.st||!gfxCur.forge)return;F.st=1;
   // (the mocap_action pack, 0.5 MB, only here on High and Ultra: the shot's stagger and the fall, TF_FALL; without it they go down as before)
-  const go=()=>HumanForge.load(THREE,'models/people/').then(f=>{F.f=f;F.ref=f.library.anims.ref_pelvis||0.97;return f.pack('mocap_action').then(()=>{F.act=!!(f.clips.fall_down&&f.clips.hit_chest)},e=>console.warn('townsfolk falls:',e))}).then(()=>{F.st=2}).catch(e=>{console.warn('townsfolk forge:',e);F.st=-1});
+  const go=()=>HumanForge.load(THREE,'models/people/',{pace:()=>LOADP.done?TU.tfUltraMs??3:0}).then(f=>{F.f=f;F.ref=f.library.anims.ref_pelvis||0.97;return f.pack('mocap_action').then(()=>{F.act=!!(f.clips.fall_down&&f.clips.hit_chest)},e=>console.warn('townsfolk falls:',e))}).then(()=>{F.st=2}).catch(e=>{console.warn('townsfolk forge:',e);F.st=-1});
   if(!window.HumanForgeFace){const q=document.createElement('script');q.src='models/people/human-forge-face.js';document.head.appendChild(q)}
   if(window.HumanForge)return go();const s=document.createElement('script');s.src='models/people/human-forge.js';s.onload=go;s.onerror=()=>{F.st=-1};document.head.appendChild(s)}
 // a character's crowd, the first time someone in view wears that look; the walk's ground speed scales with the
@@ -437,7 +437,10 @@ function tfUhUse(id){const U=tf.F.uh,i=U.res.indexOf(id);if(i>=0)U.res.splice(i,
 function tfUhLoad(body,done){const F=tf.F,U=F.uh,id='island_'+body,fin=()=>{if(done)done()};U.busy=1;tfUhUse(id);
   F.f.hero(id,{ultra:true,autoLod:false,castShadow:!!gfxCur.pbr,receiveShadow:true}).then(h=>{U.busy=0;if(!h.ultra){h.dispose();fin();return}
     if(window.HumanForgeFace)try{HumanForgeFace.rig(THREE,h)}catch(e){console.warn('townsfolk face:',e)}
-    h.object.traverse(o=>{if(o.isMesh){const M=o.material;M.envMap=skyEnv;M.envMapIntensity=0.5;tfSkinLook(M);o.castShadow=!!gfxCur.pbr}});h.object.visible=false;scene.add(h.object);(U.types||(U.types={}))[id]=h.type;
+    h.object.traverse(o=>{if(o.isMesh){const M=o.material;M.envMap=skyEnv;M.envMapIntensity=0.5;tfSkinLook(M);o.castShadow=!!gfxCur.pbr}});h.object.visible=false;
+    // (only their ultra level is ever drawn: the others off, or their shaders and pictures are made for nothing)
+    for(const k of ['hi','md','lo']){const m=h.object.getObjectByName('body_'+k);if(m)m.removeFromParent()}
+    scene.add(h.object);(U.types||(U.types={}))[id]=h.type;
     U.busy=1;return gpuWarm(h.object).then(()=>{U.busy=0;tfUhPool(h);fin()})})
     .catch(e=>{U.busy=0;fin();console.warn('townsfolk ultra:',id,e)})}
 function tfUhFree(p){const h=p.uh;p.uh=null;h.object.visible=false;tfUhHold(null,h);tfUhReach(null,h);tfUhPool(h)}

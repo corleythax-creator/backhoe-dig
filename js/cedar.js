@@ -57,7 +57,9 @@ float sn=uPk*smoothstep(.3,.74,b*.45+c*.3+a*.25+.42*(1.-e))*(1.-.9*hot);
 diffuseColor.rgb=mix(diffuseColor.rgb*(1.-.2*uPk),vec3(.6,.62,.66)*(.88+.2*c),sn*.93);}`)};
     const key=m.customProgramCacheKey();m.customProgramCacheKey=()=>key+'|tread2';return m}
   // ---------- building it ----------
-  function build(){built=true;
+  // (a generator: in play it is built a few milliseconds a frame, tick() below; all at once it was a 0.22 s frame on the
+  // owner's PC a quarter minute after every load, v658)
+  function* build(){built=true;
   const kit=A.kit(),warm=A.kit(),own=A.own;
   const mesh=(g,m,x,y,z,parent=root)=>{const a=new T.Mesh(g,m);a.position.set(x,y,z);parent.add(a);return a};
   // (relief and sheen on the photographs; the quick start draws them plain)
@@ -69,6 +71,7 @@ diffuseColor.rgb=mix(diffuseColor.rgb*(1.-.2*uPk),vec3(.6,.62,.66)*(.88+.2*c),sn
     lamp=new T.MeshBasicMaterial({color:0xffd9a0});
   P.soil=treadMat();P.lamp=lamp;
   const {box,cyl,ball,log,put}=kit,pebble=(x,y,z,r,d)=>put(rock,A.boulder(r,1+rand()*50,d||(r>.45?3:r>.2?2:1)),x,y,z,rand()*6);
+  yield;
   // ---------- the cabin ----------
   // a stone plinth, the porch's boards, and walls of round logs saddled over each other at the corners, chinked between
   box(stone,116,2.78,789.5,6.3,.5,7.7);box(deck,116,3.09,786.72,6.6,.12,2.3);box(board,116,3.09,790.5,6.1,.12,5.4);
@@ -84,6 +87,7 @@ diffuseColor.rgb=mix(diffuseColor.rgb*(1.-.2*uPk),vec3(.6,.62,.66)*(.88+.2*c),sn
   for(const z of [787.8,793.2])for(let y=Y0+rowsN*H;y<7.36;y+=H){const h=Math.min(3.3,(7.44-y)/.508);log(timber,end,[116-h,y,z],[116+h,y,z],R)}
   for(const s of [-1,1])box(chink,116+s*3,4.6,790.5,.13,2.9,5.3);box(chink,116,4.6,793.2,5.9,2.9,.13);
   for(const [x,w,y,h] of [[116,6,5.7,.44],[113.15,.5,4.6,2.9],[118.85,.5,4.6,2.9],[115.1,.42,4.6,2.9],[116.9,.42,4.6,2.9],[114.14,1.5,3.6,.86],[117.86,1.5,3.6,.86]])box(chink,x,y,787.8,w,h,.12);
+  yield;
   // the roof: boards on log rafters, shingles over, fascias; the ridge capped
   const SL=.47,cs=Math.cos(SL),sn=Math.sin(SL),slope=(s,u,z,n=0)=>[116+s*(u*cs+n*sn),7.6-u*sn+n*cs,z];
   function plane(m,s,w,l,z,n,rep){const g=new T.PlaneGeometry(w,l),uv=g.attributes.uv;for(let i=0;i<uv.count;i++)uv.setXY(i,uv.getX(i)*w/rep,uv.getY(i)*l/rep);
@@ -95,12 +99,14 @@ diffuseColor.rgb=mix(diffuseColor.rgb*(1.-.2*uPk),vec3(.6,.62,.66)*(.88+.2*c),sn
     for(let z=785.5;z<794;z+=1.13)if(Math.abs(z-792.86)>.4)log(timber,null,slope(s,.1,z,-.14),slope(s,3.85,z,-.14),.075,{n:8})}
   log(timber,end,[116,7.36,784.98],[116,7.36,794.02],.12);box(dark,116,7.665,789.5,.26,.03,8.88);
   for(const z of [789.5,791.6])log(timber,end,[113.1,5.93,z],[118.9,5.93,z],.11);
+  yield;
   // the porch: posts on stones, a beam, knee braces, a rail of peeled poles
   log(timber,end,[112.75,5.8,785.8],[119.25,5.8,785.8],.13);
   for(const s of [-1,1]){const x=116+s*3;box(stone,x,3.2,785.8,.36,.16,.36);log(timber,null,[x,3.2,785.8],[x,5.72,785.8],.115);
     log(timber,null,[x,5.1,785.8],[x-s*.62,5.72,785.8],.06,{n:8});log(timber,null,[x,5.85,785.7],[x,5.85,787.8],.11);
     log(timber,null,[x,4.06,785.8],[x,4.06,787.7],.055,{n:8});log(timber,null,[x,3.36,785.8],[x,3.36,787.7],.045,{n:8});
     for(let i=1;i<9;i++)log(timber,null,[x,3.36,785.8+i*.215],[x,4.05,785.8+i*.215],.026,{n:6})}
+  yield;
   // windows: trim, sill, bars, plank shutters, curtains; the panes
   const glass=A.mat(0xb6d7da,{metal:.2,rough:.12,transparent:true,opacity:.2,depthWrite:false,emissive:0xff8a30,emissiveIntensity:0});P.glass=glass;
   for(const s of [-1,1]){const a=116+s*1.86;
@@ -109,6 +115,7 @@ diffuseColor.rgb=mix(diffuseColor.rgb*(1.-.2*uPk),vec3(.6,.62,.66)*(.88+.2*c),sn
     kit.cyl(brass,.014,1.6,a,5.32,788.02,{rz:Math.PI/2});
     for(const k of [-1,1]){const g=new T.PlaneGeometry(.42,1.28,18,3),q=g.attributes.position;for(let i=0;i<q.count;i++)q.setZ(i,.035*Math.sin(q.getX(i)*44)+.02*Math.sin(q.getY(i)*2));g.computeVertexNormals();put(plaid,g,a+k*.55,4.67,788.02)}}
   for(const s of [-1,1])box(trim,116+s*.7,4.3,787.7,.12,2.34,.3);box(trim,116,5.5,787.7,1.52,.14,.3);box(board,116,3.16,787.8,1.3,.03,.34);
+  yield;
   // the hearth: fieldstone jambs and breast round a sooty firebox, a raised slab, a log mantel, andirons
   for(const s of [-1,1])box(stone,116+s*.76,3.86,792.62,.42,1.42,.86);box(stone,116,4.46,792.62,1.94,.36,.86);box(stone,116,3.23,792.3,2.14,.16,1.5);
   box(soot,116,3.86,792.98,1.12,1.2,.06);for(const s of [-1,1])box(soot,116+s*.545,3.85,792.66,.012,1.1,.74);box(soot,116,4.275,792.66,1.1,.012,.74);box(soot,116,3.314,792.66,1.1,.006,.74);
@@ -118,16 +125,20 @@ diffuseColor.rgb=mix(diffuseColor.rgb*(1.-.2*uPk),vec3(.6,.62,.66)*(.88+.2*c),sn
   log(timber,end,[114.86,4.74,792.36],[117.14,4.74,792.36],.1);
   for(const s of [-1,1]){box(iron,116+s*.3,3.42,792.16,.03,.24,.03);ball(brass,116+s*.3,3.56,792.16,.03,.03,.03);box(iron,116+s*.3,3.38,792.4,.03,.03,.5)}
   for(const [a,b] of [[[115.62,3.45,792.3],[116.4,3.43,792.4]],[[115.66,3.43,792.55],[116.36,3.47,792.5]],[[115.74,3.58,792.5],[116.3,3.55,792.36]]])log(timber,end,a,b,.065,{n:9});
+  yield;
   // chimney above the roof: a corbelled cap and a clay pot
   box(rock,116,8.12,792.86,1.2,.1,.82);kit.cyl(clay,.15,.34,116,8.32,792.86,{top:.12,n:14});kit.cyl(soot,.1,.01,116,8.495,792.86);
+  yield;
   // on the mantel: a clock, candles, a jug of winter greens; over it, snowshoes
   box(dark,116.02,4.96,792.4,.2,.26,.1);kit.cyl(linen,.075,.012,116.02,4.98,792.34,{rx:Math.PI/2,n:18});
   for(const [x,h] of [[115.3,.16],[115.43,.11],[116.7,.14]]){kit.cyl(brass,.045,.02,x,4.85,792.36);kit.cyl(linen,.022,h,x,4.86+h/2,792.36);ball(lamp,x,4.89+h,792.36,.009,.021,.009)}
   kit.cyl(clay,.05,.15,116.92,4.92,792.38,{top:.035});for(let i=0;i<14;i++)put(needle,new T.ConeGeometry(.03,.26,5).translate(0,.13,0),116.92,4.98,792.38,i*2.4,.25+.5*rand());
   for(const s of [-1,1]){put(board,new T.TorusGeometry(.16,.014,6,24).scale(.8,1.75,1),116+s*.2,5.68,792.49,0,0,s*.35);for(let i=-3;i<4;i++)box(linen,116+s*.2-s*i*.024,5.68+i*.07,792.49,.22,.008,.008,0,0,s*.35)}
+  yield;
   // firewood: a basket by the hearth, a stack on the porch
   put(board,new T.CylinderGeometry(.27,.21,.34,16,1,true),117.42,3.32,792.55);for(let i=0;i<7;i++){const a=i*2.4,r=.04+.06*(i%3);log(timber,end,[117.42+Math.cos(a)*r*1.5,3.24,792.55+Math.sin(a)*r],[117.42+Math.cos(a)*r*2.4,3.72+.05*(i%2),792.55+Math.sin(a)*r*2],.045,{n:7})}
   for(let i=0;i<5;i++)for(let j=0;j<7-(i>3?2:0);j++)log(timber,end,[113.24+.02*rand(),3.24+i*.155,786.12+j*.165+(i%2)*.08],[113.62+.05*rand(),3.24+i*.155,786.12+j*.165+(i%2)*.08],.079,{n:9});
+  yield;
   // the rug, the bed under its quilt, a nightstand with a lamp and books
   put(rug,own(new T.PlaneGeometry(2.35,2.5).rotateX(-Math.PI/2)),116,3.168,790.1);
   for(const s of [-1,1])for(let j=0;j<44;j++)box(linen,114.86+j*.053,3.163,790.1+s*1.3,.012,.006,.12);
@@ -143,6 +154,7 @@ diffuseColor.rgb=mix(diffuseColor.rgb*(1.-.2*uPk),vec3(.6,.62,.66)*(.88+.2*c),sn
   box(board,113.64,3.72,789.62,.6,.04,.56);for(const a of [-1,1])for(const b of [-1,1])box(board,113.64+a*.25,3.42,789.62+b*.23,.05,.58,.05);box(board,113.64,3.6,789.62,.54,.17,.5);ball(brass,113.92,3.6,789.62,.016,.016,.016);
   kit.cyl(brass,.075,.03,113.6,3.755,789.62,{n:16});kit.cyl(brass,.016,.26,113.6,3.89,789.62);put(lamp,new T.CylinderGeometry(.085,.16,.18,20,1,true),113.6,4.09,789.62);
   for(let j=0;j<3;j++)box([green,red,linen][j],113.8,3.76+j*.036,789.72,.2,.034,.14,j*.2-.1);
+  yield;
   // the galley: cupboards, a scrubbed worktop, an iron sink and pump, the stove and its kettle, a shelf of crockery
   box(green,118.52,3.56,789.64,.6,.82,2.4);box(board,118.49,4.0,789.64,.7,.06,2.5);
   for(let i=0;i<4;i++){const z=788.75+i*.59;box(green,118.205,3.6,z,.03,.66,.53);box(trim,118.187,3.6,z,.006,.46,.34);ball(brass,118.175,3.72,z+(i%2?-.2:.2),.018,.018,.018)}
@@ -150,18 +162,22 @@ diffuseColor.rgb=mix(diffuseColor.rgb*(1.-.2*uPk),vec3(.6,.62,.66)*(.88+.2*c),sn
   box(iron,118.46,4.06,790.33,.5,.07,.62);for(const z of [790.18,790.48])kit.cyl(soot,.1,.012,118.44,4.1,z,{n:18});
   put(red,new T.SphereGeometry(.13,20,12).scale(1,.82,1),118.44,4.2,790.18);kit.cyl(iron,.05,.03,118.44,4.31,790.18);put(iron,new T.TorusGeometry(.1,.009,6,18,Math.PI),118.44,4.3,790.18);kit.cyl(red,.017,.13,118.3,4.24,790.18,{rz:1,top:.012});
   for(const y of [4.72,5.1]){box(board,118.7,y,789.64,.3,.035,2.3);for(let i=0;i<9;i++){const z=788.65+i*.245;if((i+(y>5?1:0))%3===0)kit.cyl(clay,.055,.15,118.7,y+.09,z,{top:.045});else if(i%3===1)for(let k=0;k<4;k++)kit.cyl(linen,.085-.004*k,.012,118.7,y+.026+k*.014,z,{n:18});else{kit.cyl([red,green,linen][i%3],.037,.085,118.68,y+.06,z);put([red,green,linen][i%3],new T.TorusGeometry(.024,.006,5,12),118.64,y+.06,z)}}}
+  yield;
   // the table with coffee and a book; benches; a hooked rail by the door with a coat and a lantern; boots
   kit.cyl(board,.38,.05,117.36,3.87,790.62,{n:26});kit.cyl(timber,.06,.7,117.36,3.5,790.62);for(let i=0;i<3;i++)box(timber,117.36+Math.cos(i*2.1)*.15,3.19,790.62+Math.sin(i*2.1)*.15,.34,.05,.06,-i*2.1);
   kit.cyl(linen,.038,.09,117.3,3.94,790.7,{n:16});kit.cyl(soot,.033,.004,117.3,3.984,790.7);put(linen,new T.TorusGeometry(.024,.006,6,12),117.345,3.945,790.7);box(red,117.45,3.91,790.5,.22,.03,.16,.4);box(linen,117.45,3.926,790.5,.2,.008,.15,.4);
   for(const [x,z] of [[117.8,787.15],[117.8,791.8]]){const y=3.15;for(const d of [-.12,.12])log(timber,end,[x-.84,y+.43,z+d],[x+.84,y+.43,z+d],.1,{n:9});for(const s of [-1,1]){log(timber,null,[x+.62*s,y,z-.17],[x+.62*s,y+.42,z-.12],.045,{n:7});log(timber,null,[x+.62*s,y,z+.17],[x+.62*s,y+.95,z+.27],.045,{n:7})}for(const h of [.68,.87])log(timber,null,[x-.8,y+h,z+.25],[x+.8,y+h,z+.25],.05,{n:8})}
   box(board,116.98,4.95,787.965,.38,.09,.03);put(plaid,new T.CylinderGeometry(.07,.17,.72,12,3,true).scale(1,1,.6),116.98,4.56,788.03);
   for(const x of [116.9,117.08]){ball(dark,x,3.21,788.2,.05,.06,.13);kit.cyl(dark,.05,.2,x,3.31,788.13)}
+  yield;
   // lanterns: two on the porch, one over the table
   P.lanterns=[];
   const lantern=(x,y,z,top)=>{kit.cyl(iron,.075,.02,x,y-.12,z);kit.cyl(iron,.08,.05,x,y+.13,z,{top:.03});for(let i=0;i<4;i++)box(iron,x+Math.cos(i*1.57+.78)*.068,y,z+Math.sin(i*1.57+.78)*.068,.008,.24,.008);kit.cyl(iron,.007,top-y-.13,x,(top+y+.13)/2,z,{n:5});ball(lamp,x,y-.03,z,.032,.055,.032);P.lanterns.push([x,y,z])};
   for(const s of [-1,1])lantern(116+s*2.35,4.98,785.8,5.68);lantern(117,5.2,789.5,5.83);
+  yield;
   // Christmas: a wreath on the door and a string of small lights along the porch beam (December 1 to January 6)
   const xmas=new T.Group();root.add(xmas);const xk=A.kit(),wx=.61;
+  yield;
   // the door: planks, two battens and a brace, strap hinges; it swings in the wind's lee, onto the porch
   const hinge=new T.Group();root.add(hinge);hinge.position.set(115.39,3.17,787.68);{const d=A.kit();
     for(let i=0;i<6;i++)d.box(green,.102+i*.2035,1.13,0,.198,2.26,.05);for(const y of [.42,1.86])for(const z of [-.045,.045])d.box(green,.61,y,z,1.12,.15,.035);d.box(green,.61,1.14,.045,.12,1.62,.03,0,0,-.62);
@@ -173,11 +189,13 @@ diffuseColor.rgb=mix(diffuseColor.rgb*(1.-.2*uPk),vec3(.6,.62,.66)*(.88+.2*c),sn
   const bulbs=new T.InstancedMesh(new T.SphereGeometry(.017,6,5),lamp,64),bm=new T.Matrix4(),wire=[];
   for(let i=0;i<64;i++){const f=i/63*7,k=f%1,x=112.8+i/63*6.4,y=5.7-.13*4*k*(1-k)-.01;bm.makeTranslation(x,y-.02,785.64);bulbs.setMatrixAt(i,bm);wire.push(new T.Vector3(x,y,785.64))}
   xmas.add(bulbs,new T.Line(new T.BufferGeometry().setFromPoints(wire),new T.LineBasicMaterial({color:0x1d2b20,transparent:true})));P.xmas=xmas;
+  yield;
   // ---------- pond, brook and dock ----------
   for(let j=0;j<16;j++)box(deck,134.2+j*.413,2.645,790,.395,.045,1.86,0,wob());for(const z of [789.25,790.75])log(timber,end,[133.95,2.54,z],[140.65,2.54,z],.08,{n:8});
   for(const x of [135,137.8,140.5])for(const z of [789.05,790.95])log(timber,end,[x,1.2,z],[x,x>140?3.25:2.95,z],.09,{n:9});
   log(timber,end,[140,2.67,790],[140,3.12,790],.24,{n:16});
   const water=shopStd(0x306561,0.08,0.17,{transparent:true,opacity:0.88,side:T.DoubleSide});
+  yield;
   // Reuse one tiled wave field for pond specular highlights and stream flow.
   const waves=document.createElement('canvas');waves.width=waves.height=128;
   const ink=waves.getContext('2d');ink.fillStyle='#808080';ink.fillRect(0,0,128,128);
@@ -193,6 +211,7 @@ diffuseColor.rgb=mix(diffuseColor.rgb*(1.-.2*uPk),vec3(.6,.62,.66)*(.88+.2*c),sn
     const a=(i-1)*Math.PI/48,r=.99+.045*Math.sin(5*a)+.025*Math.sin(13*a);
     edge.setXY(i,edge.getX(i)*r,edge.getY(i)*r);
   }
+  yield;
   // Keep the pond separate from the stream so depth colors survive material batching.
   const rings=14,segments=edge.count-1,vertices=[],tones=[],texCoords=[],faces=[];
   const deep=new T.Color(0x174442),shallows=new T.Color(0x72957a),tint=new T.Color();
@@ -214,7 +233,7 @@ diffuseColor.rgb=mix(diffuseColor.rgb*(1.-.2*uPk),vec3(.6,.62,.66)*(.88+.2*c),sn
   const lake=water.clone();lake.vertexColors=true;lake.color.set(0xffffff);lake.side=T.FrontSide;
   lake.opacity=.63;lake.roughness=.14;lake.userData.cedarWater=true;
   mesh(basin,lake,146,2.43,790);
-  for(let j=0;j<100;j++){
+  for(let j=0;j<100;j++){if(j%8===7)yield;
     const a=j*2.4,r=rand()*.81,x=146+8.2*r*Math.cos(a),z=790+5.5*r*Math.sin(a);
     pebble(x,G(x,z),z,.04+rand()*.155,1);
   }
@@ -223,43 +242,48 @@ diffuseColor.rgb=mix(diffuseColor.rgb*(1.-.2*uPk),vec3(.6,.62,.66)*(.88+.2*c),sn
     const a=j*2.4,r=rand()*1.1;
     warm.put(pad,new T.CircleGeometry(.09+rand()*.12,11,0,5.94),148+r*Math.cos(a),2.442+(j%3)*.003,786.35+r*.62*Math.sin(a),a,-Math.PI/2);
   }
-  for(let i=0;i<85;i++){
+  for(let i=0;i<85;i++){if(i%4===3)yield;
     const a=rand()*6.28,x=146+8.12*Math.cos(a),z=790+5.4*Math.sin(a);
     if(Math.abs(z-790)>1.18&&Math.abs(x-146)>1.2)pebble(x,G(x,z),z,0.1+rand()*0.43);
   }
+  yield;
   // Cattails and sedges grow in clumps, leaving gaps to cast through; straw-coloured from fall to spring
   const straw=seasonDay()>285||seasonDay()<100,sedge=A.mat(straw?0xa08a58:0x687038,{rough:.92,side:T.DoubleSide}),
     blade=(x,z,b,h,lean)=>{const g=new T.PlaneGeometry(.03,h,1,4).translate(0,h/2,0),q=g.attributes.position;for(let i=0;i<q.count;i++){const v=q.getY(i)/h;q.setX(i,q.getX(i)*(1-v*.9));q.setZ(i,lean*h*v*v)}g.computeVertexNormals();put(sedge,g,x,G(x,z)-.05,z,b)};
-  for(let j=0;j<22;j++){const a=rand()*6.28;if(Math.cos(a)<-0.82||Math.abs(Math.cos(a))<0.21)continue;
+  for(let j=0;j<22;j++){yield;const a=rand()*6.28;if(Math.cos(a)<-0.82||Math.abs(Math.cos(a))<0.21)continue;
     for(let i=0;i<22;i++){const b=a+rand()*.19,x=146+(7.3+rand())*Math.cos(b),z=790+(5+rand()*.7)*Math.sin(b),h=.5+rand()*.8;blade(x,z,rand()*6.3,h,.15+.5*rand());
       if(i%9===0){const y=G(x,z)-.06;kit.cyl(sedge,.008,h+.25,x,y+(h+.25)/2,z,{n:5});kit.cyl(dark,.022,.17,x,y+h+.2,z,{n:8})}}}
   const stream=[];
-  for(let i=0;i<88;i++){
+  for(let i=0;i<88;i++){if(i%4===3)yield;
     const z=794+i/4,a=cedarX(z),b=cedarX(z+0.25),h=cedarLevel(z),k=cedarLevel(z+0.25);
     const A=[a-1.22,h,z],B=[a+1.22,h,z],C=[b-1.22,k,z+0.25],D=[b+1.22,k,z+0.25];
     stream.push(...A,...C,...B,...B,...C,...D);
     if(i%2===0)for(const s of [-1,1])pebble(a+s*(1.1+rand()*0.3),h+0.03,z,0.25+rand()*0.47);
   }
   const ribbon=new T.BufferGeometry();ribbon.setAttribute('position',new T.Float32BufferAttribute(stream,3));ribbon.computeVertexNormals();kit.put(water,ribbon);
+  yield;
   // ---------- the trail and the camp ----------
-  const path=fhDense(CEDAR_PATH,.3);tread(path,.92);tread(fhDense([[128,782],[127,784.4]],.3),.75);tread([125,784.3],0,2.7);tread([LOOK.x,LOOK.z],0,2.5);tread([116,784.1],0,1.7);
+  const path=fhDense(CEDAR_PATH,.3);yield tread(path,.92);tread(fhDense([[128,782],[127,784.4]],.3),.75);tread([125,784.3],0,2.7);tread([LOOK.x,LOOK.z],0,2.5);tread([116,784.1],0,1.7);
   for(let i=14;i<path.length;i+=38){const [a,b]=path[i-1],[u,v]=path[i+1],len=Math.hypot(u-a,v-b)||1,x=path[i][0]+(v-b)/len*1.15,z=path[i][1]-(u-a)/len*1.15,y=drawnY(x,z);
     log(timber,end,[x,y-.1,z],[x,y+1,z],.06,{n:9});kit.cyl(brass,.064,.07,x,y+.84,z);kit.cyl(lamp,.063,.025,x,y+.895,z)}
   function sign(x,z,name,sub){const y=G(x,z);log(timber,end,[x,y-.1,z+.03],[x,y+2,z+.03],.075,{n:10});famSign([name,sub],2.1,.69,x,y+1.48,z-.08,Math.PI,'#264438','#ffe6af');P.signs.push([x,y+1.83,z-.08])}
   P.signs=[];sign(32,770,'CEDAR CREEK','Cabin & pond  →');sign(119.9,784.3,'CEDAR CREEK','Camp · Pond · Falls  →');sign(133.9,792.2,'RIDGE TRAIL','Falls  ↑   ·   Follow the gold');
-  for(const [x,z] of [[LOOK.x,LOOK.z],[138,805]])put(rock,A.boulder(1.05,3.3,3),x,G(x,z)-.3,z);
-  for(let row=0;row<6;row++)for(let j=0;j<4;j++){if(row>=3&&(j===0||j===3))continue;const x=RUIN.x-.8+j*.52+(row%2)*.13;put(rock,A.boulder(.36,row*4+j+1,2),x,G(x,RUIN.z)+.08+row*.24,RUIN.z,rand())}
-  for(let i=0;i<14;i++)put(ring,A.boulder(.17+rand()*.04,1+rand()*50,2),125+Math.cos(i*.449)*.7,2.4,784+Math.sin(i*.449)*.7,rand()*6);
+  for(const [x,z] of [[LOOK.x,LOOK.z],[138,805]])yield put(rock,A.boulder(1.05,3.3,3),x,G(x,z)-.3,z);
+  yield;for(let row=0;row<6;row++)for(let j=0;j<4;j++){if(j===0)yield;if(row>=3&&(j===0||j===3))continue;const x=RUIN.x-.8+j*.52+(row%2)*.13;put(rock,A.boulder(.36,row*4+j+1,2),x,G(x,RUIN.z)+.08+row*.24,RUIN.z,rand())}
+  for(let i=0;i<14;i++)yield put(ring,A.boulder(.17+rand()*.04,1+rand()*50,2),125+Math.cos(i*.449)*.7,2.4,784+Math.sin(i*.449)*.7,rand()*6);
   for(let i=0;i<5;i++){const a=i*1.257+.3;log(timber,end,[125+Math.cos(a)*.44,2.4,784+Math.sin(a)*.44],[125+Math.cos(a+.5)*.05,2.86,784+Math.sin(a+.5)*.05],.055,{n:8})}
   log(timber,end,[123.85,2.58,785.9],[126.15,2.58,785.9],.225,{n:18});log(timber,end,[123.1,2.3,784.2],[123.1,2.77,784.2],.23,{n:18});
+  yield;
   // a chopping block with its axe, split wood under the trees
   log(timber,end,[122.2,2.3,786.6],[122.2,2.85,786.6],.27,{n:18});log(board,null,[122.25,2.93,786.55],[122.85,3.45,786.35],.018,{n:7});box(iron,122.24,2.92,786.56,.05,.12,.2,.3,0,-.7);
   for(let i=0;i<9;i++){const a=i*2.4,x=122.2+Math.cos(a)*(.5+.05*i),z=786.75+Math.sin(a)*(.4+.04*i),b=rand()*3;log(timber,end,[x-Math.cos(b)*.2,2.42,z-Math.sin(b)*.2],[x+Math.cos(b)*.2,2.42,z+Math.sin(b)*.2],.07,{n:7})}
   for(const [x,z,b,l] of [[106.5,835.5,.4,2.6],[99.2,829.2,2.2,1.9],[109.5,836.5,1.1,2.2]]){const c=Math.cos(b)*l/2,s=Math.sin(b)*l/2;log(timber,end,[x-c,G(x-c,z-s)+.1,z-s],[x+c,G(x+c,z+s)+.1,z+s],.15)}
+  yield;
   // fallen leaves, hidden once snow lies on them
   const leaves=[0x6e4a28,0x8a5a2a,0x59402a].map(c=>A.mat(c,{rough:.95,side:T.DoubleSide}));
-  for(let j=0;j<420;j++){const x=102+rand()*37,z=773+rand()*36;if((x>112.5&&x<119.5&&z>785.3&&z<794)||G(x,z)<2.45)continue;warm.put(leaves[j%3],new T.CircleGeometry(.05+rand()*.04,5).scale(1,.6,1),x,drawnY(x,z)+.025,z,rand()*6,-1.45+rand()*.2)}
-  kit.add(root);P.warm=new T.Group();root.add(P.warm);warm.add(P.warm);
+  for(let j=0;j<420;j++){if(j%16===15)yield;const x=102+rand()*37,z=773+rand()*36;if((x>112.5&&x<119.5&&z>785.3&&z<794)||G(x,z)<2.45)continue;warm.put(leaves[j%3],new T.CircleGeometry(.05+rand()*.04,5).scale(1,.6,1),x,drawnY(x,z)+.025,z,rand()*6,-1.45+rand()*.2)}
+  for(const e of kit.addEach(root))yield e;P.warm=new T.Group();root.add(P.warm);warm.add(P.warm);
+  yield;
   // ---------- the tent, pitched or rolled ----------
   const canvas=A.mat(0xb98a4a,{rough:.95,side:T.DoubleSide,snow:.7}),tent=P.tent=new T.Group();root.add(tent);tent.position.set(128,2.35,785);{const k=A.kit();
     // two sagging panels from the ridge to their pegs, the back wall, flaps tied open, guy lines
@@ -269,6 +293,7 @@ diffuseColor.rgb=mix(diffuseColor.rgb*(1.-.2*uPk),vec3(.6,.62,.66)*(.88+.2*c),sn
       k.box(s>0?plaid:red,.38*s,.11,.1,.6,.14,1.9);k.put(linen,new T.SphereGeometry(1,12,8).scale(.2,.06,.13),.38*s,.2,.85)}
     const b=new T.BufferGeometry();b.setAttribute('position',new T.Float32BufferAttribute([-1.06,0,1.3,1.06,0,1.3,0,1.4,1.3],3));b.computeVertexNormals();k.put(canvas,b);k.box(dark,0,.02,0,2.1,.03,2.6);k.add(tent)}
   const roll=P.roll=new T.Group();root.add(roll);roll.position.set(128,2.5,784.6);{const k=A.kit();k.cyl(canvas,.17,1.05,0,0,0,{rz:Math.PI/2,n:18});for(const s of [-1,1])k.cyl(dark,.176,.04,s*.3,0,0,{rz:Math.PI/2,n:18});k.add(roll)}
+  yield;
   // ---------- snow on what stands here ----------
   // a blanket on the roof, thin at the eaves and melted back round the chimney, caps on rails, logs, stacks and signs,
   // icicles along the eaves: built for the day's pack, and again when it has changed
@@ -290,6 +315,7 @@ diffuseColor.rgb=mix(diffuseColor.rgb*(1.-.2*uPk),vec3(.6,.62,.66)*(.88+.2*c),sn
       for(let i=0;i<n;i++){const a=i*2;c.push(a,a+2,a+1,a+1,a+2,a+3)}const g=new T.BufferGeometry();g.setAttribute('position',new T.Float32BufferAttribute(p,3));g.setIndex(c);g.computeVertexNormals();if(g.attributes.normal.getY(0)<0){g.index.array.reverse();g.computeVertexNormals()}
       const uv=new Float32Array(p.length/3*2);g.setAttribute('uv',new T.BufferAttribute(uv,2));K.put(snowM,own(g),146,2.43,790)}
     for(const o of K.add(drift))if(o.material===iceM)o.castShadow=false};
+  yield;
   // ---------- fires, smoke, glow ----------
   const c=document.createElement('canvas');c.width=c.height=64;
   const ctx=c.getContext('2d'),grad=ctx.createRadialGradient(32,32,0,32,32,32);for(let i=0;i<=8;i++)grad.addColorStop(i/8,`rgba(255,255,255,${(Math.cos(i/8*Math.PI)*.5+.5)**1.4})`);ctx.fillStyle=grad;ctx.fillRect(0,0,64,64);
@@ -304,6 +330,7 @@ diffuseColor.rgb=mix(diffuseColor.rgb*(1.-.2*uPk),vec3(.6,.62,.66)*(.88+.2*c),sn
   P.halos=[...P.lanterns.slice(0,2).map(([x,y,z])=>glow(x,y,z-.05,0xffa040,.16,.7,.7,true))];
   P.smoke=Array.from({length:14},(_,i)=>glow(i<8?116:125,8,784,0x9a9b9c,0,1,1));
   const embers=P.embers=new T.InstancedMesh(new T.SphereGeometry(.008,4,3),new T.MeshBasicMaterial({color:0xff9a3c}),28);embers.frustumCulled=false;root.add(embers);
+  yield;
   // ---------- small life ----------
   const pose=new T.Object3D(),shoal=new T.InstancedMesh(new T.SphereGeometry(1,10,6).scale(.045,.06,.2),new T.MeshBasicMaterial({color:0x26281d}),8);shoal.frustumCulled=false;root.add(shoal);
   const spray=Array.from({length:4},()=>glow(146,3.2,798.8,0xd9f1ee,.24,1,1));
@@ -336,6 +363,7 @@ diffuseColor.rgb=mix(diffuseColor.rgb*(1.-.2*uPk),vec3(.6,.62,.66)*(.88+.2*c),sn
     foam.instanceMatrix.needsUpdate=true;
   }
   P.flow=flow;P.foam=foam;P.hinge=hinge;
+  yield;
   // A pair of cottontails. Pause and listen before hopping away in short bounds.
   function rabbit(x,z){
     const g=new T.Group();root.add(g);g.position.set(x,G(x,z),z);
@@ -368,6 +396,7 @@ diffuseColor.rgb=mix(diffuseColor.rgb*(1.-.2*uPk),vec3(.6,.62,.66)*(.88+.2*c),sn
   }
   const hares=[rabbit(111,783),rabbit(132,797)];
   P.hares=hares;
+  yield;
   // The line has no timer to beat. A fish stays until you reel it in.
   const tackle=new T.Group();root.add(tackle);tackle.position.set(140,2.68,790);
   const rod=mesh(new T.CylinderGeometry(0.006,0.021,2.6,8),dark,1.33,1.49,0.24,tackle);
@@ -483,15 +512,15 @@ diffuseColor.rgb=mix(diffuseColor.rgb*(1.-.2*uPk),vec3(.6,.62,.66)*(.88+.2*c),sn
   // arriving meanwhile froze 4.9 s, the first draw waiting behind them). Its shaders and pictures are made, then each
   // part is drawn once out of sight, a few milliseconds' worth a frame, then the place appears. Behind the loading cover the load does this
   // itself, and the quick start builds its shaders before its first picture. shown: 0 being made, 1 drawing ahead, 2 in
-  let idle=0,snowT=0,shown=0,ahead=null;
+  let idle=0,snowT=0,shown=0,ahead=null,making=null,makeT=0;
   function ready(){
     if(typeof gpuWarm!=='function'||!LOADP.done){scene.add(root);shown=2;return}
     const t0=performance.now(),look=()=>{if(warmPend(root)===2&&performance.now()-t0<60000)return setTimeout(look,250);
-      scene.add(root);ahead=root.children.slice();shown=1};
+      scene.add(root);ahead={all:[]};root.traverse(o=>{if(o.isMesh||o.isPoints||o.isLine||o.isSprite)ahead.all.push(o)});shown=1};
     gpuWarm(root).then(look,look)}
-  function drawAhead(){
-    const t0=performance.now();root.visible=true;
-    do{const o=ahead.pop();if(!o){shown=2;return}try{warmNearOne(o)}catch(e){}}while(performance.now()-t0<4);
+  function drawAhead(near){
+    root.visible=true;ahead.now=near;
+    if(aheadStep(ahead,o=>{const up=[];for(let p=o.parent;p&&p!==root;p=p.parent)if(!p.visible){p.visible=true;up.push(p)}try{warmNearOne(o)}catch(e){}for(const p of up)p.visible=false},o=>o)){pfMark('Cedar Creek drawn unseen',ahead.t,aheadSay(ahead));shown=2}
     root.visible=false}
   function tick(dt){
     const inWoods=ctxFoot()&&wk.x>88&&wk.x<165&&wk.z>769&&wk.z<843;
@@ -499,8 +528,11 @@ diffuseColor.rgb=mix(diffuseColor.rgb*(1.-.2*uPk),vec3(.6,.62,.66)*(.88+.2*c),sn
     if(!docked())cast=null;
     const p=camera.position,near=Math.hypot(p.x-102,p.z-803)<165;
     // (built out of sight a quarter minute into play, or when you get here first, then shown once it is ready: below)
-    if(!built){if(!near&&!(typeof LOADP==='object'&&LOADP.done&&(idle+=dt)>15))return;build();root.visible=false;ready()}
-    if(shown<2){if(shown)drawAhead();return}
+    if(!built){if(!near&&!(typeof LOADP==='object'&&LOADP.done&&(idle+=dt)>15))return;making=build();makeT=performance.now()}
+    if(making){const t0=performance.now(),slow=typeof gpuWarm==='function'&&LOADP.done;let r;
+      do r=making.next();while(!r.done&&!(slow&&performance.now()-t0>3));
+      if(!r.done)return;making=null;root.visible=false;if(slow)pfMark('Cedar Creek built',makeT);ready()}
+    if(shown<2){if(shown)drawAhead(near);return}
     root.visible=near;if(!near)return;
     time+=dt;A.FU.uT.value=time%600;light(dt);P.detail(time);
     if((snowT-=dt)<0){snowT=3;P.snow(pack());const d=seasonDay();P.xmas.visible=P.wreath.visible=d>=335||d<=6}
