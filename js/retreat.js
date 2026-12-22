@@ -1,91 +1,41 @@
-// Standalone entry. Keep the same cabin, actions, terrain profile and trail as the island.
+// The quick start's world (cedar.html): Cedar Creek alone, under its own woods and sky. The ground's shape (cedarland.js),
+// the materials and firelight (cedarart.js) and the place itself (cedar.js) are the game's own files; here are the woods,
+// the sky, walking, and small stand-ins for what those files ask of the game.
+//   Every material is a plain one (Lambert), and nothing here is a lamp but the sun: a full PBR material with its shadow,
+//   relief and lamps is thousands of lines for the graphics driver to build before the first picture.
 const T=THREE,$=s=>document.querySelector(s),canvas=$('#view'),scene=new T.Scene(),
  camera=new T.PerspectiveCamera(68,1,.045,190),renderer=new T.WebGLRenderer({canvas,antialias:false}),
  RAIN_LAYER=2,SOLIDS=[],pads=[],walkPad=(x,z,hx,hz,_,y)=>pads.push({x,z,hx,hz,y}),
  ss=(a,b,x)=>T.MathUtils.smoothstep(x,a,b),shopStd=(color,metalness=0,roughness=.9,opts={})=>{
- const m=new T.MeshStandardMaterial({color,metalness,roughness,...opts});m.userData.ft=4;return m};
-const CEDAR_PATH=[[30,770],[46,775],[57,770],[74,777],[88,774],[100,781],[109,779],[116,783],[122,781],[128,782],[134,785],[135,790],[133,797],[138,804],[131,810],[119,813],[127,820],[121,824],[111,830],[102,828],[97,833]];
-function cedarX(z){return 146+1.1*Math.sin((z-794)*0.44)}
-function cedarLevel(z){return 2.55+(z-794)*0.12+1.45*ss(799,800,z)+Math.max(0,z-802)*0.17}
-function cedarGround(x,z,y){
-  if(z<780||z>823||x<110||x>162)return y;
-  const flat=(cx,cz,w,d,h)=>{const r=Math.max(Math.abs(x-cx)-w,Math.abs(z-cz)-d);if(r<2)y=h+(y-h)*ss(0,2,r)};
-  flat(116,790,3.9,4.6,3);flat(126,785,3.4,2.9,2.35);
-  flat(133.5,790,2,1.6,2.55);
-  const r=Math.hypot((x-146)/9,(z-790)/6);
-  if(r<1.55)y=1.77+0.93*ss(0.56,1.09,r)+(y-2.7)*ss(1.09,1.55,r);
-  if(z>=794&&z<818){
-    const u=Math.abs(x-cedarX(z)),k=ss(794,796,z)*(1-ss(815,818,z));
-    if(u<3.4)y+=(cedarLevel(z)-0.26+0.65*ss(0.55,1.55,u)-y)*k*(1-ss(1.55,3.4,u));
-  }
-  return y;
-}
-function fhStrip(K,mat,P,u0,u1,lift){const Q=[],n=P.length,tri=(a,b,c)=>{if((b[2]-a[2])*(c[0]-a[0])-(b[0]-a[0])*(c[2]-a[2])<0)[b,c]=[c,b];Q.push(...a,...b,...c)};
-  const at=(i,u)=>{
-    // Shared vertices keep the worn edges continuous between neighboring segments.
-    u*=1+.094*Math.sin(i*.49)+.064*Math.cos(i*1.83+Math.sign(u));
-    const a=P[Math.max(0,i-1)],b=P[Math.min(n-1,i+1)],l=Math.hypot(b[0]-a[0],b[1]-a[1])||1,x=P[i][0]-(b[1]-a[1])/l*u,z=P[i][1]+(b[0]-a[0])/l*u;return [x,baseHeight(x,z)+lift,z]};
-  for(let i=0;i<n-1;i++){const a=at(i,u0),b=at(i,u1),c=at(i+1,u0),d=at(i+1,u1);tri(a,c,b);tri(b,c,d)}
-  const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(Q,3));K.put(mat,g)}
+ const m=new T.MeshLambertMaterial({color,...opts});m.userData.ft=4;return m};
 // the trail's points every 1.5 m, each [x, z]
 function fhDense(P,step){const out=[];for(let i=0;i<P.length-1;i++){const [ax,az]=P[i],[bx,bz]=P[i+1],n=Math.max(1,Math.ceil(Math.hypot(bx-ax,bz-az)/step));
   for(let k=0;k<n;k++)out.push([ax+(bx-ax)*k/n,az+(bz-az)*k/n])}out.push(P[P.length-1].slice());return out}
-function shopKit(){const parts=new Map(),O=new THREE.Object3D(),n=new THREE.Vector3(),a=new THREE.Vector3(),b=new THREE.Vector3();O.rotation.order='YXZ';
-  function put(mat,g,x,y,z,ry,rx){O.position.set(x||0,y||0,z||0);O.rotation.set(rx||0,ry||0,0);O.updateMatrix();
-    if(g.index)g=g.toNonIndexed();g.applyMatrix4(O.matrix);const P=g.attributes.position.array,t=1/(mat.userData.ft*0.3048),uv=new Float32Array(P.length/3*2);
-    for(let i=0;i<P.length;i+=9){a.set(P[i+3]-P[i],P[i+4]-P[i+1],P[i+5]-P[i+2]);b.set(P[i+6]-P[i],P[i+7]-P[i+1],P[i+8]-P[i+2]);n.crossVectors(a,b);
-      const ax=Math.abs(n.x),ay=Math.abs(n.y),az=Math.abs(n.z);
-      for(let k=0;k<3;k++){const q=i+k*3,o=(i/3+k)*2;if(ay>=ax&&ay>=az){uv[o]=P[q]*t;uv[o+1]=P[q+2]*t}else if(ax>=az){uv[o]=P[q+2]*t;uv[o+1]=P[q+1]*t}else{uv[o]=P[q]*t;uv[o+1]=P[q+1]*t}}}
-    g.setAttribute('uv',new THREE.BufferAttribute(uv,2));if(!parts.has(mat))parts.set(mat,[]);parts.get(mat).push(g)}
-  return {put,box:(mat,w,h,d,x,y,z,ry,rx)=>put(mat,new THREE.BoxGeometry(w,h,d),x,y,z,ry,rx),
-    cyl:(mat,r,h,x,y,z)=>put(mat,new THREE.CylinderGeometry(r,r,h,10),x,y,z),
-    // a sheet lying on the ground, lift above it, x0 to x1 by z0 to z1
-    sheet:(mat,x0,x1,z0,z1,lift)=>{const g=new THREE.PlaneGeometry(x1-x0,z1-z0,Math.max(1,Math.round((x1-x0)/2)),Math.max(1,Math.round((z1-z0)/2)));g.rotateX(-Math.PI/2);
-      const p=g.attributes.position;for(let i=0;i<p.count;i++){const x=p.getX(i)+(x0+x1)/2,z=p.getZ(i)+(z0+z1)/2;p.setXYZ(i,x,baseHeight(x,z)+lift,z)}put(mat,g)},
-    add(to){for(const [mat,list] of parts){let n=0;for(const g of list)n+=g.attributes.position.count;const P=new Float32Array(n*3),U=new Float32Array(n*2);let o=0;
-      for(const g of list){P.set(g.attributes.position.array,o*3);U.set(g.attributes.uv.array,o*2);o+=g.attributes.position.count;g.dispose()}
-      const geo=new THREE.BufferGeometry();geo.setAttribute('position',new THREE.BufferAttribute(P,3));geo.setAttribute('uv',new THREE.BufferAttribute(U,2));geo.computeVertexNormals();geo.computeBoundingSphere();
-      const m=new THREE.Mesh(geo,mat);m.castShadow=true;m.receiveShadow=true;m.layers.enable(RAIN_LAYER);(to||scene).add(m)}}}}
+// the ground as drawn, for what is laid on it (cedar.js drawnY)
+let cedarLand;
 let seed=723,rand=()=>((seed=seed*16807%2147483647)/2147483647);
 function baseHeight(x,z){
  const hill=ss(794,825,z)*(9+Math.sin(x*.13)*2)+ss(828,850,z)*6;
  return cedarGround(x,z,2.74+hill+.22*Math.sin(x*.46)*Math.cos(z*.34)+ss(31,69,Math.hypot(x-120,z-800))*(8+2.4*Math.sin(x*.17)+1.8*Math.cos(z*.19))+ss(819,833,z)*4);
 }
-const surfaces={};
-function shopLib(id){
- if(surfaces[id])return surfaces[id];
- const c=document.createElement('canvas');c.width=c.height=512;
- const g=c.getContext('2d'),wood=id==='planks',stone=id==='flagstone',roof=id==='shingles';
- g.fillStyle=id==='dirt2'?'#bea980':wood?'#ab774c':stone?'#867f73':roof?'#3a4340':'#937456';g.fillRect(0,0,512,512);
- if(wood||stone||roof){
-  const h=wood?64:roof?32:128,w=wood?512:roof?64:170;
-  for(let y=0;y<512;y+=h)for(let x=-(y/h%2)*w/2;x<512;x+=w){
-   g.fillStyle='rgba(23,14,8,'+rand()*.32+')';g.fillRect(x,y,w,h);
-   g.strokeStyle='#2e211b99';g.lineWidth=3;g.strokeRect(x,y,w,h);
-   g.fillStyle='#ffedbb42';g.fillRect(x,y+2,w,2);
-   if(wood){
-    g.beginPath();g.ellipse(x+65+rand()*315,y+32,12,4,.1,0,Math.PI*2);g.fillStyle='#46200788';g.fill();
-   }
-   if(wood)for(let i=0;i<110;i++){
-    const v=y+rand()*h;g.strokeStyle=rand()<.5?'#38190030':'#ffe3bb30';g.lineWidth=rand()*1.4;
-    g.beginPath();g.moveTo(x,v);g.bezierCurveTo(x+110,v-7,x+230,v+rand()*12,x+w,v);g.stroke();
-   }
-  }
+// how deep the snow lies: the whole winter through here, as there is no weather of its own
+const winterNow=()=>{const d=seasonDay();return d<66||d>=329},snowPack=()=>winterNow()?.8:0;
+// the ground's own fine grain: soil and leaf litter, or snow with the wind's ripples in it
+function groundMap(snow){
+ const c=document.createElement('canvas');c.width=c.height=512;const g=c.getContext('2d');
+ g.fillStyle=snow?'#f1f4f8':'#bea980';g.fillRect(0,0,512,512);
+ const tones=snow?['#ffffff80','#d3dcea55','#c2cfe240','#ffffff60']:['#53351661','#73553576','#efdbab72','#3d371645'];
+ for(let j=0;j<(snow?2600:3400);j++){
+  const x=rand()*512,y=rand()*512;g.fillStyle=tones[j%4];
+  g.beginPath();g.ellipse(x,y,1+rand()*(snow?15:6),.4+rand()*(snow?3:1.8),snow?.3*rand():rand()*Math.PI,0,Math.PI*2);g.fill();
  }
- if(id==='dirt2')for(let j=0;j<3400;j++){
-  const x=rand()*512,y=rand()*512;
-  g.fillStyle=['#53351661','#73553576','#efdbab72','#3d371645'][j%4];
-  g.beginPath();g.ellipse(x,y,1+rand()*6,.4+rand()*1.8,rand()*Math.PI,0,Math.PI*2);g.fill();
- }
- for(let j=0;j<18000;j++){g.fillStyle=rand()<.5?'#120e0626':'#fff1a021';g.fillRect(rand()*512,rand()*512,rand()*4,2)}
- const map=new T.CanvasTexture(c);map.wrapS=map.wrapT=T.RepeatWrapping;map.colorSpace=T.SRGBColorSpace;map.anisotropy=4;
- return surfaces[id]=shopStd(0xffffff,0,.89,{map,bumpMap:map,bumpScale:.016});
+ const map=new T.CanvasTexture(c);map.wrapS=map.wrapT=T.RepeatWrapping;map.colorSpace=T.SRGBColorSpace;map.anisotropy=4;return map;
 }
 function famSign(rows,w,h,x,y,z,yaw,bg,fg){
  const c=document.createElement('canvas');c.width=512;c.height=168;const g=c.getContext('2d');
  g.fillStyle=bg;g.fillRect(0,0,512,168);g.textAlign='center';g.fillStyle=fg;g.font='bold 48px sans-serif';g.fillText(rows[0],256,72);
  g.font='34px sans-serif';g.fillText(rows[1],256,128);const map=new T.CanvasTexture(c);map.colorSpace=T.SRGBColorSpace;
- const sign=new T.Mesh(new T.BoxGeometry(w,h,.08),shopStd(0xffffff,0,1,{map}));sign.position.set(x,y,z);sign.rotation.y=yaw;scene.add(sign);
+ const sign=new T.Mesh(new T.BoxGeometry(w,h,.08),cedarArt.mat(0xffffff,{map}));sign.position.set(x,y,z);sign.rotation.y=yaw;scene.add(sign);
 }
 const wk={x:116,z:778,yaw:0,ground:true},bar={},town={sig:0},weather={r:0},dn={t:8*3600000},
  dnMin=t=>Math.floor(t/60000)%1440,townHour=()=>dnMin(dn.t)/60,seasonDay=()=>Math.floor((Date.now()-Date.UTC(new Date().getUTCFullYear(),0,0))/86400000),
@@ -111,53 +61,16 @@ $('#audio').onclick=async()=>{
  }
  snd.ready=!snd.ready;if(snd.ready)await actx.resume();else await actx.suspend();$('#audio').textContent=snd.ready?'Sound on':'Sound off';
 };
-// A stand of pines and broadleaf crowns. Bake the fine branch silhouettes once.
-function canopyMap(pine){
- const c=document.createElement('canvas');c.width=384;c.height=512;
- const g=c.getContext('2d');
- const line=(x,y,X,Y,width,color)=>{
-  g.strokeStyle=color;g.lineWidth=width;g.beginPath();g.moveTo(x,y);g.lineTo(X,Y);g.stroke();
- };
- const foliage=['#859580','#bac4a6','#dce0b5','#a2b08c','#eef2ce'];
- function spray(x,y,r){
-  g.fillStyle=foliage[Math.floor(rand()*5)];
-  g.beginPath();g.ellipse(x,y,r,r*(.4+.36*rand()),rand()*1.6-.8,0,Math.PI*2);g.fill();
- }
- if(pine){
-  line(192,506,192,12,4,'#605139');
-  for(let i=0;i<78;i++){
-   const t=(i+1)/79,side=i%2?1:-1,y=8+426*t;
-   const span=side*(9+159*Math.pow(t,.74))*(.49+.51*rand()),lift=(rand()-.21)*54*t;
-   line(192,y,192+span,y+lift,1+3*t,'#564d38');
-   for(let j=0;j<29;j++){
-    const f=j/29,x=192+span*f,v=y+lift*f,len=(4+rand()*23)*(1.3-.66*f);
-    line(x,v,x+side*len*.6,v+len,2,'#819077');
-    for(let k=0;k<4;k++)spray(x+side*len*k*.19,v+len*k*.29-3,3+rand()*5);
-   }
-  }
- }else{
-  for(let j=0;j<32;j++){
-   const a=j*2.4,r=Math.sqrt(rand()),x=192+125*r*Math.sin(a),y=217+155*r*Math.cos(a);
-   line(192,500,191+(x-192)*.28,365,7,'#614e38');
-   line(191+(x-192)*.28,365,x,y,4,'#6b593e');
-   for(let k=0;k<125;k++){
-    const b=rand()*6.28,d=rand()*50;spray(x+Math.cos(b)*d,y+Math.sin(b)*d,5+rand()*11);
-   }
-  }
- }
- const map=new T.CanvasTexture(c);map.colorSpace=T.SRGBColorSpace;return map;
-}
-function crownGeometry(){
- const g=new T.BufferGeometry(),p=[],uv=[];
- for(let i=0;i<3;i++){
-  const a=i*Math.PI/3,x=Math.cos(a),z=Math.sin(a);
-  for(const [u,v] of [[0,0],[1,0],[0,1],[0,1],[1,0],[1,1]]){
-   p.push((u-.5)*x,v,(u-.5)*z);uv.push(u,v);
-  }
- }
- g.setAttribute('position',new T.Float32BufferAttribute(p,3));
- g.setAttribute('uv',new T.Float32BufferAttribute(uv,2));
- g.computeVertexNormals();return g;
+// The trees are pictures of the game's own spruce, red pine, oak and birch (tools/cedar_trees.js): four to a sheet, one
+// sheet with snow on the boughs and bare twigs, one green. Each tree is one upright card that turns to face you, and in
+// the shadow pass to face the sun.
+function treeCards(){
+ const map=new T.TextureLoader().load('textures/cedar_trees_'+(winterNow()?'snow':'green')+'.webp');map.colorSpace=T.SRGBColorSpace;map.anisotropy=4;
+ const turn=m=>{m.onBeforeCompile=sh=>{sh.vertexShader='attribute float iU;\n'+sh.vertexShader
+   .replace('#include <uv_vertex>','#include <uv_vertex>\nvMapUv.x=(vMapUv.x+iU)*.25;')
+   .replace('#include <beginnormal_vertex>','vec3 objectNormal=vec3(0.,1.,0.);')
+   .replace('#include <begin_vertex>','vec2 cr=normalize(vec2(viewMatrix[0][0],viewMatrix[2][0]));vec3 transformed=vec3(cr.x*position.x,position.y,cr.y*position.x);')};m.customProgramCacheKey=()=>'card';return m};
+ return {mat:turn(new T.MeshLambertMaterial({map,alphaTest:.4,side:T.DoubleSide})),depth:turn(new T.MeshDepthMaterial({map,alphaTest:.4,depthPacking:T.RGBADepthPacking,side:T.DoubleSide}))};
 }
 function tuftGeometry(){
  const p=[],c=[];
@@ -170,38 +83,42 @@ function tuftGeometry(){
  g.setAttribute('color',new T.Float32BufferAttribute(c,3));g.computeVertexNormals();return g;
 }
 function woods(){
- const day=seasonDay(),autumn=day>252&&day<329,winter=day<66||day>=329;
+ const day=seasonDay(),autumn=day>252&&day<329,winter=winterNow();
  const land=new T.PlaneGeometry(164,164,176,176).rotateX(-Math.PI/2).translate(122,0,802),p=land.attributes.position;
  const colors=[],col=new T.Color();
  for(let i=0;i<p.count;i++){
   const x=p.getX(i),z=p.getZ(i),y=baseHeight(x,z);p.setY(i,y);
-  col.set(y<2.5?0x9d895e:(winter?0x827352:autumn?0xa07a3c:0x61723a)).multiplyScalar(.73+.17*Math.sin(x*.8)*Math.cos(z*.7)+rand()*.22);colors.push(col.r,col.g,col.b);
+  const wet=y<2.5&&Math.hypot((x-146)/9.6,(z-790)/6.6)<1.12;
+  if(winter&&!wet)col.setRGB(.8,.85,.93).multiplyScalar(.93+.05*Math.sin(x*.5)*Math.cos(z*.4)+rand()*.04);
+  else col.set(wet||y<2.5?0x9d895e:autumn?0xa07a3c:0x61723a).multiplyScalar(.73+.17*Math.sin(x*.8)*Math.cos(z*.7)+rand()*.22);
+  colors.push(col.r,col.g,col.b);
  }
  land.setAttribute('color',new T.Float32BufferAttribute(colors,3));land.computeVertexNormals();
- const soil=shopLib('dirt2').map.clone();soil.repeat.set(46,46);soil.needsUpdate=true;
- const floor=new T.Mesh(land,new T.MeshLambertMaterial({color:0xffefdf,vertexColors:true,map:soil}));floor.receiveShadow=true;scene.add(floor);
+ cedarLand={g:land,X0:40,Z0:720,CO:164/176,NX:176,NZ:176,VX:177};
+ const soil=groundMap(winter);soil.repeat.set(46,46);
+ const floor=new T.Mesh(land,new T.MeshLambertMaterial({color:winter?0xffffff:0xffefdf,vertexColors:true,map:soil}));floor.receiveShadow=true;scene.add(floor);
  const path=fhDense(CEDAR_PATH,1),onPath=(x,z)=>path.some(([u,v])=>(x-u)**2+(z-v)**2<3);
- const o=new T.Object3D(),trunks=[],pines=[],oaks=[],grass=[];
- function add(list,x,y,z,w,h,d,color){o.position.set(x,y,z);o.rotation.y=rand()*6.28;o.scale.set(w,h,d);o.updateMatrix();list.push([o.matrix.clone(),color])}
+ const o=new T.Object3D(),trees=[],grass=[];
+ function add(list,x,y,z,w,h,d,color,kind){o.position.set(x,y,z);o.rotation.y=kind===undefined?rand()*6.28:0;o.scale.set(w,h,d);o.updateMatrix();list.push([o.matrix.clone(),color,kind])}
  const plots=new Set();
  for(let i=0;i<1450;i++){
   const x=51+rand()*144,z=730+rand()*145,y=baseHeight(x,z),h=7+rand()*14,r=.12+h*.009;
   const plot=Math.floor(x/3)*1000+Math.floor(z/3);
-  if(plots.has(plot)||(x>107&&x<136&&z>773&&z<799)||(z>781&&z<818&&x>134&&x<158)||onPath(x,z)||Math.hypot(96-x,834-z)<5)continue;
+  if(plots.has(plot)||cedarClear(x,z,.8)||(x>107&&x<136&&z>773&&z<799)||Math.hypot(CEDAR_LOOK.x-x,CEDAR_LOOK.z-z)<6)continue;
   // Keep the sightline from both the standing and seated ridge positions open.
-  const depth=833-z;
-  if(depth>0&&depth<54&&Math.abs(x-97-depth*.45)<5+depth*.32)continue;
+  const depth=CEDAR_LOOK.z-z;
+  if(depth>0&&depth<54&&Math.abs(x-CEDAR_LOOK.x-depth*.3)<4+depth*.36)continue;
   plots.add(plot);
-  const oak=i%4===0,width=h*(oak?.64:.36+rand()*.15);
-  add(trunks,x,y+h*.34-.55,z,r,h*.68+1.1,r,[0x635142,0x584338,0x756457][i%3]);
+  // half spruce, a quarter red pine, the rest oak and birch; each picture as wide for its height as it was drawn
+  const kind=[0,0,1,2,0,3,0,1][i%8],tone=.84+.3*rand(),tint=kind>1&&autumn?[0xe58436,0xc98f3a,0xb5602c][i%3]:0xffffff;
+  const w=h*[.5,.57,1.336,.66][kind];
+  add(trees,x,y-.15,z,w,h,w,new T.Color(tint).multiplyScalar(tone),kind);
   SOLIDS.push({x,z,hx:r,hz:r});
-  const tint=oak?(autumn?0xe58436:winter?0x887752:0x819644):[0x42634d,0x587855,0x305345,0x618057,0x455e3b][i%5];
-  const base=oak?.28:.13+rand()*.22;
-  add(oak?oaks:pines,x,y+h*base,z,width,h*(1-base),width,tint);
  }
  for(let i=0;i<2700;i++){
   const x=85+rand()*80,z=765+rand()*80;
   if((x>121&&x<131&&z>780&&z<789)||onPath(x,z)||(x>112&&x<120&&z>785&&z<794))continue;
+  if(winter&&i%6)continue;
   const h=.09+rand()*.26;
   for(let j=0;j<3;j++){
    const u=x+rand()*.63,v=z+rand()*.63,y=baseHeight(u,v);
@@ -209,22 +126,20 @@ function woods(){
    add(grass,u,y-.027,v,.145,h*(.68+rand()*.57),.145,winter?(i%2?0xb59b62:0x938451):i%2?0x98ac53:0x758e42);
   }
  }
- const crown=crownGeometry();
- const bark=shopLib('dirt2').map.clone();bark.repeat.set(3,1);bark.needsUpdate=true;
- for(const [list,geo] of [[trunks,new T.CylinderGeometry(.33,1,1,7,1,true)],[pines,crown],[oaks,crown],[grass,tuftGeometry()]]){
-  const material=list===trunks?new T.MeshLambertMaterial({map:bark}):list===grass?
-    new T.MeshLambertMaterial({side:T.DoubleSide,vertexColors:true}):
-    new T.MeshLambertMaterial({side:T.DoubleSide,map:canopyMap(list===pines),alphaTest:.42});
+ const card=new T.PlaneGeometry(1,1).translate(0,.5,0),cards=treeCards();
+ for(const [list,geo] of [[trees,card],[grass,tuftGeometry()]]){
+  const material=list===trees?cards.mat:new T.MeshLambertMaterial({side:T.DoubleSide,vertexColors:true});
   const cells=new Map(),size=list===grass?18:48;
   for(const entry of list){
     const e=entry[0].elements,key=Math.floor(e[12]/size)+','+Math.floor(e[14]/size);
     if(!cells.has(key))cells.set(key,[]);cells.get(key).push(entry);
   }
   for(const cell of cells.values()){
-   const inst=new T.InstancedMesh(geo,material,cell.length);
+   const g=list===trees?geo.clone():geo,inst=new T.InstancedMesh(g,material,cell.length);
+   if(list===trees){g.setAttribute('iU',new T.InstancedBufferAttribute(new Float32Array(cell.map(e=>e[2])),1));inst.customDepthMaterial=cards.depth}
    cell.forEach(([m,c],i)=>{inst.setMatrixAt(i,m);inst.setColorAt(i,col.set(c))});
-   inst.castShadow=list!==grass;inst.receiveShadow=list===trunks||list===grass;scene.add(inst);
-   inst.computeBoundingSphere();inst.userData.cut=list===grass?19:72;
+   inst.castShadow=list!==grass;inst.receiveShadow=list===grass;scene.add(inst);
+   inst.computeBoundingSphere();inst.userData.cut=list===grass?19:88;
   }
  }
 }
@@ -245,8 +160,6 @@ function beginRetreat(){
  });
  const reflection=new T.CubeTexture(faces);reflection.colorSpace=T.SRGBColorSpace;reflection.needsUpdate=true;
  let pondSurface;
- const porch=new T.PointLight(0xffbc66,3.4,6);
- porch.position.set(116,5,786.4);scene.add(porch);
  const stars=new T.BufferGeometry(),points=[];
  for(let i=0;i<540;i++){
   const a=rand()*Math.PI*2,h=rand()*1.5;
@@ -271,7 +184,7 @@ function beginRetreat(){
   }
   domeColors.needsUpdate=true;
  }
- const sky=new T.HemisphereLight(0xfff6e4,0x8e826d,1.5),sun=new T.DirectionalLight(0xffdda3,2.25);
+ const sky=new T.HemisphereLight(0xfff6e4,0x8e826d,1.5),sun=new T.DirectionalLight(0xffecd0,2.25);
  scene.add(sky,sun,sun.target);scene.background=new T.Color();scene.fog=new T.FogExp2(0xd3dddc,.017);
  renderer.shadowMap.enabled=true;renderer.shadowMap.autoUpdate=false;
  Object.assign(sun.shadow.camera,{left:-28,right:28,top:28,bottom:-28,near:1,far:115});
@@ -318,8 +231,9 @@ function beginRetreat(){
   wk.x=x;wk.z=z;
  }
  function go(x,z,yaw=0){barStand();Object.assign(wk,{x,z,yaw});pitch=-.1;lightX=-100}
- $('#dock').onclick=()=>go(139.3,790,Math.PI/2);$('#ridge').onclick=()=>{go(97,832.5,Math.PI-.43);pitch=-.24};
- $('#camp').onclick=()=>go(126,782,.4);
+ $('#dock').onclick=()=>go(139.3,790,Math.PI/2);$('#ridge').onclick=()=>{go(CEDAR_LOOK.x,CEDAR_LOOK.z-.4,Math.PI-.35);pitch=-.2};
+ // (a step back from the stones, facing the fire, inside its reach: cedar.js use)
+ $('#camp').onclick=()=>go(125.6,782.6,-.4);
  $('#clock').onclick=()=>{const h=[6,9,14,18,21].find(h=>h>townHour())||6;dn.t=h*3600000;toast(h+':00')};
  $('#stats').onclick=()=>$('#meter').hidden=!$('#meter').hidden;
  const action=()=>wk.sit?cedar.seated():cedar.use();
@@ -356,10 +270,10 @@ function beginRetreat(){
   const seatLabel=wk.sit?'Stand':'Sit';if($('#cedarSit').textContent!==seatLabel)$('#cedarSit').textContent=seatLabel;
   const h=townHour();
   if(h!==oldHour||Math.abs(lightX-wk.x)>15||Math.abs(sun.target.position.z-wk.z)>15){
-   if(pondSurface)pondSurface.material.envMapIntensity=h>19||h<6?.04:.65;
+   if(pondSurface)pondSurface.material.reflectivity=h>19||h<6?.05:.42;
    lightX=wk.x;oldHour=h;const d=Math.max(0,Math.sin((h-5.8)*Math.PI/13)),night=h>19||h<6;
    scene.background.set(night?0x192744:d<.32?0xf1bb90:0xbed9eb);tintSky(h,night);
-   skyStars.visible=night;porch.intensity=night?6:1.25;
+   skyStars.visible=night;
    sky.intensity=.32+1.48*d;sun.intensity=night?.18:.85+1.9*d;
    sun.position.set(wk.x+(h<12?-29:29),wk.y+14+35*d,wk.z-22);sun.target.position.set(wk.x,wk.y,wk.z);
    renderer.shadowMap.needsUpdate=true;
@@ -390,5 +304,8 @@ function beginRetreat(){
   if(Math.abs(next-scale)>.005){scale=next;resize();goodMs=0}
   frames.length=0;elapsed=0;
  }
- tick(0);renderer.setAnimationLoop(loop);
+ tick(0);
+ // the shaders built side by side while the notice still shows, then the first picture
+ const start=()=>renderer.setAnimationLoop(loop);
+ renderer.compileAsync(scene,camera).then(start,start);
 }

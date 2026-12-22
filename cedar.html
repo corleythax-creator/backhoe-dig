@@ -14,12 +14,14 @@ button,a,#notice,output{font:inherit;color:inherit;background:#14291fe8;border:1
 <nav><a href="./">Island</a><button id="cedarGo">Cabin</button><button hidden id="reload">Retry</button><button id="camp">Camp</button><button id="dock">Dock</button><button id="ridge">Ridge</button><button id="clock">Time</button><button id="stats">FPS</button><button id="audio">Sound off</button></nav>
 <output id="meter" hidden></output><div id="notice" role="status">Opening Cedar Creek…</div>
 <div id="stick"><i></i></div><footer><button id="cedarSit">Sit</button><button id="use" hidden></button></footer>
+<link rel="preload" as="script" href="js/cedarland.js">
 <link rel="preload" as="script" href="js/retreat.js">
+<link rel="preload" as="script" href="js/cedarart.js">
 <link rel="preload" as="script" href="js/cedar.js">
 <script type="module">
 try{
  window.THREE=await import('https://cdn.jsdelivr.net/npm/three@0.180.0/build/three.module.min.js');
- for(const file of ['retreat','cedar']){
+ for(const file of ['cedarland','retreat','cedarart','cedar']){
    await new Promise((ok,fail)=>{const s=document.createElement('script');s.src='js/'+file+'.js';s.onload=ok;s.onerror=fail;document.body.append(s)});
  }
  beginRetreat();

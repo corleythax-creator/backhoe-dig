@@ -30,12 +30,15 @@ module.exports=async page=>page.evaluate(()=>{
   for(let i=0;i<190;i++)cedar.tick(0.1);
   use('Reel & release');use('Cast line');barStand();cedar.tick(0.1);
   use('Sit & fish');check(useCtx()?.lbl==='Cast line','Walk away clears line');
-  go(97,832.5);use('Sit on rock');barStand();
+  go(CEDAR_LOOK.x,CEDAR_LOOK.z-0.5);use('Sit on rock');barStand();
   go(120,781);$('#cedarSit').click();check(wk.sit&&bar.seat.sp.kind==='ground','Sit on ground');barStand();
   const blocked=[];
   for(const [x,z] of fhDense(CEDAR_PATH,0.3)){
     go(x,z);wkPushBlocks();if(Math.hypot(wk.x-x,wk.z-z)>0.1)blocked.push([x,z,wkSolidsNear().filter(s=>solidOut(s,x,z,WK_R)).map(s=>[s.x,s.z,s.dw,s.rk,s.hx])]);
   }
+  // nothing grows in the view up to the porch or on the way
+  const inWay=[];for(const g in treeGroups)for(const a of treeGroups[g])if(cedarClear(a.x,a.z,0))inWay.push([a.x,a.z]);
+  check(!inWay.length,'Views kept clear '+JSON.stringify(inWay.slice(0,4)));
   check(!blocked.length,'Clear trail '+JSON.stringify(blocked.slice(0,4)));
   return checks;
 });
