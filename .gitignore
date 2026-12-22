@@ -1,2 +1,4 @@
 __pycache__/
 tools/street/new/
+tools/victorian/node_modules/
+tools/victorian/package-lock.json

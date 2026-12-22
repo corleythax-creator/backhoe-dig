@@ -32,6 +32,7 @@ function useCtx(){
   // something in your hands, or a pickup's load at its tailgate, comes first
   if(c&&(pbS.hold||c.a==='unload'))return {lbl,run:pbAct};
   const woods=cedar.use();if(woods)return woods;
+  const manor=victorian.use();if(manor)return manor;
   const atHome=neighborhood.use();if(atHome)return atHome;
   if(wkNear())return {lbl:say('useIn'),run:seatToggle};
   // a storm's leavings to clear, Lakeside Fuel's site board or its kiosk (isle.js)

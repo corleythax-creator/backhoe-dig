@@ -192,6 +192,7 @@ const TUNE=[
   ['memDays','Town','Townsfolk remember seeing you in a shop for (game days)',7,'n',1,30,1],
   ['memFamiliar','Town','Times in the shops together before they greet you as a familiar face',3,'n',1,20,1],
   // indoors (interiors.js): how the eye adjusts in a shop or house, and its room light (Medium graphics and up)
+  ['vicDay','Town','Victorian house: daylight indoors',1,'pct',0,400,10],['vicLamp','Town','Victorian house: its lamps',1,'pct',0,400,10],['vicRooms','Town','Victorian house: how far off its rooms are drawn',1,'pct',0,400,10],
   ['inAdapt','Town','Indoors, the view brightens by',0.9,'pct',0,300,5],['inLamp','Town','Indoors, the room light',1.6,'n',0,6,0.1],
   ['craneSpan','Bridges','The crane builds a steel span in about',240,'min',1,60,1],
   ['caveRate','Cave-ins','How fast a bad wall gives way (0% = never)',1,'pct',0,500,5],['caveWarn','Cave-ins','Dirt trickles off the lip for',2.2,'s',0,20,0.5],

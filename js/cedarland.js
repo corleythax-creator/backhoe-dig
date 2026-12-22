@@ -8,7 +8,8 @@ const CEDAR_PATH=[[30,770],[46,775],[57,770],[74,777],[88,774],[100,781],[109,77
 function cedarX(z){return 146+1.1*Math.sin((z-794)*0.44)}
 function cedarLevel(z){return 2.55+(z-794)*0.12+1.45*ss(799,800,z)+Math.max(0,z-802)*0.17}
 // kept clear of trees, undergrowth and deadwood; pad widens it (a shrub's or a crown's reach)
-function cedarClear(x,z,pad){const p=pad||0;return x>26-p&&x<160+p&&z>766-p&&z<840+p&&(
+// (and the Victorian house's yard, terrain.js: every scatter of trees and brush already asks here)
+function cedarClear(x,z,pad){const p=pad||0;if(typeof vicYard==='function'&&vicYard(x,z,p+.5))return true;return x>26-p&&x<160+p&&z>766-p&&z<840+p&&(
     cedarPathD(x,z)<2+p||Math.hypot(x-116,z-790)<6.5+p||Math.hypot(x-126,z-785)<5+p||
     Math.hypot((x-146)/(11+p),(z-790)/(8+p))<1||(z>794-p&&z<818+p&&Math.abs(x-cedarX(z))<3.5+p)||
     Math.hypot(x-CEDAR_LOOK.x,z-CEDAR_LOOK.z)<4+p||cedarView(x,z,p))}
