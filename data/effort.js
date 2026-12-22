@@ -1,7 +1,7 @@
 // Corley's Island build-time tracking, read as data by build.html and the master dashboard. Add a version entry when one ships.
 window.EFFORT = {
  "project": "Corley's Island",
- "updated": "2026-12-22T18:45:00Z",
+ "updated": "2026-12-22T19:44:00Z",
  "rateUsd": 100,
  "method": {
   "dh": "Developer hours without AI: what one experienced three.js developer would need to build each version's features by hand, judged feature by feature.",
@@ -330,9 +330,9 @@ window.EFFORT = {
   },
   {
    "d": "2026-12-22",
-   "dh": 89,
-   "act": 4.5,
-   "versions": 10
+   "dh": 103,
+   "act": 5,
+   "versions": 11
   }
  ],
  "extra": [
@@ -6327,6 +6327,15 @@ window.EFFORT = {
    "tris": 6408097,
    "chars": 3904443,
    "what": "The skating rink, boats and pets that get ready after the game loads now wait a few seconds before they first show, to end the freezes that came the moment they appeared."
+  },
+  {
+   "v": 666,
+   "asked": "2026-12-22T09:19:00-06:00",
+   "live": "2026-12-22T13:44:33-06:00",
+   "dh": 14,
+   "tris": 6208117,
+   "chars": 3905188,
+   "what": "Townsfolk: the game read their colours twice, which turned skin dark red or orange, lips coral and coats maroon; corrected for everyone. The nine darkest people have a lighter, natural brown and natural lips, two have new hair, children have no make-up, blinks are quick again, trousers no longer tear open at the hip, and lamps close by no longer wash people out"
   }
  ]
 };
