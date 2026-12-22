@@ -37,10 +37,10 @@ function wnKit(){const L=[],O=new THREE.Object3D();O.rotation.order='YXZ';
 const WN_UP=0.082;   // how far the skates lift whoever wears them
 function wnSkateGeo(k){const K=wnKit(),f=k==='f',boot=f?0xe9e6df:0x17181b,sole=f?0x3a2a20:0xd8dadc,steel=0xc4cad0,lace=f?0xf7f5f0:0xe8e8e6,U=WN_UP;
   // the foot of the boot, heel to toe, then its shaft
-  K.loft([[-0.085,0.026,U+0.012,U+0.085],[-0.07,0.038,U+0.008,U+0.115],[-0.03,0.042,U+0.006,U+0.13],[0.03,0.043,U+0.006,U+0.118],[0.085,0.047,U+0.006,U+0.092],[0.13,0.049,U+0.006,U+0.094],[0.165,0.042,U+0.008,U+0.085],[0.188,0.022,U+0.014,U+0.066]],boot);
+  K.loft([[-0.085,0.026,U+0.012,U+0.085],[-0.07,0.038,U+0.008,U+0.115],[-0.03,0.042,U+0.006,U+0.13],[0.03,0.045,U+0.006,U+0.14],[0.085,0.049,U+0.006,U+0.116],[0.13,0.05,U+0.006,U+0.104],[0.165,0.042,U+0.008,U+0.09],[0.188,0.022,U+0.014,U+0.066]],boot);
   K.loft([[-0.155,0.054,-0.06,0.05,0.9],[-0.13,0.05,-0.056,0.045,0.9],[-0.05,0.046,-0.058,0.05,0.85],[0.02,0.043,-0.066,0.062,0.85]],boot,[0,U+0.075,-0.02,Math.PI/2]);
   // the tongue and the laces up the front, the collar's rolled top
-  for(let i=0;i<5;i++){const t=i/5,y=U+0.106+t*0.14,z=0.062-t*0.034-(i<1?-0.018:0);K.rod([[-0.026,y,z-0.012],[0,y+0.004,z+0.006],[0.026,y,z-0.012]],0.0035,lace,6,5)}
+  for(let i=0;i<5;i++){const t=i/5,y=U+0.128+t*0.118,z=0.066-t*0.038-(i<1?-0.018:0);K.rod([[-0.026,y,z-0.012],[0,y+0.004,z+0.006],[0.026,y,z-0.012]],0.0035,lace,6,5)}
   const top=U+0.23;K.rod([0,1,2,3,4,5,6,7].map(i=>{const a=i/8*Math.PI*2;return [Math.cos(a)*0.052,top-0.002,-0.024+Math.sin(a)*0.056]}),0.008,f?0xd9d4ca:0x2c2e33,28,7,true);
   // sole and heel (or the moulded holder)
   if(f){K.loft([[-0.088,0.03,U-0.006,U+0.012],[-0.03,0.036,U-0.006,U+0.012],[0.08,0.045,U-0.006,U+0.01],[0.16,0.036,U-0.006,U+0.012],[0.186,0.018,U,U+0.014]],sole);K.board(0.052,0.026,0.062,sole,0,U-0.016,-0.054);
@@ -380,8 +380,9 @@ function wnAt(p,o){const w=p.wn;if(w.sk)o.y+=WN_UP*(p.sit?0.35:1)*p.sc;o.tilt=w.
 function wnFeet(p,c,i){const k=p.wn.sk,[a,b,s,F,U,X]=WN_V;for(const e of ['l','r']){if(!c.boneAt(i,'foot_'+e,a)||!c.boneAt(i,'ball_'+e,b)||!c.boneAt(i,'calf_'+e,s))return;F.subVectors(b,a);const L=F.length();U.subVectors(s,a).normalize();F.divideScalar(L);
     // (the ball of the foot is lower than the ankle: the sole's own way is up from that line)
     X.crossVectors(U,F).normalize();U.crossVectors(F,X);const q=WN_FT.pitch,C=Math.cos(q),S=Math.sin(q);s.copy(F).multiplyScalar(C).addScaledVector(U,S);U.multiplyScalar(C).addScaledVector(F,-S);const z=L/WN_FT.len;
-    a.addScaledVector(U,-(WN_UP+WN_FT.up)*z).addScaledVector(s,WN_FT.fwd*z);WN_M.makeBasis(X.multiplyScalar(z*WN_FT.wide),U.multiplyScalar(z),s.multiplyScalar(z*WN_FT.long));WN_M.setPosition(a);wnPut(k,WN_M)}}
-const WN_FT={len:0.139,pitch:0.285,up:0.08,fwd:0.012,wide:1.16,long:1.2};
+    a.addScaledVector(U,-(WN_UP+WN_FT.up)*z).addScaledVector(s,WN_FT.fwd*z);WN_M.makeBasis(X.multiplyScalar(z*(p.uh?WN_FT.wideU:WN_FT.wide)),U.multiplyScalar(z),s.multiplyScalar(z*WN_FT.long));WN_M.setPosition(a);wnPut(k,WN_M)}}
+// (wideU: round the fuller shoes of the close-up people)
+const WN_FT={len:0.139,pitch:0.285,up:0.08,fwd:0.012,wide:1.16,wideU:1.26,long:1.2};
 // everything they wear and hold, after the people are placed (tfDraw): p.wnC their crowd, p.wnI their place in it
 function wnDraw(){if(!wn.ready)return;for(const k in wn.im)wn.im[k].count=0;const cx=camera.position.x,cz=camera.position.z,V=WN_V;
   for(const p of wn.people){const w=p.wn,i=p.wnI,c=p.wnC;p.wnI=-1;if(!w)continue;const d2=(p.x-cx)**2+(p.z-cz)**2;
