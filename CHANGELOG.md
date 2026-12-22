@@ -4,6 +4,7 @@ Every version of Corley's Island, newest first, grouped by the day it went live 
 
 ## Tuesday, December 22, 2026
 
+- **v662** (11:41 AM) Up close, townspeople no longer have dark smears at the mouth or jaw, blinks close where each person's lids meet, hair stays under hats, and brows and stubble look softer. All 32 people were rebuilt.
 - **v661** (10:38 AM) The Victorian house and Cedar Creek now get ready one small step at a time after the game loads, and wait for the graphics card to finish before they first show, to end the 1 to 2 second freezes after a reload.
 - **v660** (10:22 AM) Skaters on a cleared rink off the Landing with its snowbank and strings of bulbs, children sledding down the bank, ice fishing by a shanty off the pier, and neighbors shoveling their walks after snow; the lake now freezes from mid-December
 - **v659** (9:53 AM) The stutters in the first minute after loading: a full-detail townsperson is now made ready a few milliseconds a frame instead of in one 0.8 second freeze, Cedar Creek is built the same way, and its new shaders go to the graphics card one at a time while you stand still
