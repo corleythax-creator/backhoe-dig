@@ -2,6 +2,10 @@
 
 Every version of Corley's Island, newest first, grouped by the day it went live (Central time). Made from `data/effort.js` by `tools/changelog.py`; don't edit it by hand. [Play any old version](https://corleys-island.vercel.app/versions/) · [Build log with charts](https://corleys-island.vercel.app/build.html)
 
+## Tuesday, December 22, 2026
+
+- **v656** (12:50 AM) Opening the game in the Victorian house's yard brings the house and all its furniture in behind the loading screen, and walking up to it shows its rooms a few pieces a frame instead of all at once.
+
 ## Monday, December 21, 2026
 
 - **v655** (11:46 PM) The Victorian house stands on the mainland lakefront: three floors, ten furnished rooms, two flights of stairs, attic and turret, porch and fenced garden. Doors open as you come up, fires burn, the piano plays, lamps follow the clock, and its indoor light follows the sun and season.
