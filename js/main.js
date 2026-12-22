@@ -802,7 +802,7 @@ function warmNearOne(o){const zero=[];o.traverse(m=>{if(m.isInstancedMesh&&m.cou
 // it, and it waits for a moment when the view stands still (AHEAD_WAIT ms at most, or not at all with A.now: you are
 // nearly there). Shaders just built rest first (A.R, what warmSlow gave), AHEAD_REST ms, less when you are nearly there (?aheadrest=0
 // in the address turns the rest off, to compare). A: { all: what is left, now, R }; draw(q) draws one; mesh(q) its object. True once all are drawn
-const AHEAD_REST=+(/[?&]aheadrest=(\d+)/.exec(location.search)||[0,8000])[1],AHEAD_REST_NEAR=Math.min(AHEAD_REST,2500);
+const AHEAD_REST=+(/[?&]aheadrest=(\d+)/.exec(location.search)||[0,5000])[1],AHEAD_REST_NEAR=Math.min(AHEAD_REST,2500);
 const AHEAD_WAIT=25000,cardSeen=new WeakSet(),cardF={s:null,t:0,all:0},viewAt={p:new THREE.Vector3(),q:new THREE.Quaternion(),t:0};
 function cardMark(){const gl=renderer.getContext();try{cardF.s=gl.fenceSync(gl.SYNC_GPU_COMMANDS_COMPLETE,0);gl.flush()}catch(e){cardF.s=null}cardF.t=performance.now()}
 function cardDone(){if(!cardF.s)return true;const gl=renderer.getContext();
@@ -993,7 +993,7 @@ const gpuTouched=new WeakSet(),gpuLine={p:Promise.resolve(),n:0};
 function gpuTouch(){for(const p of renderer.info.programs||[]){if(gpuTouched.has(p))continue;try{if(typeof p.isReady==='function'&&!p.isReady())continue;p.getUniforms();p.getAttributes();gpuTouched.add(p)}catch(e){}}}
 function gpuWarm(o){if(!LOADP.done||o===scene)return gpuWarm1(o);
   return gpuRun(()=>gpuWarm1(o))}
-// (v660: the read waits for whatever the card has in hand, with the page held: 0.76 and 0.87 s on the owner's reloads,
+// (v661: the read waits for whatever the card has in hand, with the page held: 0.76 and 0.87 s on the owner's reloads,
 // rows 950 and 957, behind another thing's first draw. So it is made once the card has caught up)
 function gpuRun(f){const run=()=>Promise.race([f(),new Promise(r=>setTimeout(r,20000))]).then(async r=>{
     if((renderer.info.programs||[]).some(p=>!gpuTouched.has(p)))await cardCaught();try{gpuTouch()}catch(e){}return r});
@@ -1009,7 +1009,9 @@ async function cardCaught(){const gl=renderer.getContext(),t0=performance.now();
 // 21 ms at most for the same shaders drawn 25 s later (row 960). So aheadStep also lets them rest (AHEAD_REST) before the first draw.
 // near(): the player is nearly there, so less waiting. Resolves to { last: when the last shader was built, free: aheadStep calls it at the end }
 const slowLine={p:Promise.resolve()};
-async function warmSlow(o,name,near=()=>false){if(!LOADP.done){await gpuWarm(o);return {last:0}}
+// (all: every shader asked for in one go. One at a time, each waited its own turn behind whatever else Chrome was building, 5 to 9 s apiece after a
+// reload in the owner's Chrome, and the house came 30 to 50 s in, v661 rows 967-972. They still rest before the first draw)
+async function warmSlow(o,name,near=()=>false,all=false){if(!LOADP.done){await gpuWarm(o);return {last:0}}
   const nap=ms=>new Promise(r=>setTimeout(r,ms)),R={last:0,free:null},prev=slowLine.p;slowLine.p=new Promise(r=>R.free=r);
   {let mine=false;prev.then(()=>mine=true);for(const t=performance.now();!near()&&performance.now()-t<90000;){await nap(100);if(mine)break}}
   const t0=performance.now(),tx=new Set(),kinds=new Map(),pend=[],P=()=>renderer.info.programs.length,n0=P();let made=0,max=0,who='';
@@ -1019,7 +1021,8 @@ async function warmSlow(o,name,near=()=>false){if(!LOADP.done){await gpuWarm(o);
   const step=async(f,n)=>{const a=P(),t=performance.now();await gpuRun(async()=>{try{await f()}catch(e){}});
     if(P()<=a)return;const w=performance.now()-t;R.last=performance.now();made++;if(w>max){max=w;who=n}await nap(near()?50:300)};
   try{await gpuUp(tx);
-    for(const m of new Set(kinds.values()))await step(()=>warmCompile({isObject3D:true,traverseVisible(){},traverse(cb){cb(m)}},scene),m.name||[].concat(m.material)[0].name||m.type);
+    if(all)await step(()=>warmCompile(o,scene),'all in one go');
+    else for(const m of new Set(kinds.values()))await step(()=>warmCompile({isObject3D:true,traverseVisible(){},traverse(cb){cb(m)}},scene),m.name||[].concat(m.material)[0].name||m.type);
     await step(()=>warmShadows(o),'shadows')}
   finally{for(const m of pend)gpuPend.delete(m)}
   pfMark(name+' shaders built',t0,`${tx.size} pictures, shaders ${n0} to ${P()} in ${made} steps, the longest ${Math.round(max)} ms (${who})`);return R}
