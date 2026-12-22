@@ -344,7 +344,7 @@ function wnSnd(p,k){if(typeof plsNoise!=='function'||!snd||!snd.ready||!actx||!s
 // one of theirs, stepped in place of a walk (tfTick). Shot at, run at or told to do something, they are the town's again
 function wnStep(p,dt){const w=p.wn;
   // (found anywhere but the lake or its bank, however they came there: no skates, sled or rod in town)
-  if(w.k!=='shovel'&&Math.hypot(p.x-WN_RINK.x,p.z-WN_RINK.z)>90){wnFree(p);roJoin(p);return}
+  if(w.k!=='shovel'&&Math.hypot(p.x-WN_RINK.x,p.z-WN_RINK.z)>68){wnFree(p);roJoin(p);return}
   if(p.flee>0||p.ord||p.hurt){const J=w.J;if(J&&J.who===p)J.who=null;if(w.h!=null)WN_HOLES[w.h].who=null;const ice=lkIceTop(p.x,p.z)>-1e8;
     // (off the ice first: to the foot of the bank as fast as they can)
     if(ice||p.z<562&&p.z>520){w.sk=null;if(!w.run){wnSt(p,'flee');w.run=1;p.sit=false;if(w.seat){w.seat.who=null;w.seat=null}w.sled=null;w.tilt=w.roll=0;w.h=null}w.clip=null;if(wnAlong(p,[[-17,547],[-16.6,561.5],[-11,568.6]],p.flee>0?3.4:1.6,dt)){wnFree(p);roJoin(p)}return}
