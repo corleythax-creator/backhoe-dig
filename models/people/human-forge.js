@@ -1868,15 +1868,34 @@ vec3 hfFbSheen(vec3 L, vec3 n, vec3 base) {
       return tex;
     }
 
-    function meshesOf(g) {
+    /* Long work a slice at a time: load(THREE, base, { pace: () => ms }) gives the milliseconds a frame that a hero made in
+       play may take of the main thread (0 or no pace: straight through, as before). A close-up person's ultra mesh takes
+       a few tenths of a second to read, to work out how loose its clothes are and to rig its face, one long frame
+       otherwise. The long functions are generators that yield now and then: run() drains one there and then, slowly()
+       waits for the next frame whenever the slice is used up. What they work out is the same either way. */
+    const run = (gen) => { for (;;) { const r = gen.next(); if (r.done) return r.value; } };
+    const nextFrame = () => new Promise((r) => { let on = true; const go = () => { if (on) { on = false; r(); } }; if (typeof requestAnimationFrame === 'function') requestAnimationFrame(go); setTimeout(go, 100); });
+    const slowly = async (gen) => {
+      let ms = opts.pace ? opts.pace() : 0, t0 = 0;
+      if (ms) { await nextFrame(); t0 = performance.now(); }
+      for (;;) {
+        const r = gen.next();
+        if (r.done) return r.value;
+        if (ms && performance.now() - t0 > ms) { await nextFrame(); ms = opts.pace(); t0 = performance.now(); }
+      }
+    };
+
+    const meshesOf = (g) => run(meshesG(g));
+    function* meshesG(g) {
       const J = g.json, lods = {};
-      J.nodes.filter((n) => n.mesh !== undefined).forEach((n) => {
+      for (const n of J.nodes) {
+        if (n.mesh === undefined) continue;
         const pr = J.meshes[n.mesh].primitives[0], a = pr.attributes;
         const geo = new THREE.BufferGeometry();
         // (1.18) quantized files: positions, normals and UVs back to floats in metres, the node's own scale and offset
         // (how a packer undoes the quantization) and the texture's transform (KHR_texture_transform) applied here, so
         // the rest pose reads as it always has (the looseness, the hems, the bake all read these arrays)
-        const P = g.floats(a.POSITION), N = g.floats(a.NORMAL), UV = g.floats(a.TEXCOORD_0);
+        const P = g.floats(a.POSITION); yield; const N = g.floats(a.NORMAL); yield; const UV = g.floats(a.TEXCOORD_0); yield;
         if (n.matrix || n.translation || n.scale || n.rotation) {
           const m = new THREE.Matrix4();
           if (n.matrix) m.fromArray(n.matrix);
@@ -1892,16 +1911,16 @@ vec3 hfFbSheen(vec3 L, vec3 n, vec3 base) {
         const M0 = (J.materials || [])[pr.material || 0], bt = M0 && M0.pbrMetallicRoughness && M0.pbrMetallicRoughness.baseColorTexture;
         const tt = bt && bt.extensions && bt.extensions.KHR_texture_transform;
         if (tt) { const o = tt.offset || [0, 0], sc = tt.scale || [1, 1]; for (let k = 0; k < UV.length; k += 2) { UV[k] = UV[k] * sc[0] + o[0]; UV[k + 1] = UV[k + 1] * sc[1] + o[1]; } }
-        geo.setAttribute('uv', new THREE.BufferAttribute(UV, 2));
-        geo.setAttribute('skinIndex', new THREE.BufferAttribute(g.acc(a.JOINTS_0), 4));
-        geo.setAttribute('skinWeight', new THREE.BufferAttribute(g.acc(a.WEIGHTS_0), 4, true));
+        geo.setAttribute('uv', new THREE.BufferAttribute(UV, 2)); yield;
+        geo.setAttribute('skinIndex', new THREE.BufferAttribute(g.acc(a.JOINTS_0), 4)); yield;
+        geo.setAttribute('skinWeight', new THREE.BufferAttribute(g.acc(a.WEIGHTS_0), 4, true)); yield;
         if (a._SKIN !== undefined) geo.setAttribute('hfSkin', new THREE.BufferAttribute(g.acc(a._SKIN), 4, true));  // the ultra tier's skin (1.4)
         if (a._CLOTH !== undefined) geo.setAttribute('hfCloth', new THREE.BufferAttribute(g.acc(a._CLOTH), 4));  // each garment's fabric (1.5)
         if (a._FUZZ !== undefined) geo.setAttribute('hfFuzz', new THREE.BufferAttribute(g.acc(a._FUZZ), 4, true));  // peach fuzz (1.6)
-        geo.setIndex(new THREE.BufferAttribute(g.acc(pr.indices), 1));
-        geo.computeBoundingSphere();
+        yield; geo.setIndex(new THREE.BufferAttribute(g.acc(pr.indices), 1));
+        yield; geo.computeBoundingSphere(); yield;
         lods[n.name.replace('body_', '')] = geo;
-      });
+      }
       return lods;
     }
 
@@ -1941,11 +1960,11 @@ vec3 hfFbSheen(vec3 L, vec3 n, vec3 base) {
       if (!t.ultra) t.ultra = fetchBuf(at + u.file).then(async (buf) => {
         const g = parseGLB(buf), M = g.json.materials[0], P = M.pbrMetallicRoughness || {};
         const img = (ref) => ref && g.json.textures[ref.index].extensions.EXT_texture_webp.source;
-        const out = { geo: meshesOf(g).ultra, tex: await texOf(g, img(P.baseColorTexture)) };
+        const out = { geo: (await slowly(meshesG(g))).ultra, tex: await texOf(g, img(P.baseColorTexture)) };
         // its own hair: the ultra atlas is laid out for its own pieces
         const fx = (g.json.nodes.find((n) => n.extras && n.extras.forge) || {}).extras;
         out.hair = fx && fx.forge.hair;
-        if (out.hair) strands(THREE, out.geo, out.hair);
+        if (out.hair) { if (opts.pace && opts.pace()) await nextFrame(); strands(THREE, out.geo, out.hair); }
         if (M.normalTexture) out.normal = await texOf(g, img(M.normalTexture), true);
         if (P.metallicRoughnessTexture) out.rough = await texOf(g, img(P.metallicRoughnessTexture), true);
         out.skin = fx && fx.forge.skin;  // smoothness, age, foundation (forge_pack.py)
@@ -2274,7 +2293,7 @@ vec3 hfFbSheen(vec3 L, vec3 n, vec3 base) {
         const done = new Set();
         Object.keys(meshes).forEach((k) => { const m = meshes[k].material; if (!done.has(m)) { done.add(m); heroSway(m, B.swU); } });
         // every level's looseness now (once per person), not when the level first changes in play
-        Object.keys(geos).forEach((k) => looseOf(t, k, null, { shirts: true, geo: geos[k], hair: u && k === 'ultra' ? u.hair : undefined }));
+        for (const k of Object.keys(geos)) await slowly(looseG(t, k, null, { shirts: true, geo: geos[k], hair: u && k === 'ultra' ? u.hair : undefined }));
       }
       const anchor = {};   // (1.14) hold()'s anchors under the hands
       const h = {
@@ -2539,7 +2558,8 @@ vec3 hfFbSheen(vec3 L, vec3 n, vec3 base) {
       // update(); { face: false } leaves it to the game, { face: { levels } } picks the levels (ultra and hi)
       const FF = root.HumanForgeFace;
       if (FF && FF.rig && o.face !== false && !h.face) {
-        try { FF.rig(THREE, h, Object.assign({}, o.face && typeof o.face === 'object' ? o.face : null, { hooks: true })); } catch (e) { console.warn('Human Forge: face', e); }
+        const fo = Object.assign({}, o.face && typeof o.face === 'object' ? o.face : null, { hooks: true });
+        try { if (FF.rigG) await slowly(FF.rigG(THREE, h, fo)); else FF.rig(THREE, h, fo); } catch (e) { console.warn('Human Forge: face', e); }
       }
       HB.set(h, heroBody);
       heroes.add(h);
@@ -3893,7 +3913,8 @@ vec3 hfFbSheen(vec3 L, vec3 n, vec3 base) {
     // legs (a leg's own skin hangs from one thigh), more the further below the hips' joints; evened out over the mesh
     // twice so no seam opens where loose meets tight. (1.14, X.shirts) loose tops too: see shirtsOf.
     // X: { shirts, geo (a geometry other than t.lods[lod]: the ultra's), hair (its hair: { rect }) }
-    function looseOf(t, lod, B, X) {
+    const looseOf = (t, lod, B, X) => run(looseG(t, lod, B, X));
+    function* looseG(t, lod, B, X) {
       X = X || {};
       t.loose = t.loose || {};
       const ck = lod + (X.shirts ? '+s' : '');
@@ -3916,9 +3937,10 @@ vec3 hfFbSheen(vec3 L, vec3 n, vec3 base) {
           if (br > 0.1) l[v] = sstep(0.1, 0.3, br) * (0.35 + 0.65 * sstep(R.hip - 0.05, R.hip - 0.5, y));
         }
         if (l[v] > 0) any = true;
+        if ((v & 4095) === 4095) yield;
       }
       if (X.shirts && g.index) {
-        const sl = shirtsOf(t, g, J, Wa, wk);
+        const sl = yield* shirtsG(t, g, J, Wa, wk);
         for (let v = 0; v < n; v++) if (sl[v] > l[v] && !h[v]) { l[v] = sl[v]; any = true; }
       }
       if (any && g.index) {
@@ -3930,13 +3952,14 @@ vec3 hfFbSheen(vec3 L, vec3 n, vec3 base) {
               const a = I[f + e];
               for (let q = 1; q < 3; q++) { const b = I[f + (e + q) % 3]; sl[a] += l[b]; sh[a] += h[b] * l[b]; cnt[a]++; }
             }
+            if (f % 12288 === 0) yield;
           }
           const nl = new Float32Array(n), nh = new Float32Array(n);
           for (let v = 0; v < n; v++) {
             nl[v] = cnt[v] ? 0.5 * l[v] + 0.5 * sl[v] / cnt[v] : l[v];
             nh[v] = l[v] > 0 ? h[v] : sl[v] > 0 ? sh[v] / sl[v] : 0;
           }
-          l = nl; h = nh;
+          l = nl; h = nh; yield;
         }
       }
       const rows = Math.max(1, Math.ceil(n / 1024)), data = new Uint8Array(1024 * rows * 4);
@@ -3952,20 +3975,20 @@ vec3 hfFbSheen(vec3 L, vec3 n, vec3 base) {
     // tight, 3 cm to 4.5 is loose (a sleeve 0.6 of it), past 6 cm is something else. A vertex with a layer outside it is
     // under, never loose. Then up from each hem, round the body in 24 slices, the rest of that piece of cloth eases
     // from the hem's looseness to none 20 cm above it. Worked out once per person and level (some tens of ms).
-    function shirtsOf(t, g, J, Wa, wk) {
+    function* shirtsG(t, g, J, Wa, wk) {
       const P = g.attributes.position.array, I = g.index.array, n = P.length / 3, R = restOf(t);
       const out = new Float32Array(n);
       // pieces of the mesh (connected by triangles)
       const par = new Int32Array(n);
       for (let v = 0; v < n; v++) par[v] = v;
       const fd = (x) => { while (par[x] !== x) { par[x] = par[par[x]]; x = par[x]; } return x; };
-      for (let f = 0; f < I.length; f += 3) { const a = fd(I[f]), b = fd(I[f + 1]), c = fd(I[f + 2]); par[b] = a; par[fd(c)] = a; }
+      for (let f = 0; f < I.length; f += 3) { const a = fd(I[f]), b = fd(I[f + 1]), c = fd(I[f + 2]); par[b] = a; par[fd(c)] = a; if (f % 24576 === 0) yield; }
       const cp = new Int32Array(n);
       for (let v = 0; v < n; v++) cp[v] = fd(v);
       // a 3 cm grid
       const C = 0.03, key = (x, y, z) => ((Math.floor(x / C) + 512) * 1024 + (Math.floor(y / C) + 512)) * 1024 + (Math.floor(z / C) + 512);
       const grid = new Map();
-      for (let v = 0; v < n; v++) { const k = key(P[v * 3], P[v * 3 + 1], P[v * 3 + 2]); const L = grid.get(k); if (L) L.push(v); else grid.set(k, [v]); }
+      for (let v = 0; v < n; v++) { const k = key(P[v * 3], P[v * 3 + 1], P[v * 3 + 2]); const L = grid.get(k); if (L) L.push(v); else grid.set(k, [v]); if ((v & 4095) === 4095) yield; }
       // the nearest vertex of another piece within r along direction d (in a cone of about 50 degrees round it): how far
       // along d it is (0: none). The meshes are coarse (a few cm between vertices), so a cone, not a ray.
       const along = (x, y, z, dx, dy, dz, own, r) => {
@@ -3995,6 +4018,7 @@ vec3 hfFbSheen(vec3 L, vec3 n, vec3 base) {
       const _a = new THREE.Vector3(), _b = new THREE.Vector3(), _d = new THREE.Vector3();
       for (let v = 0; v < n; v++) {
         const x = P[v * 3], y = P[v * 3 + 1], z = P[v * 3 + 2];
+        if ((v & 255) === 255) yield;
         if (y < y0 - 0.1 || y > y1 + 0.15) continue;
         let lw = 0, aw = 0, ak = -1, tw = 0;
         for (let k = 0; k < 4; k++) {

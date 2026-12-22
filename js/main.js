@@ -795,6 +795,28 @@ function warmPend(o){let p=0;o.traverse(m=>{if(p===2||!(m.isMesh||m.isPoints||m.
 const WARM_HOLD=10000;
 function warmNearOne(o){const zero=[];o.traverse(m=>{if(m.isInstancedMesh&&m.count===0){zero.push(m);m.count=1}});
   try{warmDraw(o,true)}finally{for(const m of zero)m.count=0}o.traverse(m=>{if((m.isMesh||m.isPoints||m.isLine)&&!gpuPend.has(m))warmNear.seen.add(m)})}
+// Things made in play are drawn once out of sight before they show (cedar.js, victorian.js). The first time a shader draws,
+// the graphics card's driver finishes building it, and every frame after waits for that: Cedar Creek's eleven one behind
+// another held the owner's PC up for 0.9 to 2.5 s at a time, half a minute after each load (v658 rows 945-950). So one new shader at a
+// time: a fence goes in behind it and nothing more of this, nor any picture (gpuWarmTick), is sent till the card has passed
+// it, and it waits for a moment when the view stands still (AHEAD_WAIT ms at most, or not at all with A.now: you are
+// nearly there). A: { all: what is left, now }; draw(q) draws one; mesh(q) its object. True once all are drawn
+const AHEAD_WAIT=25000,cardSeen=new WeakSet(),cardF={s:null,t:0,all:0},viewAt={p:new THREE.Vector3(),q:new THREE.Quaternion(),t:0};
+function cardMark(){const gl=renderer.getContext();try{cardF.s=gl.fenceSync(gl.SYNC_GPU_COMMANDS_COMPLETE,0);gl.flush()}catch(e){cardF.s=null}cardF.t=performance.now()}
+function cardDone(){if(!cardF.s)return true;const gl=renderer.getContext();
+  try{if(performance.now()-cardF.t<5000&&!gl.isContextLost()&&gl.getSyncParameter(cardF.s,gl.SYNC_STATUS)!==gl.SIGNALED)return false;gl.deleteSync(cardF.s)}catch(e){}cardF.s=null;return true}
+// (each frame: how long the view has stood still, and, as play starts, the shaders the loading has already drawn with)
+function cardTick(){const now=performance.now();if(camera.position.distanceToSquared(viewAt.p)>4e-4||Math.abs(camera.quaternion.dot(viewAt.q))<0.999998)viewAt.t=now;viewAt.p.copy(camera.position);viewAt.q.copy(camera.quaternion);
+  if(!cardF.all&&LOADP.done){cardF.all=1;for(const p of renderer.info.programs)cardSeen.add(p)}}
+function aheadNew(o){const L=[];o.traverse(m=>{if(m.isMesh||m.isPoints||m.isLine||m.isSprite)for(const x of [].concat(m.material||[])){const P=renderer.properties.get(x).programs;if(P)for(const p of P.values())if(!cardSeen.has(p))L.push(p)}});return L}
+function aheadStep(A,draw,mesh){const t0=performance.now();if(A.t===undefined)Object.assign(A,{t:t0,n:A.all.length,p:renderer.info.programs.length,max:0,wait:0,who:'',held:0});
+  if(A.f){if(!cardDone())return false;const w=t0-A.ft;A.f=0;if(w>A.wait){A.wait=w;A.who=A.fn}}
+  do{const q=A.all[A.all.length-1];if(!q)return true;const o=mesh(q),t=performance.now(),L=LOADP.done?aheadNew(o):[];
+    if(L.length&&!A.now&&t-viewAt.t<600&&t-A.t<AHEAD_WAIT)return false;
+    A.all.pop();draw(q);A.max=Math.max(A.max,performance.now()-t);
+    if(L.length){for(const p of L)cardSeen.add(p);for(const p of aheadNew(o))cardSeen.add(p);A.f=1;A.held++;A.fn=o.name||(o.material&&o.material.name)||o.type;cardMark();A.ft=cardF.t;return false}
+  }while(performance.now()-t0<4);return false}
+const aheadSay=A=>`${A.n} parts, the longest ${Math.round(A.max)} ms, ${renderer.info.programs.length-A.p} new shaders`+(A.held?` · ${A.held} drawn one at a time, the card's longest ${Math.round(A.wait)} ms (${A.who})`:'');
 function warmNearTick(){const N=warmNear;if(LOADP.done||N.done||vrOn()||edOn)return;
   // (started as soon as the first shader pass is through, while the town is still coming in, v576: after the far world
   // it was 4 to 5 s of the 35 s the owner's v573 and v575 loads took)
@@ -970,7 +992,7 @@ function gpuWarm(o){if(!LOADP.done||o===scene)return gpuWarm1(o);
   const run=()=>Promise.race([gpuWarm1(o),new Promise(r=>setTimeout(r,20000))]).then(r=>{try{gpuTouch()}catch(e){}return r});
   const p=gpuLine.p.then(run,run);gpuLine.p=p.catch(()=>{});return p}
 // (a few milliseconds' worth a frame, at least one)
-function gpuWarmTick(){const t0=performance.now();while(gpuQ.length){const j=gpuQ[0],t=j.tx.pop();if(t)try{renderer.initTexture(t)}catch(e){}
+function gpuWarmTick(){const t0=performance.now();cardTick();if(LOADP.done&&cardF.s&&!cardDone())return;while(gpuQ.length){const j=gpuQ[0],t=j.tx.pop();if(t)try{renderer.initTexture(t)}catch(e){}
   if(!j.tx.length){gpuQ.shift();j.done()}if(performance.now()-t0>(help.hidden?3:14))break}}// more a frame behind the start card
 if([texGrass,texDirt,texGrime].every(t=>t.image&&t.image.width))texReady();else texManager.onLoad=texReady;
 // every lit material gets its wet look before anything is drawn, so nothing compiles twice (rain.js)
