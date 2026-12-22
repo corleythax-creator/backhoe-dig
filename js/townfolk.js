@@ -609,9 +609,11 @@ function tfCarPaint(u){const W=TF_PAINT.reduce((n,p)=>n+p[2],0);let r=(u??Math.r
   const pm=coat?new THREE.MeshPhysicalMaterial(Object.assign(o,{clearcoat:1,clearcoatRoughness:0.08})):new THREE.MeshStandardMaterial(o);return tf.paint[k]=typeof snPatch==='function'?snPatch(pm,1):pm}
 // ---------- people ----------
 // a person's look: the character least seen in town just now (children a third as often), a little taller or shorter;
-// never one the owner left out (TU.tfOut, a bit per character), unless every one is; a driver is never a child; leaning
+// never one the owner left out (TU.tfOut, a bit per character; with every one left out the town stands empty: tfNone,
+// no traffic either); a driver is never a child; leaning
 // to whoever their day has there (lifeScore, lives.js: staff in their hours, residents at home, the rest out)
 function tfOff(i){const m=TU.tfOut||0;return i<32&&Math.floor(m/2**i)%2===1}
+const tfOffId=id=>{const i=tf.chars.findIndex(c=>c.id===id);return i>=0&&tfOff(i)},tfNone=()=>!!tf.chars&&tf.chars.length>0&&tf.chars.every((c,i)=>tfOff(i));
 function tfLook(adult,o){const C=tf.chars,all=C.every((c,i)=>tfOff(i));let best=0,bs=1e9;for(let i=0;i<C.length;i++){if(!all&&tfOff(i)||adult&&C[i].body==='k'&&C.some(c=>c.body!=='k'))continue;const sc=tf.use[i]*(C[i].body==='k'?3:1)+Math.random()*0.9+(typeof lifeScore==='function'?lifeScore(C[i].id,o):0)+(typeof dyScore==='function'?dyScore(C[i].id):0)+(typeof rtScore==='function'?rtScore(C[i].id):0);if(sc<bs){bs=sc;best=i}}
   const c=C[best];tf.use[best]++;return {ci:best,body:c.id,sc:0.97+Math.random()*0.06,g:0}}
 function tfPerson(o){const p=Object.assign(tfLook(o&&o.drv,o),{x:0,z:0,y:0,yaw:0,ph:Math.random()*6,amp:0,spd:0,vt:TU.tfWalk*(0.82+Math.random()*0.32),side:0.32,wait:0,inside:0,blk:0,look:0},o);
@@ -1125,7 +1127,7 @@ function tfParkedShow(on){if(on===tf.parkedOn)return;tf.parkedOn=on;const ks=Obj
   if(on&&!tf.parked.length){tf.parkedOn=false;return}
   for(const c of tf.parked){c.g.visible=on;const i=SOLIDS.indexOf(c.sol);if(on&&i<0)SOLIDS.push(c.sol);else if(!on&&i>=0)SOLIDS.splice(i,1)}}
 // ---------- each frame ----------
-function tfTick(dt){tfLookU.value=TU.tfLook??1;tfLookN.value=1-clamp(DAY.lum,0,1);if(!tf.q){if(tf.on)tfShow(false);return}tfPrep(dt);
+function tfTick(dt){tfLookU.value=TU.tfLook??1;tfLookN.value=1-clamp(DAY.lum,0,1);if(!tf.q){if(tf.on)tfShow(false);return}tfPrep(dt);if(tfNone()){if(tf.on)tfShow(false);return}
   const cx=camera.position.x,cz=camera.position.z,B=TF_BOX,dd=Math.hypot(Math.max(B[0]-cx,0,cx-B[1]),Math.max(B[2]-cz,0,cz-B[3]));
   if(dd>TF_NEAR){if(tf.on)tfShow(false);return}
   if(!tf.load)tfLoad();if(tf.load!==2)return;if(gfxCur.forge&&!(tf.F&&tf.F.st))tfForge();
