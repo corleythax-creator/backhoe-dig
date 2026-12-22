@@ -3,20 +3,20 @@
   {
    "id": "island_cal_f",
    "file": "island_cal_f.glb",
-   "bytes": 328568,
+   "bytes": 335060,
    "height": 1.64,
    "lods": {
     "hi": {
-     "tris": 12192,
-     "verts": 7533
+     "tris": 12782,
+     "verts": 7899
     },
     "md": {
-     "tris": 3780,
-     "verts": 2666
+     "tris": 3972,
+     "verts": 2836
     },
     "lo": {
-     "tris": 1533,
-     "verts": 1231
+     "tris": 1591,
+     "verts": 1271
     }
    },
    "gender": 0,
@@ -54,8 +54,8 @@
     "worry": "tourist season drying up"
    },
    "ultra": {
-    "file": "people/island_cal_f.ultra.527b6cc883.glb",
-    "bytes": 1469188,
+    "file": "people/island_cal_f.ultra.0e5dd043b0.glb",
+    "bytes": 1469724,
     "tris": 104764,
     "verts": 55796
    },
@@ -64,7 +64,7 @@
     "min": [
      -0.512,
      -0.018,
-     -0.112
+     -0.109
     ],
     "max": [
      0.512,
@@ -76,20 +76,20 @@
   {
    "id": "island_cal_k",
    "file": "island_cal_k.glb",
-   "bytes": 360876,
+   "bytes": 385620,
    "height": 1.38,
    "lods": {
     "hi": {
-     "tris": 9609,
-     "verts": 7941
+     "tris": 9797,
+     "verts": 8267
     },
     "md": {
-     "tris": 4067,
-     "verts": 3776
+     "tris": 4117,
+     "verts": 3799
     },
     "lo": {
-     "tris": 1562,
-     "verts": 1766
+     "tris": 1621,
+     "verts": 1798
     }
    },
    "gender": 1,
@@ -100,10 +100,10 @@
    ],
    "name": "cal_k",
    "ultra": {
-    "file": "people/island_cal_k.ultra.077ae94639.glb",
-    "bytes": 1603804,
-    "tris": 143432,
-    "verts": 81526
+    "file": "people/island_cal_k.ultra.07b9df212c.glb",
+    "bytes": 1694352,
+    "tris": 144128,
+    "verts": 82014
    },
    "kind": "human",
    "bind_box": {
@@ -122,19 +122,19 @@
   {
    "id": "island_cal_m",
    "file": "island_cal_m.glb",
-   "bytes": 354352,
+   "bytes": 353284,
    "height": 1.78,
    "lods": {
     "hi": {
-     "tris": 10589,
-     "verts": 6882
+     "tris": 10563,
+     "verts": 6869
     },
     "md": {
      "tris": 3792,
-     "verts": 2921
+     "verts": 2923
     },
     "lo": {
-     "tris": 1556,
+     "tris": 1554,
      "verts": 1380
     }
    },
@@ -173,10 +173,10 @@
     "worry": "a hurricane season like the bad one"
    },
    "ultra": {
-    "file": "people/island_cal_m.ultra.bd1aedf45d.glb",
-    "bytes": 1601728,
-    "tris": 105108,
-    "verts": 55935
+    "file": "people/island_cal_m.ultra.b1f8bee700.glb",
+    "bytes": 1601584,
+    "tris": 105082,
+    "verts": 55924
    },
    "kind": "human",
    "bind_box": {
@@ -195,20 +195,20 @@
   {
    "id": "island_f15_pack",
    "file": "island_f15_pack.glb",
-   "bytes": 405036,
+   "bytes": 403448,
    "height": 1.6,
    "lods": {
     "hi": {
-     "tris": 11626,
-     "verts": 8336
+     "tris": 11928,
+     "verts": 8567
     },
     "md": {
-     "tris": 3967,
-     "verts": 3187
+     "tris": 3939,
+     "verts": 3198
     },
     "lo": {
-     "tris": 1715,
-     "verts": 1549
+     "tris": 1665,
+     "verts": 1485
     }
    },
    "gender": 0,
@@ -219,10 +219,10 @@
    ],
    "name": "f15_pack",
    "ultra": {
-    "file": "people/island_f15_pack.ultra.84fab3ca82.glb",
-    "bytes": 1603832,
-    "tris": 108172,
-    "verts": 59547
+    "file": "people/island_f15_pack.ultra.a36fb9ecaf.glb",
+    "bytes": 1599872,
+    "tris": 108932,
+    "verts": 60100
    },
    "kind": "human",
    "bind_box": {
@@ -241,20 +241,20 @@
   {
    "id": "island_f16_teen",
    "file": "island_f16_teen.glb",
-   "bytes": 430224,
+   "bytes": 469604,
    "height": 1.63,
    "lods": {
     "hi": {
-     "tris": 12939,
-     "verts": 10785
+     "tris": 13542,
+     "verts": 11247
     },
     "md": {
-     "tris": 4745,
-     "verts": 3990
+     "tris": 4951,
+     "verts": 4183
     },
     "lo": {
-     "tris": 2502,
-     "verts": 2336
+     "tris": 2546,
+     "verts": 2370
     }
    },
    "gender": 0,
@@ -265,10 +265,10 @@
    ],
    "name": "f16_teen",
    "ultra": {
-    "file": "people/island_f16_teen.ultra.fce3659e8e.glb",
-    "bytes": 1575344,
-    "tris": 121568,
-    "verts": 70664
+    "file": "people/island_f16_teen.ultra.3cdd77dafc.glb",
+    "bytes": 1705556,
+    "tris": 123624,
+    "verts": 72007
    },
    "kind": "human",
    "bind_box": {
@@ -287,20 +287,20 @@
   {
    "id": "island_f25_capri",
    "file": "island_f25_capri.glb",
-   "bytes": 308932,
+   "bytes": 318820,
    "height": 1.68,
    "lods": {
     "hi": {
-     "tris": 12206,
-     "verts": 7682
+     "tris": 12776,
+     "verts": 8044
     },
     "md": {
-     "tris": 3731,
-     "verts": 2756
+     "tris": 3929,
+     "verts": 2947
     },
     "lo": {
-     "tris": 1497,
-     "verts": 1309
+     "tris": 1547,
+     "verts": 1342
     }
    },
    "gender": 0,
@@ -338,10 +338,10 @@
     "worry": "never getting off the island"
    },
    "ultra": {
-    "file": "people/island_f25_capri.ultra.1131c9f21c.glb",
-    "bytes": 1281248,
-    "tris": 110460,
-    "verts": 58952
+    "file": "people/island_f25_capri.ultra.ef8b514a49.glb",
+    "bytes": 1282916,
+    "tris": 110636,
+    "verts": 59036
    },
    "kind": "human",
    "bind_box": {
@@ -360,20 +360,20 @@
   {
    "id": "island_f25_pink",
    "file": "island_f25_pink.glb",
-   "bytes": 370816,
+   "bytes": 379768,
    "height": 1.6,
    "lods": {
     "hi": {
-     "tris": 12824,
-     "verts": 8848
+     "tris": 13332,
+     "verts": 9169
     },
     "md": {
-     "tris": 3848,
-     "verts": 2848
+     "tris": 4028,
+     "verts": 3010
     },
     "lo": {
-     "tris": 1582,
-     "verts": 1383
+     "tris": 1625,
+     "verts": 1408
     }
    },
    "gender": 0,
@@ -411,17 +411,17 @@
     "worry": "being told she isn't good enough"
    },
    "ultra": {
-    "file": "people/island_f25_pink.ultra.c5ce64c550.glb",
-    "bytes": 1483428,
-    "tris": 98436,
-    "verts": 53689
+    "file": "people/island_f25_pink.ultra.2bdfe224dc.glb",
+    "bytes": 1486324,
+    "tris": 98660,
+    "verts": 53853
    },
    "kind": "human",
    "bind_box": {
     "min": [
      -0.489,
      -0.021,
-     -0.108
+     -0.107
     ],
     "max": [
      0.489,
@@ -433,20 +433,20 @@
   {
    "id": "island_f28_maroon",
    "file": "island_f28_maroon.glb",
-   "bytes": 345796,
+   "bytes": 355800,
    "height": 1.66,
    "lods": {
     "hi": {
-     "tris": 12846,
-     "verts": 8997
+     "tris": 13451,
+     "verts": 9365
     },
     "md": {
-     "tris": 3769,
-     "verts": 2816
+     "tris": 3965,
+     "verts": 2997
     },
     "lo": {
-     "tris": 1508,
-     "verts": 1278
+     "tris": 1567,
+     "verts": 1324
     }
    },
    "gender": 0,
@@ -484,8 +484,8 @@
     "worry": "ending up stuck here for good"
    },
    "ultra": {
-    "file": "people/island_f28_maroon.ultra.0ecaea28ce.glb",
-    "bytes": 1410772,
+    "file": "people/island_f28_maroon.ultra.e9455eb4e5.glb",
+    "bytes": 1410948,
     "tris": 105420,
     "verts": 57238
    },
@@ -494,7 +494,7 @@
     "min": [
      -0.505,
      -0.019,
-     -0.111
+     -0.11
     ],
     "max": [
      0.505,
@@ -506,20 +506,20 @@
   {
    "id": "island_f30_jog",
    "file": "island_f30_jog.glb",
-   "bytes": 420984,
+   "bytes": 433460,
    "height": 1.62,
    "lods": {
     "hi": {
-     "tris": 11931,
-     "verts": 9459
+     "tris": 12695,
+     "verts": 9998
     },
     "md": {
-     "tris": 4217,
-     "verts": 3787
+     "tris": 4427,
+     "verts": 3969
     },
     "lo": {
-     "tris": 1684,
-     "verts": 1822
+     "tris": 1738,
+     "verts": 1876
     }
    },
    "gender": 0,
@@ -557,16 +557,16 @@
     "worry": "her patients giving up on their exercises"
    },
    "ultra": {
-    "file": "people/island_f30_jog.ultra.2689e41b06.glb",
-    "bytes": 1591732,
-    "tris": 116194,
-    "verts": 65907
+    "file": "people/island_f30_jog.ultra.cc2280263e.glb",
+    "bytes": 1601628,
+    "tris": 117514,
+    "verts": 66655
    },
    "kind": "human",
    "bind_box": {
     "min": [
      -0.493,
-     -0.024,
+     -0.022,
      -0.13
     ],
     "max": [
@@ -579,20 +579,20 @@
   {
    "id": "island_f35_denim",
    "file": "island_f35_denim.glb",
-   "bytes": 309600,
+   "bytes": 321892,
    "height": 1.7,
    "lods": {
     "hi": {
-     "tris": 11572,
-     "verts": 8261
+     "tris": 13254,
+     "verts": 8242
     },
     "md": {
-     "tris": 3829,
-     "verts": 2970
+     "tris": 4081,
+     "verts": 2916
     },
     "lo": {
-     "tris": 1546,
-     "verts": 1303
+     "tris": 1641,
+     "verts": 1330
     }
    },
    "gender": 0,
@@ -630,10 +630,10 @@
     "worry": "the big box store on the mainland"
    },
    "ultra": {
-    "file": "people/island_f35_denim.ultra.47f34591fb.glb",
-    "bytes": 1235492,
-    "tris": 106128,
-    "verts": 57391
+    "file": "people/island_f35_denim.ultra.df00452d3b.glb",
+    "bytes": 1440112,
+    "tris": 127072,
+    "verts": 67298
    },
    "kind": "human",
    "bind_box": {
@@ -644,7 +644,7 @@
     ],
     "max": [
      0.522,
-     1.727,
+     1.766,
      0.326
     ]
    }
@@ -652,20 +652,20 @@
   {
    "id": "island_f45_mom",
    "file": "island_f45_mom.glb",
-   "bytes": 336672,
+   "bytes": 346608,
    "height": 1.63,
    "lods": {
     "hi": {
-     "tris": 11626,
-     "verts": 8018
+     "tris": 12176,
+     "verts": 8459
     },
     "md": {
-     "tris": 3889,
-     "verts": 3045
+     "tris": 4065,
+     "verts": 3205
     },
     "lo": {
-     "tris": 1590,
-     "verts": 1430
+     "tris": 1629,
+     "verts": 1462
     }
    },
    "gender": 0,
@@ -703,10 +703,10 @@
     "worry": "one of them on the road at night"
    },
    "ultra": {
-    "file": "people/island_f45_mom.ultra.f3b61286e9.glb",
-    "bytes": 1361008,
-    "tris": 112344,
-    "verts": 61528
+    "file": "people/island_f45_mom.ultra.a46a73cc3f.glb",
+    "bytes": 1372588,
+    "tris": 113488,
+    "verts": 62290
    },
    "kind": "human",
    "bind_box": {
@@ -725,20 +725,20 @@
   {
    "id": "island_f50_scrubs",
    "file": "island_f50_scrubs.glb",
-   "bytes": 355008,
+   "bytes": 368912,
    "height": 1.65,
    "lods": {
     "hi": {
-     "tris": 12794,
-     "verts": 8730
+     "tris": 13609,
+     "verts": 9067
     },
     "md": {
-     "tris": 3907,
-     "verts": 3300
+     "tris": 4031,
+     "verts": 3239
     },
     "lo": {
-     "tris": 1648,
-     "verts": 1628
+     "tris": 1735,
+     "verts": 1605
     }
    },
    "gender": 0,
@@ -776,17 +776,17 @@
     "worry": "a bad case coming in when she's alone"
    },
    "ultra": {
-    "file": "people/island_f50_scrubs.ultra.73687d4654.glb",
-    "bytes": 1381216,
-    "tris": 116752,
-    "verts": 64391
+    "file": "people/island_f50_scrubs.ultra.541451be35.glb",
+    "bytes": 1400996,
+    "tris": 112872,
+    "verts": 62084
    },
    "kind": "human",
    "bind_box": {
     "min": [
      -0.521,
      -0.019,
-     -0.122
+     -0.123
     ],
     "max": [
      0.521,
@@ -798,20 +798,20 @@
   {
    "id": "island_f55_teal",
    "file": "island_f55_teal.glb",
-   "bytes": 332416,
+   "bytes": 341868,
    "height": 1.6,
    "lods": {
     "hi": {
-     "tris": 12280,
-     "verts": 7905
+     "tris": 12866,
+     "verts": 8263
     },
     "md": {
-     "tris": 3830,
-     "verts": 2802
+     "tris": 3998,
+     "verts": 2950
     },
     "lo": {
-     "tris": 1546,
-     "verts": 1285
+     "tris": 1600,
+     "verts": 1332
     }
    },
    "gender": 0,
@@ -849,8 +849,8 @@
     "worry": "losing her eyesight"
    },
    "ultra": {
-    "file": "people/island_f55_teal.ultra.079118f968.glb",
-    "bytes": 1437528,
+    "file": "people/island_f55_teal.ultra.99793cdb88.glb",
+    "bytes": 1437992,
     "tris": 102024,
     "verts": 54747
    },
@@ -871,20 +871,20 @@
   {
    "id": "island_f70_cardigan",
    "file": "island_f70_cardigan.glb",
-   "bytes": 313104,
+   "bytes": 323164,
    "height": 1.6,
    "lods": {
     "hi": {
-     "tris": 12135,
-     "verts": 7694
+     "tris": 12949,
+     "verts": 8017
     },
     "md": {
-     "tris": 3776,
-     "verts": 2931
+     "tris": 4011,
+     "verts": 3021
     },
     "lo": {
-     "tris": 1396,
-     "verts": 1278
+     "tris": 1538,
+     "verts": 1341
     }
    },
    "gender": 0,
@@ -922,16 +922,16 @@
     "worry": "nobody reading proper books anymore"
    },
    "ultra": {
-    "file": "people/island_f70_cardigan.ultra.7057f9ca79.glb",
-    "bytes": 1262208,
-    "tris": 109700,
-    "verts": 58811
+    "file": "people/island_f70_cardigan.ultra.7fd47bc158.glb",
+    "bytes": 1247336,
+    "tris": 106812,
+    "verts": 57046
    },
    "kind": "human",
    "bind_box": {
     "min": [
      -0.509,
-     -0.019,
+     -0.02,
      -0.116
     ],
     "max": [
@@ -944,20 +944,20 @@
   {
    "id": "island_f80_jacket",
    "file": "island_f80_jacket.glb",
-   "bytes": 323796,
+   "bytes": 331916,
    "height": 1.58,
    "lods": {
     "hi": {
-     "tris": 12199,
-     "verts": 8065
+     "tris": 13041,
+     "verts": 8484
     },
     "md": {
-     "tris": 3807,
-     "verts": 3057
+     "tris": 4003,
+     "verts": 3140
     },
     "lo": {
-     "tris": 1613,
-     "verts": 1497
+     "tris": 1716,
+     "verts": 1533
     }
    },
    "gender": 0,
@@ -995,10 +995,10 @@
     "worry": "her children making her move"
    },
    "ultra": {
-    "file": "people/island_f80_jacket.ultra.2eeaf6c71e.glb",
-    "bytes": 1355640,
-    "tris": 120076,
-    "verts": 65266
+    "file": "people/island_f80_jacket.ultra.60968cbbc6.glb",
+    "bytes": 1344440,
+    "tris": 117452,
+    "verts": 63710
    },
    "kind": "human",
    "bind_box": {
@@ -1017,20 +1017,20 @@
   {
    "id": "island_k7_boy",
    "file": "island_k7_boy.glb",
-   "bytes": 382076,
+   "bytes": 392488,
    "height": 1.22,
    "lods": {
     "hi": {
-     "tris": 10626,
-     "verts": 8436
+     "tris": 10721,
+     "verts": 8682
     },
     "md": {
-     "tris": 3878,
-     "verts": 3567
+     "tris": 3918,
+     "verts": 3578
     },
     "lo": {
-     "tris": 1584,
-     "verts": 1775
+     "tris": 1625,
+     "verts": 1767
     }
    },
    "gender": 1,
@@ -1041,10 +1041,10 @@
    ],
    "name": "k7_boy",
    "ultra": {
-    "file": "people/island_k7_boy.ultra.c25c7ab5af.glb",
-    "bytes": 1621160,
-    "tris": 137662,
-    "verts": 78597
+    "file": "people/island_k7_boy.ultra.9b42d2267b.glb",
+    "bytes": 1629256,
+    "tris": 137032,
+    "verts": 78526
    },
    "kind": "human",
    "bind_box": {
@@ -1063,20 +1063,20 @@
   {
    "id": "island_k8_girl",
    "file": "island_k8_girl.glb",
-   "bytes": 435172,
+   "bytes": 430344,
    "height": 1.28,
    "lods": {
     "hi": {
-     "tris": 12706,
-     "verts": 9542
+     "tris": 12880,
+     "verts": 9599
     },
     "md": {
-     "tris": 4018,
-     "verts": 3332
+     "tris": 4016,
+     "verts": 3353
     },
     "lo": {
-     "tris": 1738,
-     "verts": 1671
+     "tris": 1674,
+     "verts": 1569
     }
    },
    "gender": 0,
@@ -1087,10 +1087,10 @@
    ],
    "name": "k8_girl",
    "ultra": {
-    "file": "people/island_k8_girl.ultra.198c3d58bd.glb",
-    "bytes": 1707600,
-    "tris": 109554,
-    "verts": 60949
+    "file": "people/island_k8_girl.ultra.102e9e6b42.glb",
+    "bytes": 1694728,
+    "tris": 109982,
+    "verts": 61285
    },
    "kind": "human",
    "bind_box": {
@@ -1109,20 +1109,20 @@
   {
    "id": "island_k9_girl",
    "file": "island_k9_girl.glb",
-   "bytes": 371924,
+   "bytes": 397128,
    "height": 1.33,
    "lods": {
     "hi": {
-     "tris": 11550,
-     "verts": 8233
+     "tris": 11856,
+     "verts": 8428
     },
     "md": {
-     "tris": 3942,
-     "verts": 3201
+     "tris": 3944,
+     "verts": 3215
     },
     "lo": {
-     "tris": 1744,
-     "verts": 1616
+     "tris": 1647,
+     "verts": 1479
     }
    },
    "gender": 0,
@@ -1133,10 +1133,10 @@
    ],
    "name": "k9_girl",
    "ultra": {
-    "file": "people/island_k9_girl.ultra.5ed62b57be.glb",
-    "bytes": 1498464,
-    "tris": 112350,
-    "verts": 61616
+    "file": "people/island_k9_girl.ultra.084d0f2178.glb",
+    "bytes": 1606064,
+    "tris": 112974,
+    "verts": 62048
    },
    "kind": "human",
    "bind_box": {
@@ -1155,7 +1155,7 @@
   {
    "id": "island_m14_pack",
    "file": "island_m14_pack.glb",
-   "bytes": 360948,
+   "bytes": 361280,
    "height": 1.62,
    "lods": {
     "hi": {
@@ -1164,11 +1164,11 @@
     },
     "md": {
      "tris": 3930,
-     "verts": 2855
+     "verts": 2852
     },
     "lo": {
-     "tris": 1555,
-     "verts": 1291
+     "tris": 1554,
+     "verts": 1290
     }
    },
    "gender": 1,
@@ -1179,8 +1179,8 @@
    ],
    "name": "m14_pack",
    "ultra": {
-    "file": "people/island_m14_pack.ultra.15c0a87585.glb",
-    "bytes": 1519988,
+    "file": "people/island_m14_pack.ultra.a6647eb5fe.glb",
+    "bytes": 1520112,
     "tris": 93228,
     "verts": 49798
    },
@@ -1201,20 +1201,20 @@
   {
    "id": "island_m15_skate",
    "file": "island_m15_skate.glb",
-   "bytes": 390696,
+   "bytes": 397864,
    "height": 1.7,
    "lods": {
     "hi": {
-     "tris": 9808,
-     "verts": 7905
+     "tris": 10777,
+     "verts": 8353
     },
     "md": {
-     "tris": 4255,
-     "verts": 3890
+     "tris": 4469,
+     "verts": 3929
     },
     "lo": {
-     "tris": 1685,
-     "verts": 1858
+     "tris": 1797,
+     "verts": 1928
     }
    },
    "gender": 1,
@@ -1225,10 +1225,10 @@
    ],
    "name": "m15_skate",
    "ultra": {
-    "file": "people/island_m15_skate.ultra.1855643edf.glb",
-    "bytes": 1679968,
-    "tris": 126100,
-    "verts": 71517
+    "file": "people/island_m15_skate.ultra.681ada9655.glb",
+    "bytes": 1692092,
+    "tris": 128922,
+    "verts": 72710
    },
    "kind": "human",
    "bind_box": {
@@ -1247,20 +1247,20 @@
   {
    "id": "island_m17_hoops",
    "file": "island_m17_hoops.glb",
-   "bytes": 389392,
+   "bytes": 401084,
    "height": 1.83,
    "lods": {
     "hi": {
-     "tris": 11457,
-     "verts": 9696
+     "tris": 10800,
+     "verts": 8754
     },
     "md": {
-     "tris": 3952,
-     "verts": 3824
+     "tris": 4119,
+     "verts": 3820
     },
     "lo": {
-     "tris": 1586,
-     "verts": 1788
+     "tris": 1661,
+     "verts": 1852
     }
    },
    "gender": 1,
@@ -1271,10 +1271,10 @@
    ],
    "name": "m17_hoops",
    "ultra": {
-    "file": "people/island_m17_hoops.ultra.a85219d7e3.glb",
-    "bytes": 1581816,
-    "tris": 135792,
-    "verts": 77675
+    "file": "people/island_m17_hoops.ultra.7e4e14f1b3.glb",
+    "bytes": 1655496,
+    "tris": 135954,
+    "verts": 77287
    },
    "kind": "human",
    "bind_box": {
@@ -1285,7 +1285,7 @@
     ],
     "max": [
      0.587,
-     1.863,
+     1.834,
      0.394
     ]
    }
@@ -1293,20 +1293,20 @@
   {
    "id": "island_m25_hoodie",
    "file": "island_m25_hoodie.glb",
-   "bytes": 348440,
+   "bytes": 355128,
    "height": 1.8,
    "lods": {
     "hi": {
-     "tris": 10987,
-     "verts": 7085
+     "tris": 11490,
+     "verts": 7311
     },
     "md": {
-     "tris": 4204,
-     "verts": 3144
+     "tris": 4394,
+     "verts": 3265
     },
     "lo": {
-     "tris": 1670,
-     "verts": 1473
+     "tris": 1757,
+     "verts": 1520
     }
    },
    "gender": 1,
@@ -1344,17 +1344,17 @@
     "worry": "showing anyone his drawings"
    },
    "ultra": {
-    "file": "people/island_m25_hoodie.ultra.def4a702e0.glb",
-    "bytes": 1472560,
-    "tris": 99180,
-    "verts": 52987
+    "file": "people/island_m25_hoodie.ultra.0dda113290.glb",
+    "bytes": 1469492,
+    "tris": 98842,
+    "verts": 52722
    },
    "kind": "human",
    "bind_box": {
     "min": [
      -0.605,
      -0.001,
-     -0.121
+     -0.122
     ],
     "max": [
      0.605,
@@ -1366,20 +1366,20 @@
   {
    "id": "island_m30_run",
    "file": "island_m30_run.glb",
-   "bytes": 391452,
+   "bytes": 397556,
    "height": 1.78,
    "lods": {
     "hi": {
-     "tris": 9777,
-     "verts": 8168
+     "tris": 10596,
+     "verts": 8547
     },
     "md": {
-     "tris": 4242,
-     "verts": 3985
+     "tris": 4448,
+     "verts": 4027
     },
     "lo": {
-     "tris": 1673,
-     "verts": 1837
+     "tris": 1767,
+     "verts": 1873
     }
    },
    "gender": 1,
@@ -1417,16 +1417,16 @@
     "worry": "hitting the wall at mile twenty"
    },
    "ultra": {
-    "file": "people/island_m30_run.ultra.88ac8741fc.glb",
-    "bytes": 1446072,
-    "tris": 100984,
-    "verts": 57632
+    "file": "people/island_m30_run.ultra.93995bf0b1.glb",
+    "bytes": 1410628,
+    "tris": 97592,
+    "verts": 55645
    },
    "kind": "human",
    "bind_box": {
     "min": [
      -0.597,
-     -0.03,
+     -0.028,
      -0.149
     ],
     "max": [
@@ -1439,20 +1439,20 @@
   {
    "id": "island_m30_tee",
    "file": "island_m30_tee.glb",
-   "bytes": 355956,
+   "bytes": 384648,
    "height": 1.85,
    "lods": {
     "hi": {
-     "tris": 9967,
-     "verts": 7600
+     "tris": 10586,
+     "verts": 8028
     },
     "md": {
-     "tris": 4306,
-     "verts": 3722
+     "tris": 4460,
+     "verts": 3861
     },
     "lo": {
-     "tris": 1653,
-     "verts": 1673
+     "tris": 1692,
+     "verts": 1703
     }
    },
    "gender": 1,
@@ -1490,10 +1490,10 @@
     "worry": "a slow season"
    },
    "ultra": {
-    "file": "people/island_m30_tee.ultra.b8d52e8fb2.glb",
-    "bytes": 1537440,
-    "tris": 123964,
-    "verts": 68377
+    "file": "people/island_m30_tee.ultra.30cf059481.glb",
+    "bytes": 1643480,
+    "tris": 125372,
+    "verts": 69264
    },
    "kind": "human",
    "bind_box": {
@@ -1512,20 +1512,20 @@
   {
    "id": "island_m35_office",
    "file": "island_m35_office.glb",
-   "bytes": 330772,
+   "bytes": 335828,
    "height": 1.74,
    "lods": {
     "hi": {
-     "tris": 12854,
-     "verts": 7977
+     "tris": 12732,
+     "verts": 7880
     },
     "md": {
-     "tris": 4010,
-     "verts": 2955
+     "tris": 3881,
+     "verts": 2838
     },
     "lo": {
-     "tris": 1614,
-     "verts": 1327
+     "tris": 1570,
+     "verts": 1276
     }
    },
    "gender": 1,
@@ -1563,17 +1563,17 @@
     "worry": "missing the ferry"
    },
    "ultra": {
-    "file": "people/island_m35_office.ultra.94dfefd4ee.glb",
-    "bytes": 1487248,
-    "tris": 104534,
-    "verts": 55410
+    "file": "people/island_m35_office.ultra.6a42421155.glb",
+    "bytes": 1514476,
+    "tris": 103756,
+    "verts": 54924
    },
    "kind": "human",
    "bind_box": {
     "min": [
      -0.558,
      -0.017,
-     -0.142
+     -0.129
     ],
     "max": [
      0.558,
@@ -1585,20 +1585,20 @@
   {
    "id": "island_m35_vest",
    "file": "island_m35_vest.glb",
-   "bytes": 331624,
+   "bytes": 338744,
    "height": 1.75,
    "lods": {
     "hi": {
-     "tris": 11695,
-     "verts": 7247
+     "tris": 12541,
+     "verts": 7587
     },
     "md": {
-     "tris": 4157,
-     "verts": 3075
+     "tris": 4351,
+     "verts": 3107
     },
     "lo": {
-     "tris": 1694,
-     "verts": 1449
+     "tris": 1746,
+     "verts": 1432
     }
    },
    "gender": 1,
@@ -1636,17 +1636,17 @@
     "worry": "the marsh shrinking every year"
    },
    "ultra": {
-    "file": "people/island_m35_vest.ultra.b536f9adb5.glb",
-    "bytes": 1486596,
-    "tris": 95088,
-    "verts": 50432
+    "file": "people/island_m35_vest.ultra.99d1ade20e.glb",
+    "bytes": 1511464,
+    "tris": 98424,
+    "verts": 51942
    },
    "kind": "human",
    "bind_box": {
     "min": [
      -0.557,
      -0.011,
-     -0.114
+     -0.113
     ],
     "max": [
      0.557,
@@ -1658,20 +1658,20 @@
   {
    "id": "island_m40_cargo",
    "file": "island_m40_cargo.glb",
-   "bytes": 393076,
+   "bytes": 401740,
    "height": 1.79,
    "lods": {
     "hi": {
-     "tris": 10951,
-     "verts": 8190
+     "tris": 11870,
+     "verts": 8577
     },
     "md": {
-     "tris": 4286,
-     "verts": 3741
+     "tris": 4539,
+     "verts": 3857
     },
     "lo": {
-     "tris": 1652,
-     "verts": 1678
+     "tris": 1813,
+     "verts": 1765
     }
    },
    "gender": 1,
@@ -1709,10 +1709,10 @@
     "worry": "his truck"
    },
    "ultra": {
-    "file": "people/island_m40_cargo.ultra.559d0b7428.glb",
-    "bytes": 1598288,
-    "tris": 106054,
-    "verts": 59278
+    "file": "people/island_m40_cargo.ultra.687d687aaa.glb",
+    "bytes": 1619768,
+    "tris": 109466,
+    "verts": 60877
    },
    "kind": "human",
    "bind_box": {
@@ -1731,20 +1731,20 @@
   {
    "id": "island_m40_yard",
    "file": "island_m40_yard.glb",
-   "bytes": 305660,
+   "bytes": 332224,
    "height": 1.76,
    "lods": {
     "hi": {
-     "tris": 10667,
-     "verts": 6616
+     "tris": 11590,
+     "verts": 7023
     },
     "md": {
-     "tris": 4087,
-     "verts": 2958
+     "tris": 4386,
+     "verts": 3070
     },
     "lo": {
-     "tris": 1584,
-     "verts": 1315
+     "tris": 1724,
+     "verts": 1375
     }
    },
    "gender": 1,
@@ -1782,17 +1782,17 @@
     "worry": "the rain ruining a week of work"
    },
    "ultra": {
-    "file": "people/island_m40_yard.ultra.bffff52eea.glb",
-    "bytes": 1693544,
-    "tris": 138064,
-    "verts": 71946
+    "file": "people/island_m40_yard.ultra.c1a099bd13.glb",
+    "bytes": 1578632,
+    "tris": 99332,
+    "verts": 52233
    },
    "kind": "human",
    "bind_box": {
     "min": [
      -0.568,
      -0.009,
-     -0.121
+     -0.119
     ],
     "max": [
      0.568,
@@ -1804,7 +1804,7 @@
   {
    "id": "island_m50_tie",
    "file": "island_m50_tie.glb",
-   "bytes": 343228,
+   "bytes": 343176,
    "height": 1.8,
    "lods": {
     "hi": {
@@ -1813,11 +1813,11 @@
     },
     "md": {
      "tris": 3852,
-     "verts": 2893
+     "verts": 2892
     },
     "lo": {
-     "tris": 1566,
-     "verts": 1326
+     "tris": 1567,
+     "verts": 1329
     }
    },
    "gender": 1,
@@ -1855,8 +1855,8 @@
     "worry": "the island losing its families to the mainland"
    },
    "ultra": {
-    "file": "people/island_m50_tie.ultra.bc8dee8075.glb",
-    "bytes": 1351604,
+    "file": "people/island_m50_tie.ultra.692baa49e6.glb",
+    "bytes": 1351640,
     "tris": 101540,
     "verts": 54375
    },
@@ -1877,20 +1877,20 @@
   {
    "id": "island_m60_cap",
    "file": "island_m60_cap.glb",
-   "bytes": 365856,
+   "bytes": 375712,
    "height": 1.77,
    "lods": {
     "hi": {
-     "tris": 11266,
-     "verts": 7197
+     "tris": 11984,
+     "verts": 7626
     },
     "md": {
-     "tris": 4033,
-     "verts": 2992
+     "tris": 4270,
+     "verts": 3193
     },
     "lo": {
-     "tris": 1637,
-     "verts": 1396
+     "tris": 1691,
+     "verts": 1439
     }
    },
    "gender": 1,
@@ -1928,17 +1928,17 @@
     "worry": "the shrimp not coming back"
    },
    "ultra": {
-    "file": "people/island_m60_cap.ultra.bec4c11dc8.glb",
-    "bytes": 1712212,
-    "tris": 117888,
-    "verts": 62359
+    "file": "people/island_m60_cap.ultra.1ee7fd3b6b.glb",
+    "bytes": 1712608,
+    "tris": 117896,
+    "verts": 62363
    },
    "kind": "human",
    "bind_box": {
     "min": [
      -0.555,
      -0.01,
-     -0.118
+     -0.119
     ],
     "max": [
      0.555,
@@ -1950,15 +1950,15 @@
   {
    "id": "island_m65_church",
    "file": "island_m65_church.glb",
-   "bytes": 401748,
+   "bytes": 416984,
    "height": 1.76,
    "lods": {
     "hi": {
      "tris": 12878,
-     "verts": 9373
+     "verts": 9376
     },
     "md": {
-     "tris": 3765,
+     "tris": 3764,
      "verts": 3003
     },
     "lo": {
@@ -2001,8 +2001,8 @@
     "worry": "the sick ones nobody visits"
    },
    "ultra": {
-    "file": "people/island_m65_church.ultra.ea5676d2f1.glb",
-    "bytes": 1500768,
+    "file": "people/island_m65_church.ultra.994acef77e.glb",
+    "bytes": 1596844,
     "tris": 100186,
     "verts": 54808
    },
@@ -2023,20 +2023,20 @@
   {
    "id": "island_m70_flannel",
    "file": "island_m70_flannel.glb",
-   "bytes": 355816,
+   "bytes": 361676,
    "height": 1.74,
    "lods": {
     "hi": {
-     "tris": 10093,
-     "verts": 6599
+     "tris": 10983,
+     "verts": 7016
     },
     "md": {
-     "tris": 4041,
-     "verts": 3098
+     "tris": 4229,
+     "verts": 3163
     },
     "lo": {
-     "tris": 1680,
-     "verts": 1509
+     "tris": 1745,
+     "verts": 1501
     }
    },
    "gender": 1,
@@ -2074,17 +2074,17 @@
     "worry": "the new captains not knowing the channel"
    },
    "ultra": {
-    "file": "people/island_m70_flannel.ultra.cc3ffe9e3b.glb",
-    "bytes": 1637840,
-    "tris": 120803,
-    "verts": 64483
+    "file": "people/island_m70_flannel.ultra.f9788e039f.glb",
+    "bytes": 1617272,
+    "tris": 118403,
+    "verts": 63088
    },
    "kind": "human",
    "bind_box": {
     "min": [
      -0.545,
      -0.01,
-     -0.125
+     -0.123
     ],
     "max": [
      0.545,
