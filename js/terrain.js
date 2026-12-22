@@ -214,7 +214,13 @@ function mainHeight(x,z){
     return -3+Math.min(4,-d*0.018)+0.5*Math.sin(x*0.021+0.6)*Math.cos(z*0.026)*ss(0,40,-d)}
   const d=mainRimS(x)-z;if(d>=0)return shore(d,x,z,-3.6);
   const h=-3.6+Math.min(5,-d*0.022)+0.35*Math.sin(x*0.017+1.4)*Math.cos(z*0.023+0.4)*ss(0,40,-d);
-  return z>FH_Z0?fhGround(x,z,h):h}
+  return vicGround(x,z,z>FH_Z0?fhGround(x,z,h):h)}
+// the Victorian house's yard by the brewery (victorian.js): levelled at VIC_YARD.y from its middle out to hx by hz, easing
+// into the land round it over the next few metres. vicYard: is x, z on it (or within pad metres)
+const VIC_YARD={x:147.5,z:592,hx:12.7,hz:13.6,y:-2.8,ease:6};
+function vicYard(x,z,pad){return Math.abs(x-VIC_YARD.x)<VIC_YARD.hx+(pad||0)&&Math.abs(z-VIC_YARD.z)<VIC_YARD.hz+(pad||0)}
+function vicGround(x,z,h){const d=Math.hypot(Math.max(0,Math.abs(x-VIC_YARD.x)-VIC_YARD.hx),Math.max(0,Math.abs(z-VIC_YARD.z)-VIC_YARD.hz));
+  return d>=VIC_YARD.ease?h:VIC_YARD.y+(h-VIC_YARD.y)*ss(0,VIC_YARD.ease,d)}
 // ---------- the foothills behind the town (hills.js draws the road, the trail and the overlook) ----------
 // from a foot line behind the town (fhZ, swinging north round its sides and never nearer the shore than 40 m) the ground
 // climbs about 150 ft over 560 ft to a shoulder of the mountain, steady up the face (about 20 degrees at the steepest),
