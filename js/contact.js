@@ -13,7 +13,9 @@ const ctMesh=(function(){const c=document.createElement('canvas');c.width=c.heig
   // drawn as a darkening (what is there times 1 - the patch, by the blending itself: no light, haze or tone of its own),
   // each patch's strength its instance colour
   const m=new THREE.MeshBasicMaterial({map:t,transparent:true,depthWrite:false,polygonOffset:true,polygonOffsetFactor:-2,polygonOffsetUnits:-4,fog:false,toneMapped:false,
-    blending:THREE.CustomBlending,blendSrc:THREE.ZeroFactor,blendDst:THREE.OneMinusSrcColorFactor,blendEquation:THREE.AddEquation});
+    blending:THREE.CustomBlending,blendSrc:THREE.ZeroFactor,blendDst:THREE.OneMinusSrcColorFactor,blendEquation:THREE.AddEquation,
+    // (the picture's own see-through left alone: taken to 0 under a patch, a copy of the view, photo or kept, had black squares there)
+    blendSrcAlpha:THREE.ZeroFactor,blendDstAlpha:THREE.OneFactor});
   m.userData.noWet=true;
   const im2=new THREE.InstancedMesh(new THREE.PlaneGeometry(1,1).rotateX(-Math.PI/2),m,CT_N);im2.count=0;im2.frustumCulled=false;im2.renderOrder=-0.5;im2.visible=false;
   im2.castShadow=im2.receiveShadow=false;im2.userData.keep=true;scene.add(im2);return im2})();

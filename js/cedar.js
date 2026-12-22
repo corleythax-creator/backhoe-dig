@@ -516,7 +516,7 @@ diffuseColor.rgb=mix(diffuseColor.rgb*(1.-.2*uPk),vec3(.6,.62,.66)*(.88+.2*c),sn
   function ready(){
     if(typeof gpuWarm!=='function'||!LOADP.done){scene.add(root);shown=2;return}
     const t0=performance.now(),look=R=>{if(warmPend(root)===2&&performance.now()-t0<60000)return setTimeout(look,250,R);
-      scene.add(root);ahead={all:[],R};root.traverse(o=>{if(o.isMesh||o.isPoints||o.isLine||o.isSprite)ahead.all.push(o)});shown=1};
+      scene.add(root);ahead={all:[],R,rest:3};root.traverse(o=>{if(o.isMesh||o.isPoints||o.isLine||o.isSprite)ahead.all.push(o)});shown=1};
     warmSlow(root,'Cedar Creek',()=>close).then(look,()=>look())}
   function drawAhead(near){
     root.visible=true;ahead.now=near;
