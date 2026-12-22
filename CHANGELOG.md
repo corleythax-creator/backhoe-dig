@@ -4,6 +4,7 @@ Every version of Corley's Island, newest first, grouped by the day it went live 
 
 ## Monday, December 21, 2026
 
+- **v655** (11:46 PM) The Victorian house stands on the mainland lakefront: three floors, ten furnished rooms, two flights of stairs, attic and turret, porch and fenced garden. Doors open as you come up, fires burn, the piano plays, lamps follow the clock, and its indoor light follows the sun and season.
 - **v654** (8:14 PM) Cedar Creek opens cleanly. The quick start works again for anyone who has played before, and shows the view at once while the 3D gets ready. The cabin now appears once the graphics card has it ready, so arriving early no longer waits on its shaders.
 - **v653** (6:54 PM) Cedar Creek rebuilt. A real log cabin with a fieldstone hearth, quilted bed and snow on the roof, a campfire that lights the camp at night, a clear view as you arrive and from the ridge, a proper trail, and a quick start with the game's own snowy trees. Play → Cedar Creek cabin.
 

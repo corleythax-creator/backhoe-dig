@@ -4,3 +4,6 @@ versions/
 tools/models/cars_src/
 # the release pictures (tools/street-shots.js): looked at here, not served
 tools/street/
+
+# the Victorian house's design and the tools that build it (the game loads models/victorian and textures/victorian)
+tools/victorian/

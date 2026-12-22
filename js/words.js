@@ -25,6 +25,7 @@ const WORDS=[
   ['exDriving','Machines','Driving: the left stick moves the tracks. Tap Arm or [exSwap] to run the arm.','The excavator switched to Drive'],
   ['exDigging','Machines','Digging: the sticks run the arm. Tap Tracks or [exSwap] to move.','The excavator switched to Dig'],
   ['inMachine','Machines','In the {machine}. {key} to climb out.','{machine}: excavator, dump truck…; {key}: the get out key or button'],
+  ['vicPiano','Town: talk','Play the piano','The Victorian house\'s parlor'],
   ['useIn','Machines','Get in'],['useOut','Machines','Get out'],['useTalk','Town: talk','Talk to {name}','{name}: the townsperson nearest you'],
   ['ctxMore','Other','More'],['ctxLess','Other','Less'],
   ['machWalk','Machines','The {machine} is {ft} to the {way}. Walk up to it and press {key}.','{machine}: excavator, dump truck…; {ft}: how far; {way}: north, south-west…; {key}: the get in key or button'],['machOut','Machines','The {machine} is {ft} to the {way}. Get out and walk to it.','{machine}: excavator, dump truck…; {ft}: how far; {way}: north, south-west…'],['blkOnFoot','Blocks','Blocks work on foot or from the excavator.'],
