@@ -1,7 +1,7 @@
 // Corley's Island build-time tracking, read as data by build.html and the master dashboard. Add a version entry when one ships.
 window.EFFORT = {
  "project": "Corley's Island",
- "updated": "2026-12-18T05:06:00Z",
+ "updated": "2026-12-22T00:54:00Z",
  "rateUsd": 100,
  "method": {
   "dh": "Developer hours without AI: what one experienced three.js developer would need to build each version's features by hand, judged feature by feature.",
@@ -319,6 +319,12 @@ window.EFFORT = {
   {
    "d": "2026-12-17",
    "dh": 12,
+   "act": 0.5,
+   "versions": 1
+  },
+  {
+   "d": "2026-12-21",
+   "dh": 26,
    "act": 0.5,
    "versions": 1
   }
@@ -6198,6 +6204,15 @@ window.EFFORT = {
    "tris": 8186206,
    "chars": 3656726,
    "what": "Cedar Creek. Choose Play → Cedar Creek cabin or take the spur off Lookout Trail. Light the hearth, pitch a tent, fish from the dock or follow the gold markers past the falls to the ridge. Watch for rabbits and morning mist. Your tent stays up between visits. Release check on software graphics used 255 shaders and 16.74 s of startup time (v651 took 19.07 s here). One-time load guard exception."
+  },
+  {
+   "v": 653,
+   "asked": "2026-12-21T17:31:00-06:00",
+   "live": "2026-12-21T18:54:29-06:00",
+   "dh": 26,
+   "tris": 6415712,
+   "chars": 3736750,
+   "what": "Cedar Creek rebuilt. A real log cabin with a fieldstone hearth, quilted bed and snow on the roof, a campfire that lights the camp at night, a clear view as you arrive and from the ridge, a proper trail, and a quick start with the game's own snowy trees. Play → Cedar Creek cabin."
   }
  ]
 };
