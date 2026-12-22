@@ -801,7 +801,9 @@ function warmNearOne(o){const zero=[];o.traverse(m=>{if(m.isInstancedMesh&&m.cou
 // time: a fence goes in behind it and nothing more of this, nor any picture (gpuWarmTick), is sent till the card has passed
 // it, and it waits for a moment when the view stands still (AHEAD_WAIT ms at most, or not at all with A.now: you are
 // nearly there). Shaders just built rest first (A.R, what warmSlow gave), AHEAD_REST ms, less when you are nearly there (?aheadrest=0
-// in the address turns the rest off, to compare). A: { all: what is left, now, R }; draw(q) draws one; mesh(q) its object. True once all are drawn
+// in the address turns the rest off, to compare). A place nobody is waiting for asks for a longer one (A.rest, times AHEAD_REST: Cedar Creek
+// after 5 s still froze 0.7 and 1.5 s on two first loads of a new version, v663-v665 rows 997 and 1010, and never in ten after 8 s, v661).
+// A: { all: what is left, now, R, rest }; draw(q) draws one; mesh(q) its object. True once all are drawn
 const AHEAD_REST=+(/[?&]aheadrest=(\d+)/.exec(location.search)||[0,5000])[1],AHEAD_REST_NEAR=Math.min(AHEAD_REST,2500);
 const AHEAD_WAIT=25000,cardSeen=new WeakSet(),cardF={s:null,t:0,all:0},viewAt={p:new THREE.Vector3(),q:new THREE.Quaternion(),t:0};
 function cardMark(){const gl=renderer.getContext();try{cardF.s=gl.fenceSync(gl.SYNC_GPU_COMMANDS_COMPLETE,0);gl.flush()}catch(e){cardF.s=null}cardF.t=performance.now()}
@@ -812,10 +814,10 @@ function cardTick(){const now=performance.now();if(camera.position.distanceToSqu
   if(!cardF.all&&LOADP.done){cardF.all=1;for(const p of renderer.info.programs)cardSeen.add(p)}}
 function aheadNew(o){const L=[];o.traverse(m=>{if(m.isMesh||m.isPoints||m.isLine||m.isSprite)for(const x of [].concat(m.material||[])){const P=renderer.properties.get(x).programs;if(P)for(const p of P.values())if(!cardSeen.has(p))L.push(p)}});return L}
 function aheadStep(A,draw,mesh){const t0=performance.now();if(A.t===undefined)Object.assign(A,{t:t0,n:A.all.length,p:renderer.info.programs.length,max:0,wait:0,who:'',held:0});
-  if(A.R&&A.R.last&&t0-A.R.last<(A.now?AHEAD_REST_NEAR:AHEAD_REST))return false;
+  const rest=A.R&&A.R.last?A.R.last+(A.now?AHEAD_REST_NEAR:AHEAD_REST*(A.rest||1)):0;if(t0<rest)return false;
   if(A.f){if(!cardDone())return false;const w=t0-A.ft;A.f=0;if(w>A.wait){A.wait=w;A.who=A.fn}}
   do{const q=A.all[A.all.length-1];if(!q){if(A.R&&A.R.free)A.R.free();return true}const o=mesh(q),t=performance.now(),L=LOADP.done?aheadNew(o):[];
-    if(L.length&&!A.now&&t-viewAt.t<600&&t-A.t<AHEAD_WAIT)return false;
+    if(L.length&&!A.now&&t-viewAt.t<600&&t-Math.max(A.t,rest)<AHEAD_WAIT)return false;
     A.all.pop();draw(q);A.max=Math.max(A.max,performance.now()-t);
     if(L.length){for(const p of L)cardSeen.add(p);for(const p of aheadNew(o))cardSeen.add(p);A.f=1;A.held++;A.fn=o.name||(o.material&&o.material.name)||o.type;cardMark();A.ft=cardF.t;return false}
   }while(performance.now()-t0<4);return false}
@@ -869,6 +871,11 @@ function loadMem(){try{const seen=new Set(),big=[];let raw=0,cmp=0,n=0;
     const c=!!t.isCompressedTexture,b=w*h*(c?1:4)*(c?(t.mipmaps&&t.mipmaps.length>1?1.33:1):(t.generateMipmaps?1.33:1));n++;if(c)cmp+=b;else{raw+=b;let q=o,src='';while(q&&!src){src=q.userData&&q.userData.pfSrc||'';q=q.parent}big.push([Math.round(b/1048576),w+'×'+h,(src?src+'.js:':'')+(m.name||o.name||m.type)+'.'+k])}}});
   const v=new THREE.Vector2();renderer.getDrawingBufferSize(v);
   return {pictures:n,packedMB:Math.round(cmp/1048576),plainMB:Math.round(raw/1048576),biggest:big.sort((a,b)=>b[0]-a[0]).slice(0,6),screenMB:Math.round(v.x*v.y*(8*4+8+8+4*5)/1048576),px:v.x+'×'+v.y,meshes:renderer.info.memory.geometries,cardPictures:renderer.info.memory.textures}}catch(e){return null}}
+// the page's own arrival, ms since the reload: the old page let go, sw.js woken, the page asked for and here, and the last of its first scripts here
+function loadNav(){try{const n=performance.getEntriesByType('navigation')[0],core=(PF_BOOT.tl.find(r=>r[0]==='Graphics context made')||[])[1]||0,o={type:n.type};
+  for(const k of ['unloadEventStart','unloadEventEnd','workerStart','fetchStart','requestStart','responseStart','responseEnd','domInteractive'])o[k]=Math.round(n[k]);
+  let last=0,who='',slow=0,sw='';for(const e of performance.getEntriesByType('resource'))if(e.initiatorType==='script'&&(!core||e.startTime<core)&&e.responseEnd<=core){if(e.responseEnd>last){last=e.responseEnd;who=e.name}if(e.duration>slow){slow=e.duration;sw=e.name}}
+  const f=u=>u.split('?')[0].split('/').pop();return Object.assign(o,{lastScript:[f(who),Math.round(last)],slowestScript:[f(sw),Math.round(slow)]})}catch(e){return null}}
 let loadRep=false;
 // (and again 5 minutes in, owner Nov 21: the first only covers a minute of play; same row kind, data.at says which)
 function loadReportTick(){if(!LOADP.done||loadRep===2)return;const at=performance.now()-PF_BOOT.done;if(at<(loadRep?300000:60000))return;loadRep=loadRep?2:1;if(loadRep===2)repHud.st='sending';
@@ -880,6 +887,8 @@ function loadReportTick(){if(!LOADP.done||loadRep===2)return;const at=performanc
       // (how much picture memory the game asks of the graphics card, v492: every texture in the scene, packed ones at a
       // byte a pixel, the rest at four, a third more with mipmaps, and the six biggest; and the off-screen pictures)
       mem:loadMem(),
+      // (when the page itself came, v665 row 1013: the first script ran 11.5 s after a reload, 0.9 s as a rule, and nothing said why)
+      nav:loadNav(),
       // (what the browser says held each freeze over 0.3 s: prof.js's long animation frames, script and function)
       loaf:typeof PF==='object'?PF.loaf.filter(l=>l.ms>=300).slice(0,150).map(l=>[Math.round(l.t),Math.round(l.ms),l.sc.join(' · ').slice(0,240)]):[]};
     const dev=`${typeof gpuName==='function'?gpuName():''} · ${renderer.domElement.width}×${renderer.domElement.height} px · Graphics ${typeof gfxName==='function'?gfxName():''} · ${navigator.platform||''}`;
