@@ -153,7 +153,7 @@ const bfLt={gl:[],inB:null,pts:[],spots:[],all:[],n:0,t:0,dirty:1,on:0,real:0,gl
 // the few the pool can hold: an ambient light always in the scene (ambient light adds no shader work), up while the
 // camera is within a lit building's walls and under its roof, down again outside
 const BF_FILL=new THREE.AmbientLight(0xffd6a8,0),BF_FILL_I=0.55;scene.add(BF_FILL);
-const bfLtBudget=()=>gfxCur&&gfxCur.bfLt?Math.max(0,Math.min(8,Math.round(TU[BF_LT_KEY[gfxKey]||'bfLtMed']||0))):0;
+const bfLtBudget=()=>gfxCur&&gfxCur.bfLt?Math.max(0,Math.min(8,Math.round(TU[BF_LT_KEY[gfxShape?gfxShape.key:gfxKey]||'bfLtMed']||0))):0;
 const bfLtState=(l,G)=>{const s=l.switch==='on'||l.switch==='off'?l.switch:G&&G.mode;return s==='on'||s==='off'?s:'auto'};
 // a fixture's glowing material, by colour and whether it follows the dusk (shared by every building)
 function bfLtMat(col,auto){const c=new THREE.Color(col||'#ffe2a8'),k=c.getHex()+(auto?'a':'o');let e=bfLt.glow.get(k);

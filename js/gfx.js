@@ -214,7 +214,15 @@ function vrGfxSync(){$('#vrGfxRow').hidden=!IS_QUEST;document.querySelectorAll('
 // the preset with the panel's changes on top, put into effect
 const prKeep={v:0,t:0,k:()=>gfxKey+'|'+maxPR};
 function prKept(){try{const o=JSON.parse(localStorage.getItem('bhd_prKeep')||'null');return o&&o.k===prKeep.k()&&o.pr>0?o.pr:0}catch(e){return 0}}
+// (v671) The number of lamps and shadows and drawing by way of the effects' picture are part of every shader. Changed in play, High to
+// Medium was 510 new shaders and a 118 s wait on the owner's PC, Medium to Low the whole 120 s (v668). So a level picked in play keeps
+// those as the game loaded with, and has them all from the next load; everything else changes at once.
+// gfxShape: what the load had of them, null while loading. One of them picked by itself in the panel still changes there and then
+const GFX_SHAPE=['csm','extraLt','propLt','propLtN','propLtSh','headSh','bfLt','inSh','ltOne','filmic'],GFX_POST=['autoExp','aa','ao','bloom','grade','taa'];
+let gfxShape=null;
+function gfxShapeKeep(){const s={};for(const k of GFX_SHAPE)s[k]=gfxCur[k];if(GFX_POST.some(k=>gfxCur[k]))s.autoExp=true;else for(const k of GFX_POST)s[k]=false;s.shOn=gfxCur.sh>0;s.key=gfxKey;s.gun=!!gfxCur.pbr;s.env=skyEnvRT.width;return s}
 function gfxApply(){const g=gfxCur=Object.assign({},GFX[gfxKey],gfxOver);
+  if(gfxShape){for(const k in gfxShape)if(k in g&&!(k in gfxOver))g[k]=gfxShape[k];if(gfxShape.shOn&&!(g.sh>0)&&!('sh' in gfxOver))g.sh=512}
   // resolution cap (the auto resolution works under it); a preset stops at the screen's own, a picked one may go past it
   maxPR='pr' in gfxOver?g.pr:Math.min(devicePixelRatio||1,g.pr);pr=maxPR;viewDirty=true;
   // (Dec 15) the automatic resolution starts where it settled last time on this screen and setting, not at the top:
@@ -320,7 +328,7 @@ const GFX_HOLD_MAX=120000,gfxHold={ph:0,t:0,t0:0,f:0,n:0,job:0,pend:0,p0:0,cv:nu
       e.style.cssText='position:fixed;left:50%;top:34%;transform:translateX(-50%);z-index:9;pointer-events:none;padding:10px 16px;border-left:3px solid var(--machine);border-radius:var(--r);background:rgba(12,15,18,.86);color:#fff;font:600 var(--t2)/1.3 var(--f-display);text-align:center;max-width:80vw';document.body.appendChild(e)}
     this.el.hidden=true},
   // (true while nothing is to be drawn: main.js loadHold)
-  get dark(){return this.ph>0&&this.ph<4},
+  get dark(){return this.ph>0&&(this.ph<4||!!cardF.s)},
   tick(){if(!this.ph)return;const now=performance.now(),d=now-this.t;this.f++;
     if(this.el.hidden&&now-this.t0>500)this.el.hidden=false;
     if(!this.el.hidden){const s=say('gfxHold',{name:GFX[gfxKey].name,s:Math.round((now-this.t0)/1000)});if(s!==this.said)this.el.textContent=this.said=s}
@@ -334,16 +342,18 @@ const GFX_HOLD_MAX=120000,gfxHold={ph:0,t:0,t0:0,f:0,n:0,job:0,pend:0,p0:0,cv:nu
     if(this.ph===2){this.n=this.pend||shGate.busy||shGate.asked||gpuQ.length||renderer.info.programs.some(p=>p.isReady&&!p.isReady())?0:this.n+1;
       if(this.n>2){this.ph=3;this.t=now}return}
     // (a shader just built can still hold up a first draw: main.js aheadStep. Here that is hidden, but shorter after a rest)
-    if(this.ph===3){if(d>1000){this.ph=4;this.f=0}return}
-    if(this.f>4&&(this.f>120||cardDone()))this.end()},
-  // (after a frame drawn behind the picture: a fence tells when the card is through it)
-  drawn(){if(this.ph===4&&this.f===3)cardMark()},
+    if(this.ph===3){if(d>1000){this.ph=4;this.t=now;this.f=this.n=this.ft=0}return}
+    if(cardF.s&&!cardDone())return;if(this.ft){this.n=now-this.ft<150?this.n+1:0;this.ft=0}
+    if(this.n>2||d>25000)this.end()},
+  // (after each frame drawn behind the picture: a fence tells when the card is through it, and the picture lifts after three that
+  // took it under 0.15 s: lifted after the first few, the next froze for 8 to 11 s, v668)
+  drawn(){if(this.ph!==4||cardF.s)return;cardMark();this.ft=performance.now()},
   end(cut){const now=performance.now();pfMark('Graphics changed',this.t0,`to ${gfxName()} · ${this.p0} to ${renderer.info.programs.length} shaders${cut?' · not waited out':''}`);
-    this.ph=0;this.job++;this.el.hidden=true;tabSeen.t=now;for(const p of renderer.info.programs)cardSeen.add(p);
+    this.ph=0;this.job++;this.el.hidden=true;tabSeen.t=viewShot.t=now;for(const p of renderer.info.programs)cardSeen.add(p);
     if(this.cv){const v=this.cv;v.style.opacity=0;setTimeout(()=>{if(!this.ph){v.hidden=true;v.width=v.height=1}},300)}}};
 // (one setting: only the ones a shader can depend on. The sliders and the resolution change no shader, the far shadows aside)
 const gfxHoldFor=id=>{const r=GFX_ROWS.find(r=>r.id===id);return id==='csm'||!!(r&&r.opts&&!/^(pr|auto|fps)$/.test(id))};
-function setGfx(k,picked){gfxHold.grab();gfxKey=GFX[k]?k:gfxGuess();if(picked&&typeof ultraLowN!=='undefined'){ultraLowN=0;if(!gfxStepping)ultraGuardOff=true}
+function setGfx(k,picked){gfxHold.grab();if(gfxHold.can()&&!gfxShape)gfxShape=gfxShapeKeep();gfxKey=GFX[k]?k:gfxGuess();if(picked&&typeof ultraLowN!=='undefined'){ultraLowN=0;if(!gfxStepping)ultraGuardOff=true}
   if(picked){gfxOver={};try{localStorage.removeItem('bhd_gfxc')}catch(e){}}
   gfxApply();gfxHold.go();
   // dirt detail follows the setting when picked (or the first time), and stays its own setting after that
@@ -352,6 +362,7 @@ function setGfx(k,picked){gfxHold.grab();gfxKey=GFX[k]?k:gfxGuess();if(picked&&t
   if(picked){try{localStorage.setItem('bhd_gfx',gfxKey)}catch(e){}toast(say('gfx',{name:GFX[gfxKey].name}),'good')}}
 // one setting changed in the panel (back to the preset's own value drops it from the changes)
 function gfxSet(id,v){const hold=gfxHoldFor(id);if(hold)gfxHold.grab();
+  if(gfxShape){if(id in gfxShape||GFX_POST.includes(id))gfxShape[id]=v;if(id==='sh')gfxShape.shOn=v>0;if(id==='skyLight')gfxShape.env=0}
   if(JSON.stringify(v)===JSON.stringify(GFX[gfxKey][id]))delete gfxOver[id];else gfxOver[id]=v;
   try{if(Object.keys(gfxOver).length)localStorage.setItem('bhd_gfxc',JSON.stringify(gfxOver));else localStorage.removeItem('bhd_gfxc')}catch(e){}
   gfxApply();if(hold)gfxHold.go()}

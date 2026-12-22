@@ -339,7 +339,7 @@ function frame(now){
   const fv=mode==='boat'?btCur():mode==='heavy'?hvCur():mode==='bike'?bk:mode==='truck'?tr:mode==='mow'?mw:mode==='skid'?sk:mode==='walk'?wk:st;sun.position.set(fv.x,fv.y,fv.z).addScaledVector(LIGHT_DIR,SUN_D); sun.target.position.set(fv.x,fv.y,fv.z);
   {const o=groundOcc.value;o[0].set(st.x,st.z,st.yaw,0);o[2].set(tr.x,tr.z,tr.yaw,0)}
   timeU.value=now/1000;
-  if(shNoMap())renderer.shadowMap.needsUpdate=true;shadowProxyTick();if(typeof contactTick==='function')contactTick();slpTick();lawnLod();tuftLod();brushLod();turfLod();rainCover();if(vr.fake)vrFakeHead();stepT(warmAllTick);stepT(warmLaterTick);stepT(warmDrawTick);stepT(warmNearTick);stepT(warmFarTick);stepT(ltOtherTick);loadReportTick();repHudTick();shBenchTick();stepT(gpuWarmTick);if(gfxHold.ph!==1)stepT(shGateTick);gfxHold.tick();if(!loadHold()){if(typeof inRoomDraw==='function')stepT(inRoomDraw);if(typeof stProbeDraw==='function')stepT(stProbeDraw);if(typeof stBakeDraw==='function')stepT(stBakeDraw);const wm=warmPre(),d0=performance.now(),di=drawInfo();postRender();gfxHold.drawn();drawNew.on=false;warmPost(wm);if(performance.now()-d0>80)drawSlow(d0,di);stepT(viewShotTick);photoAfter()}if(vrOn())vrAfter();
+  if(shNoMap())renderer.shadowMap.needsUpdate=true;shadowProxyTick();if(typeof contactTick==='function')contactTick();slpTick();lawnLod();tuftLod();brushLod();turfLod();rainCover();if(vr.fake)vrFakeHead();stepT(warmAllTick);stepT(warmLaterTick);stepT(warmDrawTick);stepT(loadMadeTick);stepT(warmNearTick);stepT(warmFarTick);stepT(ltOtherTick);loadReportTick();repHudTick();shBenchTick();stepT(gpuWarmTick);if(gfxHold.ph!==1)stepT(shGateTick);gfxHold.tick();if(!loadHold()){if(typeof inRoomDraw==='function')stepT(inRoomDraw);if(typeof stProbeDraw==='function')stepT(stProbeDraw);if(typeof stBakeDraw==='function')stepT(stBakeDraw);const wm=warmPre(),d0=performance.now(),di=drawInfo();postRender();gfxHold.drawn();drawNew.on=false;warmPost(wm);if(performance.now()-d0>80)drawSlow(d0,di);stepT(viewShotTick);photoAfter()}if(vrOn())vrAfter();
   // (Dec 15: and the whole frame, when it took a second or more while loading or just after: the owner's v615 loads still
   // had 5 to 10 s blocks no mark covered, each starting as a shader pass finished)
   if(!stepT.on&&stepT.on!==0)try{stepWrap()}catch(e){}else if(stepT.on&&LOADP.done&&performance.now()-(PF_BOOT.done||0)>60000)stepT.on=0;
@@ -825,6 +825,19 @@ function aheadStep(A,draw,mesh){const t0=performance.now();if(A.t===undefined)Ob
     if(L.length){for(const p of L)cardSeen.add(p);for(const p of aheadNew(o))cardSeen.add(p);A.f=1;A.held++;A.fn=o.name||(o.material&&o.material.name)||o.type;cardMark();A.ft=cardF.t;return false}
   }while(performance.now()-t0<4);return false}
 const aheadSay=A=>`${A.n} parts, the longest ${Math.round(A.max)} ms, ${renderer.info.programs.length-A.p} new shaders`+(A.held?` · ${A.held} drawn one at a time, the card's longest ${Math.round(A.wait)} ms (${A.who})`:'');
+// (v671) what used to be made in play in the first minute, the Victorian house, Cedar Creek and the rink, each with shaders of its own: their first
+// drawing froze the owner's PC 1.4 to 5.5 s after two of four loads, a 15 s rest before it or not (v668 rows 1028, 1030). They are made as
+// soon as the game's scripts are in, their shaders built beside the rest, and drawn first with the near world behind the loading
+// cover, which waits LOAD_MADE ms for them at most once everything else is ready; what is later than that comes in play as before.
+// Not on a phone, where they stay out of the load
+const LOAD_MADE=8000,loadMadeS={t:0,said:0};
+function loadMadeTick(){if(LOADP.done||PHONE||!LOADP.gameT||bench.on||vrOn())return;
+  if(document.hidden)try{victorian.tick(0);cedar.tick(0)}catch(e){}// (a tab in the background runs no frames: start.js loadBg)
+  if(typeof wnLoad==='function'&&!loadMadeS.err)try{wnLoad()}catch(e){loadMadeS.err=1;wn.job=null;console.warn('The rink:',e)}}
+function loadMade(){if(PHONE)return true;const L=[];if(typeof victorian==='object'&&victorian.making())L.push('the Victorian house');if(typeof cedar==='object'&&cedar.making())L.push('Cedar Creek');if(typeof wnMaking==='function'&&wnMaking())L.push('the rink');
+  const M=loadMadeS,now=performance.now();if(!M.t)M.t=now;const ok=!L.length||now-M.t>LOAD_MADE;if(ok&&!M.said){M.said=1;pfMark('Waited for the places made ahead',M.t,L.length?'left to play: '+L.join(', '):'all in')}return ok}
+// the near world's step has begun: what comes in now is drawn ahead in play
+const loadLate=()=>LOADP.done||!!warmNear.L||warmNear.done;
 function warmNearTick(){const N=warmNear;if(LOADP.done||N.done||vrOn()||edOn)return;
   // (started as soon as the first shader pass is through, while the town is still coming in, v576: after the far world
   // it was 4 to 5 s of the 35 s the owner's v573 and v575 loads took)
@@ -839,6 +852,7 @@ function warmNearTick(){const N=warmNear;if(LOADP.done||N.done||vrOn()||edOn)ret
     if(N.busy){if(performance.now()-N.b0<20000)return;N.busy=false}
     // (v625) not while a background warm is building shaders (6 s at most): a first draw made then waits behind it with
     // the page held, 11 s for one Main Street building on the owner's v624 load (row 719)
+    if(!loadMade())return;
     if(gpuLine.n>0){N.w0=N.w0||performance.now();if(performance.now()-N.w0<6000)return}N.w0=0;
     N.L=[];N.t0=performance.now();
     for(const o of scene.children){if(o.isLight||o.isCamera)continue;let fresh=false,pend=false;o.traverse(m=>{if(m.isMesh||m.isPoints||m.isLine){if(gpuPend.has(m))pend=true;else if(!N.seen.has(m))fresh=true}});if(fresh&&!pend)N.L.push(o)}

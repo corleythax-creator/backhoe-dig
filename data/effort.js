@@ -1,7 +1,7 @@
 // Corley's Island build-time tracking, read as data by build.html and the master dashboard. Add a version entry when one ships.
 window.EFFORT = {
  "project": "Corley's Island",
- "updated": "2026-12-22T23:27:00Z",
+ "updated": "2026-12-22T23:46:00Z",
  "rateUsd": 100,
  "method": {
   "dh": "Developer hours without AI: what one experienced three.js developer would need to build each version's features by hand, judged feature by feature.",
@@ -330,9 +330,9 @@ window.EFFORT = {
   },
   {
    "d": "2026-12-22",
-   "dh": 130,
-   "act": 7,
-   "versions": 15
+   "dh": 140,
+   "act": 7.5,
+   "versions": 16
   }
  ],
  "extra": [
@@ -6372,6 +6372,15 @@ window.EFFORT = {
    "tris": 6202583,
    "chars": 3913057,
    "what": "A page to turn each of the 32 townspeople on or off (the Townspeople switchboard). Anyone turned off now stays out of town everywhere, the shopkeepers and regulars too, and with everyone off the town stands empty, traffic included."
+  },
+  {
+   "v": 671,
+   "asked": "2026-12-22T10:58:00-06:00",
+   "live": "2026-12-22T17:46:11-06:00",
+   "dh": 10,
+   "tris": 6244915,
+   "chars": 3918367,
+   "what": "The Victorian house, Cedar Creek and the skating rink are made ready behind the loading screen, so their first drawing no longer comes while you play. Changing Graphics in play builds far fewer shaders: a level picked in play keeps the lamps and shadows the game loaded with, and gets its own the next time it loads. The waiting picture lifts once frames come easily."
   }
  ]
 };

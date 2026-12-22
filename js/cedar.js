@@ -513,8 +513,12 @@ diffuseColor.rgb=mix(diffuseColor.rgb*(1.-.2*uPk),vec3(.6,.62,.66)*(.88+.2*c),sn
   // part is drawn once out of sight, a few milliseconds' worth a frame, then the place appears. Behind the loading cover the load does this
   // itself, and the quick start builds its shaders before its first picture. shown: 0 being made, 1 drawing ahead, 2 in
   let close=false,idle=0,snowT=0,shown=0,ahead=null,making=null,makeT=0;
+  const loading=()=>typeof LOADP==='object'&&!LOADP.done&&typeof loadLate==='function'&&!PHONE&&!!LOADP.gameT;
   function ready(){
-    if(typeof gpuWarm!=='function'||!LOADP.done){scene.add(root);shown=2;return}
+    if(typeof gpuWarm!=='function'||!LOADP.done&&!loading()){scene.add(root);shown=2;return}
+    // (behind the loading cover the near world's step draws it, unless that is under way already: then as in play)
+    if(!LOADP.done){scene.add(root);gpuWarm(root).then(()=>{if(!loadLate()){shown=2;return}
+      ahead={all:[],R:{last:performance.now()},rest:3};root.traverse(o=>{if(o.isMesh||o.isPoints||o.isLine||o.isSprite)ahead.all.push(o)});shown=1});return}
     const t0=performance.now(),look=R=>{if(warmPend(root)===2&&performance.now()-t0<60000)return setTimeout(look,250,R);
       scene.add(root);ahead={all:[],R,rest:3};root.traverse(o=>{if(o.isMesh||o.isPoints||o.isLine||o.isSprite)ahead.all.push(o)});shown=1};
     warmSlow(root,'Cedar Creek',()=>close).then(look,()=>look())}
@@ -529,11 +533,11 @@ diffuseColor.rgb=mix(diffuseColor.rgb*(1.-.2*uPk),vec3(.6,.62,.66)*(.88+.2*c),sn
     const p=camera.position,near=close=Math.hypot(p.x-102,p.z-803)<165;
     // (built out of sight a quarter minute into play, or when you get here first, then shown once it is ready: below)
     // (and after the Victorian house if that is coming in: one at a time, the nearer first)
-    if(!built){if(!near&&!(typeof LOADP==='object'&&LOADP.done&&(idle+=dt)>15&&!(typeof victorian==='object'&&victorian.S.busy)))return;making=build();makeT=performance.now()}
-    if(making){const t0=performance.now(),slow=typeof gpuWarm==='function'&&LOADP.done;let r;
-      do r=making.next();while(!r.done&&!(slow&&performance.now()-t0>3));
+    if(!built){if(!near&&!loading()&&!(typeof LOADP==='object'&&LOADP.done&&(idle+=dt)>15&&!(typeof victorian==='object'&&victorian.S.busy)))return;making=build();makeT=performance.now()}
+    if(making){const t0=performance.now(),slow=typeof gpuWarm==='function'&&(LOADP.done||loading());let r;
+      do r=making.next();while(!r.done&&!(slow&&performance.now()-t0>(LOADP.done?3:12)));
       if(!r.done)return;making=null;root.visible=false;if(slow)pfMark('Cedar Creek built',makeT);ready()}
-    if(shown<2){if(shown)drawAhead(near);return}
+    if(shown<2){if(shown&&LOADP.done)drawAhead(near);return}
     root.visible=near;if(!near)return;
     time+=dt;A.FU.uT.value=time%600;light(dt);P.detail(time);
     if((snowT-=dt)<0){snowT=3;P.snow(pack());const d=seasonDay();P.xmas.visible=P.wreath.visible=d>=335||d<=6}
@@ -550,5 +554,5 @@ diffuseColor.rgb=mix(diffuseColor.rgb*(1.-.2*uPk),vec3(.6,.62,.66)*(.88+.2*c),sn
     for(const step of P.hares)step(Math.min(dt,0.1));
     audio(dt);
   }
-  return {tick,use,seated,root,fires,kit:P,get shown(){return shown===2}};
+  return {tick,use,seated,root,fires,kit:P,get shown(){return shown===2},making:()=>loading()&&!shown};
 })();
