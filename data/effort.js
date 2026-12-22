@@ -1,7 +1,7 @@
 // Corley's Island build-time tracking, read as data by build.html and the master dashboard. Add a version entry when one ships.
 window.EFFORT = {
  "project": "Corley's Island",
- "updated": "2026-12-22T16:22:00Z",
+ "updated": "2026-12-22T16:38:00Z",
  "rateUsd": 100,
  "method": {
   "dh": "Developer hours without AI: what one experienced three.js developer would need to build each version's features by hand, judged feature by feature.",
@@ -330,9 +330,9 @@ window.EFFORT = {
   },
   {
    "d": "2026-12-22",
-   "dh": 58,
-   "act": 2.5,
-   "versions": 5
+   "dh": 62,
+   "act": 3,
+   "versions": 6
   }
  ],
  "extra": [
@@ -6282,6 +6282,15 @@ window.EFFORT = {
    "tris": 6220884,
    "chars": 3891030,
    "what": "Skaters on a cleared rink off the Landing with its snowbank and strings of bulbs, children sledding down the bank, ice fishing by a shanty off the pier, and neighbors shoveling their walks after snow; the lake now freezes from mid-December"
+  },
+  {
+   "v": 661,
+   "asked": "2026-12-22T09:19:00-06:00",
+   "live": "2026-12-22T10:38:03-06:00",
+   "dh": 4,
+   "tris": 6424619,
+   "chars": 3895013,
+   "what": "The Victorian house and Cedar Creek now get ready one small step at a time after the game loads, and wait for the graphics card to finish before they first show, to end the 1 to 2 second freezes after a reload."
   }
  ]
 };
