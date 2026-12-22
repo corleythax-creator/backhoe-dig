@@ -4,6 +4,7 @@ Every version of Corley's Island, newest first, grouped by the day it went live 
 
 ## Tuesday, December 22, 2026
 
+- **v667** (2:55 PM) Townsfolk after the PC photos: eyes no longer stay shut for seconds after a sideways glance, brows no longer scowl, skin and coats keep their own colour in the headlamp at night, breath thins out up close, and Low and Medium graphics draw the same people as High, in the same winter clothes
 - **v666** (1:44 PM) Townsfolk: the game read their colours twice, which turned skin dark red or orange, lips coral and coats maroon; corrected for everyone. The nine darkest people have a lighter, natural brown and natural lips, two have new hair, children have no make-up, blinks are quick again, trousers no longer tear open at the hip, and lamps close by no longer wash people out
 - **v665** (12:45 PM) The skating rink, boats and pets that get ready after the game loads now wait a few seconds before they first show, to end the freezes that came the moment they appeared.
 - **v664** (12:26 PM) Skaters, ice fishers and watchers wear coats, jackets and thick sweaters, and you no longer see the same person twice on the lake; people who share a look wear different jacket colors; no see-through tops or gray hair streaks by lamplight; dark-skinned people's faces are no longer drawn almost black; someone is shoveling whenever you come by the houses by day with snow down
