@@ -4,6 +4,7 @@ Every version of Corley's Island, newest first, grouped by the day it went live 
 
 ## Tuesday, December 22, 2026
 
+- **v665** (12:45 PM) The skating rink, boats and pets that get ready after the game loads now wait a few seconds before they first show, to end the freezes that came the moment they appeared.
 - **v664** (12:26 PM) Skaters, ice fishers and watchers wear coats, jackets and thick sweaters, and you no longer see the same person twice on the lake; people who share a look wear different jacket colors; no see-through tops or gray hair streaks by lamplight; dark-skinned people's faces are no longer drawn almost black; someone is shoveling whenever you come by the houses by day with snow down
 - **v663** (11:54 AM) After a reload the Victorian house shows from outside as soon as its walls are ready, instead of waiting for every room inside.
 - **v662** (11:41 AM) Up close, townspeople no longer have dark smears at the mouth or jaw, blinks close where each person's lids meet, hair stays under hats, and brows and stubble look softer. All 32 people were rebuilt.
