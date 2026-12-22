@@ -800,7 +800,9 @@ function warmNearOne(o){const zero=[];o.traverse(m=>{if(m.isInstancedMesh&&m.cou
 // another held the owner's PC up for 0.9 to 2.5 s at a time, half a minute after each load (v658 rows 945-950). So one new shader at a
 // time: a fence goes in behind it and nothing more of this, nor any picture (gpuWarmTick), is sent till the card has passed
 // it, and it waits for a moment when the view stands still (AHEAD_WAIT ms at most, or not at all with A.now: you are
-// nearly there). A: { all: what is left, now }; draw(q) draws one; mesh(q) its object. True once all are drawn
+// nearly there). Shaders just built rest first (A.R, what warmSlow gave), AHEAD_REST ms, less when you are nearly there (?aheadrest=0
+// in the address turns the rest off, to compare). A: { all: what is left, now, R }; draw(q) draws one; mesh(q) its object. True once all are drawn
+const AHEAD_REST=+(/[?&]aheadrest=(\d+)/.exec(location.search)||[0,8000])[1],AHEAD_REST_NEAR=Math.min(AHEAD_REST,2500);
 const AHEAD_WAIT=25000,cardSeen=new WeakSet(),cardF={s:null,t:0,all:0},viewAt={p:new THREE.Vector3(),q:new THREE.Quaternion(),t:0};
 function cardMark(){const gl=renderer.getContext();try{cardF.s=gl.fenceSync(gl.SYNC_GPU_COMMANDS_COMPLETE,0);gl.flush()}catch(e){cardF.s=null}cardF.t=performance.now()}
 function cardDone(){if(!cardF.s)return true;const gl=renderer.getContext();
@@ -810,8 +812,9 @@ function cardTick(){const now=performance.now();if(camera.position.distanceToSqu
   if(!cardF.all&&LOADP.done){cardF.all=1;for(const p of renderer.info.programs)cardSeen.add(p)}}
 function aheadNew(o){const L=[];o.traverse(m=>{if(m.isMesh||m.isPoints||m.isLine||m.isSprite)for(const x of [].concat(m.material||[])){const P=renderer.properties.get(x).programs;if(P)for(const p of P.values())if(!cardSeen.has(p))L.push(p)}});return L}
 function aheadStep(A,draw,mesh){const t0=performance.now();if(A.t===undefined)Object.assign(A,{t:t0,n:A.all.length,p:renderer.info.programs.length,max:0,wait:0,who:'',held:0});
+  if(A.R&&A.R.last&&t0-A.R.last<(A.now?AHEAD_REST_NEAR:AHEAD_REST))return false;
   if(A.f){if(!cardDone())return false;const w=t0-A.ft;A.f=0;if(w>A.wait){A.wait=w;A.who=A.fn}}
-  do{const q=A.all[A.all.length-1];if(!q)return true;const o=mesh(q),t=performance.now(),L=LOADP.done?aheadNew(o):[];
+  do{const q=A.all[A.all.length-1];if(!q){if(A.R&&A.R.free)A.R.free();return true}const o=mesh(q),t=performance.now(),L=LOADP.done?aheadNew(o):[];
     if(L.length&&!A.now&&t-viewAt.t<600&&t-A.t<AHEAD_WAIT)return false;
     A.all.pop();draw(q);A.max=Math.max(A.max,performance.now()-t);
     if(L.length){for(const p of L)cardSeen.add(p);for(const p of aheadNew(o))cardSeen.add(p);A.f=1;A.held++;A.fn=o.name||(o.material&&o.material.name)||o.type;cardMark();A.ft=cardF.t;return false}
@@ -989,8 +992,37 @@ function gpuWarm1(o){gpuLine.n++;const tx=new Set(),ok=im=>im&&(im.width||im.dat
 const gpuTouched=new WeakSet(),gpuLine={p:Promise.resolve(),n:0};
 function gpuTouch(){for(const p of renderer.info.programs||[]){if(gpuTouched.has(p))continue;try{if(typeof p.isReady==='function'&&!p.isReady())continue;p.getUniforms();p.getAttributes();gpuTouched.add(p)}catch(e){}}}
 function gpuWarm(o){if(!LOADP.done||o===scene)return gpuWarm1(o);
-  const run=()=>Promise.race([gpuWarm1(o),new Promise(r=>setTimeout(r,20000))]).then(r=>{try{gpuTouch()}catch(e){}return r});
+  return gpuRun(()=>gpuWarm1(o))}
+// (v660: the read waits for whatever the card has in hand, with the page held: 0.76 and 0.87 s on the owner's reloads,
+// rows 950 and 957, behind another thing's first draw. So it is made once the card has caught up)
+function gpuRun(f){const run=()=>Promise.race([f(),new Promise(r=>setTimeout(r,20000))]).then(async r=>{
+    if((renderer.info.programs||[]).some(p=>!gpuTouched.has(p)))await cardCaught();try{gpuTouch()}catch(e){}return r});
   const p=gpuLine.p.then(run,run);gpuLine.p=p.catch(()=>{});return p}
+// resolved once the card has done all it was sent, and no first draw is in its hands (aheadStep), 4 s at most
+async function cardCaught(){const gl=renderer.getContext(),t0=performance.now();let s=null;try{s=gl.fenceSync(gl.SYNC_GPU_COMMANDS_COMPLETE,0);gl.flush()}catch(e){}
+  if(!s)return;do await new Promise(r=>setTimeout(r,16));while(performance.now()-t0<4000&&!gl.isContextLost()&&(cardF.s||gl.getSyncParameter(s,gl.SYNC_STATUS)!==gl.SIGNALED));
+  try{gl.deleteSync(s)}catch(e){}}
+// A whole place made in play (victorian.js, cedar.js), with shaders of its own, while the player is standing somewhere else:
+// its pictures first, then its shaders one at a time with a breath between them, and one place at a time from its first shader to
+// its last unseen draw. A shader the browser calls built is still being worked on by the card's driver, and drawing with it before that is
+// over holds every frame up: 0.9 to 2.8 s on the owner's reloads when the draw came straight after (rows 934, 944, 957),
+// 21 ms at most for the same shaders drawn 25 s later (row 960). So aheadStep also lets them rest (AHEAD_REST) before the first draw.
+// near(): the player is nearly there, so less waiting. Resolves to { last: when the last shader was built, free: aheadStep calls it at the end }
+const slowLine={p:Promise.resolve()};
+async function warmSlow(o,name,near=()=>false){if(!LOADP.done){await gpuWarm(o);return {last:0}}
+  const nap=ms=>new Promise(r=>setTimeout(r,ms)),R={last:0,free:null},prev=slowLine.p;slowLine.p=new Promise(r=>R.free=r);
+  {let mine=false;prev.then(()=>mine=true);for(const t=performance.now();!near()&&performance.now()-t<90000;){await nap(100);if(mine)break}}
+  const t0=performance.now(),tx=new Set(),kinds=new Map(),pend=[],P=()=>renderer.info.programs.length,n0=P();let made=0,max=0,who='';
+  o.traverse(m=>{if(!(m.isMesh||m.isPoints||m.isLine||m.isSprite))return;gpuPend.add(m);pend.push(m);
+    const k=(m.isInstancedMesh?'i':'')+(m.instanceColor?'c':'')+(m.isSkinnedMesh?'s':'')+Object.keys(m.geometry.attributes).sort().join()+Object.keys(m.geometry.morphAttributes||{}).join();
+    for(const M of [].concat(m.material||[])){kinds.set(M.uuid+k,m);for(const q in M){const t=M[q],im=t&&t.isTexture&&t.image;if(im&&(im.width||im.data||Array.isArray(im)))tx.add(t)}}});
+  const step=async(f,n)=>{const a=P(),t=performance.now();await gpuRun(async()=>{try{await f()}catch(e){}});
+    if(P()<=a)return;const w=performance.now()-t;R.last=performance.now();made++;if(w>max){max=w;who=n}await nap(near()?50:300)};
+  try{await gpuUp(tx);
+    for(const m of new Set(kinds.values()))await step(()=>warmCompile({isObject3D:true,traverseVisible(){},traverse(cb){cb(m)}},scene),m.name||[].concat(m.material)[0].name||m.type);
+    await step(()=>warmShadows(o),'shadows')}
+  finally{for(const m of pend)gpuPend.delete(m)}
+  pfMark(name+' shaders built',t0,`${tx.size} pictures, shaders ${n0} to ${P()} in ${made} steps, the longest ${Math.round(max)} ms (${who})`);return R}
 // (a few milliseconds' worth a frame, at least one)
 function gpuWarmTick(){const t0=performance.now();cardTick();if(LOADP.done&&cardF.s&&!cardDone())return;while(gpuQ.length){const j=gpuQ[0],t=j.tx.pop();if(t)try{renderer.initTexture(t)}catch(e){}
   if(!j.tx.length){gpuQ.shift();j.done()}if(performance.now()-t0>(help.hidden?3:14))break}}// more a frame behind the start card

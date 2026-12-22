@@ -171,9 +171,9 @@ float vhN(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);vec4 h=fract(sin(ve
   const S={step:0,busy:false,ahead:null,glow:null,cast:null,err:0};
   function bring(groups,done){for(const g of groups)g.visible=true;const hold=new T.Group();hold.name='Victorian house';for(const g of groups)hold.add(g);const t0=performance.now();
     root.updateMatrixWorld(true);hold.matrix.copy(root.matrixWorld);hold.matrixAutoUpdate=false;hold.updateMatrixWorld(true);
-    const look=()=>{if(warmPend(hold)===2&&performance.now()-t0<60000)return setTimeout(look,250);
-      const all=[];for(const g of groups){g.visible=false;root.add(g);g.traverse(o=>{if(o.isMesh)all.push([g,o])})}S.ahead={all,done}};
-    gpuWarm(hold).then(look,look)}
+    const look=R=>{if(warmPend(hold)===2&&performance.now()-t0<60000)return setTimeout(look,250,R);
+      const all=[];for(const g of groups){g.visible=false;root.add(g);g.traverse(o=>{if(o.isMesh)all.push([g,o])})}S.ahead={all,done,R}};
+    warmSlow(hold,'Victorian house',()=>away()<100).then(look,()=>look())}
   // (each part is drawn once in a 16 by 16 corner of the picture, one new shader at a time (aheadStep, main.js): what counts is that the card has seen it)
   function drawAhead(){const A=S.ahead,rt=typeof postRT!=='undefined'&&postRT,box=renderer.getScissor(new T.Vector4()),was=renderer.getScissorTest(),rb=rt&&rt.scissor.clone(),rw=rt&&rt.scissorTest;
     renderer.setScissor(0,0,16,16);renderer.setScissorTest(true);if(rt){rt.scissor.set(0,0,16,16);rt.scissorTest=true}
