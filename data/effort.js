@@ -1,7 +1,7 @@
 // Corley's Island build-time tracking, read as data by build.html and the master dashboard. Add a version entry when one ships.
 window.EFFORT = {
  "project": "Corley's Island",
- "updated": "2026-12-22T22:45:00Z",
+ "updated": "2026-12-22T23:27:00Z",
  "rateUsd": 100,
  "method": {
   "dh": "Developer hours without AI: what one experienced three.js developer would need to build each version's features by hand, judged feature by feature.",
@@ -330,9 +330,9 @@ window.EFFORT = {
   },
   {
    "d": "2026-12-22",
-   "dh": 125,
-   "act": 6.5,
-   "versions": 14
+   "dh": 130,
+   "act": 7,
+   "versions": 15
   }
  ],
  "extra": [
@@ -6363,6 +6363,15 @@ window.EFFORT = {
    "tris": 6217422,
    "chars": 3912690,
    "what": "Townsfolk after the second PC photos: shoes are whole under wide trouser legs, nothing comes through a coat in a stride, flies stay closed under short sweaters, far fewer shirt slivers through hoodies, calmer brows"
+  },
+  {
+   "v": 670,
+   "asked": "2026-12-22T16:33:00-06:00",
+   "live": "2026-12-22T17:27:13-06:00",
+   "dh": 5,
+   "tris": 6202583,
+   "chars": 3913057,
+   "what": "A page to turn each of the 32 townspeople on or off (the Townspeople switchboard). Anyone turned off now stays out of town everywhere, the shopkeepers and regulars too, and with everyone off the town stands empty, traffic included."
   }
  ]
 };

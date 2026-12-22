@@ -1,0 +1,131 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Townspeople switchboard</title>
+<meta name="claude:search" content="A switchboard for the townspeople of Corley's Island. Shows a full-length picture of all 32 people with an on/off switch each, plus switches for whole groups. Changes save to the live game. Lit yellow tiles are in town, gray tiles are off. Also called the townsfolk on/off page or character toggles.">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Overpass:wght@400;600;800&display=swap">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#fff,#151515);--ink:light-dark(#191713,#f4f1ea);--mute:light-dark(#5f5b52,#aaa59a);--line:light-dark(#dcd8cf,#3a3833);--on:light-dark(#f5c451,#d9a430);--off:light-dark(#dddbd6,#2c2b29);--bad:light-dark(#b3261e,#ff8a7d)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.4 Overpass,"Segoe UI",system-ui,sans-serif;overflow-x:clip}
+header{position:sticky;top:0;z-index:2;background:var(--bg);border-bottom:1px solid var(--line)}
+header>div,main{max-width:1240px;margin:0 auto;padding-inline:max(16px,3vw)}
+header>div{padding-block:14px 12px;display:grid;gap:10px}
+.top{display:flex;align-items:baseline;justify-content:space-between;gap:12px;flex-wrap:wrap}
+h1{font-size:clamp(24px,5vw,34px);line-height:1.05;font-weight:800;margin:0}
+#status{margin:0;font-size:15px;color:var(--mute)}#status.bad{color:var(--bad)}
+.row{display:flex;gap:8px;flex-wrap:wrap}
+button{font:600 15px/1 inherit;font-family:inherit;color:var(--ink);background:transparent;border:1px solid var(--line);border-radius:6px;min-height:44px;padding:0 13px;cursor:pointer}
+button[aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+button:disabled{opacity:.4;cursor:default}
+button:focus-visible,input:focus-visible+.pic{outline:3px solid var(--ink);outline-offset:2px}
+main{padding-block:14px 48px}
+#grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(104px,1fr));gap:14px 10px}
+@media(min-width:700px){#grid{grid-template-columns:repeat(auto-fill,minmax(136px,1fr));gap:20px 14px}}
+label{display:block;cursor:pointer;position:relative}
+label[hidden]{display:none}
+input{position:absolute;opacity:0;width:100%;height:100%;inset:0;margin:0;cursor:pointer;z-index:1}
+input:disabled{cursor:default}
+.pic{display:block;background:var(--off);border-radius:8px;overflow:hidden;position:relative;aspect-ratio:13/28}
+.pic img{display:block;width:100%;height:100%;object-fit:contain;filter:grayscale(1);opacity:.4}
+.sw{position:absolute;right:7px;bottom:7px;width:44px;height:26px;border-radius:13px;background:#77736a;border:2px solid #fff}
+.sw::after{content:"";position:absolute;left:2px;top:2px;width:18px;height:18px;border-radius:50%;background:#fff;transition:transform .15s}
+input:checked+.pic{background:var(--on)}
+input:checked+.pic img{filter:none;opacity:1}
+input:checked+.pic .sw{background:#191713}
+input:checked+.pic .sw::after{transform:translateX(18px)}
+.nm{display:block;font-weight:600;margin-top:6px;line-height:1.2}
+.st,.al{display:block;color:var(--mute);font-size:14px}
+.wait .pic{opacity:.55}
+#empty{color:var(--mute)}
+@media(prefers-reduced-motion:reduce){*{transition:none!important}}
+</style></head><body>
+<header><div>
+<div class="top"><h1 id="count">Townspeople</h1><p id="status" role="status">Reading the game’s setting…</p></div>
+<div class="row" id="filters" role="group" aria-label="Show"></div>
+<div class="row"><button id="allOn" disabled>Everyone on</button><button id="allOff" disabled>Everyone off</button><button id="undo" disabled>Undo</button><button id="retry" hidden>Try again</button></div>
+</div></header>
+<main><div id="grid" class="wait"></div><p id="empty" hidden>Nobody is off.</p></main>
+<script>
+{
+// In the order of models/peds/peds.json: a person's place here is their bit in the game's tuning number tfOut (1 = off).
+const PEOPLE=[['cal_m','Cal',42,'m'],['cal_f','Callie',38,'f'],['cal_k','Boy',10,'k'],['m60_cap','Hank Dubois',62,'m'],['f50_scrubs','Denise',52,'f'],['m25_hoodie','Jayden',25,'m'],['f30_jog','Megan',30,'f'],['m30_tee','Travis',30,'m'],
+['f70_cardigan','Miss Evelyn',72,'f'],['m40_cargo','Wes',44,'m'],['f16_teen','Teen girl',16,'k'],['m35_office','Nathan',35,'m'],['k8_girl','Girl',8,'k'],['m65_church','Deacon Willis',66,'m'],['f25_capri','Amber',25,'f'],['m35_vest','Brandon',35,'m'],
+['m15_skate','Teen boy',15,'k'],['f28_maroon','Lacey',28,'f'],['m50_tie','Mr. Gaines',54,'m'],['f45_mom','Heather',45,'f'],['m17_hoops','Teen boy',17,'k'],['f55_teal','Rosalind',55,'f'],['m30_run','Kevin',30,'m'],['k9_girl','Girl',9,'k'],
+['k7_boy','Boy',7,'k'],['f80_jacket','Mrs. Pearl Dubois',80,'f'],['m40_yard','Bobby',42,'m'],['f25_pink','Destiny',25,'f'],['m70_flannel','Walter',72,'m'],['f35_denim','Jolene',35,'f'],['m14_pack','Boy',14,'k'],['f15_pack','Teen girl',15,'k']];
+const ALSO={f70_cardigan:'Ruth Halvorsen',f28_maroon:'Marisol Vega',f55_teal:'Dot Kowalski',m70_flannel:'Earl Pruitt',m50_tie:'Gus Lindqvist',m40_cargo:'Mick O’Rourke',m35_vest:'Owen Brandt',m65_church:'Walt Ames',f35_denim:'Jenna Park'}; // the regulars (TOWN_REGS, js/town.js) who wear a look
+// the game empties the town when every bit is set (tfNone, js/townfolk.js)
+const EMPTY_OK=true;
+const PROJECT='wcrsomethkjlfhhuurmh',SHOW=[['all','All'],['m','Men'],['f','Women'],['k','Kids'],['off','Off']];
+const ERR={approval_required:'This page needs your OK to use Supabase. Tap Try again and choose Allow.',not_in_manifest:'Supabase is switched off for this page. Turn it on in the page’s permissions.',server_not_connected:'Your Supabase connector isn’t connected on claude.ai.',needs_reauth:'Your Supabase connector needs you to sign in again on claude.ai.',server_unavailable:'Supabase didn’t answer.'};
+const $=id=>document.getElementById(id),isOff=(m,i)=>Math.floor(m/2**i)%2===1,N=PEOPLE.length,FULL=2**N-1;
+let out=0,saved=null,show='all',undo=[],timer=0,busy=false,failed=false;
+const say=(t,bad)=>{$('status').textContent=t;$('status').classList.toggle('bad',!!bad)};
+const inShow=i=>show==='all'||show==='off'?true:PEOPLE[i][3]===show;
+
+$('grid').innerHTML=PEOPLE.map(([id,n,a],i)=>`<label><input type="checkbox" role="switch" id="p_${id}" data-i="${i}" disabled aria-label="${n}, ${a}"><span class="pic"><img src="people/${id}.webp" alt="" width="260" height="560"><span class="sw"></span></span><span class="nm">${n}</span><span class="st"></span>${ALSO[id]?`<span class="al">also ${ALSO[id]}</span>`:''}</label>`).join('');
+$('filters').innerHTML=SHOW.map(([k,t])=>`<button data-k="${k}">${t}</button>`).join('');
+const cards=[...$('grid').children];
+
+function draw(){
+  const ready=saved!==null,off=PEOPLE.filter((p,i)=>isOff(out,i)).length;
+  $('grid').classList.toggle('wait',!ready);
+  if(ready)$('count').textContent=off?`${N-off} of ${N} townspeople on`:`All ${N} townspeople on`;
+  cards.forEach((c,i)=>{const o=isOff(out,i),b=c.querySelector('input');b.checked=ready&&!o;b.disabled=!ready;
+    c.querySelector('.st').textContent=PEOPLE[i][2]+(ready?o?', off':', on':'');c.hidden=show==='off'?!o:!inShow(i)});
+  $('empty').hidden=!(show==='off'&&ready&&!off);
+  for(const b of $('filters').children)b.setAttribute('aria-pressed',b.dataset.k===show);
+  const who={all:'Everyone',m:'Men',f:'Women',k:'Kids',off:'Everyone'}[show];
+  $('allOn').textContent=who+' on';$('allOff').textContent=who+' off';
+  $('allOn').disabled=!ready||!PEOPLE.some((p,i)=>inShow(i)&&isOff(out,i));$('allOff').disabled=!ready||!PEOPLE.some((p,i)=>inShow(i)&&!isOff(out,i));
+  $('undo').disabled=!undo.length;$('retry').hidden=!failed}
+
+// a change: shown at once, saved a moment after the last tap
+function change(to,back){
+  if(to===out)return draw();
+  if(to===FULL&&!EMPTY_OK){draw();say('Leave at least one person on. The game can’t empty the town yet.',true);return}
+  if(!back)undo.push(out);
+  out=to;failed=false;draw();say('Saving…');clearTimeout(timer);timer=setTimeout(save,900)}
+
+function rows(r){let t=r&&r.payload!==undefined?r.payload:r;
+  if(t&&typeof t==='object'&&typeof t.result==='string')t=t.result;
+  if(typeof t!=='string')t=JSON.stringify(t);
+  const m=t.match(/<untrusted-data-[\w-]+>\s*(\[[\s\S]*?\])\s*<\/untrusted-data-/);return JSON.parse(m?m[1]:t)}
+async function sql(query){
+  const mcp=window.claude&&claude.use?await claude.use('mcp'):null;
+  if(!mcp)throw {message:'Open this page on claude.ai, signed in, to reach the game.'};
+  return rows(await mcp.callTool('Supabase','execute_sql',{project_id:PROJECT,query},{cache:false}))}
+const READ=`select coalesce((select (g.data::jsonb->'set'->>'tfOut')::numeric::bigint from public.tune_get() g),0) as off`;
+// only this one number changes; every other tuning in the game's row stays as it is
+const write=n=>`select public.tune_set(jsonb_set(coalesce((select g.data::jsonb from public.tune_get() g),'{"v":1,"set":{}}'::jsonb),'{set,tfOut}','${n}'::jsonb)::text) as t`;
+const why=e=>ERR[e&&e.code]||'Supabase said: '+String(e&&e.message||e).slice(0,160);
+
+async function load(){
+  failed=false;say('Reading the game’s setting…');draw();
+  try{const v=Number((await sql(READ))[0].off);if(!Number.isInteger(v)||v<0||v>FULL)throw {message:'the saved setting is not one this page knows.'};
+    out=saved=v;undo=[];say('Tap a person to turn them on or off. It saves by itself.')}
+  catch(e){failed=true;say(why(e),true)}
+  draw()}
+async function save(){
+  if(busy)return;
+  busy=true;
+  while(saved!==out&&!failed){const n=out;
+    try{const t=Number((await sql(write(n)))[0].t);if(!(t>0))throw {message:'the change was not saved.'};saved=n}
+    catch(e){failed=true;say('Not saved. '+why(e),true)}}
+  busy=false;
+  if(!failed)say('Saved. Close and reopen the game to see it.');
+  draw()}
+
+$('grid').addEventListener('change',e=>{const i=+e.target.dataset.i;change(out+(e.target.checked?-1:1)*2**i)});
+$('filters').addEventListener('click',e=>{const b=e.target.closest('button');if(b){show=b.dataset.k;draw();scrollTo({top:0})}});
+const bulk=off=>{let m=out;PEOPLE.forEach((p,i)=>{if(inShow(i)&&isOff(m,i)!==off)m+=(off?1:-1)*2**i});change(m)};
+$('allOn').onclick=()=>bulk(false);$('allOff').onclick=()=>bulk(true);
+$('undo').onclick=()=>{if(undo.length)change(undo.pop(),true)};
+$('retry').onclick=()=>{if(saved===null)load();else{failed=false;say('Saving…');draw();save()}};
+addEventListener('beforeunload',e=>{if(saved!==null&&saved!==out)e.preventDefault()});
+// come back to the page later: read again, in case it was changed somewhere else
+document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'){if(saved!==null&&saved===out&&!busy)load()}else if(saved!==null&&saved!==out&&!failed){clearTimeout(timer);save()}});
+load();
+}
+</script></body></html>

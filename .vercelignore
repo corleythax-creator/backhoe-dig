@@ -7,3 +7,6 @@ tools/street/
 
 # the Victorian house's design and the tools that build it (the game loads models/victorian and textures/victorian)
 tools/victorian/
+
+# the Townspeople switchboard (a claude.ai page): kept here as source, not served
+docs/townspeople/

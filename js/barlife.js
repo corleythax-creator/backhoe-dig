@@ -83,7 +83,7 @@ function barSlow(){const L=bf.lots.find(l=>l.id===BAR_ID&&l.b);
     if(p&&(!on||d>TF_RFAR)){if(d>TF_RFAR||!tfSeen(p.x,p.z,1.5)||!barBandOn()&&townHour()>=22.5||!R.bfOn){tfDrop(p);s.who=null;bar.band[i]=null}return}
     if(p){p.x=s.x;p.z=s.z;p.y=s.y;return}
     if(on&&d<TF_RNEAR&&s.gone!==fuelDayNo()&&tfShopLeft()>0){p=tfPerson({room:R,spot:s,x:s.x,z:s.z,yaw:s.yaw,sit:1,t:30,look:0,s:0});p.y=s.y;s.who=p;R.n++;
-      const ci=tf.chars.findIndex(c=>c.id===(i?'f25_capri':'m25_hoodie'));if(ci>=0&&ci!==p.ci){tf.use[p.ci]--;p.ci=ci;p.body=tf.chars[ci].id;tf.use[ci]++;p.sc=1;tfTwin(p,1)}
+      const ci=tf.chars.findIndex(c=>c.id===(i?'f25_capri':'m25_hoodie'));if(ci>=0&&ci!==p.ci&&!tfOff(ci)){tf.use[p.ci]--;p.ci=ci;p.body=tf.chars[ci].id;tf.use[ci]++;p.sc=1;tfTwin(p,1)}
       bar.band[i]=p;if(!bar.told&&d<45){bar.told=1;toast(say('barBand'),'',4200)}}})}
 function barBandOn(){const n=Math.round(TU.barBand??2);if(n<=0)return false;const h=townHour();return h>=19&&h<22&&[5,6,4,0,3,2,1].slice(0,n).includes(townDow())}
 // ---------- every frame ----------

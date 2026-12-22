@@ -4,6 +4,7 @@ Every version of Corley's Island, newest first, grouped by the day it went live 
 
 ## Tuesday, December 22, 2026
 
+- **v670** (5:27 PM) A page to turn each of the 32 townspeople on or off (the Townspeople switchboard). Anyone turned off now stays out of town everywhere, the shopkeepers and regulars too, and with everyone off the town stands empty, traffic included.
 - **v669** (4:45 PM) Townsfolk after the second PC photos: shoes are whole under wide trouser legs, nothing comes through a coat in a stride, flies stay closed under short sweaters, far fewer shirt slivers through hoodies, calmer brows
 - **v668** (3:59 PM) Changing the Graphics level in play keeps the last view up while the new one gets ready, instead of locking the game up; Cedar Creek's shaders rest longer before they are first drawn; the load report says when the page arrived
 - **v667** (2:55 PM) Townsfolk after the PC photos: eyes no longer stay shut for seconds after a sideways glance, brows no longer scowl, skin and coats keep their own colour in the headlamp at night, breath thins out up close, and Low and Medium graphics draw the same people as High, in the same winter clothes
