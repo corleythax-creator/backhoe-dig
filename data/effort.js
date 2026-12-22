@@ -1,7 +1,7 @@
 // Corley's Island build-time tracking, read as data by build.html and the master dashboard. Add a version entry when one ships.
 window.EFFORT = {
  "project": "Corley's Island",
- "updated": "2026-12-22T06:50:00Z",
+ "updated": "2026-12-22T07:13:00Z",
  "rateUsd": 100,
  "method": {
   "dh": "Developer hours without AI: what one experienced three.js developer would need to build each version's features by hand, judged feature by feature.",
@@ -330,9 +330,9 @@ window.EFFORT = {
   },
   {
    "d": "2026-12-22",
-   "dh": 4,
-   "act": 0.5,
-   "versions": 1
+   "dh": 19,
+   "act": 1,
+   "versions": 2
   }
  ],
  "extra": [
@@ -6246,6 +6246,15 @@ window.EFFORT = {
    "tris": 5588150,
    "chars": 3803207,
    "what": "Opening the game in the Victorian house's yard brings the house and all its furniture in behind the loading screen, and walking up to it shows its rooms a few pieces a frame instead of all at once."
+  },
+  {
+   "v": 657,
+   "asked": "2026-12-21T22:26:00-06:00",
+   "live": "2026-12-22T01:13:03-06:00",
+   "dh": 15,
+   "tris": 6170369,
+   "chars": 3817056,
+   "what": "The same picture for less work: numbers and pictures the graphics card already holds are not sent again, the scene is looked through once a frame instead of five times, the resolution only steps down when the graphics card is what the frame waits on, and rain by the Victorian house no longer stops the game for a second"
   }
  ]
 };

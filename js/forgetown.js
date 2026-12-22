@@ -655,7 +655,7 @@ function bfShellView(sc,cam){if(sc!==scene||cam!==camera||TU.bfCull===0||!LOADP.
     if(sig!==I.sig){I.sig=sig;for(const m of I.vs){let k=0;I.on.forEach((L,i)=>{if(sig[i]==='1')m.setMatrixAt(k++,L.b.g.matrixWorld)});m.count=k;m.instanceMatrix.needsUpdate=true}}
     // a shell held back (the shader gate waiting on its pictures, the far-detail rule: no layers) is held back here too
     I.ms.forEach((m,i)=>{if(!m.visible)return;m.visible=false;gfxHid.push(m);const w=I.vs[i];if(n&&m.layers.mask){w.layers.mask=m.layers.mask;w.visible=true;bfSv.off.push(w)}})}}
-function bfShellSh(){if(!bfSv.act)return;for(const id in bf.inst){const I=bf.inst[id];if(!I.vs)continue;for(const m of I.ms)if(gfxHid.includes(m))m.visible=true}for(const m of bfSv.off)m.visible=false}
+function bfShellSh(){if(!bfSv.act)return;for(const id in bf.inst){const I=bf.inst[id];if(!I.vs)continue;for(const m of I.ms)if(gfxHid.includes(m)){m.visible=true;if(slpFl.own&&m.castShadow&&m.layers.mask)slpFl.S.push(m)}}for(const m of bfSv.off)m.visible=false}
 function bfShellDone(){if(!bfSv.act)return;bfSv.act=false;for(const m of bfSv.off)m.visible=false;bfSv.off.length=0}
 {const draw=renderer.shadowMap.render;renderer.shadowMap.render=function(){bfShellSh();return draw.apply(this,arguments)}}
 // the fixed thing (fixed.js) a place's building is: the smallest building, structure, large thing or site office round its middle

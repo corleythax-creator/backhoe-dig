@@ -39,12 +39,32 @@ function slpTick(){const on=(TU.sleepStill??1)>0;
 // (three.js picks the level to show after this pass, during the draw: the marina's boats) are still placed. Code
 // asking where a hidden thing is goes through getWorldPosition or its own updateMatrixWorld, as before.
 const slpU0=THREE.Object3D.prototype.updateMatrixWorld;
-function slpWorld(o,force){if(!o.visible&&!o.userData.shProxy&&!(o.parent&&o.parent.isLOD)){o.matrixWorldNeedsUpdate=true;return}
+// (Dec 22) and three.js then walked all of it again, every group and every part switched off by its layers, to list what is
+// in view, and twice more for the sun's shadows: on Main Street 2,700 things each time to find about 600 in view and 400
+// casting. This walk visits them anyway, so for a draw of the scene it writes down as it goes what can be drawn at all
+// (slpFl.L) and what casts a shadow (slpFl.S), and three.js is handed those two lists as the scene's children till the
+// draw is done. The lists keep the scene's own order; a thing with children of its own, or a group with a drawing order,
+// is handed over whole. What is only shown for the shadows (shadowproxy.js, forgetown.js bfShellSh) is added there.
+// Tuning flatScene 0 gives three's own walks
+const slpFl={L:[],S:[],own:null,arm:false};let slpA=null;
+// what an object is to those lists: 1 only holds others · 2 the same, a group (its drawing order asked each time) · 3 drawn, or a lamp
+function slpKind(o){return o._fk=o.isMesh||o.isLine||o.isPoints||o.isSprite||o.isLight||o.isLOD||o.isCamera||o.isClippingGroup||o.isLightProbeGrid?3:o.isGroup?2:1}
+function slpWorld(o,force){const vis=o.visible;if(!vis&&!o.userData.shProxy&&!(o.parent&&o.parent.isLOD)){o.matrixWorldNeedsUpdate=true;return}
   // (an object with its own updateMatrixWorld, a camera, runs that for itself and what it holds)
-  if(o.updateMatrixWorld!==slpU0&&o!==scene){o.updateMatrixWorld(force);return}
+  if(o.updateMatrixWorld!==slpU0&&o!==scene){if(slpA!==null&&vis){slpA.L.push(o);slpA.S.push(o)}const a=slpA;slpA=null;o.updateMatrixWorld(force);slpA=a;return}
   if(o.matrixAutoUpdate)mwLocal(o);   // (item 162: recomposed only if it moved, core.js)
   if(o.matrixWorldNeedsUpdate||force){if(o.matrixWorldAutoUpdate===true){if(o.parent===null)o.matrixWorld.copy(o.matrix);else o.matrixWorld.multiplyMatrices(o.parent.matrixWorld,o.matrix)}
     o.matrixWorldNeedsUpdate=false;force=true}
-  const c=o.children;for(let i=0,n=c.length;i<n;i++)slpWorld(c[i],force)}
+  const c=o.children,n=c.length,A=slpA;
+  if(A!==null&&o!==scene){const k=o._fk||slpKind(o);
+    if(k===3||k===2&&o.renderOrder!==0||!vis){
+      if(vis){if(n!==0){A.L.push(o);A.S.push(o)}else if(o.layers.mask!==0){A.L.push(o);if(o.castShadow)A.S.push(o)}}
+      if(n!==0){slpA=null;for(let i=0;i<n;i++)slpWorld(c[i],force);slpA=A}
+      return}}
+  for(let i=0;i<n;i++)slpWorld(c[i],force)}
 // (only three.js's own pass each draw: a call that forces it, as fixed.js's survey of the scene, places everything)
-scene.updateMatrixWorld=function(force){if(!force&&(TU.sleepStill??1)>0)slpWorld(this,false);else slpU0.call(this,force)};
+scene.updateMatrixWorld=function(force){if(force||!((TU.sleepStill??1)>0)){slpU0.call(this,force);return}
+  const F=slpFl;if(!F.arm){slpWorld(this,false);return}
+  F.arm=false;F.L.length=F.S.length=0;slpA=F;try{slpWorld(this,false)}finally{slpA=null}F.own=this.children;this.children=F.L};
+{const r=renderer.render;renderer.render=function(s,cam){const F=slpFl;if(s!==scene||F.own||!((TU.flatScene??1)>0)||renderer.xr.isPresenting)return r.call(renderer,s,cam);
+  F.arm=true;try{return r.call(renderer,s,cam)}finally{F.arm=false;if(F.own){scene.children=F.own;F.own=null}}}}

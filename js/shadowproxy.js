@@ -70,7 +70,10 @@ function shadowProxyTick(){sunNearTick();sunFarTick();
 // (shpExtra: other files' shadow-only meshes, switched on for the pass the same way: the parked cars', townfolk.js)
 const shpExtra=[];
 {const draw=renderer.shadowMap.render;const all=()=>shpGroups.map(G=>G.proxy).filter(Boolean).concat(shpTrees.map(T=>T.near),shpTrees.map(T=>T.far),shpExtra);
-  renderer.shadowMap.render=function(){const P=all();for(const p of P)p.visible=true;try{draw.apply(this,arguments)}finally{for(const p of P)p.visible=false}}}
+  renderer.shadowMap.render=function(){const P=all(),F=typeof slpFl==='object'&&slpFl.own?slpFl:null;for(const p of P)p.visible=true;
+    // (the scene as sleep.js wrote it down: only what casts, and these)
+    if(F){for(const p of P){let q=p.parent;while(q&&q.visible)q=q.parent;if(!q)F.S.push(p)}scene.children=F.S}
+    try{draw.apply(this,arguments)}finally{if(F)scene.children=F.L;for(const p of P)p.visible=false}}}
 // ---------- the still world's shadow, kept (shc) ----------
 // The sun's near map drew every caster every frame: in town about 540 draws, most of them buildings, lamps, benches and
 // trees that never move. While the map holds still (sunNearTick, core.js: TU.shHold), its depth with only the still

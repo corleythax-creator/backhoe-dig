@@ -317,10 +317,13 @@ let rcNext=0,rcSkip=0,rcLastT=0;
 // the cover pass's depth shaders, one for each kind of mesh it can meet (plain, instanced, instanced with colours),
 // built once behind the loading cover (warmAllTick, main.js): drawn at first sight they stalled the first frames of rain
 function rcWarm(){rcLights();const g=new THREE.BoxGeometry(1,1,1),a=new THREE.Mesh(g,rcDepth),b=new THREE.InstancedMesh(g,rcDepth,1),c=new THREE.InstancedMesh(g,rcDepth,1),h=new THREE.Group();
-  c.setColorAt(0,new THREE.Color());h.add(a,b,c);const rt=renderer.getRenderTarget();
+  // (Dec 22) and a shape with no normals, which is another shader: the Victorian house's shadow shape is one, and met in
+  // the rain it was built on the spot (1.05 s of "Rain cover" in the owner's v655 reload)
+  const q=new THREE.BufferGeometry();q.setAttribute('position',g.attributes.position);q.setIndex(g.index);
+  c.setColorAt(0,new THREE.Color());h.add(a,b,c,new THREE.Mesh(q,rcDepth));const rt=renderer.getRenderTarget();
   // built against the real scene (its fog and lights are part of the shader's key), not drawn: the browser builds them in the background
   try{renderer.setRenderTarget(rcRT);renderer.compile(h,rcCam,scene)}catch(e){}
-  finally{renderer.setRenderTarget(rt);g.dispose();b.dispose();c.dispose()}}
+  finally{renderer.setRenderTarget(rt);g.dispose();q.dispose();b.dispose();c.dispose()}}
 function rainCover(){if(!(rsMesh||rainLines&&!rainLines.userData.off))return;if(!LOADP.done&&typeof shBld==='function'&&shBld())return;const now=performance.now(),due=rsMesh&&now>=rcNext;
   // the cover map is redrawn every third frame (and when it is read): it is fixed to the ground, so it only has to keep
   // up with where you are
