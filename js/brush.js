@@ -38,7 +38,7 @@ function brushLayout(){const o=new THREE.Object3D(),n=[0,0,0],col=new THREE.Colo
       if(h3>brushK)continue;
       // out at the crown's edge and beyond, where the light gets in
       const an=h1*Math.PI*2,d=(2.0+3.2*h2)*Math.max(0.7,a.s),x=a.x+Math.cos(an)*d,z=a.z+Math.sin(an)*d;
-      if(paintAt(x,z))continue;roadAt(x,z);if(RD_o<1.2||RD_gd<RD_gw/2+1.2)continue;
+      if(cedarClear(x,z,0.9)||paintAt(x,z))continue;roadAt(x,z);if(RD_o<1.2||RD_gd<RD_gw/2+1.2)continue;
       const y=baseHeight(x,z);if(Math.abs(y-a.y)>1.2)continue;
       const k=h2<0.45?0:h2<0.8?1:2;if(n[k]>=BRUSH_CAP)continue;
       o.position.set(x,y-0.06,z);o.rotation.set(0,h1*40,0);const s=0.9+0.8*h3;o.scale.set(s,s*(0.85+0.3*h1),s);o.updateMatrix();

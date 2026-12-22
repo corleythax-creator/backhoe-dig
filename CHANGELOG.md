@@ -2,6 +2,10 @@
 
 Every version of Corley's Island, newest first, grouped by the day it went live (Central time). Made from `data/effort.js` by `tools/changelog.py`; don't edit it by hand. [Play any old version](https://corleys-island.vercel.app/versions/) · [Build log with charts](https://corleys-island.vercel.app/build.html)
 
+## Monday, December 21, 2026
+
+- **v653** (6:54 PM) Cedar Creek rebuilt. A real log cabin with a fieldstone hearth, quilted bed and snow on the roof, a campfire that lights the camp at night, a clear view as you arrive and from the ridge, a proper trail, and a quick start with the game's own snowy trees. Play → Cedar Creek cabin.
+
 ## Thursday, December 17, 2026
 
 - **v652** (11:06 PM) Cedar Creek. Choose Play → Cedar Creek cabin or take the spur off Lookout Trail. Light the hearth, pitch a tent, fish from the dock or follow the gold markers past the falls to the ridge. Watch for rabbits and morning mist. Your tent stays up between visits. Release check on software graphics used 255 shaders and 16.74 s of startup time (v651 took 19.07 s here). One-time load guard exception.

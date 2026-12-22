@@ -5,7 +5,7 @@
 // on its barge replaces the trestles with steel spans one at a time (mainTick).
 const mainGround=[groundPatch(-514,514,-640,-196,4,[MAIN_FINE[0]]),groundPatch(...MAIN_FINE[0],1,[]),
   groundPatch(...MAIN_TOWN,4,[MAIN_FINE[1],TD_BOX]),groundPatch(...MAIN_FINE[1],1,[]),groundPatch(-702,702,480,1068,6,[MAIN_TOWN,MAIN_FOOT]),
-  groundPatch(...MAIN_FOOT,4,[MAIN_ROAD,[110,162,780,824]]),groundPatch(...MAIN_ROAD,2,[]),groundPatch(110,162,780,824,0.5,[])];
+  groundPatch(...MAIN_FOOT,4,[MAIN_ROAD,CEDAR_FINE]),groundPatch(...MAIN_ROAD,2,[CEDAR_FINE]),groundPatch(...CEDAR_FINE,0.5,[])];
 // where a finer mesh meets a coarser one, its edge takes the coarser one's straight runs (the side x0, x1, z0 or z1 of
 // patch P, from lo to hi along it, against cells of CO metres from o), so no crack opens between them
 function mainStitch(P,side,lo,hi,CO,o){const pa=P.g.attributes.position,ax=side[0]==='x',fix=side[1]==='0'?0:ax?P.NX:P.NZ;
@@ -13,8 +13,9 @@ function mainStitch(P,side,lo,hi,CO,o){const pa=P.g.attributes.position,ax=side[
     const c0=o+Math.floor((t-o)/CO+1e-6)*CO,f=(t-c0)/CO;if(f<1e-6)continue;const h0=ax?baseHeight(x,c0):baseHeight(c0,z),h1=ax?baseHeight(x,c0+CO):baseHeight(c0+CO,z);
     pa.array[(j*P.VX+i)*3+1]=h0+(h1-h0)*f}pa.needsUpdate=true}
 {const [,,T,,,Fo,R,creek]=mainGround;
-  for(const sd of ['x0','x1'])mainStitch(creek,sd,780,824,4,780);
-  for(const sd of ['z0','z1'])mainStitch(creek,sd,110,162,4,-258);
+  // (Cedar Creek's half-metre ground lies partly on the road's 2 m mesh, x under 110, and partly on the foothills' 4 m)
+  mainStitch(creek,'x0',780,840,2,780);mainStitch(creek,'x1',780,840,4,780);mainStitch(creek,'z0',94,162,4,-450);
+  mainStitch(creek,'z1',94,110,2,-110);mainStitch(creek,'z1',110,162,4,-258);
   for(const sd of ['x0','x1'])mainStitch(R,sd,780,952,4,780);for(const sd of ['z0','z1'])mainStitch(R,sd,-110,110,4,-258);
   for(const sd of ['x0','x1']){mainStitch(Fo,sd,780,1068,6,480);mainStitch(T,sd,480,780,6,480)}mainStitch(Fo,'z1',-258,258,6,-702);
   for(const [a,b] of [[-450,-258],[258,450]])mainStitch(T,'z1',a,b,6,-702)}

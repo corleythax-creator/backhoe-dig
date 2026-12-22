@@ -7,18 +7,23 @@ const el=()=>({style:{},getContext:()=>ctx,addEventListener:(n,f)=>events[n]=f,c
 class Renderer {
  shadowMap={};info={render:{}};
  getContext(){return {isContextLost:()=>loss}}
- setPixelRatio(){}setSize(){}setAnimationLoop(f){frame=f}render(scene,camera){draws++;scene.updateMatrixWorld();camera.updateMatrixWorld()}
+ setPixelRatio(){}setSize(){}setAnimationLoop(f){frame=f}compileAsync(){return {then:f=>f()}}render(scene,camera){draws++;scene.updateMatrixWorld();camera.updateMatrixWorld()}
 }
-const env=vm.createContext({THREE:{...three,WebGLRenderer:Renderer},document:{createElement:el,body:el(),querySelector:s=>nodes[s]??=el(),addEventListener(){}},innerWidth:844,innerHeight:390,devicePixelRatio:3,addEventListener:(n,f)=>events[n]=f,localStorage:{getItem:k=>storage[k],setItem:(k,v)=>storage[k]=v},setTimeout(){},clearTimeout(){},console});
+// (no pictures here: a texture is an empty one)
+class TextureLoader {load(){return new three.Texture()}}
+const env=vm.createContext({THREE:{...three,WebGLRenderer:Renderer,TextureLoader},document:{createElement:el,body:el(),querySelector:s=>nodes[s]??=el(),addEventListener(){}},innerWidth:844,innerHeight:390,devicePixelRatio:3,addEventListener:(n,f)=>events[n]=f,localStorage:{getItem:k=>storage[k],setItem:(k,v)=>storage[k]=v},setTimeout(){},clearTimeout(){},console});
 const run=s=>vm.runInContext(s,env);
-for(const f of ['retreat','cedar'])run(fs.readFileSync('js/'+f+'.js','utf8'));
+for(const f of ['cedarland','retreat','cedarart','cedar'])run(fs.readFileSync('js/'+f+'.js','utf8'));
 run('beginRetreat()');let t=1;
 function step(n=1){while(n--)frame(t+=1000/60)}
 const click=id=>{nodes['#'+id].click();step()};
 function use(s){assert.equal(run('(wk.sit?cedar.seated():cedar.use())?.lbl'),s);click('use')}
-step();click('cedarGo');events.keydown({code:'KeyW'});step(215);events.keyup({code:'KeyW'});
+step();click('cedarGo');events.keydown({code:'KeyW'});step(228);events.keyup({code:'KeyW'});
 assert.ok(run('wk.z>790.8&&wk.y===3.15'));use('Light fire');step(45);use('Put out fire');
-click('camp');run('wk.x=127;wk.z=784.7');step();use('Pitch tent');assert.equal(storage['cedar-tent'],'yes');
+// the Camp button lands within reach of the fire, facing it
+click('camp');use('Light fire');use('Put out fire');
+assert.ok(run('(camera.position.x-125)*Math.sin(wk.yaw)+(camera.position.z-784)*Math.cos(wk.yaw)<-1'),'camp faces the fire');
+run('wk.x=127;wk.z=784.7');step();use('Pitch tent');assert.equal(storage['cedar-tent'],'yes');
 run('wk.x=128;wk.z=783');step();use('Sleep to 7 AM');assert.equal(run('townHour()'),7);
 click('dock');use('Sit & fish');use('Cast line');step(1200);use('Reel & release');click('cedarSit');
 click('ridge');use('Sit on rock');click('clock');click('cedarGo');step();
@@ -55,7 +60,7 @@ frame(t+=1000);frame(t+=1000);
 assert.ok(ratios.at(-1)<=.6,'emergency downshift');
 step(550);assert.ok(ratios.at(-1)>.6,'slow quality restoration');
 events.keydown({code:'KeyW'});frame(t+=200);events.keyup({code:'KeyW'});
-assert.ok(Math.abs(run('wk.z')-781.56)<.001,'movement over 200ms');
+assert.ok(Math.abs(run('wk.z')-780.96)<.001,'movement over 200ms');
 console.log('OK ridge, water normals, trail, adaptive resolution and movement');
 // Exercise the island loading draw in isolation, including the error path.
 const main=fs.readFileSync('js/main.js','utf8');
