@@ -1,7 +1,7 @@
 // Corley's Island build-time tracking, read as data by build.html and the master dashboard. Add a version entry when one ships.
 window.EFFORT = {
  "project": "Corley's Island",
- "updated": "2026-12-22T18:26:00Z",
+ "updated": "2026-12-22T18:45:00Z",
  "rateUsd": 100,
  "method": {
   "dh": "Developer hours without AI: what one experienced three.js developer would need to build each version's features by hand, judged feature by feature.",
@@ -330,9 +330,9 @@ window.EFFORT = {
   },
   {
    "d": "2026-12-22",
-   "dh": 86,
-   "act": 4,
-   "versions": 9
+   "dh": 89,
+   "act": 4.5,
+   "versions": 10
   }
  ],
  "extra": [
@@ -6318,6 +6318,15 @@ window.EFFORT = {
    "tris": 6254151,
    "chars": 3903638,
    "what": "Skaters, ice fishers and watchers wear coats, jackets and thick sweaters, and you no longer see the same person twice on the lake; people who share a look wear different jacket colors; no see-through tops or gray hair streaks by lamplight; dark-skinned people's faces are no longer drawn almost black; someone is shoveling whenever you come by the houses by day with snow down"
+  },
+  {
+   "v": 665,
+   "asked": "2026-12-22T10:58:00-06:00",
+   "live": "2026-12-22T12:45:51-06:00",
+   "dh": 3,
+   "tris": 6408097,
+   "chars": 3904443,
+   "what": "The skating rink, boats and pets that get ready after the game loads now wait a few seconds before they first show, to end the freezes that came the moment they appeared."
   }
  ]
 };
