@@ -506,10 +506,10 @@ function tfFace(p,h,dt){const F=h.face;if(!F)return;const k=TU.tfFace??1;if(k<=0
   // stands aside again once this ticks the face
   if(!p.dead&&p.rxE>performance.now()/1000)return;
   if(p.dead){F.tick(dt,{blink:1});return}
-  const n=performance.now()/1000,S=p.tkB,say=p.tkSay>n||p.pubSay>n,o=p.tkSay>n?p.tkTo:p.tkHear>n?p.tkBy:p.pubLt>n?p.pubTo:null,V=_tfFv;let look=null;
+  const n=performance.now()/1000,real=p.fcT?Math.min(1,n-p.fcT):0,S=p.tkB,say=p.tkSay>n||p.pubSay>n,o=p.tkSay>n?p.tkTo:p.tkHear>n?p.tkBy:p.pubLt>n?p.pubTo:null,V=_tfFv;let look=null;
   if(o&&!o.dead&&isFinite(o.x)){V.set(o.x,o.y+1.55*(o.sc||1),o.z);look=V}
   else if(S&&S.gw>0.35){if(mode==='walk')V.set(wk.x,wk.y+1.6,wk.z);else V.copy(camera.position);look=V}
-  F.tick(dt,{talk:say?Math.min(1,k):0,look,lids:p.hurt?0.5:0})}
+  p.fcT=n;F.tick(dt,{real,talk:say?Math.min(1,k):0,look,lids:p.hurt?0.5:0})}
 // a close-up townsperson's passing reaction (Human Forge 1.12 h.react: the head, chest, shoulders, lids, jaw and eyes):
 // a shot past them or near them ('surprise'), hit and still up ('wince'); s seconds. Only on a hero; the crowd copy
 // has its own cower, stagger and run
