@@ -1,7 +1,7 @@
 // Corley's Island build-time tracking, read as data by build.html and the master dashboard. Add a version entry when one ships.
 window.EFFORT = {
  "project": "Corley's Island",
- "updated": "2026-12-22T05:46:00Z",
+ "updated": "2026-12-22T06:50:00Z",
  "rateUsd": 100,
  "method": {
   "dh": "Developer hours without AI: what one experienced three.js developer would need to build each version's features by hand, judged feature by feature.",
@@ -327,6 +327,12 @@ window.EFFORT = {
    "dh": 121,
    "act": 1.5,
    "versions": 3
+  },
+  {
+   "d": "2026-12-22",
+   "dh": 4,
+   "act": 0.5,
+   "versions": 1
   }
  ],
  "extra": [
@@ -6231,6 +6237,15 @@ window.EFFORT = {
    "tris": 5581229,
    "chars": 3801557,
    "what": "The Victorian house stands on the mainland lakefront: three floors, ten furnished rooms, two flights of stairs, attic and turret, porch and fenced garden. Doors open as you come up, fires burn, the piano plays, lamps follow the clock, and its indoor light follows the sun and season."
+  },
+  {
+   "v": 656,
+   "asked": "2026-12-21T22:26:00-06:00",
+   "live": "2026-12-22T00:50:31-06:00",
+   "dh": 4,
+   "tris": 5588150,
+   "chars": 3803207,
+   "what": "Opening the game in the Victorian house's yard brings the house and all its furniture in behind the loading screen, and walking up to it shows its rooms a few pieces a frame instead of all at once."
   }
  ]
 };
