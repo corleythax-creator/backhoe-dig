@@ -1,9 +1,11 @@
 // What the browser's graphics process is busy with during a freeze: opens the game in a separate Chrome (a profile folder of its own,
 // nothing of the everyday one is touched), loads it once, then reloads it and records Chrome's own trace of the last of the
 // loading and the first stretch of play. Prints, for each long frame, what every thread was doing in it. No packages needed (Node 22+).
-//   node tools/gpu-trace.mjs [--chrome PATH] [--url URL] [--reloads 3] [--secs 50] [--out DIR] [--profile DIR] [--args "..."]
+//   node tools/gpu-trace.mjs [--chrome PATH] [--url URL] [--reloads 3] [--secs 50] [--out DIR] [--profile DIR] [--state FILE] [--args "..."]
 // Keep the window it opens in front, uncovered, and leave the mouse and keyboard alone. DIR gets trace-N.json.gz (opens in ui.perfetto.dev) and
 // summary.txt. Same --profile again: its shaders are kept from the last run.
+// --state FILE: starts from another browser's saved game: a JSON object of localStorage keys and values. What syncs or identifies (the sync
+// code, the owner's key) is never put in, whatever the file holds, and the address keeps ?nosync, so the cloud save is not touched.
 import {spawn} from 'node:child_process';import fs from 'node:fs';import os from 'node:os';import path from 'node:path';import zlib from 'node:zlib';
 const A=process.argv.slice(2),arg=(n,d)=>{const i=A.indexOf('--'+n);return i<0?d:A[i+1]},nap=ms=>new Promise(r=>setTimeout(r,ms));
 const guess=[process.env.PROGRAMFILES&&path.join(process.env.PROGRAMFILES,'Google/Chrome/Application/chrome.exe'),process.env.LOCALAPPDATA&&path.join(process.env.LOCALAPPDATA,'Google/Chrome/Application/chrome.exe'),'/opt/pw-browsers/chromium'].find(f=>f&&fs.existsSync(f));
@@ -18,8 +20,12 @@ const send=(method,params={},sessionId)=>new Promise((r,x)=>{wait.set(++id,[r,x]
 const {targetInfos}=await send('Target.getTargets'),{sessionId:S}=await send('Target.attachToTarget',{targetId:targetInfos.find(t=>t.type==='page').targetId,flatten:true});
 const ev=async x=>{const r=await send('Runtime.evaluate',{expression:x,returnByValue:true,awaitPromise:true},S);if(r.exceptionDetails)throw new Error(r.exceptionDetails.text);return r.result.value};
 const until=async(x,ms)=>{const t=Date.now();while(Date.now()-t<ms){if(await ev(x).catch(()=>0))return true;await nap(250)}return false};
+const STATE=arg('state','')?Object.fromEntries(Object.entries(JSON.parse(fs.readFileSync(arg('state'),'utf8'))).filter(([k])=>!/sync|gui_key|token|secret|code/i.test(k))):null;
+if(STATE&&!/[?&]nosync\b/.test(url))throw new Error('--state needs ?nosync in the address');
 const lines=[],say=s=>{lines.push(s);console.log(s)};
 await send('Page.enable',{},S);await send('Page.addScriptToEvaluateOnNewDocument',{source:"try{if(!localStorage.getItem('bhd_gfx'))localStorage.setItem('bhd_gfx','high')}catch(e){}"},S);
+if(STATE){await send('Page.addScriptToEvaluateOnNewDocument',{source:`try{if(location.origin===${JSON.stringify(new URL(url).origin)}&&!sessionStorage.getItem('traceState')){sessionStorage.setItem('traceState','1');const s=${JSON.stringify(STATE)};for(const k in s)localStorage.setItem(k,s[k])}}catch(e){}`},S);
+  say(`saved game put in: ${Object.keys(STATE).length} keys, ${Math.round(JSON.stringify(STATE).length/1024)} KB`)}
 await send('Page.navigate',{url},S);const DONE="typeof LOADP==='object'&&LOADP.done?1:0";
 say(`first load ${await until(DONE,CAP)?'done':'not done in time'}`);await nap(SECS*1000);
 for(let n=1;n<=N;n++){
@@ -28,7 +34,7 @@ for(let n=1;n<=N;n++){
   await until(`(${DONE})||typeof warmNear==='object'&&(warmNear.L||warmNear.done)`,CAP);
   await send('Tracing.start',{transferMode:'ReturnAsStream',traceConfig:{recordMode:'recordUntilFull',traceBufferSizeInKb:600000,includedCategories:['gpu','gpu.angle','viz','toplevel','blink.user_timing','devtools.timeline','v8','disabled-by-default-v8.gc'],excludedCategories:['*']}});
   await ev("performance.mark('isl '+performance.now())");await until(DONE,CAP);await nap(SECS*1000);
-  const P=await ev(`({cover:PF_BOOT.done,long:PF_BOOT.long.filter(l=>l[0]>PF_BOOT.done-8000&&l[1]>=200),tl:PF_BOOT.tl.filter(e=>e[1]+e[2]>PF_BOOT.done&&e[2]>=5).map(e=>[e[0],e[1],e[2],String(e[3]).slice(0,160)]),gpu:typeof gpuName==='function'?gpuName():''})`);
+  const P=await ev(`({cover:PF_BOOT.done,long:PF_BOOT.long.filter(l=>l[0]>PF_BOOT.done-8000&&l[1]>=200),tl:PF_BOOT.tl.filter(e=>e[1]+e[2]>PF_BOOT.done&&e[2]>=5).map(e=>[e[0],e[1],e[2],String(e[3]).slice(0,160)]),at:typeof wk==='object'?[Math.round(wk.x),Math.round(wk.z)]:[],keys:localStorage.length,heap:performance.memory?Math.round(performance.memory.usedJSHeapSize/1048576):0,vram:typeof gpuMem==='function'?Object.fromEntries(Object.entries(gpuMem()).map(([k,v])=>[k,Math.round(v/1048576)])):0,gpu:typeof gpuName==='function'?gpuName():''})`);
   const fin=new Promise(r=>on['Tracing.tracingComplete']=r);await send('Tracing.end');const {stream}=await fin,bits=[];
   for(;;){const r=await send('IO.read',{handle:stream,size:4<<20});bits.push(Buffer.from(r.data,r.base64Encoded?'base64':'utf8'));if(r.eof)break}await send('IO.close',{handle:stream});
   const raw=Buffer.concat(bits);fs.writeFileSync(path.join(out,`trace-${n}.json.gz`),zlib.gzipSync(raw));
@@ -45,6 +51,7 @@ function report(n,P,E){const pn={},tn={};for(const e of E)if(e.ph==='M'){if(e.na
   for(const e of E){const k=e.pid+':'+e.tid;if(e.ph==='X')(by[k]||=[]).push({n:e.name,c:e.cat,t:e.ts/1000-off,d:(e.dur||0)/1000,a:e.args});
     else if(e.ph==='B')(open[k]||=[]).push(e);else if(e.ph==='E'){const b=(open[k]||[]).pop();if(b)(by[k]||=[]).push({n:b.name,c:b.cat,t:b.ts/1000-off,d:(e.ts-b.ts)/1000,a:b.args})}}
   const at=t=>((t-P.cover)/1000).toFixed(2)+' s',rel=x=>`${at(x.t)} for ${Math.round(x.d)} ms`;
+  say(`standing at ${P.at}, ${P.keys} saved keys, JS memory ${P.heap} MB, graphics memory MB ${JSON.stringify(P.vram)}`);
   say('marks: '+P.tl.filter(e=>/Vict|Cedar|Warmed|Shader pass$|Slow/.test(e[0])).map(e=>`${e[0]} ${at(e[1])} +${Math.round(e[2])}`).join(' | '));
   for(const [t,d] of P.long){say(`\n-- frame at ${at(t)}, ${Math.round(d)} ms`);
     for(const k in by){const L=by[k].filter(x=>x.d>=Math.min(150,d*.3)&&x.t<t+d&&x.t+x.d>t).sort((a,b)=>a.t-b.t||b.d-a.d).slice(0,14);if(!L.length)continue;
