@@ -8,11 +8,13 @@
 // (or by the seat's height), frame by frame, so nobody's blades sink in or float.
 // Game scripts share one global scope and load in index.html order; see CLAUDE.md.
 
+// (dressed for it: those with a coat, a jacket or a thick sweater)
 const WN_CAST={
-  skate:['cal_k','k7_boy','k9_girl','m14_pack','m15_skate','m17_hoops','m25_hoodie','m30_run','m35_office','f16_teen','f25_pink','f28_maroon','f30_jog','f25_capri','cal_f'],
-  sled:['cal_k','k7_boy','k8_girl','k9_girl','m14_pack','m15_skate','f16_teen'],
-  fish:['cal_m','m40_cargo','m60_cap','m70_flannel','m40_yard'],
-  shovel:['cal_m','m35_vest','m40_cargo','m40_yard','f35_denim','m30_tee','f55_teal','m60_cap']};
+  skate:['cal_k','k7_boy','k9_girl','m14_pack','m15_skate','m17_hoops','m30_run','m30_tee','m40_cargo','f15_pack','f16_teen','f25_pink','f30_jog','f45_mom','cal_f'],
+  sled:['cal_k','k7_boy','k8_girl','k9_girl','m14_pack','m15_skate','f15_pack','f16_teen'],
+  fish:['cal_m','m40_cargo','m30_tee','m30_run','f45_mom'],
+  watch:['f80_jacket','f50_scrubs','f45_mom','cal_m','m40_yard','m35_vest'],
+  shovel:['cal_m','m35_vest','m40_cargo','m40_yard','m30_tee','m30_run','f45_mom','f50_scrubs']};
 const WN_KID=/^(cal_k|k\d)/;
 // the cold months, when any of it can happen (the crowds are built once, at the load)
 function wnSeason(){const d=seasonDay();return d>=335||d<=85||(TU.lakeSheet??1)>=1.5||(TU.seasonCold||0)>=1.5}

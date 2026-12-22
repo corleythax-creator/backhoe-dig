@@ -161,16 +161,53 @@ function tfMeshOne(c,buf,lod,texDir,cap){const f=c.folk,J=f.joint,uJ={value:new 
 // its edges against the light, cloth a soft sheen of fibres at its edges. Both only add to light already falling on
 // them, so a person in shade or at night stays dark. How strongly: Tuning tfLook (read live)
 const tfLookU={value:1};
-const TF_LOOK_F=`uniform float uTfLook;
+const TF_LOOK_F=`uniform float uTfLook,uTfUp,uTfAdd;
 float tfSkin(vec3 c){float mx=max(c.r,max(c.g,c.b)),mn=min(c.r,min(c.g,c.b)),s=(mx-mn)/max(mx,1e-3);
   return step(c.b,c.g)*step(c.g,c.r)*smoothstep(0.18,0.3,s)*(1.0-smoothstep(0.62,0.78,s))*smoothstep(0.04,0.1,mx)*smoothstep(0.02,0.06,c.r-c.b);}`;
-function tfSkinLook(M){if(!M||M.userData.tfLook||!M.isMeshStandardMaterial)return M;M.userData.tfLook=1;const ob=M.onBeforeCompile,ck=M.customProgramCacheKey;
-  M.onBeforeCompile=(sh,r)=>{if(ob)ob.call(M,sh,r);sh.uniforms.uTfLook=tfLookU;
+function tfSkinLook(M,id){if(!M||M.userData.tfLook||!M.isMeshStandardMaterial)return M;M.userData.tfLook=1;const uUp={value:id&&tfSkinUp[id]||1},uAd={value:id&&tfTops[id]?tfTops[id].a:0};const ob=M.onBeforeCompile,ck=M.customProgramCacheKey;
+  M.onBeforeCompile=(sh,r)=>{if(ob)ob.call(M,sh,r);sh.uniforms.uTfLook=tfLookU;sh.uniforms.uTfUp=uUp;sh.uniforms.uTfAdd=uAd;const cl=sh.vertexShader.includes('attribute float hfCloth;')&&sh.fragmentShader.includes('vHfFb0'),cw=!cl&&sh.vertexShader.includes('hfM = hfMat();');
     sh.fragmentShader=sh.fragmentShader.replace('#include <common>','#include <common>\n'+TF_LOOK_F)
-      .replace('#include <roughnessmap_fragment>','#include <roughnessmap_fragment>\nfloat tfSk=tfSkin(diffuseColor.rgb)*min(uTfLook,1.0);roughnessFactor=mix(roughnessFactor,0.55,tfSk);')
+      .replace('#include <roughnessmap_fragment>','#include <roughnessmap_fragment>\nfloat tfSk=tfSkin(diffuseColor.rgb)*min(uTfLook,1.0);'+(cl?'if(vHfFb0.y>0.0)tfSk=0.0;':cw?'tfSk*=1.0-min(vTfCl,1.0);':'')+'roughnessFactor=mix(roughnessFactor,0.55,tfSk);')
       .replace('#include <aomap_fragment>','#include <aomap_fragment>\n{float rim=pow(1.0-clamp(abs(dot(normal,normalize(vViewPosition))),0.0,1.0),3.0);vec3 lit=reflectedLight.directDiffuse+reflectedLight.indirectDiffuse;\n'+
-        'reflectedLight.indirectDiffuse+=lit*rim*mix(vec3(0.16),vec3(0.42,0.16,0.09),tfSk)*uTfLook;reflectedLight.directDiffuse*=mix(vec3(1.0),vec3(1.05,0.985,0.96),tfSk*min(uTfLook,1.0));}')};
+        'reflectedLight.indirectDiffuse+=lit*rim*mix(vec3(0.16),vec3(0.42,0.16,0.09),tfSk)*uTfLook;reflectedLight.directDiffuse*=mix(vec3(1.0),vec3(1.05,0.985,0.96),tfSk*min(uTfLook,1.0));}')
+      // (hair's shine kept to a few times what the hair itself gives back: a lamp close by laid grey bars over black hair)
+      .replace('reflectedLight.directSpecular += hs * diffuseColor.a;','{vec3 hd=reflectedLight.directDiffuse+reflectedLight.indirectDiffuse,h3=reflectedLight.directSpecular+hs;float hb=max(hc.r,max(hc.g,hc.b))+1e-4,hk=max(hd.r,max(hd.g,hd.b))/hb*(hb*1.5+0.009)+1e-5,h2=max(h3.r,max(h3.g,h3.b));reflectedLight.directSpecular=h3*mix(1.0,hk/(hk+h2),min(uTfLook,1.0));}');
+    // the top's own colour (tfTopMark): a close-up's a uniform; the crowd's per person, its instance colour kept to the top (black: as it was made).
+    // The cloth's light and dark is kept and its own colour let go, or the picture's faint blotches come up with it
+    if(cl){sh.uniforms.uTfTop=M.userData.tfTop||(M.userData.tfTop={value:new THREE.Vector3(0,0,0)});
+      sh.vertexShader=sh.vertexShader.replace('attribute float hfCloth;','attribute vec4 hfCloth;\nvarying float vTfTop;').replace('int(hfCloth + 0.5)','int(hfCloth.x + 0.5)').replace('#include <color_vertex>','#include <color_vertex>\nvTfTop=hfCloth.z;');
+      sh.fragmentShader=sh.fragmentShader.replace('#include <common>','#include <common>\nuniform vec3 uTfTop;varying float vTfTop;').replace('#include <color_fragment>','if(vHfFb0.y<=0.0&&hfInHair()<0.5)diffuseColor.rgb*=uTfUp/(1.0+diffuseColor.rgb*(uTfUp-1.0));\n#include <color_fragment>\nif(vTfTop>0.5&&uTfTop.x+uTfTop.y+uTfTop.z>0.0)diffuseColor.rgb=uTfTop*(uTfAdd+dot(diffuseColor.rgb,vec3(0.2126,0.7152,0.0722)));')}
+    else if(cw){sh.vertexShader=sh.vertexShader.replace('#include <common>','#include <common>\nvarying float vTfTop,vTfCl;')
+        .replace('#include <uv_vertex>','#include <uv_vertex>\n{float k=step(1.5,uv.x)+step(3.5,uv.x);vTfCl=step(0.5,k);vTfTop=vTfCl*step(k,1.5);\n#ifdef USE_MAP\nvMapUv.x-=2.0*k;\n#endif\n#ifdef USE_NORMALMAP\nvNormalMapUv.x-=2.0*k;\n#endif\n}')
+        .replace('#include <color_vertex>','#include <color_vertex>\n#ifdef USE_INSTANCING_COLOR\nif(vTfTop<0.5||vColor.r+vColor.g+vColor.b<=0.0)vColor.rgb=vec3(1.0);else vTfTop=2.0;\n#endif');
+      sh.fragmentShader=sh.fragmentShader.replace('#include <common>','#include <common>\nvarying float vTfTop,vTfCl;').replace('#include <color_fragment>',''+(sh.fragmentShader.includes('float hfInHair()')?'if(vTfCl<0.5&&hfInHair()<0.5)diffuseColor.rgb*=uTfUp/(1.0+diffuseColor.rgb*(uTfUp-1.0));':'')+'if(vTfTop>1.5)diffuseColor.rgb=vec3(uTfAdd+dot(diffuseColor.rgb,vec3(0.2126,0.7152,0.0722)));\n#include <color_fragment>')}};
   M.customProgramCacheKey=()=>(ck?ck.call(M):'')+'|tfLook';M.needsUpdate=true;return M}
+// The jacket or sweater of each look, marked on its mesh (the garment that covers most of the chest, by
+// its fabric; a close-up's in the third byte of _CLOTH, a crowd's as 2 added to u, and 4 on other clothes, as a crowd has no attribute to spare), and its mean colour, so it can be given another: more people are about than looks (32), and two
+// of one look side by side were the same person twice (tfTopOf). (The colours to the power 1.6, not 2.2: what comes out
+// of the material is taken from sRGB once more, as every townsperson's picture is.) A suit, or a top whose cloth is the trousers' too, stays.
+const TF_TOPS=['#7e3f39','#466880','#94794c','#5c6a4a','#a39b8b','#5b566e','#8a5c40','#4a706d','#747e86','#46587a'].map(c=>[1,3,5].map(i=>(parseInt(c.slice(i,i+2),16)/255)**1.6)).map(c=>({r:c[0],g:c[1],b:c[2]})),TF_TOP1=new THREE.Vector3(0,0,0),tfTops={},tfSkinUp={},TF_SKIN_L=0.2;
+function tfTopMark(g,H,uv){const C=g.attributes.hfCloth,P=g.attributes.position,X=g.index;if(!C||C.itemSize!==4||!P||!X)return null;const a=C.array,n=P.count,N={},L={};let lb=0;
+  for(let i=0;i<n;i++){const k=a[i*4],y=P.getY(i)/H;if(!k)continue;if(y>0.62&&y<0.78)N[k]=(N[k]||0)+1;if(y<0.2&&y>0.1){lb++;L[k]=(L[k]||0)+1}}
+  let f=0;for(const k in N)if(!f||N[k]>N[f])f=+k;if((L[f]||0)>lb*0.1)f=0;
+  // (piece by piece: a knitted hat over a knitted sweater is not the sweater)
+  const R=new Int32Array(n),lo=new Float32Array(n).fill(9),I=X.array,up=i=>{while(R[i]!==i)i=R[i]=R[R[i]];return i};for(let i=0;i<n;i++)R[i]=i;for(let i=0;i<I.length;i+=3){const p=up(I[i]);R[up(I[i+1])]=p;R[up(I[i+2])]=p}
+  for(let i=0;i<n;i++){const p=up(i);lo[p]=Math.min(lo[p],P.getY(i)/H)}
+  const U=g.attributes.uv,M=new Uint8Array(n);for(let i=0;i<n;i++)M[i]=!a[i*4]?0:f&&a[i*4]===f&&lo[up(i)]<0.86?1:2;
+  if(uv){if(!g.userData.tfTop){g.userData.tfTop=M;for(let i=0;i<n;i++)if(M[i])U.setX(i,U.getX(i)+2*M[i]);U.needsUpdate=true}}else{for(let i=0;i<n;i++)a[i*4+2]=M[i]===1?1:0;C.needsUpdate=true}return M}
+// (its mean colour, from the look's own picture at the marked points)
+function tfTopSet(id,t){const G=t.lods.md||t.lods.hi||Object.values(t.lods)[0],H=t.height||1.75;let any=null;for(const k in t.lods)any=tfTopMark(t.lods[k],H,true)||any;const im=t.tex&&t.tex.image;if(!any||!im||!im.width)return;
+  try{const c=document.createElement('canvas'),S=c.width=c.height=256,x=c.getContext('2d',{willReadFrequently:true});x.drawImage(im,0,0,S,S);const D=x.getImageData(0,0,S,S).data,U=G.attributes.uv,A=G.userData.tfTop,m=[0,0,0],hr=t.hair&&t.hair.rect;let n=0,sl=0,sn=0;if(!A)return;const at=(u,w)=>(Math.min(S-1,Math.max(0,(t.tex.flipY?1-w:w)*S|0))*S+Math.min(S-1,Math.max(0,u*S|0)))*4,ln=v=>Math.pow(v/255,2.2);
+    for(let i=0;i<U.count;i+=2){const u=U.getX(i)-2*A[i],w=U.getY(i),q=at(u,w);if(A[i]===1){for(let j=0;j<3;j++)m[j]+=ln(D[q+j]);n++}
+      else if(!A[i]&&!(hr&&u>=hr[0]&&u<=hr[2]&&w>=hr[1]&&w<=hr[3])){sl+=ln(D[q])*0.2126+ln(D[q+1])*0.7152+ln(D[q+2])*0.0722;sn++}}
+    // (dark skin brought up to what it is: darkened a second time with the rest, it came out as black as a hole)
+    if(sn>20)tfSkinUp[id]=clamp(TF_SKIN_L/(sl/sn),1,3.5);
+    if(n<20)return;for(let j=0;j<3;j++)m[j]/=n;const l=Math.max(0.006,m[0]*0.2126+m[1]*0.7152+m[2]*0.0722);
+    // (a dark one's shades drawn closer to its mean (a, added to each): brought up to a lighter colour, differences too small to see in black cloth came out as pale patches)
+    const v=clamp(l/0.07,0.2,1);tfTops[id]={l,a:l*(1-v)/v,k:TF_TOPS.map(c=>new THREE.Vector3(c.r*v/l,c.g*v/l,c.b*v/l))}}catch(e){}}
+// p's: the first of a look wears it as it was made (near-black ones in a colour, or the winter town is all in black); each
+// other of that look (p.tw, tfTwin) in a colour of theirs, the same whenever they are about
+function tfTopOf(p){const T=tfTops[p.body],w=p.tw||0;if(!T||!w&&T.l>0.03)return TF_TOP1;let h=0;for(const c of p.body)h=(h*31+c.charCodeAt(0))>>>0;return T.k[(h+w*3)%T.k.length]}
 function tfMat(uJ){const mat=new THREE.MeshStandardMaterial({roughness:0.86,envMap:skyEnv,envMapIntensity:0.5,alphaTest:0.5,side:THREE.DoubleSide,color:0x808080});
   mat.onBeforeCompile=sh=>{sh.uniforms.uJ=uJ;sh.vertexShader=sh.vertexShader.replace('#include <common>','#include <common>\n'+TF_GLSL)
     .replace('#include <beginnormal_vertex>','#include <beginnormal_vertex>\nvec3 pdP=position,pdN=objectNormal;pdSkin(pdP,pdN);objectNormal=pdN;')
@@ -213,8 +250,8 @@ async function tfPack(m,name){try{const idx=await tfPackIdx(),M0=[].concat(m.mat
 // they share one shader, which took 27 s to build on the owner's v564 load with Chrome's kept shaders gone, and the
 // other 28 crowds stood waiting behind the first; they were then made one by one after it, the last at 72 s)
 function tfForgeCrowd(B,id){B.fg=1;const F=tf.F,pm0=performance.now();tf.fgBusy=(tf.fgBusy||0)+1;let held=true;const free=()=>{if(held){held=false;tf.fgBusy--}};
-  F.f.preload(['island_'+id]).then(([t])=>{pfMark('Townsperson '+id+' loaded',pm0);const pm1=performance.now();tfDieClips(t);tfWalkClips(t);const wc=typeof wnClipNames==='function'?wnClipNames(id):[];if(wc.length)wnClips(t,id);return F.f.crowd('island_'+id,{max:B.cap,clips:(F.act?TF_FG_CLIPS.concat(TF_FALL):TF_FG_CLIPS).concat(wc.filter(k=>k!=='shovel'||t.clips.some(c=>c.name===k))),lod:gfxCur.forge,castShadow:true,receiveShadow:true}).then(c=>{const m=c.object,M=m.material;
-    M.roughness=0.86;M.envMap=skyEnv;M.envMapIntensity=0.5;tfSkinLook(M);m.castShadow=!!gfxCur.pbr;m.visible=false;c.stride=F.f.clips.walk.speed*c.type.hip/F.ref;c.runS=(F.f.clips.run||F.f.clips.walk).speed*c.type.hip/F.ref;tfBlendOn(c);c.fdOff=tfFdOff(t);scene.add(m);pfMark('Townsperson '+id+' crowd built',pm1);
+  F.f.preload(['island_'+id]).then(([t])=>{pfMark('Townsperson '+id+' loaded',pm0);const pm1=performance.now();tfTopSet(id,t);tfDieClips(t);tfWalkClips(t);const wc=typeof wnClipNames==='function'?wnClipNames(id):[];if(wc.length)wnClips(t,id);return F.f.crowd('island_'+id,{max:B.cap,clips:(F.act?TF_FG_CLIPS.concat(TF_FALL):TF_FG_CLIPS).concat(wc.filter(k=>k!=='shovel'||t.clips.some(c=>c.name===k))),lod:gfxCur.forge,castShadow:true,receiveShadow:true}).then(c=>{const m=c.object,M=m.material;
+    M.roughness=0.86;M.envMap=skyEnv;M.envMapIntensity=0.5;tfSkinLook(M,id);m.castShadow=!!gfxCur.pbr;m.visible=false;c.stride=F.f.clips.walk.speed*c.type.hip/F.ref;c.runS=(F.f.clips.run||F.f.clips.walk).speed*c.type.hip/F.ref;tfBlendOn(c);c.fdOff=tfFdOff(t);scene.add(m);pfMark('Townsperson '+id+' crowd built',pm1);
       {const ph=m.children.find(o=>/^forge_phones_/.test(o.name));if(ph&&ph.geometry.attributes.hfPh)tfPh.push({ph,m,a:ph.geometry.attributes.hfPh})}
       // (in the warm's hands from now, not only once its packed pictures are in: drawn by the near world's first draws
       // in between, the church crowd held the owner's loads 2.6 and 7.3 s, v617 and v619)
@@ -352,7 +389,8 @@ function tfFgPose(p,c,dt){let hp=p.dead||p.hurt||p.hit?tfHitPose(p):null;const d
 // crowd's clock not moving it (speed 0: c.update runs only for making way); their seed (p.sd) keeps their own walk
 // (Human Forge 1.12) and their step aside (1.13) theirs whichever slot they are packed into
 const TF_ADD={x:0,y:0,z:0,heading:0,tilt:0,roll:0,scale:1,slope:null,seed:0,clip:'idle',offset:0,speed:0,fade:0};
-function tfFgAdd(p,c,o,k){const a=Object.assign(TF_ADD,o);a.seed=p.sd||(p.sd=tf.sdN=(tf.sdN||0)+1);a.clip=k;a.offset=p.ct||0;if(p.wn){p.wnC=c;return p.wnI=c.add(a)}return c.add(a)}
+function tfFgAdd(p,c,o,k){const a=Object.assign(TF_ADD,o);a.seed=p.sd||(p.sd=tf.sdN=(tf.sdN||0)+1);a.clip=k;a.offset=p.ct||0;const i=c.add(a);if(p.wn){p.wnC=c;p.wnI=i}
+  const I=c.object.instanceColor;if(i>=0&&I&&tfTops[p.body]){const v=tfTopOf(p),q=I.array,j=i*3;if(q[j]!==Math.fround(v.x)||q[j+1]!==Math.fround(v.y)||q[j+2]!==Math.fround(v.z)){q[j]=v.x;q[j+1]=v.y;q[j+2]=v.z;I.needsUpdate=true}}return i}
 // making way (Human Forge 1.13, High and Ultra): walkers in town step aside from you on foot and from the machine you
 // drive (its length as a few points), glance at it and ease back; those standing take a half step out of its way.
 // Drawn only (where the game has them is unchanged); the close-up heroes take their crowd slot's step aside too
@@ -437,7 +475,7 @@ function tfUhUse(id){const U=tf.F.uh,i=U.res.indexOf(id);if(i>=0)U.res.splice(i,
 function tfUhLoad(body,done){const F=tf.F,U=F.uh,id='island_'+body,fin=()=>{if(done)done()};U.busy=1;tfUhUse(id);
   F.f.hero(id,{ultra:true,autoLod:false,castShadow:!!gfxCur.pbr,receiveShadow:true}).then(h=>{U.busy=0;if(!h.ultra){h.dispose();fin();return}
     if(window.HumanForgeFace)try{HumanForgeFace.rig(THREE,h)}catch(e){console.warn('townsfolk face:',e)}
-    h.object.traverse(o=>{if(o.isMesh){const M=o.material;M.envMap=skyEnv;M.envMapIntensity=0.5;tfSkinLook(M);o.castShadow=!!gfxCur.pbr}});h.object.visible=false;
+    h.object.traverse(o=>{if(o.isMesh){const M=o.material;if(o.geometry.attributes.hfCloth){tfTopMark(o.geometry,h.type.height||1.75);h._tfTop=M.userData.tfTop={value:new THREE.Vector3(0,0,0)}}M.envMap=skyEnv;M.envMapIntensity=0.5;tfSkinLook(M,body);o.castShadow=!!gfxCur.pbr}});h.object.visible=false;
     // (only their ultra level is ever drawn: the others off, or their shaders and pictures are made for nothing)
     for(const k of ['hi','md','lo']){const m=h.object.getObjectByName('body_'+k);if(m)m.removeFromParent()}
     scene.add(h.object);(U.types||(U.types={}))[id]=h.type;
@@ -524,7 +562,7 @@ const _tfM=new THREE.Matrix4(),_tfV=new THREE.Vector3(),_tfS=new THREE.Vector3()
 function tfUhShow(p,c,dt){const h=p.uh,k=p.uhK,g=h.object,a=h.actions[k];
   // stepping aside (their crowd slot's place and heading as making way left it)
   if(p.uhI>=0&&c.offsetOf){c.offsetOf(p.uhI,_tfV);if(_tfV.x||_tfV.z){c.object.getMatrixAt(p.uhI,_tfM);_tfM.decompose(_tfS,_tfQ,_tfV);g.position.x=_tfS.x;g.position.z=_tfS.z;g.quaternion.copy(_tfQ)}}
-  if(h.clip!==k)h.play(k,{fade:p.dead&&!TF_FALLK.has(k)?0:TU.tfBlend??0.3});a.time=Math.max(0,p.ct-dt);h.breathe=!p.dead&&!p.hurt;tfUhHold(p,h);tfUhReach(p,h);h.update(dt);p.bw=1;tfFootIK(p,h,dt);if(typeof talkBend==='function')talkBend(p,h);tfFace(p,h,dt);tfUhUpright(h);h.lod('ultra');g.visible=tf.on}
+  if(h._tfTop)h._tfTop.value.copy(tfTopOf(p));if(h.clip!==k)h.play(k,{fade:p.dead&&!TF_FALLK.has(k)?0:TU.tfBlend??0.3});a.time=Math.max(0,p.ct-dt);h.breathe=!p.dead&&!p.hurt;tfUhHold(p,h);tfUhReach(p,h);h.update(dt);p.bw=1;tfFootIK(p,h,dt);if(typeof talkBend==='function')talkBend(p,h);tfFace(p,h,dt);tfUhUpright(h);h.lod('ultra');g.visible=tf.on}
 // what a close-up person carries (p.carry: a paper cup or a shopping bag, TF_CARRY) in their right hand (Human Forge
 // 1.14 h.hold: under the hand, the fingers closed round it) in place of the instanced copy at the hand's rough place
 // (tfCarryDraw leaves them out); the parcel carried in both hands stays as it was. While something is held the weight
