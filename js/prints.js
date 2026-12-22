@@ -38,7 +38,7 @@ function prSnowy(x,z,y){const g=hAt(x,z);if(y>g+0.3||lakeY(x,z)>g-0.05)return fa
 const PR_FOLK_R=70;
 // the townsfolk's steps in snow (townfolk.js tf.people: outdoors, on their feet and walking), one print a stride
 function prFolk(){if(typeof tf!=='object'||!tf.on||!tf.people)return;const cx=camera.position.x,cz=camera.position.z,R2=PR_FOLK_R*PR_FOLK_R;
-  for(const p of tf.people){if(p.room||p.go||p.inside||p.drv||p.dead||p.sit||!isFinite(p.x))continue;
+  for(const p of tf.people){if(p.wn&&(p.wn.sk||p.wn.flat)||p.room||p.go||p.inside||p.drv||p.dead||p.sit||!isFinite(p.x))continue;
     if((p.x-cx)**2+(p.z-cz)**2>R2){p.prx=undefined;continue}
     if(p.prx===undefined){p.prx=p.x;p.prz=p.z;p.prs=1;continue}
     const d=Math.hypot(p.x-p.prx,p.z-p.prz),st=0.68*(p.sc||1);if(d>4){p.prx=p.x;p.prz=p.z;continue}if(d<st)continue;
