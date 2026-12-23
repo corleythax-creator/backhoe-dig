@@ -172,6 +172,8 @@ float vhN(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);vec4 h=fract(sin(ve
   function bring(groups,done){for(const g of groups)g.visible=true;const hold=new T.Group();hold.name='Victorian house';for(const g of groups)hold.add(g);const t0=performance.now();
     root.updateMatrixWorld(true);hold.matrix.copy(root.matrixWorld);hold.matrixAutoUpdate=false;hold.updateMatrixWorld(true);
     const look=R=>{if(warmPend(hold)===2&&performance.now()-t0<60000)return setTimeout(look,250,R);
+      // (behind the loading cover the near world's step draws it, unless that is under way already)
+      if(!loadLate()){for(const g of groups){g.visible=false;root.add(g)}return done()}
       const all=[];for(const g of groups){g.visible=false;root.add(g);g.traverse(o=>{if(o.isMesh)all.push([g,o])})}S.ahead={all,done,R}};
     warmSlow(hold,'Victorian house',()=>away()<100,true).then(look,()=>look())}
   // (each part is drawn once in a 16 by 16 corner of the picture, one new shader at a time (aheadStep, main.js): what counts is that the card has seen it)
@@ -188,7 +190,7 @@ float vhN(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);vec4 h=fract(sin(ve
     if(S.step===0&&d<300)run(async()=>{await mark('light',lightLoad);await mark('walls',buildHouse);await mark('pictures',picsIn);
       // (its outside shows as soon as that is ready: the rooms are only seen from close by, and waiting for them kept the house away 10 to 17 s longer)
       for(const g of [[part.out,part.leaves],[part.f0],[part.f1],[part.f2]]){await ready(g);for(const x of g)S.in.add(x)}},1);
-    else if(S.step===1&&d<130)run(async()=>{await mark('furniture',buildThings);await mark('furniture pictures',picsIn);for(const g of [[part.t0],[part.t1],[part.t2,part.tout]])await ready(g)},2)}
+    else if(S.step===1&&d<(LOADP.done?130:200))run(async()=>{await mark('furniture',buildThings);await mark('furniture pictures',picsIn);for(const g of [[part.t0],[part.t1],[part.t2,part.tout]])await ready(g)},2)}
   // ---------- each frame ----------
   const V=new T.Vector3(),W=new T.Vector3(),inv=new T.Matrix4();let mixT=0;
   // the lamps by the clock: lit from dusk, most put out for the night, a low light by day
@@ -222,13 +224,16 @@ float vhN(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);vec4 h=fract(sin(ve
   // from there or anywhere else loading never touches it)
   const NIGH=55;
   const away=()=>{const c=camera.position,f=p=>Math.hypot(p.x-VIC_YARD.x,p.z-VIC_YARD.z);return LOADP.done?f(c):Math.min(f(c),wk.inside?1e9:f(wk))};
+  // (v671: and from anywhere within 300 m, not on a phone, where the start at the marina is: made in play, its first drawing froze the
+  // owner's PC up to 5.5 s, a rest before it or not, v668 rows 1028 and 1030. main.js loadMade waits for it, a little)
+  const making=()=>{const d=away();return !LOADP.done&&d<300&&S.err<3&&S.step<(d<200?2:1)};
   function wait(){return S.step<2&&S.err<3&&!document.hidden&&away()<NIGH}
-  function tick(dt){const c=camera.position,d=away();if(!LOADP.done&&(d>=NIGH||!LOADP.gameT))return;load(d);// (behind the cover it draws only once the game's own shaders are through, main.js loadHold)
-    if(S.ahead){if(!loadHold())drawAhead();if(!S.in.size)return}
+  function tick(dt){const c=camera.position,d=away();if(!LOADP.done&&(d>=(PHONE?NIGH:300)||!LOADP.gameT))return;load(d);// (behind the cover it draws only once the game's own shaders are through, main.js loadHold)
+    if(S.ahead){if(!loadHold()&&(LOADP.done||warmFar.done))drawAhead();if(!S.in.size)return}
     if(!S.in.size)return;root.visible=d<420;if(!root.visible)return;
     root.updateMatrixWorld();inv.copy(root.matrixWorld).invert();U.uVhM.value.copy(inv);V.copy(c).applyMatrix4(inv);
     const w=lampWant();L.lamp+=(w-L.lamp)*Math.min(1,dt*1.2);if(Math.abs(w-L.lamp)<.01)L.lamp=w;U.uVhL.value=L.lamp*(TU.vicLamp??1);
     if(L.at>=0)mixGo(2.5);else if((mixT-=dt)<0){mixT=d<60?.5:3;mixWant();if(far(L.want,L.w)>.03)mixStart()}
     if(S.cast)S.cast.castShadow=d<110;for(const k of ['out'])part[k].visible=true;shown();if(d<60){doorTick(dt);cedarArt.FU.uT.value=(cedarArt.FU.uT.value+dt)%600}}
-  return {tick,use,wait,root,get step(){return S.step},S,L,U,part,doors,mats,
+  return {tick,use,wait,making,root,get step(){return S.step},S,L,U,part,doors,mats,
     /** the world place of a point of the house (tests) */at:(x,y,z)=>new T.Vector3(x,y,z).applyMatrix4(root.matrixWorld)}})();

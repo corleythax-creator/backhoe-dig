@@ -323,7 +323,7 @@ function rcWarm(){rcLights();const g=new THREE.BoxGeometry(1,1,1),a=new THREE.Me
   // built against the real scene (its fog and lights are part of the shader's key), not drawn: the browser builds them in the background
   try{renderer.setRenderTarget(rcRT);renderer.compile(h,rcCam,scene)}catch(e){}
   finally{renderer.setRenderTarget(rt);g.dispose();q.dispose();b.dispose();c.dispose()}}
-function rainCover(){if(!(rsMesh||rainLines&&!rainLines.userData.off))return;if(!LOADP.done&&typeof shBld==='function'&&shBld())return;const now=performance.now(),due=rsMesh&&now>=rcNext;
+function rainCover(){if(!(rsMesh||rainLines&&!rainLines.userData.off)||gfxHold.dark)return;if(!LOADP.done&&typeof shBld==='function'&&shBld())return;const now=performance.now(),due=rsMesh&&now>=rcNext;
   // the cover map is redrawn every third frame (and when it is read): it is fixed to the ground, so it only has to keep
   // up with where you are
   if(weather.r>0.03&&!due&&++rcSkip%3)return;

@@ -478,7 +478,7 @@ function gunCamFx(dt){if(gun.cp<1e-4&&gun.sh<1e-3&&Math.abs(gun.cy)<1e-4)return;
 // the flash's light: a warm point light at the muzzle for a frame or two, on High and Ultra graphics (a light more for
 // every material to shade, so not on Low and Medium; it joins and leaves the scene when the setting changes)
 const gunFlashL=new THREE.PointLight(0xffb060,0,9,2);gunFlashL.castShadow=false;gunFlashL.userData.flash=1;
-function gunLightTick(dt){const want=!!(gfxCur&&gfxCur.pbr);if(want!==!!gunFlashL.parent){if(want)scene.add(gunFlashL);else scene.remove(gunFlashL)}
+function gunLightTick(dt){const want=gfxShape?gfxShape.gun:!!(gfxCur&&gfxCur.pbr);if(want!==!!gunFlashL.parent){if(want)scene.add(gunFlashL);else scene.remove(gunFlashL)}
   gun.ft+=dt;if(gunFlashL.parent)gunFlashL.intensity=gunFlashL.intensity>0.05&&gun.ft<0.08?gunFlashL.intensity*Math.exp(-dt*45):0}
 // the empty cases: brass (pistol, rifle, carbine) and the shotgun's red hulls with brass heads, thrown out to his right
 // as each shot goes (the shotgun's at the pump, the rifle's at the bolt), tumbling, bouncing with a tink and lying where
@@ -576,7 +576,7 @@ function gunCopSpawn(){for(let i=0;i<30;i++){const a=Math.random()*6.283,r=40+Ma
     const yw=Math.atan2(wk.x-x,wk.z-z)+Math.PI/2*(Math.random()<0.5?1:-1);gunPoliceCar(x,z,yw);
     for(const sd of [-1,1]){const ox=x+Math.cos(yw)*1.6*sd,oz=z-Math.sin(yw)*1.6*sd;if(gun.cops.filter(p=>!p.dead).length<gunStars()*2)gunCopMake(ox,oz)}return}}
 function gunCopMake(x,z){const p=tfPerson({x,z,cop:1}),id=GUN_COPC[(Math.random()*GUN_COPC.length)|0],ci=tf.chars.findIndex(c=>c.id===id);
-  if(ci>=0){tf.use[p.ci]--;p.ci=ci;p.body=id;tf.use[ci]++;tfTwin(p)}
+  if(ci>=0&&!tfOff(ci)){tf.use[p.ci]--;p.ci=ci;p.body=id;tf.use[ci]++;tfTwin(p)}
   Object.assign(p,{w:null,path:null,vt:0,spd:0,amp:0,flee:0,cd:0.8+Math.random(),aim:0,los:false,losT:0,hpMax:TU.gunHp*1.4,hp:TU.gunHp*1.4});p.y=surfAt(x,z)+tfLift(x,z);
   if(gunM.pistol.ready){const g=gunM.pistol.clone(true);g.visible=true;g.matrixAutoUpdate=false;scene.add(g);p.gun=g}gun.cops.push(p)}
 // the patrol car: a town sedan in police black with a light bar (red and blue, flashing), parked where it pulled up;

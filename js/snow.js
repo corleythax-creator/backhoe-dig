@@ -49,7 +49,10 @@ function snPatch(m,k){if(!m||!(m.isMeshStandardMaterial||m.isMeshPhongMaterial||
   m.userData.snP=1;const K={value:k==null||SN_DRY.test(m.name||'')||m.transparent?0:k};Object.defineProperty(m.userData,'snK',{value:K,enumerable:false});
   // the program's key: what it was (its own patches' code) and this one's, so it never shares a program it should not
   const key=m.customProgramCacheKey()+'|sn',old=m.onBeforeCompile;m.onBeforeCompile=function(sh,r){if(old)old.call(this,sh,r);if(sh.fragmentShader.includes('uniform float uSnK;'))return;
-    Object.assign(sh.uniforms,SEASON_U);sh.uniforms.uSnK=K;const head=(sh.fragmentShader.includes('uniform vec4 uSeason;')?'':'uniform vec4 uSeason;\n')+(sh.fragmentShader.includes('uniform float uSnSp;')?'':'uniform float uSnSp;\n');
+    Object.assign(sh.uniforms,SEASON_U);sh.uniforms.uSnK=K;
+    // (declared at the very top, and any other patch's own line taken out: the shop windows' stands inside their #ifdef, so with the
+    // rooms behind the glass off, going down to Low, the shader did not build)
+    const head='uniform vec4 uSeason;\nuniform float uSnSp;\n';sh.fragmentShader=sh.fragmentShader.replaceAll('uniform vec4 uSeason;','').replaceAll('uniform float uSnSp;','');
     sh.fragmentShader=head+'uniform float uSnK;\n'+SNOW_VN+sh.fragmentShader.replace('#include <emissivemap_fragment>',SNOW_GLSL+'#include <emissivemap_fragment>')};
   m.customProgramCacheKey=()=>key;m.needsUpdate=true;return m}
 // the plough's piles along the curbs: lumpy mounds every few metres, as tall as the pack allows
