@@ -1,141 +1,22 @@
 {
  "people": [
   {
-   "id": "island_cal_f",
-   "file": "island_cal_f.glb",
-   "bytes": 335764,
-   "height": 1.64,
-   "lods": {
-    "hi": {
-     "tris": 12748,
-     "verts": 7884
-    },
-    "md": {
-     "tris": 3973,
-     "verts": 2839
-    },
-    "lo": {
-     "tris": 1591,
-     "verts": 1278
-    }
-   },
-   "gender": 0,
-   "age": 38,
-   "tags": [
-    "island",
-    "town"
-   ],
-   "name": "cal_f",
-   "mind": {
-    "name": "Callie",
-    "traits": [
-     "cheerful",
-     "chatty",
-     "warm"
-    ],
-    "mood": "happy",
-    "about": "Thirty-eight, Cal's wife, who runs the shop's register and its gossip in equal measure.",
-    "voice": "friendly and fast, laughs easily",
-    "smarts": 3,
-    "knack": "people",
-    "values": [
-     "family",
-     "fun",
-     "loyalty"
-    ],
-    "likes": [
-     "food",
-     "sea",
-     "movies"
-    ],
-    "job": "shopkeeper",
-    "from": "Biloxi",
-    "goal": "take Cal on a real honeymoon, finally",
-    "worry": "tourist season drying up"
-   },
-   "ultra": {
-    "file": "people/island_cal_f.ultra.1effd80a98.glb",
-    "bytes": 1478252,
-    "tris": 105660,
-    "verts": 56281
-   },
-   "kind": "human",
-   "bind_box": {
-    "min": [
-     -0.512,
-     -0.018,
-     -0.109
-    ],
-    "max": [
-     0.512,
-     1.652,
-     0.319
-    ]
-   }
-  },
-  {
-   "id": "island_cal_k",
-   "file": "island_cal_k.glb",
-   "bytes": 393916,
-   "height": 1.38,
-   "lods": {
-    "hi": {
-     "tris": 9852,
-     "verts": 8457
-    },
-    "md": {
-     "tris": 4078,
-     "verts": 3877
-    },
-    "lo": {
-     "tris": 1687,
-     "verts": 1896
-    }
-   },
-   "gender": 1,
-   "age": 10,
-   "tags": [
-    "island",
-    "town"
-   ],
-   "name": "cal_k",
-   "ultra": {
-    "file": "people/island_cal_k.ultra.820380ba74.glb",
-    "bytes": 1731532,
-    "tris": 148054,
-    "verts": 84314
-   },
-   "kind": "human",
-   "bind_box": {
-    "min": [
-     -0.432,
-     -0.011,
-     -0.126
-    ],
-    "max": [
-     0.432,
-     1.402,
-     0.284
-    ]
-   }
-  },
-  {
    "id": "island_cal_m",
    "file": "island_cal_m.glb",
-   "bytes": 353284,
+   "bytes": 390432,
    "height": 1.78,
    "lods": {
     "hi": {
-     "tris": 10563,
-     "verts": 6869
+     "tris": 10187,
+     "verts": 6620
     },
     "md": {
-     "tris": 3792,
-     "verts": 2923
+     "tris": 5744,
+     "verts": 4077
     },
     "lo": {
-     "tris": 1554,
-     "verts": 1380
+     "tris": 2525,
+     "verts": 2005
     }
    },
    "gender": 1,
@@ -173,10 +54,10 @@
     "worry": "a hurricane season like the bad one"
    },
    "ultra": {
-    "file": "people/island_cal_m.ultra.b1f8bee700.glb",
-    "bytes": 1601584,
-    "tris": 105082,
-    "verts": 55924
+    "file": "people/island_cal_m.ultra.838e9ef2eb.glb",
+    "bytes": 1647564,
+    "tris": 104714,
+    "verts": 55680
    },
    "kind": "human",
    "bind_box": {
@@ -193,1704 +74,141 @@
    }
   },
   {
-   "id": "island_f15_pack",
-   "file": "island_f15_pack.glb",
-   "bytes": 403820,
-   "height": 1.6,
+   "id": "island_cal_f",
+   "file": "island_cal_f.glb",
+   "bytes": 362904,
+   "height": 1.64,
    "lods": {
     "hi": {
-     "tris": 12128,
-     "verts": 8547
+     "tris": 12378,
+     "verts": 7638
     },
     "md": {
-     "tris": 4050,
-     "verts": 3252
+     "tris": 5841,
+     "verts": 3904
     },
     "lo": {
-     "tris": 1713,
-     "verts": 1521
+     "tris": 2516,
+     "verts": 1832
     }
    },
    "gender": 0,
-   "age": 15,
+   "age": 38,
    "tags": [
     "island",
     "town"
    ],
-   "name": "f15_pack",
-   "ultra": {
-    "file": "people/island_f15_pack.ultra.28ee92e9e0.glb",
-    "bytes": 1566120,
-    "tris": 104932,
-    "verts": 57805
-   },
-   "kind": "human",
-   "bind_box": {
-    "min": [
-     -0.521,
-     -0.022,
-     -0.149
-    ],
-    "max": [
-     0.52,
-     1.663,
-     0.315
-    ]
-   }
-  },
-  {
-   "id": "island_f16_teen",
-   "file": "island_f16_teen.glb",
-   "bytes": 467880,
-   "height": 1.63,
-   "lods": {
-    "hi": {
-     "tris": 13493,
-     "verts": 11214
-    },
-    "md": {
-     "tris": 4863,
-     "verts": 4112
-    },
-    "lo": {
-     "tris": 2547,
-     "verts": 2369
-    }
-   },
-   "gender": 0,
-   "age": 16,
-   "tags": [
-    "island",
-    "town"
-   ],
-   "name": "f16_teen",
-   "ultra": {
-    "file": "people/island_f16_teen.ultra.ee45e43979.glb",
-    "bytes": 1707616,
-    "tris": 123904,
-    "verts": 72067
-   },
-   "kind": "human",
-   "bind_box": {
-    "min": [
-     -0.502,
-     -0.023,
-     -0.144
-    ],
-    "max": [
-     0.502,
-     1.655,
-     0.317
-    ]
-   }
-  },
-  {
-   "id": "island_f25_capri",
-   "file": "island_f25_capri.glb",
-   "bytes": 320012,
-   "height": 1.68,
-   "lods": {
-    "hi": {
-     "tris": 12806,
-     "verts": 8069
-    },
-    "md": {
-     "tris": 3937,
-     "verts": 2937
-    },
-    "lo": {
-     "tris": 1546,
-     "verts": 1346
-    }
-   },
-   "gender": 0,
-   "age": 25,
-   "tags": [
-    "island",
-    "town"
-   ],
-   "name": "f25_capri",
+   "name": "cal_f",
    "mind": {
-    "name": "Amber",
+    "name": "Callie",
     "traits": [
+     "cheerful",
      "chatty",
-     "cheerful",
-     "curious"
-    ],
-    "mood": "happy",
-    "about": "Twenty-five, a waitress at the seafood shack who is saving up to move to New Orleans.",
-    "voice": "friendly, fast, says y'all a lot",
-    "smarts": 2,
-    "knack": "people",
-    "values": [
-     "adventure",
-     "freedom",
-     "fun"
-    ],
-    "likes": [
-     "music",
-     "food",
-     "travel"
-    ],
-    "job": "waitress",
-    "from": "the island",
-    "goal": "move to New Orleans",
-    "worry": "never getting off the island"
-   },
-   "ultra": {
-    "file": "people/island_f25_capri.ultra.b96eb9b6f4.glb",
-    "bytes": 1286652,
-    "tris": 111020,
-    "verts": 59232
-   },
-   "kind": "human",
-   "bind_box": {
-    "min": [
-     -0.508,
-     -0.019,
-     -0.111
-    ],
-    "max": [
-     0.508,
-     1.693,
-     0.305
-    ]
-   }
-  },
-  {
-   "id": "island_f25_pink",
-   "file": "island_f25_pink.glb",
-   "bytes": 380700,
-   "height": 1.6,
-   "lods": {
-    "hi": {
-     "tris": 13321,
-     "verts": 9191
-    },
-    "md": {
-     "tris": 4001,
-     "verts": 2998
-    },
-    "lo": {
-     "tris": 1622,
-     "verts": 1411
-    }
-   },
-   "gender": 0,
-   "age": 25,
-   "tags": [
-    "island",
-    "town"
-   ],
-   "name": "f25_pink",
-   "mind": {
-    "name": "Destiny",
-    "traits": [
-     "silly",
-     "cheerful",
-     "dreamy"
-    ],
-    "mood": "playful",
-    "about": "Twenty-five, works at the ice cream stand and wants to be a singer.",
-    "voice": "bouncy, hums between sentences",
-    "smarts": 2,
-    "knack": "creative",
-    "values": [
-     "fun",
-     "freedom",
-     "adventure"
-    ],
-    "likes": [
-     "music",
-     "movies",
-     "art"
-    ],
-    "job": "ice cream server",
-    "from": "the island",
-    "goal": "sing on a real stage",
-    "worry": "being told she isn't good enough"
-   },
-   "ultra": {
-    "file": "people/island_f25_pink.ultra.42dbb58d98.glb",
-    "bytes": 1493876,
-    "tris": 99492,
-    "verts": 54334
-   },
-   "kind": "human",
-   "bind_box": {
-    "min": [
-     -0.489,
-     -0.021,
-     -0.105
-    ],
-    "max": [
-     0.489,
-     1.611,
-     0.295
-    ]
-   }
-  },
-  {
-   "id": "island_f28_maroon",
-   "file": "island_f28_maroon.glb",
-   "bytes": 356896,
-   "height": 1.66,
-   "lods": {
-    "hi": {
-     "tris": 13420,
-     "verts": 9379
-    },
-    "md": {
-     "tris": 3961,
-     "verts": 3005
-    },
-    "lo": {
-     "tris": 1551,
-     "verts": 1325
-    }
-   },
-   "gender": 0,
-   "age": 28,
-   "tags": [
-    "island",
-    "town"
-   ],
-   "name": "f28_maroon",
-   "mind": {
-    "name": "Lacey",
-    "traits": [
-     "witty",
-     "sarcastic",
      "warm"
     ],
-    "mood": "playful",
-    "about": "Twenty-eight, a bartender back on the island after a few years in Memphis, unimpressed by tourists.",
-    "voice": "quick, teasing, a smoky laugh",
-    "smarts": 4,
-    "knack": "street",
-    "values": [
-     "independence",
-     "honesty",
-     "fun"
-    ],
-    "likes": [
-     "music",
-     "movies",
-     "food"
-    ],
-    "job": "bartender",
-    "from": "the island",
-    "goal": "open her own bar, with no tourists",
-    "worry": "ending up stuck here for good"
-   },
-   "ultra": {
-    "file": "people/island_f28_maroon.ultra.91ff159ee6.glb",
-    "bytes": 1421912,
-    "tris": 106556,
-    "verts": 57885
-   },
-   "kind": "human",
-   "bind_box": {
-    "min": [
-     -0.505,
-     -0.019,
-     -0.108
-    ],
-    "max": [
-     0.505,
-     1.673,
-     0.308
-    ]
-   }
-  },
-  {
-   "id": "island_f30_jog",
-   "file": "island_f30_jog.glb",
-   "bytes": 431576,
-   "height": 1.62,
-   "lods": {
-    "hi": {
-     "tris": 12697,
-     "verts": 9966
-    },
-    "md": {
-     "tris": 4363,
-     "verts": 3926
-    },
-    "lo": {
-     "tris": 1689,
-     "verts": 1835
-    }
-   },
-   "gender": 0,
-   "age": 30,
-   "tags": [
-    "island",
-    "town"
-   ],
-   "name": "f30_jog",
-   "mind": {
-    "name": "Megan",
-    "traits": [
-     "bold",
-     "cheerful",
-     "practical"
-    ],
     "mood": "happy",
-    "about": "Thirty, a physical therapist who runs the seawall every morning before work.",
-    "voice": "brisk, upbeat, a bit out of breath",
-    "smarts": 4,
+    "about": "Thirty-eight, Cal's wife, who runs the shop's register and its gossip in equal measure.",
+    "voice": "friendly and fast, laughs easily",
+    "smarts": 3,
     "knack": "people",
     "values": [
-     "ambition",
+     "family",
      "fun",
-     "independence"
+     "loyalty"
     ],
     "likes": [
-     "sport",
      "food",
-     "travel"
+     "sea",
+     "movies"
     ],
-    "job": "physical therapist",
-    "from": "Mobile",
-    "goal": "run the Boston Marathon",
-    "worry": "her patients giving up on their exercises"
+    "job": "shopkeeper",
+    "from": "Biloxi",
+    "goal": "take Cal on a real honeymoon, finally",
+    "worry": "tourist season drying up"
    },
    "ultra": {
-    "file": "people/island_f30_jog.ultra.08cf984af7.glb",
-    "bytes": 1605784,
-    "tris": 118130,
-    "verts": 66866
+    "file": "people/island_cal_f.ultra.d2432d265a.glb",
+    "bytes": 1471540,
+    "tris": 105292,
+    "verts": 56037
    },
    "kind": "human",
    "bind_box": {
     "min": [
-     -0.493,
-     -0.022,
-     -0.13
-    ],
-    "max": [
-     0.493,
-     1.645,
-     0.305
-    ]
-   }
-  },
-  {
-   "id": "island_f35_denim",
-   "file": "island_f35_denim.glb",
-   "bytes": 322460,
-   "height": 1.7,
-   "lods": {
-    "hi": {
-     "tris": 13336,
-     "verts": 8310
-    },
-    "md": {
-     "tris": 4069,
-     "verts": 2900
-    },
-    "lo": {
-     "tris": 1624,
-     "verts": 1308
-    }
-   },
-   "gender": 0,
-   "age": 35,
-   "tags": [
-    "island",
-    "town"
-   ],
-   "name": "f35_denim",
-   "mind": {
-    "name": "Jolene",
-    "traits": [
-     "bold",
-     "practical",
-     "witty"
-    ],
-    "mood": "calm",
-    "about": "Thirty-five, runs the island's only hardware store and can tell you which bolt you need.",
-    "voice": "straight talking, a quick grin",
-    "smarts": 4,
-    "knack": "hands",
-    "values": [
-     "independence",
-     "honesty",
-     "fairness"
-    ],
-    "likes": [
-     "work",
-     "cars",
-     "garden"
-    ],
-    "job": "hardware store owner",
-    "from": "the island",
-    "goal": "keep the store open another twenty years",
-    "worry": "the big box store on the mainland"
-   },
-   "ultra": {
-    "file": "people/island_f35_denim.ultra.1e8e39d040.glb",
-    "bytes": 1444036,
-    "tris": 127432,
-    "verts": 67480
-   },
-   "kind": "human",
-   "bind_box": {
-    "min": [
-     -0.522,
+     -0.512,
      -0.018,
-     -0.116
+     -0.109
     ],
     "max": [
-     0.522,
-     1.766,
-     0.326
+     0.512,
+     1.652,
+     0.319
     ]
    }
   },
   {
-   "id": "island_f45_mom",
-   "file": "island_f45_mom.glb",
-   "bytes": 347480,
-   "height": 1.63,
+   "id": "island_cal_k",
+   "file": "island_cal_k.glb",
+   "bytes": 442020,
+   "height": 1.38,
    "lods": {
     "hi": {
-     "tris": 12529,
-     "verts": 8485
+     "tris": 9930,
+     "verts": 8570
     },
     "md": {
-     "tris": 4174,
-     "verts": 3268
+     "tris": 5803,
+     "verts": 5299
     },
     "lo": {
-     "tris": 1689,
-     "verts": 1513
-    }
-   },
-   "gender": 0,
-   "age": 45,
-   "tags": [
-    "island",
-    "town"
-   ],
-   "name": "f45_mom",
-   "mind": {
-    "name": "Heather",
-    "traits": [
-     "practical",
-     "warm",
-     "nervous"
-    ],
-    "mood": "tired",
-    "about": "Forty-five, a mother of three teenagers who is always on her way to pick someone up.",
-    "voice": "hurried, warm, distracted",
-    "smarts": 3,
-    "knack": "people",
-    "values": [
-     "family",
-     "comfort",
-     "kindness"
-    ],
-    "likes": [
-     "food",
-     "movies",
-     "garden"
-    ],
-    "job": "stay-at-home mom",
-    "from": "Ocean Springs",
-    "goal": "get all three teenagers through school",
-    "worry": "one of them on the road at night"
-   },
-   "ultra": {
-    "file": "people/island_f45_mom.ultra.d70d55c169.glb",
-    "bytes": 1332592,
-    "tris": 109024,
-    "verts": 59642
-   },
-   "kind": "human",
-   "bind_box": {
-    "min": [
-     -0.501,
-     -0.022,
-     -0.124
-    ],
-    "max": [
-     0.501,
-     1.638,
-     0.326
-    ]
-   }
-  },
-  {
-   "id": "island_f50_scrubs",
-   "file": "island_f50_scrubs.glb",
-   "bytes": 371508,
-   "height": 1.65,
-   "lods": {
-    "hi": {
-     "tris": 13796,
-     "verts": 9179
-    },
-    "md": {
-     "tris": 4137,
-     "verts": 3326
-    },
-    "lo": {
-     "tris": 1740,
-     "verts": 1616
-    }
-   },
-   "gender": 0,
-   "age": 52,
-   "tags": [
-    "island",
-    "town"
-   ],
-   "name": "f50_scrubs",
-   "mind": {
-    "name": "Denise",
-    "traits": [
-     "kind",
-     "practical",
-     "dry"
-    ],
-    "mood": "tired",
-    "about": "Fifty-two, the night nurse at the island clinic, heading home after a twelve-hour shift.",
-    "voice": "soft, weary, kind",
-    "smarts": 4,
-    "knack": "people",
-    "values": [
-     "kindness",
-     "honesty",
-     "comfort"
-    ],
-    "likes": [
-     "coffee",
-     "books",
-     "garden"
-    ],
-    "job": "night nurse",
-    "from": "Pascagoula",
-    "goal": "sleep through a whole night",
-    "worry": "a bad case coming in when she's alone"
-   },
-   "ultra": {
-    "file": "people/island_f50_scrubs.ultra.dd8652b6c5.glb",
-    "bytes": 1390512,
-    "tris": 111640,
-    "verts": 61433
-   },
-   "kind": "human",
-   "bind_box": {
-    "min": [
-     -0.521,
-     -0.019,
-     -0.123
-    ],
-    "max": [
-     0.521,
-     1.665,
-     0.338
-    ]
-   }
-  },
-  {
-   "id": "island_f55_teal",
-   "file": "island_f55_teal.glb",
-   "bytes": 342976,
-   "height": 1.6,
-   "lods": {
-    "hi": {
-     "tris": 12816,
-     "verts": 8247
-    },
-    "md": {
-     "tris": 4025,
-     "verts": 2992
-    },
-    "lo": {
-     "tris": 1593,
-     "verts": 1337
-    }
-   },
-   "gender": 0,
-   "age": 55,
-   "tags": [
-    "island",
-    "town"
-   ],
-   "name": "f55_teal",
-   "mind": {
-    "name": "Rosalind",
-    "traits": [
-     "dreamy",
-     "kind",
-     "worldly"
-    ],
-    "mood": "calm",
-    "about": "Fifty-five, a painter who sells seascapes from her porch and talks about the light.",
-    "voice": "soft, lyrical, a little vague",
-    "smarts": 4,
-    "knack": "creative",
-    "values": [
-     "beauty",
-     "freedom",
-     "kindness"
-    ],
-    "likes": [
-     "art",
-     "sea",
-     "stars"
-    ],
-    "job": "painter",
-    "from": "New Orleans",
-    "goal": "have a show in a real gallery",
-    "worry": "losing her eyesight"
-   },
-   "ultra": {
-    "file": "people/island_f55_teal.ultra.9859895ecd.glb",
-    "bytes": 1446356,
-    "tris": 102936,
-    "verts": 55231
-   },
-   "kind": "human",
-   "bind_box": {
-    "min": [
-     -0.493,
-     -0.019,
-     -0.107
-    ],
-    "max": [
-     0.493,
-     1.607,
-     0.327
-    ]
-   }
-  },
-  {
-   "id": "island_f70_cardigan",
-   "file": "island_f70_cardigan.glb",
-   "bytes": 322688,
-   "height": 1.6,
-   "lods": {
-    "hi": {
-     "tris": 13011,
-     "verts": 8073
-    },
-    "md": {
-     "tris": 4035,
-     "verts": 3033
-    },
-    "lo": {
-     "tris": 1527,
-     "verts": 1336
-    }
-   },
-   "gender": 0,
-   "age": 72,
-   "tags": [
-    "island",
-    "town"
-   ],
-   "name": "f70_cardigan",
-   "mind": {
-    "name": "Miss Evelyn",
-    "traits": [
-     "warm",
-     "worldly",
-     "curious"
-    ],
-    "mood": "happy",
-    "about": "Seventy-two, a retired schoolteacher who taught half the island to read and still corrects their grammar.",
-    "voice": "precise, sweet, old Southern charm",
-    "smarts": 5,
-    "knack": "book",
-    "values": [
-     "knowledge",
-     "kindness",
-     "tradition"
-    ],
-    "likes": [
-     "books",
-     "history",
-     "garden"
-    ],
-    "job": "retired schoolteacher",
-    "from": "the island",
-    "goal": "teach one more child to love reading",
-    "worry": "nobody reading proper books anymore"
-   },
-   "ultra": {
-    "file": "people/island_f70_cardigan.ultra.64944f02d0.glb",
-    "bytes": 1248460,
-    "tris": 107092,
-    "verts": 57178
-   },
-   "kind": "human",
-   "bind_box": {
-    "min": [
-     -0.509,
-     -0.02,
-     -0.116
-    ],
-    "max": [
-     0.509,
-     1.612,
-     0.357
-    ]
-   }
-  },
-  {
-   "id": "island_f80_jacket",
-   "file": "island_f80_jacket.glb",
-   "bytes": 331084,
-   "height": 1.58,
-   "lods": {
-    "hi": {
-     "tris": 13169,
-     "verts": 8510
-    },
-    "md": {
-     "tris": 4069,
-     "verts": 3180
-    },
-    "lo": {
-     "tris": 1727,
-     "verts": 1538
-    }
-   },
-   "gender": 0,
-   "age": 80,
-   "tags": [
-    "island",
-    "town"
-   ],
-   "name": "f80_jacket",
-   "mind": {
-    "name": "Mrs. Pearl Dubois",
-    "traits": [
-     "proud",
-     "worldly",
-     "grumpy"
-    ],
-    "mood": "thoughtful",
-    "about": "Eighty, has lived through six hurricanes on the island and will not hear of leaving.",
-    "voice": "firm, old Cajun-tinged accent, no nonsense",
-    "smarts": 4,
-    "knack": "street",
-    "values": [
-     "tradition",
-     "independence",
-     "family"
-    ],
-    "likes": [
-     "history",
-     "weather",
-     "garden"
-    ],
-    "job": "retired",
-    "from": "the island",
-    "goal": "die in her own house on her own island",
-    "worry": "her children making her move"
-   },
-   "ultra": {
-    "file": "people/island_f80_jacket.ultra.84f587cb91.glb",
-    "bytes": 1327656,
-    "tris": 115588,
-    "verts": 62698
-   },
-   "kind": "human",
-   "bind_box": {
-    "min": [
-     -0.495,
-     -0.02,
-     -0.125
-    ],
-    "max": [
-     0.495,
-     1.592,
-     0.36
-    ]
-   }
-  },
-  {
-   "id": "island_k7_boy",
-   "file": "island_k7_boy.glb",
-   "bytes": 405044,
-   "height": 1.22,
-   "lods": {
-    "hi": {
-     "tris": 10997,
-     "verts": 9116
-    },
-    "md": {
-     "tris": 3991,
-     "verts": 3757
-    },
-    "lo": {
-     "tris": 1615,
-     "verts": 1794
+     "tris": 2743,
+     "verts": 2909
     }
    },
    "gender": 1,
-   "age": 7,
+   "age": 10,
    "tags": [
     "island",
     "town"
    ],
-   "name": "k7_boy",
+   "name": "cal_k",
    "ultra": {
-    "file": "people/island_k7_boy.ultra.6afaa50ce2.glb",
-    "bytes": 1683984,
-    "tris": 143098,
-    "verts": 81920
+    "file": "people/island_cal_k.ultra.2ce4bb1eae.glb",
+    "bytes": 1756588,
+    "tris": 151014,
+    "verts": 86066
    },
    "kind": "human",
    "bind_box": {
     "min": [
-     -0.399,
-     -0.013,
-     -0.131
-    ],
-    "max": [
-     0.399,
-     1.288,
-     0.26
-    ]
-   }
-  },
-  {
-   "id": "island_k8_girl",
-   "file": "island_k8_girl.glb",
-   "bytes": 433680,
-   "height": 1.28,
-   "lods": {
-    "hi": {
-     "tris": 13175,
-     "verts": 9693
-    },
-    "md": {
-     "tris": 4097,
-     "verts": 3390
-    },
-    "lo": {
-     "tris": 1777,
-     "verts": 1684
-    }
-   },
-   "gender": 0,
-   "age": 8,
-   "tags": [
-    "island",
-    "town"
-   ],
-   "name": "k8_girl",
-   "ultra": {
-    "file": "people/island_k8_girl.ultra.726f591495.glb",
-    "bytes": 1635332,
-    "tris": 106078,
-    "verts": 59052
-   },
-   "kind": "human",
-   "bind_box": {
-    "min": [
-     -0.422,
-     -0.021,
-     -0.125
-    ],
-    "max": [
-     0.422,
-     1.34,
-     0.262
-    ]
-   }
-  },
-  {
-   "id": "island_k9_girl",
-   "file": "island_k9_girl.glb",
-   "bytes": 400712,
-   "height": 1.33,
-   "lods": {
-    "hi": {
-     "tris": 12085,
-     "verts": 8444
-    },
-    "md": {
-     "tris": 4015,
-     "verts": 3248
-    },
-    "lo": {
-     "tris": 1680,
-     "verts": 1514
-    }
-   },
-   "gender": 0,
-   "age": 9,
-   "tags": [
-    "island",
-    "town"
-   ],
-   "name": "k9_girl",
-   "ultra": {
-    "file": "people/island_k9_girl.ultra.874101149f.glb",
-    "bytes": 1588552,
-    "tris": 109302,
-    "verts": 59969
-   },
-   "kind": "human",
-   "bind_box": {
-    "min": [
-     -0.437,
-     -0.023,
-     -0.141
-    ],
-    "max": [
-     0.437,
-     1.351,
-     0.267
-    ]
-   }
-  },
-  {
-   "id": "island_m14_pack",
-   "file": "island_m14_pack.glb",
-   "bytes": 361280,
-   "height": 1.62,
-   "lods": {
-    "hi": {
-     "tris": 9759,
-     "verts": 6361
-    },
-    "md": {
-     "tris": 3930,
-     "verts": 2852
-    },
-    "lo": {
-     "tris": 1554,
-     "verts": 1290
-    }
-   },
-   "gender": 1,
-   "age": 14,
-   "tags": [
-    "island",
-    "town"
-   ],
-   "name": "m14_pack",
-   "ultra": {
-    "file": "people/island_m14_pack.ultra.a6647eb5fe.glb",
-    "bytes": 1520112,
-    "tris": 93228,
-    "verts": 49798
-   },
-   "kind": "human",
-   "bind_box": {
-    "min": [
-     -0.507,
-     -0.017,
-     -0.119
-    ],
-    "max": [
-     0.507,
-     1.644,
-     0.328
-    ]
-   }
-  },
-  {
-   "id": "island_m15_skate",
-   "file": "island_m15_skate.glb",
-   "bytes": 403820,
-   "height": 1.7,
-   "lods": {
-    "hi": {
-     "tris": 10938,
-     "verts": 8558
-    },
-    "md": {
-     "tris": 4593,
-     "verts": 4098
-    },
-    "lo": {
-     "tris": 1808,
-     "verts": 1937
-    }
-   },
-   "gender": 1,
-   "age": 15,
-   "tags": [
-    "island",
-    "town"
-   ],
-   "name": "m15_skate",
-   "ultra": {
-    "file": "people/island_m15_skate.ultra.c0d853feb4.glb",
-    "bytes": 1713224,
-    "tris": 131684,
-    "verts": 74429
-   },
-   "kind": "human",
-   "bind_box": {
-    "min": [
-     -0.534,
-     -0.014,
-     -0.151
-    ],
-    "max": [
-     0.534,
-     1.726,
-     0.348
-    ]
-   }
-  },
-  {
-   "id": "island_m17_hoops",
-   "file": "island_m17_hoops.glb",
-   "bytes": 404076,
-   "height": 1.83,
-   "lods": {
-    "hi": {
-     "tris": 10869,
-     "verts": 8957
-    },
-    "md": {
-     "tris": 4017,
-     "verts": 3781
-    },
-    "lo": {
-     "tris": 1732,
-     "verts": 1944
-    }
-   },
-   "gender": 1,
-   "age": 17,
-   "tags": [
-    "island",
-    "town"
-   ],
-   "name": "m17_hoops",
-   "ultra": {
-    "file": "people/island_m17_hoops.ultra.e50b39bd4e.glb",
-    "bytes": 1673028,
-    "tris": 138122,
-    "verts": 78402
-   },
-   "kind": "human",
-   "bind_box": {
-    "min": [
-     -0.587,
-     -0.014,
-     -0.156
-    ],
-    "max": [
-     0.587,
-     1.834,
-     0.394
-    ]
-   }
-  },
-  {
-   "id": "island_m25_hoodie",
-   "file": "island_m25_hoodie.glb",
-   "bytes": 358208,
-   "height": 1.8,
-   "lods": {
-    "hi": {
-     "tris": 11496,
-     "verts": 7345
-    },
-    "md": {
-     "tris": 4392,
-     "verts": 3284
-    },
-    "lo": {
-     "tris": 1749,
-     "verts": 1523
-    }
-   },
-   "gender": 1,
-   "age": 25,
-   "tags": [
-    "island",
-    "town"
-   ],
-   "name": "m25_hoodie",
-   "mind": {
-    "name": "Jayden",
-    "traits": [
-     "shy",
-     "dreamy",
-     "curious"
-    ],
-    "mood": "thoughtful",
-    "about": "Twenty-five, works the ferry dock and draws comics in a notebook between boats.",
-    "voice": "mumbles a little, lights up about stories",
-    "smarts": 4,
-    "knack": "creative",
-    "values": [
-     "freedom",
-     "beauty",
-     "independence"
-    ],
-    "likes": [
-     "art",
-     "books",
-     "stars"
-    ],
-    "job": "ferry dock hand",
-    "from": "the island",
-    "goal": "get his comic printed",
-    "worry": "showing anyone his drawings"
-   },
-   "ultra": {
-    "file": "people/island_m25_hoodie.ultra.320c469ee4.glb",
-    "bytes": 1477228,
-    "tris": 99674,
-    "verts": 53201
-   },
-   "kind": "human",
-   "bind_box": {
-    "min": [
-     -0.605,
-     -0.001,
-     -0.122
-    ],
-    "max": [
-     0.605,
-     1.87,
-     0.403
-    ]
-   }
-  },
-  {
-   "id": "island_m30_run",
-   "file": "island_m30_run.glb",
-   "bytes": 396780,
-   "height": 1.78,
-   "lods": {
-    "hi": {
-     "tris": 10580,
-     "verts": 8544
-    },
-    "md": {
-     "tris": 4386,
-     "verts": 3973
-    },
-    "lo": {
-     "tris": 1777,
-     "verts": 1888
-    }
-   },
-   "gender": 1,
-   "age": 30,
-   "tags": [
-    "island",
-    "town"
-   ],
-   "name": "m30_run",
-   "mind": {
-    "name": "Kevin",
-    "traits": [
-     "bold",
-     "cheerful",
-     "serious"
-    ],
-    "mood": "happy",
-    "about": "Thirty, a high school coach training for his first marathon.",
-    "voice": "encouraging, coach voice, pep talks",
-    "smarts": 3,
-    "knack": "people",
-    "values": [
-     "ambition",
-     "loyalty",
-     "fun"
-    ],
-    "likes": [
-     "sport",
-     "food",
-     "music"
-    ],
-    "job": "high school coach",
-    "from": "Gulfport",
-    "goal": "finish his first marathon",
-    "worry": "hitting the wall at mile twenty"
-   },
-   "ultra": {
-    "file": "people/island_m30_run.ultra.9bcfca79e4.glb",
-    "bytes": 1423836,
-    "tris": 99296,
-    "verts": 56558
-   },
-   "kind": "human",
-   "bind_box": {
-    "min": [
-     -0.597,
-     -0.028,
-     -0.149
-    ],
-    "max": [
-     0.597,
-     1.859,
-     0.396
-    ]
-   }
-  },
-  {
-   "id": "island_m30_tee",
-   "file": "island_m30_tee.glb",
-   "bytes": 381540,
-   "height": 1.85,
-   "lods": {
-    "hi": {
-     "tris": 10604,
-     "verts": 8080
-    },
-    "md": {
-     "tris": 4277,
-     "verts": 3674
-    },
-    "lo": {
-     "tris": 1747,
-     "verts": 1720
-    }
-   },
-   "gender": 1,
-   "age": 30,
-   "tags": [
-    "island",
-    "town"
-   ],
-   "name": "m30_tee",
-   "mind": {
-    "name": "Travis",
-    "traits": [
-     "silly",
-     "chatty",
-     "warm"
-    ],
-    "mood": "playful",
-    "about": "Thirty, a charter fishing deckhand who never runs out of fish stories.",
-    "voice": "easy laugh, exaggerates everything",
-    "smarts": 2,
-    "knack": "hands",
-    "values": [
-     "fun",
-     "freedom",
-     "loyalty"
-    ],
-    "likes": [
-     "sea",
-     "animals",
-     "food"
-    ],
-    "job": "charter fishing deckhand",
-    "from": "the island",
-    "goal": "captain his own charter boat",
-    "worry": "a slow season"
-   },
-   "ultra": {
-    "file": "people/island_m30_tee.ultra.5d4f2335fe.glb",
-    "bytes": 1655856,
-    "tris": 126760,
-    "verts": 70028
-   },
-   "kind": "human",
-   "bind_box": {
-    "min": [
-     -0.604,
-     -0.01,
-     -0.15
-    ],
-    "max": [
-     0.604,
-     1.875,
-     0.415
-    ]
-   }
-  },
-  {
-   "id": "island_m35_office",
-   "file": "island_m35_office.glb",
-   "bytes": 336876,
-   "height": 1.74,
-   "lods": {
-    "hi": {
-     "tris": 12793,
-     "verts": 7931
-    },
-    "md": {
-     "tris": 3896,
-     "verts": 2848
-    },
-    "lo": {
-     "tris": 1559,
-     "verts": 1267
-    }
-   },
-   "gender": 1,
-   "age": 35,
-   "tags": [
-    "island",
-    "town"
-   ],
-   "name": "m35_office",
-   "mind": {
-    "name": "Nathan",
-    "traits": [
-     "nervous",
-     "serious",
-     "kind"
-    ],
-    "mood": "thoughtful",
-    "about": "Thirty-five, a bank loan officer on the mainland who commutes by ferry and worries about being late.",
-    "voice": "polite, slightly hurried",
-    "smarts": 4,
-    "knack": "numbers",
-    "values": [
-     "family",
-     "honesty",
-     "comfort"
-    ],
-    "likes": [
-     "work",
-     "coffee",
-     "books"
-    ],
-    "job": "bank loan officer",
-    "from": "Mobile",
-    "goal": "buy a house on the mainland",
-    "worry": "missing the ferry"
-   },
-   "ultra": {
-    "file": "people/island_m35_office.ultra.59e0d81dbb.glb",
-    "bytes": 1522192,
-    "tris": 104594,
-    "verts": 55380
-   },
-   "kind": "human",
-   "bind_box": {
-    "min": [
-     -0.558,
-     -0.017,
-     -0.129
-    ],
-    "max": [
-     0.558,
-     1.756,
-     0.358
-    ]
-   }
-  },
-  {
-   "id": "island_m35_vest",
-   "file": "island_m35_vest.glb",
-   "bytes": 339788,
-   "height": 1.75,
-   "lods": {
-    "hi": {
-     "tris": 12633,
-     "verts": 7640
-    },
-    "md": {
-     "tris": 4433,
-     "verts": 3159
-    },
-    "lo": {
-     "tris": 1761,
-     "verts": 1432
-    }
-   },
-   "gender": 1,
-   "age": 35,
-   "tags": [
-    "island",
-    "town"
-   ],
-   "name": "m35_vest",
-   "mind": {
-    "name": "Brandon",
-    "traits": [
-     "proud",
-     "practical",
-     "bold"
-    ],
-    "mood": "calm",
-    "about": "Thirty-five, a game warden who patrols the marshes and takes poaching personally.",
-    "voice": "confident, outdoorsy, direct",
-    "smarts": 4,
-    "knack": "street",
-    "values": [
-     "fairness",
-     "tradition",
-     "independence"
-    ],
-    "likes": [
-     "animals",
-     "sea",
-     "weather"
-    ],
-    "job": "game warden",
-    "from": "Bay St. Louis",
-    "goal": "catch the poachers working the north marsh",
-    "worry": "the marsh shrinking every year"
-   },
-   "ultra": {
-    "file": "people/island_m35_vest.ultra.69f1755cfa.glb",
-    "bytes": 1514576,
-    "tris": 98876,
-    "verts": 52165
-   },
-   "kind": "human",
-   "bind_box": {
-    "min": [
-     -0.557,
+     -0.432,
      -0.011,
-     -0.113
+     -0.126
     ],
     "max": [
-     0.557,
-     1.758,
-     0.37
-    ]
-   }
-  },
-  {
-   "id": "island_m40_cargo",
-   "file": "island_m40_cargo.glb",
-   "bytes": 397432,
-   "height": 1.79,
-   "lods": {
-    "hi": {
-     "tris": 11873,
-     "verts": 8513
-    },
-    "md": {
-     "tris": 4425,
-     "verts": 3713
-    },
-    "lo": {
-     "tris": 1822,
-     "verts": 1753
-    }
-   },
-   "gender": 1,
-   "age": 44,
-   "tags": [
-    "island",
-    "town"
-   ],
-   "name": "m40_cargo",
-   "mind": {
-    "name": "Wes",
-    "traits": [
-     "practical",
-     "calm",
-     "dry"
-    ],
-    "mood": "calm",
-    "about": "Forty-four, the island's handyman, who can fix anything except his own truck.",
-    "voice": "laconic, practical, a wry grin in his voice",
-    "smarts": 3,
-    "knack": "hands",
-    "values": [
-     "independence",
-     "honesty",
-     "comfort"
-    ],
-    "likes": [
-     "cars",
-     "work",
-     "weather"
-    ],
-    "job": "handyman",
-    "from": "Gulfport",
-    "goal": "get his truck running for good",
-    "worry": "his truck"
-   },
-   "ultra": {
-    "file": "people/island_m40_cargo.ultra.9c79d13909.glb",
-    "bytes": 1609612,
-    "tris": 108420,
-    "verts": 60228
-   },
-   "kind": "human",
-   "bind_box": {
-    "min": [
-     -0.604,
-     -0.011,
-     -0.162
-    ],
-    "max": [
-     0.604,
-     1.865,
-     0.389
-    ]
-   }
-  },
-  {
-   "id": "island_m40_yard",
-   "file": "island_m40_yard.glb",
-   "bytes": 332812,
-   "height": 1.76,
-   "lods": {
-    "hi": {
-     "tris": 11671,
-     "verts": 7056
-    },
-    "md": {
-     "tris": 4451,
-     "verts": 3103
-    },
-    "lo": {
-     "tris": 1770,
-     "verts": 1403
-    }
-   },
-   "gender": 1,
-   "age": 42,
-   "tags": [
-    "island",
-    "town"
-   ],
-   "name": "m40_yard",
-   "mind": {
-    "name": "Bobby",
-    "traits": [
-     "quiet",
-     "kind",
-     "practical"
-    ],
-    "mood": "calm",
-    "about": "Forty-two, mows half the island's lawns and waves at everyone.",
-    "voice": "quiet, friendly, short answers",
-    "smarts": 2,
-    "knack": "hands",
-    "values": [
-     "kindness",
-     "comfort",
-     "loyalty"
-    ],
-    "likes": [
-     "garden",
-     "weather",
-     "cars"
-    ],
-    "job": "groundskeeper",
-    "from": "the island",
-    "goal": "buy a second mower",
-    "worry": "the rain ruining a week of work"
-   },
-   "ultra": {
-    "file": "people/island_m40_yard.ultra.2ada1f7604.glb",
-    "bytes": 1582100,
-    "tris": 99756,
-    "verts": 52439
-   },
-   "kind": "human",
-   "bind_box": {
-    "min": [
-     -0.568,
-     -0.009,
-     -0.119
-    ],
-    "max": [
-     0.568,
-     1.788,
-     0.386
-    ]
-   }
-  },
-  {
-   "id": "island_m50_tie",
-   "file": "island_m50_tie.glb",
-   "bytes": 343176,
-   "height": 1.8,
-   "lods": {
-    "hi": {
-     "tris": 11309,
-     "verts": 7545
-    },
-    "md": {
-     "tris": 3852,
-     "verts": 2892
-    },
-    "lo": {
-     "tris": 1567,
-     "verts": 1329
-    }
-   },
-   "gender": 1,
-   "age": 54,
-   "tags": [
-    "island",
-    "town"
-   ],
-   "name": "m50_tie",
-   "mind": {
-    "name": "Mr. Gaines",
-    "traits": [
-     "serious",
-     "proud",
-     "worldly"
-    ],
-    "mood": "thoughtful",
-    "about": "Fifty-four, the island's lawyer and unofficial mayor, always in a tie even in August.",
-    "voice": "formal, careful, a courtroom pause",
-    "smarts": 5,
-    "knack": "book",
-    "values": [
-     "tradition",
-     "fairness",
-     "ambition"
-    ],
-    "likes": [
-     "history",
-     "books",
-     "work"
-    ],
-    "job": "lawyer",
-    "from": "the island",
-    "goal": "get the island its own bridge",
-    "worry": "the island losing its families to the mainland"
-   },
-   "ultra": {
-    "file": "people/island_m50_tie.ultra.692baa49e6.glb",
-    "bytes": 1351640,
-    "tris": 101540,
-    "verts": 54375
-   },
-   "kind": "human",
-   "bind_box": {
-    "min": [
-     -0.562,
-     -0.021,
-     -0.151
-    ],
-    "max": [
-     0.562,
-     1.807,
-     0.371
+     0.432,
+     1.402,
+     0.284
     ]
    }
   },
   {
    "id": "island_m60_cap",
    "file": "island_m60_cap.glb",
-   "bytes": 376424,
+   "bytes": 406428,
    "height": 1.77,
    "lods": {
     "hi": {
-     "tris": 11946,
-     "verts": 7595
+     "tris": 11576,
+     "verts": 7351
     },
     "md": {
-     "tris": 4295,
-     "verts": 3185
+     "tris": 6243,
+     "verts": 4365
     },
     "lo": {
-     "tris": 1734,
-     "verts": 1467
+     "tris": 2782,
+     "verts": 2243
     }
    },
    "gender": 1,
@@ -1928,10 +246,10 @@
     "worry": "the shrimp not coming back"
    },
    "ultra": {
-    "file": "people/island_m60_cap.ultra.bfed6acdfd.glb",
-    "bytes": 1721208,
-    "tris": 118888,
-    "verts": 62847
+    "file": "people/island_m60_cap.ultra.1dfd2f872d.glb",
+    "bytes": 1722404,
+    "tris": 118518,
+    "verts": 62603
    },
    "kind": "human",
    "bind_box": {
@@ -1948,22 +266,625 @@
    }
   },
   {
+   "id": "island_f50_scrubs",
+   "file": "island_f50_scrubs.glb",
+   "bytes": 394320,
+   "height": 1.65,
+   "lods": {
+    "hi": {
+     "tris": 13527,
+     "verts": 8939
+    },
+    "md": {
+     "tris": 6291,
+     "verts": 4697
+    },
+    "lo": {
+     "tris": 2710,
+     "verts": 2319
+    }
+   },
+   "gender": 0,
+   "age": 52,
+   "tags": [
+    "island",
+    "town"
+   ],
+   "name": "f50_scrubs",
+   "mind": {
+    "name": "Denise",
+    "traits": [
+     "kind",
+     "practical",
+     "dry"
+    ],
+    "mood": "tired",
+    "about": "Fifty-two, the night nurse at the island clinic, heading home after a twelve-hour shift.",
+    "voice": "soft, weary, kind",
+    "smarts": 4,
+    "knack": "people",
+    "values": [
+     "kindness",
+     "honesty",
+     "comfort"
+    ],
+    "likes": [
+     "coffee",
+     "books",
+     "garden"
+    ],
+    "job": "night nurse",
+    "from": "Pascagoula",
+    "goal": "sleep through a whole night",
+    "worry": "a bad case coming in when she's alone"
+   },
+   "ultra": {
+    "file": "people/island_f50_scrubs.ultra.8e32bfa9fe.glb",
+    "bytes": 1461020,
+    "tris": 126880,
+    "verts": 69133
+   },
+   "kind": "human",
+   "bind_box": {
+    "min": [
+     -0.521,
+     -0.019,
+     -0.122
+    ],
+    "max": [
+     0.521,
+     1.665,
+     0.338
+    ]
+   }
+  },
+  {
+   "id": "island_m25_hoodie",
+   "file": "island_m25_hoodie.glb",
+   "bytes": 396576,
+   "height": 1.8,
+   "lods": {
+    "hi": {
+     "tris": 11124,
+     "verts": 7099
+    },
+    "md": {
+     "tris": 6266,
+     "verts": 4336
+    },
+    "lo": {
+     "tris": 2796,
+     "verts": 2170
+    }
+   },
+   "gender": 1,
+   "age": 25,
+   "tags": [
+    "island",
+    "town"
+   ],
+   "name": "m25_hoodie",
+   "mind": {
+    "name": "Jayden",
+    "traits": [
+     "shy",
+     "dreamy",
+     "curious"
+    ],
+    "mood": "thoughtful",
+    "about": "Twenty-five, works the ferry dock and draws comics in a notebook between boats.",
+    "voice": "mumbles a little, lights up about stories",
+    "smarts": 4,
+    "knack": "creative",
+    "values": [
+     "freedom",
+     "beauty",
+     "independence"
+    ],
+    "likes": [
+     "art",
+     "books",
+     "stars"
+    ],
+    "job": "ferry dock hand",
+    "from": "the island",
+    "goal": "get his comic printed",
+    "worry": "showing anyone his drawings"
+   },
+   "ultra": {
+    "file": "people/island_m25_hoodie.ultra.37e587e061.glb",
+    "bytes": 1539616,
+    "tris": 99302,
+    "verts": 52955
+   },
+   "kind": "human",
+   "bind_box": {
+    "min": [
+     -0.605,
+     -0.001,
+     -0.122
+    ],
+    "max": [
+     0.605,
+     1.87,
+     0.403
+    ]
+   }
+  },
+  {
+   "id": "island_f30_jog",
+   "file": "island_f30_jog.glb",
+   "bytes": 453904,
+   "height": 1.62,
+   "lods": {
+    "hi": {
+     "tris": 12786,
+     "verts": 9580
+    },
+    "md": {
+     "tris": 6555,
+     "verts": 5465
+    },
+    "lo": {
+     "tris": 2969,
+     "verts": 2613
+    }
+   },
+   "gender": 0,
+   "age": 30,
+   "tags": [
+    "island",
+    "town"
+   ],
+   "name": "f30_jog",
+   "mind": {
+    "name": "Megan",
+    "traits": [
+     "bold",
+     "cheerful",
+     "practical"
+    ],
+    "mood": "happy",
+    "about": "Thirty, a physical therapist who runs the seawall every morning before work.",
+    "voice": "brisk, upbeat, a bit out of breath",
+    "smarts": 4,
+    "knack": "people",
+    "values": [
+     "ambition",
+     "fun",
+     "independence"
+    ],
+    "likes": [
+     "sport",
+     "food",
+     "travel"
+    ],
+    "job": "physical therapist",
+    "from": "Mobile",
+    "goal": "run the Boston Marathon",
+    "worry": "her patients giving up on their exercises"
+   },
+   "ultra": {
+    "file": "people/island_f30_jog.ultra.971fd70b91.glb",
+    "bytes": 1441816,
+    "tris": 113532,
+    "verts": 62990
+   },
+   "kind": "human",
+   "bind_box": {
+    "min": [
+     -0.493,
+     -0.022,
+     -0.143
+    ],
+    "max": [
+     0.496,
+     1.645,
+     0.305
+    ]
+   }
+  },
+  {
+   "id": "island_m30_tee",
+   "file": "island_m30_tee.glb",
+   "bytes": 416584,
+   "height": 1.85,
+   "lods": {
+    "hi": {
+     "tris": 10282,
+     "verts": 7872
+    },
+    "md": {
+     "tris": 5704,
+     "verts": 4676
+    },
+    "lo": {
+     "tris": 2807,
+     "verts": 2606
+    }
+   },
+   "gender": 1,
+   "age": 30,
+   "tags": [
+    "island",
+    "town"
+   ],
+   "name": "m30_tee",
+   "mind": {
+    "name": "Travis",
+    "traits": [
+     "silly",
+     "chatty",
+     "warm"
+    ],
+    "mood": "playful",
+    "about": "Thirty, a charter fishing deckhand who never runs out of fish stories.",
+    "voice": "easy laugh, exaggerates everything",
+    "smarts": 2,
+    "knack": "hands",
+    "values": [
+     "fun",
+     "freedom",
+     "loyalty"
+    ],
+    "likes": [
+     "sea",
+     "animals",
+     "food"
+    ],
+    "job": "charter fishing deckhand",
+    "from": "the island",
+    "goal": "captain his own charter boat",
+    "worry": "a slow season"
+   },
+   "ultra": {
+    "file": "people/island_m30_tee.ultra.1e469897b5.glb",
+    "bytes": 1677728,
+    "tris": 126800,
+    "verts": 70038
+   },
+   "kind": "human",
+   "bind_box": {
+    "min": [
+     -0.604,
+     -0.01,
+     -0.15
+    ],
+    "max": [
+     0.604,
+     1.881,
+     0.415
+    ]
+   }
+  },
+  {
+   "id": "island_f70_cardigan",
+   "file": "island_f70_cardigan.glb",
+   "bytes": 350340,
+   "height": 1.6,
+   "lods": {
+    "hi": {
+     "tris": 12642,
+     "verts": 7831
+    },
+    "md": {
+     "tris": 5976,
+     "verts": 4135
+    },
+    "lo": {
+     "tris": 2482,
+     "verts": 1957
+    }
+   },
+   "gender": 0,
+   "age": 72,
+   "tags": [
+    "island",
+    "town"
+   ],
+   "name": "f70_cardigan",
+   "mind": {
+    "name": "Miss Evelyn",
+    "traits": [
+     "warm",
+     "worldly",
+     "curious"
+    ],
+    "mood": "happy",
+    "about": "Seventy-two, a retired schoolteacher who taught half the island to read and still corrects their grammar.",
+    "voice": "precise, sweet, old Southern charm",
+    "smarts": 5,
+    "knack": "book",
+    "values": [
+     "knowledge",
+     "kindness",
+     "tradition"
+    ],
+    "likes": [
+     "books",
+     "history",
+     "garden"
+    ],
+    "job": "retired schoolteacher",
+    "from": "the island",
+    "goal": "teach one more child to love reading",
+    "worry": "nobody reading proper books anymore"
+   },
+   "ultra": {
+    "file": "people/island_f70_cardigan.ultra.d341921ae4.glb",
+    "bytes": 1239864,
+    "tris": 106716,
+    "verts": 56930
+   },
+   "kind": "human",
+   "bind_box": {
+    "min": [
+     -0.509,
+     -0.02,
+     -0.116
+    ],
+    "max": [
+     0.509,
+     1.612,
+     0.357
+    ]
+   }
+  },
+  {
+   "id": "island_m40_cargo",
+   "file": "island_m40_cargo.glb",
+   "bytes": 439544,
+   "height": 1.79,
+   "lods": {
+    "hi": {
+     "tris": 11645,
+     "verts": 8378
+    },
+    "md": {
+     "tris": 6498,
+     "verts": 5097
+    },
+    "lo": {
+     "tris": 2877,
+     "verts": 2585
+    }
+   },
+   "gender": 1,
+   "age": 44,
+   "tags": [
+    "island",
+    "town"
+   ],
+   "name": "m40_cargo",
+   "mind": {
+    "name": "Wes",
+    "traits": [
+     "practical",
+     "calm",
+     "dry"
+    ],
+    "mood": "calm",
+    "about": "Forty-four, the island's handyman, who can fix anything except his own truck.",
+    "voice": "laconic, practical, a wry grin in his voice",
+    "smarts": 3,
+    "knack": "hands",
+    "values": [
+     "independence",
+     "honesty",
+     "comfort"
+    ],
+    "likes": [
+     "cars",
+     "work",
+     "weather"
+    ],
+    "job": "handyman",
+    "from": "Gulfport",
+    "goal": "get his truck running for good",
+    "worry": "his truck"
+   },
+   "ultra": {
+    "file": "people/island_m40_cargo.ultra.a3d19f2190.glb",
+    "bytes": 1649436,
+    "tris": 108732,
+    "verts": 60381
+   },
+   "kind": "human",
+   "bind_box": {
+    "min": [
+     -0.604,
+     -0.011,
+     -0.163
+    ],
+    "max": [
+     0.604,
+     1.865,
+     0.389
+    ]
+   }
+  },
+  {
+   "id": "island_f16_teen",
+   "file": "island_f16_teen.glb",
+   "bytes": 470744,
+   "height": 1.63,
+   "lods": {
+    "hi": {
+     "tris": 13473,
+     "verts": 10705
+    },
+    "md": {
+     "tris": 6498,
+     "verts": 5047
+    },
+    "lo": {
+     "tris": 3572,
+     "verts": 2776
+    }
+   },
+   "gender": 0,
+   "age": 16,
+   "tags": [
+    "island",
+    "town"
+   ],
+   "name": "f16_teen",
+   "ultra": {
+    "file": "people/island_f16_teen.ultra.1ae1ec9c48.glb",
+    "bytes": 1518116,
+    "tris": 118478,
+    "verts": 67615
+   },
+   "kind": "human",
+   "bind_box": {
+    "min": [
+     -0.502,
+     -0.023,
+     -0.147
+    ],
+    "max": [
+     0.505,
+     1.655,
+     0.317
+    ]
+   }
+  },
+  {
+   "id": "island_m35_office",
+   "file": "island_m35_office.glb",
+   "bytes": 368040,
+   "height": 1.74,
+   "lods": {
+    "hi": {
+     "tris": 12435,
+     "verts": 7701
+    },
+    "md": {
+     "tris": 6020,
+     "verts": 4176
+    },
+    "lo": {
+     "tris": 2523,
+     "verts": 1901
+    }
+   },
+   "gender": 1,
+   "age": 35,
+   "tags": [
+    "island",
+    "town"
+   ],
+   "name": "m35_office",
+   "mind": {
+    "name": "Nathan",
+    "traits": [
+     "nervous",
+     "serious",
+     "kind"
+    ],
+    "mood": "thoughtful",
+    "about": "Thirty-five, a bank loan officer on the mainland who commutes by ferry and worries about being late.",
+    "voice": "polite, slightly hurried",
+    "smarts": 4,
+    "knack": "numbers",
+    "values": [
+     "family",
+     "honesty",
+     "comfort"
+    ],
+    "likes": [
+     "work",
+     "coffee",
+     "books"
+    ],
+    "job": "bank loan officer",
+    "from": "Mobile",
+    "goal": "buy a house on the mainland",
+    "worry": "missing the ferry"
+   },
+   "ultra": {
+    "file": "people/island_m35_office.ultra.6a736d102c.glb",
+    "bytes": 1532048,
+    "tris": 104238,
+    "verts": 55152
+   },
+   "kind": "human",
+   "bind_box": {
+    "min": [
+     -0.558,
+     -0.017,
+     -0.129
+    ],
+    "max": [
+     0.558,
+     1.756,
+     0.358
+    ]
+   }
+  },
+  {
+   "id": "island_k8_girl",
+   "file": "island_k8_girl.glb",
+   "bytes": 446072,
+   "height": 1.28,
+   "lods": {
+    "hi": {
+     "tris": 13230,
+     "verts": 9730
+    },
+    "md": {
+     "tris": 6297,
+     "verts": 5018
+    },
+    "lo": {
+     "tris": 2800,
+     "verts": 2447
+    }
+   },
+   "gender": 0,
+   "age": 8,
+   "tags": [
+    "island",
+    "town"
+   ],
+   "name": "k8_girl",
+   "ultra": {
+    "file": "people/island_k8_girl.ultra.a0297a196f.glb",
+    "bytes": 1474664,
+    "tris": 105996,
+    "verts": 59041
+   },
+   "kind": "human",
+   "bind_box": {
+    "min": [
+     -0.422,
+     -0.021,
+     -0.125
+    ],
+    "max": [
+     0.422,
+     1.34,
+     0.262
+    ]
+   }
+  },
+  {
    "id": "island_m65_church",
    "file": "island_m65_church.glb",
-   "bytes": 416984,
+   "bytes": 458460,
    "height": 1.76,
    "lods": {
     "hi": {
-     "tris": 12878,
-     "verts": 9376
+     "tris": 12507,
+     "verts": 9133
     },
     "md": {
-     "tris": 3764,
-     "verts": 3003
+     "tris": 5851,
+     "verts": 4813
     },
     "lo": {
-     "tris": 1517,
-     "verts": 1341
+     "tris": 2486,
+     "verts": 2226
     }
    },
    "gender": 1,
@@ -2001,10 +922,10 @@
     "worry": "the sick ones nobody visits"
    },
    "ultra": {
-    "file": "people/island_m65_church.ultra.994acef77e.glb",
-    "bytes": 1596844,
-    "tris": 100186,
-    "verts": 54808
+    "file": "people/island_m65_church.ultra.f520c05c77.glb",
+    "bytes": 1594028,
+    "tris": 99818,
+    "verts": 54564
    },
    "kind": "human",
    "bind_box": {
@@ -2021,22 +942,936 @@
    }
   },
   {
+   "id": "island_f25_capri",
+   "file": "island_f25_capri.glb",
+   "bytes": 348812,
+   "height": 1.68,
+   "lods": {
+    "hi": {
+     "tris": 12437,
+     "verts": 7824
+    },
+    "md": {
+     "tris": 5874,
+     "verts": 4095
+    },
+    "lo": {
+     "tris": 2483,
+     "verts": 1940
+    }
+   },
+   "gender": 0,
+   "age": 25,
+   "tags": [
+    "island",
+    "town"
+   ],
+   "name": "f25_capri",
+   "mind": {
+    "name": "Amber",
+    "traits": [
+     "chatty",
+     "cheerful",
+     "curious"
+    ],
+    "mood": "happy",
+    "about": "Twenty-five, a waitress at the seafood shack who is saving up to move to New Orleans.",
+    "voice": "friendly, fast, says y'all a lot",
+    "smarts": 2,
+    "knack": "people",
+    "values": [
+     "adventure",
+     "freedom",
+     "fun"
+    ],
+    "likes": [
+     "music",
+     "food",
+     "travel"
+    ],
+    "job": "waitress",
+    "from": "the island",
+    "goal": "move to New Orleans",
+    "worry": "never getting off the island"
+   },
+   "ultra": {
+    "file": "people/island_f25_capri.ultra.b7714265bf.glb",
+    "bytes": 1276020,
+    "tris": 110652,
+    "verts": 58988
+   },
+   "kind": "human",
+   "bind_box": {
+    "min": [
+     -0.508,
+     -0.019,
+     -0.111
+    ],
+    "max": [
+     0.508,
+     1.693,
+     0.305
+    ]
+   }
+  },
+  {
+   "id": "island_m35_vest",
+   "file": "island_m35_vest.glb",
+   "bytes": 376900,
+   "height": 1.75,
+   "lods": {
+    "hi": {
+     "tris": 12265,
+     "verts": 7396
+    },
+    "md": {
+     "tris": 6372,
+     "verts": 4224
+    },
+    "lo": {
+     "tris": 2860,
+     "verts": 2173
+    }
+   },
+   "gender": 1,
+   "age": 35,
+   "tags": [
+    "island",
+    "town"
+   ],
+   "name": "m35_vest",
+   "mind": {
+    "name": "Brandon",
+    "traits": [
+     "proud",
+     "practical",
+     "bold"
+    ],
+    "mood": "calm",
+    "about": "Thirty-five, a game warden who patrols the marshes and takes poaching personally.",
+    "voice": "confident, outdoorsy, direct",
+    "smarts": 4,
+    "knack": "street",
+    "values": [
+     "fairness",
+     "tradition",
+     "independence"
+    ],
+    "likes": [
+     "animals",
+     "sea",
+     "weather"
+    ],
+    "job": "game warden",
+    "from": "Bay St. Louis",
+    "goal": "catch the poachers working the north marsh",
+    "worry": "the marsh shrinking every year"
+   },
+   "ultra": {
+    "file": "people/island_m35_vest.ultra.bc5acd8eb6.glb",
+    "bytes": 1580324,
+    "tris": 98508,
+    "verts": 51921
+   },
+   "kind": "human",
+   "bind_box": {
+    "min": [
+     -0.557,
+     -0.011,
+     -0.113
+    ],
+    "max": [
+     0.557,
+     1.758,
+     0.37
+    ]
+   }
+  },
+  {
+   "id": "island_m15_skate",
+   "file": "island_m15_skate.glb",
+   "bytes": 444544,
+   "height": 1.7,
+   "lods": {
+    "hi": {
+     "tris": 10632,
+     "verts": 8405
+    },
+    "md": {
+     "tris": 6049,
+     "verts": 5219
+    },
+    "lo": {
+     "tris": 2941,
+     "verts": 2930
+    }
+   },
+   "gender": 1,
+   "age": 15,
+   "tags": [
+    "island",
+    "town"
+   ],
+   "name": "m15_skate",
+   "ultra": {
+    "file": "people/island_m15_skate.ultra.4ab8da3dbd.glb",
+    "bytes": 1740636,
+    "tris": 133916,
+    "verts": 75721
+   },
+   "kind": "human",
+   "bind_box": {
+    "min": [
+     -0.534,
+     -0.014,
+     -0.151
+    ],
+    "max": [
+     0.534,
+     1.726,
+     0.348
+    ]
+   }
+  },
+  {
+   "id": "island_f28_maroon",
+   "file": "island_f28_maroon.glb",
+   "bytes": 394312,
+   "height": 1.66,
+   "lods": {
+    "hi": {
+     "tris": 13058,
+     "verts": 9145
+    },
+    "md": {
+     "tris": 5853,
+     "verts": 4368
+    },
+    "lo": {
+     "tris": 2490,
+     "verts": 2036
+    }
+   },
+   "gender": 0,
+   "age": 28,
+   "tags": [
+    "island",
+    "town"
+   ],
+   "name": "f28_maroon",
+   "mind": {
+    "name": "Lacey",
+    "traits": [
+     "witty",
+     "sarcastic",
+     "warm"
+    ],
+    "mood": "playful",
+    "about": "Twenty-eight, a bartender back on the island after a few years in Memphis, unimpressed by tourists.",
+    "voice": "quick, teasing, a smoky laugh",
+    "smarts": 4,
+    "knack": "street",
+    "values": [
+     "independence",
+     "honesty",
+     "fun"
+    ],
+    "likes": [
+     "music",
+     "movies",
+     "food"
+    ],
+    "job": "bartender",
+    "from": "the island",
+    "goal": "open her own bar, with no tourists",
+    "worry": "ending up stuck here for good"
+   },
+   "ultra": {
+    "file": "people/island_f28_maroon.ultra.0fe4a0c50b.glb",
+    "bytes": 1418424,
+    "tris": 106196,
+    "verts": 57653
+   },
+   "kind": "human",
+   "bind_box": {
+    "min": [
+     -0.505,
+     -0.019,
+     -0.108
+    ],
+    "max": [
+     0.505,
+     1.673,
+     0.308
+    ]
+   }
+  },
+  {
+   "id": "island_m50_tie",
+   "file": "island_m50_tie.glb",
+   "bytes": 433004,
+   "height": 1.8,
+   "lods": {
+    "hi": {
+     "tris": 12477,
+     "verts": 8618
+    },
+    "md": {
+     "tris": 5862,
+     "verts": 4578
+    },
+    "lo": {
+     "tris": 2503,
+     "verts": 2177
+    }
+   },
+   "gender": 1,
+   "age": 54,
+   "tags": [
+    "island",
+    "town"
+   ],
+   "name": "m50_tie",
+   "mind": {
+    "name": "Mr. Gaines",
+    "traits": [
+     "serious",
+     "proud",
+     "worldly"
+    ],
+    "mood": "thoughtful",
+    "about": "Fifty-four, the island's lawyer and unofficial mayor, always in a tie even in August.",
+    "voice": "formal, careful, a courtroom pause",
+    "smarts": 5,
+    "knack": "book",
+    "values": [
+     "tradition",
+     "fairness",
+     "ambition"
+    ],
+    "likes": [
+     "history",
+     "books",
+     "work"
+    ],
+    "job": "lawyer",
+    "from": "the island",
+    "goal": "get the island its own bridge",
+    "worry": "the island losing its families to the mainland"
+   },
+   "ultra": {
+    "file": "people/island_m50_tie.ultra.cd129e2bdc.glb",
+    "bytes": 1550292,
+    "tris": 102708,
+    "verts": 55448
+   },
+   "kind": "human",
+   "bind_box": {
+    "min": [
+     -0.562,
+     -0.021,
+     -0.151
+    ],
+    "max": [
+     0.562,
+     1.809,
+     0.371
+    ]
+   }
+  },
+  {
+   "id": "island_f45_mom",
+   "file": "island_f45_mom.glb",
+   "bytes": 381528,
+   "height": 1.63,
+   "lods": {
+    "hi": {
+     "tris": 12866,
+     "verts": 8450
+    },
+    "md": {
+     "tris": 6203,
+     "verts": 4507
+    },
+    "lo": {
+     "tris": 2622,
+     "verts": 2138
+    }
+   },
+   "gender": 0,
+   "age": 45,
+   "tags": [
+    "island",
+    "town"
+   ],
+   "name": "f45_mom",
+   "mind": {
+    "name": "Heather",
+    "traits": [
+     "practical",
+     "warm",
+     "nervous"
+    ],
+    "mood": "tired",
+    "about": "Forty-five, a mother of three teenagers who is always on her way to pick someone up.",
+    "voice": "hurried, warm, distracted",
+    "smarts": 3,
+    "knack": "people",
+    "values": [
+     "family",
+     "comfort",
+     "kindness"
+    ],
+    "likes": [
+     "food",
+     "movies",
+     "garden"
+    ],
+    "job": "stay-at-home mom",
+    "from": "Ocean Springs",
+    "goal": "get all three teenagers through school",
+    "worry": "one of them on the road at night"
+   },
+   "ultra": {
+    "file": "people/island_f45_mom.ultra.cd1fc0f2e7.glb",
+    "bytes": 1336676,
+    "tris": 109300,
+    "verts": 59624
+   },
+   "kind": "human",
+   "bind_box": {
+    "min": [
+     -0.501,
+     -0.022,
+     -0.124
+    ],
+    "max": [
+     0.501,
+     1.636,
+     0.326
+    ]
+   }
+  },
+  {
+   "id": "island_m17_hoops",
+   "file": "island_m17_hoops.glb",
+   "bytes": 450880,
+   "height": 1.83,
+   "lods": {
+    "hi": {
+     "tris": 10682,
+     "verts": 8888
+    },
+    "md": {
+     "tris": 5990,
+     "verts": 5397
+    },
+    "lo": {
+     "tris": 2609,
+     "verts": 2838
+    }
+   },
+   "gender": 1,
+   "age": 17,
+   "tags": [
+    "island",
+    "town"
+   ],
+   "name": "m17_hoops",
+   "ultra": {
+    "file": "people/island_m17_hoops.ultra.30e2053492.glb",
+    "bytes": 1690000,
+    "tris": 139476,
+    "verts": 79228
+   },
+   "kind": "human",
+   "bind_box": {
+    "min": [
+     -0.588,
+     -0.014,
+     -0.156
+    ],
+    "max": [
+     0.588,
+     1.834,
+     0.394
+    ]
+   }
+  },
+  {
+   "id": "island_f55_teal",
+   "file": "island_f55_teal.glb",
+   "bytes": 373108,
+   "height": 1.6,
+   "lods": {
+    "hi": {
+     "tris": 12452,
+     "verts": 8011
+    },
+    "md": {
+     "tris": 5946,
+     "verts": 4176
+    },
+    "lo": {
+     "tris": 2526,
+     "verts": 1980
+    }
+   },
+   "gender": 0,
+   "age": 55,
+   "tags": [
+    "island",
+    "town"
+   ],
+   "name": "f55_teal",
+   "mind": {
+    "name": "Rosalind",
+    "traits": [
+     "dreamy",
+     "kind",
+     "worldly"
+    ],
+    "mood": "calm",
+    "about": "Fifty-five, a painter who sells seascapes from her porch and talks about the light.",
+    "voice": "soft, lyrical, a little vague",
+    "smarts": 4,
+    "knack": "creative",
+    "values": [
+     "beauty",
+     "freedom",
+     "kindness"
+    ],
+    "likes": [
+     "art",
+     "sea",
+     "stars"
+    ],
+    "job": "painter",
+    "from": "New Orleans",
+    "goal": "have a show in a real gallery",
+    "worry": "losing her eyesight"
+   },
+   "ultra": {
+    "file": "people/island_f55_teal.ultra.a34ccc8b89.glb",
+    "bytes": 1443128,
+    "tris": 102572,
+    "verts": 54995
+   },
+   "kind": "human",
+   "bind_box": {
+    "min": [
+     -0.493,
+     -0.019,
+     -0.107
+    ],
+    "max": [
+     0.493,
+     1.607,
+     0.327
+    ]
+   }
+  },
+  {
+   "id": "island_m30_run",
+   "file": "island_m30_run.glb",
+   "bytes": 434688,
+   "height": 1.78,
+   "lods": {
+    "hi": {
+     "tris": 10360,
+     "verts": 8459
+    },
+    "md": {
+     "tris": 5689,
+     "verts": 5061
+    },
+    "lo": {
+     "tris": 2785,
+     "verts": 2712
+    }
+   },
+   "gender": 1,
+   "age": 30,
+   "tags": [
+    "island",
+    "town"
+   ],
+   "name": "m30_run",
+   "mind": {
+    "name": "Kevin",
+    "traits": [
+     "bold",
+     "cheerful",
+     "serious"
+    ],
+    "mood": "happy",
+    "about": "Thirty, a high school coach training for his first marathon.",
+    "voice": "encouraging, coach voice, pep talks",
+    "smarts": 3,
+    "knack": "people",
+    "values": [
+     "ambition",
+     "loyalty",
+     "fun"
+    ],
+    "likes": [
+     "sport",
+     "food",
+     "music"
+    ],
+    "job": "high school coach",
+    "from": "Gulfport",
+    "goal": "finish his first marathon",
+    "worry": "hitting the wall at mile twenty"
+   },
+   "ultra": {
+    "file": "people/island_m30_run.ultra.a5a2a1d517.glb",
+    "bytes": 1473808,
+    "tris": 101182,
+    "verts": 57630
+   },
+   "kind": "human",
+   "bind_box": {
+    "min": [
+     -0.597,
+     -0.03,
+     -0.149
+    ],
+    "max": [
+     0.597,
+     1.859,
+     0.396
+    ]
+   }
+  },
+  {
+   "id": "island_k9_girl",
+   "file": "island_k9_girl.glb",
+   "bytes": 436040,
+   "height": 1.33,
+   "lods": {
+    "hi": {
+     "tris": 12115,
+     "verts": 8484
+    },
+    "md": {
+     "tris": 6403,
+     "verts": 4970
+    },
+    "lo": {
+     "tris": 2772,
+     "verts": 2427
+    }
+   },
+   "gender": 0,
+   "age": 9,
+   "tags": [
+    "island",
+    "town"
+   ],
+   "name": "k9_girl",
+   "ultra": {
+    "file": "people/island_k9_girl.ultra.56fb015bf3.glb",
+    "bytes": 1527712,
+    "tris": 109398,
+    "verts": 60079
+   },
+   "kind": "human",
+   "bind_box": {
+    "min": [
+     -0.437,
+     -0.023,
+     -0.141
+    ],
+    "max": [
+     0.437,
+     1.351,
+     0.267
+    ]
+   }
+  },
+  {
+   "id": "island_k7_boy",
+   "file": "island_k7_boy.glb",
+   "bytes": 458540,
+   "height": 1.22,
+   "lods": {
+    "hi": {
+     "tris": 11067,
+     "verts": 9204
+    },
+    "md": {
+     "tris": 6232,
+     "verts": 5501
+    },
+    "lo": {
+     "tris": 2720,
+     "verts": 2805
+    }
+   },
+   "gender": 1,
+   "age": 7,
+   "tags": [
+    "island",
+    "town"
+   ],
+   "name": "k7_boy",
+   "ultra": {
+    "file": "people/island_k7_boy.ultra.bb47f8551b.glb",
+    "bytes": 1723320,
+    "tris": 147112,
+    "verts": 84130
+   },
+   "kind": "human",
+   "bind_box": {
+    "min": [
+     -0.399,
+     -0.013,
+     -0.131
+    ],
+    "max": [
+     0.399,
+     1.288,
+     0.26
+    ]
+   }
+  },
+  {
+   "id": "island_f80_jacket",
+   "file": "island_f80_jacket.glb",
+   "bytes": 361264,
+   "height": 1.58,
+   "lods": {
+    "hi": {
+     "tris": 12925,
+     "verts": 8341
+    },
+    "md": {
+     "tris": 6130,
+     "verts": 4427
+    },
+    "lo": {
+     "tris": 2681,
+     "verts": 2168
+    }
+   },
+   "gender": 0,
+   "age": 80,
+   "tags": [
+    "island",
+    "town"
+   ],
+   "name": "f80_jacket",
+   "mind": {
+    "name": "Mrs. Pearl Dubois",
+    "traits": [
+     "proud",
+     "worldly",
+     "grumpy"
+    ],
+    "mood": "thoughtful",
+    "about": "Eighty, has lived through six hurricanes on the island and will not hear of leaving.",
+    "voice": "firm, old Cajun-tinged accent, no nonsense",
+    "smarts": 4,
+    "knack": "street",
+    "values": [
+     "tradition",
+     "independence",
+     "family"
+    ],
+    "likes": [
+     "history",
+     "weather",
+     "garden"
+    ],
+    "job": "retired",
+    "from": "the island",
+    "goal": "die in her own house on her own island",
+    "worry": "her children making her move"
+   },
+   "ultra": {
+    "file": "people/island_f80_jacket.ultra.59948b1c74.glb",
+    "bytes": 1312776,
+    "tris": 116116,
+    "verts": 62954
+   },
+   "kind": "human",
+   "bind_box": {
+    "min": [
+     -0.495,
+     -0.02,
+     -0.125
+    ],
+    "max": [
+     0.495,
+     1.592,
+     0.36
+    ]
+   }
+  },
+  {
+   "id": "island_m40_yard",
+   "file": "island_m40_yard.glb",
+   "bytes": 363924,
+   "height": 1.76,
+   "lods": {
+    "hi": {
+     "tris": 11317,
+     "verts": 6813
+    },
+    "md": {
+     "tris": 6366,
+     "verts": 4130
+    },
+    "lo": {
+     "tris": 2838,
+     "verts": 2092
+    }
+   },
+   "gender": 1,
+   "age": 42,
+   "tags": [
+    "island",
+    "town"
+   ],
+   "name": "m40_yard",
+   "mind": {
+    "name": "Bobby",
+    "traits": [
+     "quiet",
+     "kind",
+     "practical"
+    ],
+    "mood": "calm",
+    "about": "Forty-two, mows half the island's lawns and waves at everyone.",
+    "voice": "quiet, friendly, short answers",
+    "smarts": 2,
+    "knack": "hands",
+    "values": [
+     "kindness",
+     "comfort",
+     "loyalty"
+    ],
+    "likes": [
+     "garden",
+     "weather",
+     "cars"
+    ],
+    "job": "groundskeeper",
+    "from": "the island",
+    "goal": "buy a second mower",
+    "worry": "the rain ruining a week of work"
+   },
+   "ultra": {
+    "file": "people/island_m40_yard.ultra.57f5d14e4b.glb",
+    "bytes": 1616032,
+    "tris": 99324,
+    "verts": 52131
+   },
+   "kind": "human",
+   "bind_box": {
+    "min": [
+     -0.568,
+     -0.009,
+     -0.119
+    ],
+    "max": [
+     0.568,
+     1.788,
+     0.386
+    ]
+   }
+  },
+  {
+   "id": "island_f25_pink",
+   "file": "island_f25_pink.glb",
+   "bytes": 412396,
+   "height": 1.6,
+   "lods": {
+    "hi": {
+     "tris": 12953,
+     "verts": 8947
+    },
+    "md": {
+     "tris": 5806,
+     "verts": 4216
+    },
+    "lo": {
+     "tris": 2530,
+     "verts": 2017
+    }
+   },
+   "gender": 0,
+   "age": 25,
+   "tags": [
+    "island",
+    "town"
+   ],
+   "name": "f25_pink",
+   "mind": {
+    "name": "Destiny",
+    "traits": [
+     "silly",
+     "cheerful",
+     "dreamy"
+    ],
+    "mood": "playful",
+    "about": "Twenty-five, works at the ice cream stand and wants to be a singer.",
+    "voice": "bouncy, hums between sentences",
+    "smarts": 2,
+    "knack": "creative",
+    "values": [
+     "fun",
+     "freedom",
+     "adventure"
+    ],
+    "likes": [
+     "music",
+     "movies",
+     "art"
+    ],
+    "job": "ice cream server",
+    "from": "the island",
+    "goal": "sing on a real stage",
+    "worry": "being told she isn't good enough"
+   },
+   "ultra": {
+    "file": "people/island_f25_pink.ultra.ee14b0d6f4.glb",
+    "bytes": 1486832,
+    "tris": 99124,
+    "verts": 54090
+   },
+   "kind": "human",
+   "bind_box": {
+    "min": [
+     -0.489,
+     -0.021,
+     -0.105
+    ],
+    "max": [
+     0.489,
+     1.611,
+     0.295
+    ]
+   }
+  },
+  {
    "id": "island_m70_flannel",
    "file": "island_m70_flannel.glb",
-   "bytes": 362684,
+   "bytes": 392292,
    "height": 1.74,
    "lods": {
     "hi": {
-     "tris": 11065,
-     "verts": 7063
+     "tris": 10697,
+     "verts": 6819
     },
     "md": {
-     "tris": 4255,
-     "verts": 3179
+     "tris": 6138,
+     "verts": 4239
     },
     "lo": {
-     "tris": 1741,
-     "verts": 1498
+     "tris": 2860,
+     "verts": 2303
     }
    },
    "gender": 1,
@@ -2074,10 +1909,10 @@
     "worry": "the new captains not knowing the channel"
    },
    "ultra": {
-    "file": "people/island_m70_flannel.ultra.bb71d8d65e.glb",
-    "bytes": 1623228,
-    "tris": 119213,
-    "verts": 63499
+    "file": "people/island_m70_flannel.ultra.3bfef38b09.glb",
+    "bytes": 1611488,
+    "tris": 118845,
+    "verts": 63255
    },
    "kind": "human",
    "bind_box": {
@@ -2090,6 +1925,1139 @@
      0.545,
      1.767,
      0.347
+    ]
+   }
+  },
+  {
+   "id": "island_f35_denim",
+   "file": "island_f35_denim.glb",
+   "bytes": 350836,
+   "height": 1.7,
+   "lods": {
+    "hi": {
+     "tris": 12963,
+     "verts": 8066
+    },
+    "md": {
+     "tris": 5825,
+     "verts": 3960
+    },
+    "lo": {
+     "tris": 2486,
+     "verts": 1865
+    }
+   },
+   "gender": 0,
+   "age": 35,
+   "tags": [
+    "island",
+    "town"
+   ],
+   "name": "f35_denim",
+   "mind": {
+    "name": "Jolene",
+    "traits": [
+     "bold",
+     "practical",
+     "witty"
+    ],
+    "mood": "calm",
+    "about": "Thirty-five, runs the island's only hardware store and can tell you which bolt you need.",
+    "voice": "straight talking, a quick grin",
+    "smarts": 4,
+    "knack": "hands",
+    "values": [
+     "independence",
+     "honesty",
+     "fairness"
+    ],
+    "likes": [
+     "work",
+     "cars",
+     "garden"
+    ],
+    "job": "hardware store owner",
+    "from": "the island",
+    "goal": "keep the store open another twenty years",
+    "worry": "the big box store on the mainland"
+   },
+   "ultra": {
+    "file": "people/island_f35_denim.ultra.7e8a463001.glb",
+    "bytes": 1438532,
+    "tris": 127072,
+    "verts": 67242
+   },
+   "kind": "human",
+   "bind_box": {
+    "min": [
+     -0.522,
+     -0.018,
+     -0.116
+    ],
+    "max": [
+     0.522,
+     1.766,
+     0.326
+    ]
+   }
+  },
+  {
+   "id": "island_m14_pack",
+   "file": "island_m14_pack.glb",
+   "bytes": 391296,
+   "height": 1.62,
+   "lods": {
+    "hi": {
+     "tris": 9420,
+     "verts": 6132
+    },
+    "md": {
+     "tris": 5482,
+     "verts": 3799
+    },
+    "lo": {
+     "tris": 2616,
+     "verts": 2045
+    }
+   },
+   "gender": 1,
+   "age": 14,
+   "tags": [
+    "island",
+    "town"
+   ],
+   "name": "m14_pack",
+   "ultra": {
+    "file": "people/island_m14_pack.ultra.a16c5197d8.glb",
+    "bytes": 1522776,
+    "tris": 92864,
+    "verts": 49562
+   },
+   "kind": "human",
+   "bind_box": {
+    "min": [
+     -0.507,
+     -0.017,
+     -0.119
+    ],
+    "max": [
+     0.507,
+     1.644,
+     0.328
+    ]
+   }
+  },
+  {
+   "id": "island_f15_pack",
+   "file": "island_f15_pack.glb",
+   "bytes": 426884,
+   "height": 1.6,
+   "lods": {
+    "hi": {
+     "tris": 12118,
+     "verts": 8553
+    },
+    "md": {
+     "tris": 6158,
+     "verts": 4845
+    },
+    "lo": {
+     "tris": 2722,
+     "verts": 2350
+    }
+   },
+   "gender": 0,
+   "age": 15,
+   "tags": [
+    "island",
+    "town"
+   ],
+   "name": "f15_pack",
+   "ultra": {
+    "file": "people/island_f15_pack.ultra.60c8b912cd.glb",
+    "bytes": 1455760,
+    "tris": 105068,
+    "verts": 57919
+   },
+   "kind": "human",
+   "bind_box": {
+    "min": [
+     -0.521,
+     -0.022,
+     -0.149
+    ],
+    "max": [
+     0.52,
+     1.663,
+     0.315
+    ]
+   }
+  },
+  {
+   "id": "island_m55_parka",
+   "file": "island_m55_parka.glb",
+   "bytes": 404676,
+   "height": 1.8,
+   "lods": {
+    "hi": {
+     "tris": 13548,
+     "verts": 8881
+    },
+    "md": {
+     "tris": 6247,
+     "verts": 4581
+    },
+    "lo": {
+     "tris": 2830,
+     "verts": 2222
+    }
+   },
+   "gender": 1,
+   "age": 55,
+   "tags": [
+    "island",
+    "town"
+   ],
+   "name": "m55_parka",
+   "mind": {
+    "name": "Russ",
+    "traits": [
+     "practical",
+     "calm",
+     "grumpy"
+    ],
+    "mood": "calm",
+    "about": "Fifty-five, plows driveways all winter and never sends a bill on time.",
+    "voice": "slow, dry, few words",
+    "smarts": 3,
+    "knack": "hands",
+    "values": [
+     "independence",
+     "loyalty",
+     "honesty"
+    ],
+    "likes": [
+     "weather",
+     "food",
+     "cars"
+    ],
+    "job": "plow driver",
+    "from": "Lakeside",
+    "goal": "get one more winter out of the old truck",
+    "worry": "the transmission"
+   },
+   "ultra": {
+    "file": "people/island_m55_parka.ultra.204903cb62.glb",
+    "bytes": 1637416,
+    "tris": 137235,
+    "verts": 73409
+   },
+   "kind": "human",
+   "bind_box": {
+    "min": [
+     -0.566,
+     -0.01,
+     -0.168
+    ],
+    "max": [
+     0.566,
+     1.819,
+     0.37
+    ]
+   }
+  },
+  {
+   "id": "island_f60_sherpa",
+   "file": "island_f60_sherpa.glb",
+   "bytes": 380336,
+   "height": 1.63,
+   "lods": {
+    "hi": {
+     "tris": 11084,
+     "verts": 7623
+    },
+    "md": {
+     "tris": 6480,
+     "verts": 4821
+    },
+    "lo": {
+     "tris": 2863,
+     "verts": 2411
+    }
+   },
+   "gender": 0,
+   "age": 60,
+   "tags": [
+    "island",
+    "town"
+   ],
+   "name": "f60_sherpa",
+   "mind": {
+    "name": "Marlene",
+    "traits": [
+     "warm",
+     "cheerful",
+     "curious"
+    ],
+    "mood": "happy",
+    "about": "Sixty, knits hats for half the town and wears the loudest one herself.",
+    "voice": "cheerful, runs on",
+    "smarts": 3,
+    "knack": "people",
+    "values": [
+     "kindness",
+     "family",
+     "comfort"
+    ],
+    "likes": [
+     "art",
+     "food",
+     "garden"
+    ],
+    "job": "retired librarian",
+    "from": "Lakeside",
+    "goal": "finish a hat for every child at the school",
+    "worry": "running out of yarn"
+   },
+   "ultra": {
+    "file": "people/island_f60_sherpa.ultra.3a55b13e73.glb",
+    "bytes": 1426012,
+    "tris": 122474,
+    "verts": 66745
+   },
+   "kind": "human",
+   "bind_box": {
+    "min": [
+     -0.503,
+     -0.019,
+     -0.124
+    ],
+    "max": [
+     0.503,
+     1.654,
+     0.346
+    ]
+   }
+  },
+  {
+   "id": "island_f27_waves",
+   "file": "island_f27_waves.glb",
+   "bytes": 453808,
+   "height": 1.69,
+   "lods": {
+    "hi": {
+     "tris": 13407,
+     "verts": 9115
+    },
+    "md": {
+     "tris": 8791,
+     "verts": 6062
+    },
+    "lo": {
+     "tris": 5886,
+     "verts": 3788
+    }
+   },
+   "gender": 0,
+   "age": 27,
+   "tags": [
+    "island",
+    "town"
+   ],
+   "name": "f27_waves",
+   "mind": {
+    "name": "Tess",
+    "traits": [
+     "curious",
+     "bold",
+     "cheerful"
+    ],
+    "mood": "happy",
+    "about": "Twenty-seven, takes pictures of the lake at every hour of the day.",
+    "voice": "quick, bright",
+    "smarts": 4,
+    "knack": "creative",
+    "values": [
+     "freedom",
+     "fun",
+     "honesty"
+    ],
+    "likes": [
+     "art",
+     "weather",
+     "music"
+    ],
+    "job": "photographer",
+    "from": "Duluth",
+    "goal": "sell enough prints to quit waiting tables",
+    "worry": "a gray winter"
+   },
+   "ultra": {
+    "file": "people/island_f27_waves.ultra.fe6e620a60.glb",
+    "bytes": 1504444,
+    "tris": 111066,
+    "verts": 60701
+   },
+   "kind": "human",
+   "bind_box": {
+    "min": [
+     -0.521,
+     -0.022,
+     -0.154
+    ],
+    "max": [
+     0.524,
+     1.716,
+     0.314
+    ]
+   }
+  },
+  {
+   "id": "island_m22_shag",
+   "file": "island_m22_shag.glb",
+   "bytes": 447404,
+   "height": 1.82,
+   "lods": {
+    "hi": {
+     "tris": 12989,
+     "verts": 9639
+    },
+    "md": {
+     "tris": 5875,
+     "verts": 4963
+    },
+    "lo": {
+     "tris": 2573,
+     "verts": 2652
+    }
+   },
+   "gender": 1,
+   "age": 22,
+   "tags": [
+    "island",
+    "town"
+   ],
+   "name": "m22_shag",
+   "mind": {
+    "name": "Eli",
+    "traits": [
+     "calm",
+     "witty",
+     "warm"
+    ],
+    "mood": "calm",
+    "about": "Twenty-two, home from college and in no hurry to go back.",
+    "voice": "mumbling, jokes",
+    "smarts": 3,
+    "knack": "creative",
+    "values": [
+     "fun",
+     "freedom",
+     "loyalty"
+    ],
+    "likes": [
+     "music",
+     "games",
+     "food"
+    ],
+    "job": "student",
+    "from": "Lakeside",
+    "goal": "start a band that lasts past spring",
+    "worry": "telling the family about the grades"
+   },
+   "ultra": {
+    "file": "people/island_m22_shag.ultra.717bbb0201.glb",
+    "bytes": 1579900,
+    "tris": 116025,
+    "verts": 66031
+   },
+   "kind": "human",
+   "bind_box": {
+    "min": [
+     -0.583,
+     -0.015,
+     -0.155
+    ],
+    "max": [
+     0.583,
+     1.842,
+     0.388
+    ]
+   }
+  },
+  {
+   "id": "island_f33_cardigan",
+   "file": "island_f33_cardigan.glb",
+   "bytes": 377260,
+   "height": 1.67,
+   "lods": {
+    "hi": {
+     "tris": 13453,
+     "verts": 8802
+    },
+    "md": {
+     "tris": 6199,
+     "verts": 4492
+    },
+    "lo": {
+     "tris": 2636,
+     "verts": 2107
+    }
+   },
+   "gender": 0,
+   "age": 33,
+   "tags": [
+    "island",
+    "town"
+   ],
+   "name": "f33_cardigan",
+   "mind": {
+    "name": "Nora",
+    "traits": [
+     "shy",
+     "warm",
+     "serious"
+    ],
+    "mood": "calm",
+    "about": "Thirty-three, teaches second grade and grades papers at the cafe.",
+    "voice": "soft, careful",
+    "smarts": 4,
+    "knack": "book",
+    "values": [
+     "kindness",
+     "knowledge",
+     "family"
+    ],
+    "likes": [
+     "books",
+     "coffee",
+     "movies"
+    ],
+    "job": "teacher",
+    "from": "St. Cloud",
+    "goal": "get every kid in class reading by June",
+    "worry": "a snow day before the play"
+   },
+   "ultra": {
+    "file": "people/island_f33_cardigan.ultra.b694fd804f.glb",
+    "bytes": 1545080,
+    "tris": 125976,
+    "verts": 67423
+   },
+   "kind": "human",
+   "bind_box": {
+    "min": [
+     -0.504,
+     -0.019,
+     -0.113
+    ],
+    "max": [
+     0.504,
+     1.685,
+     0.317
+    ]
+   }
+  },
+  {
+   "id": "island_m48_coverall",
+   "file": "island_m48_coverall.glb",
+   "bytes": 425196,
+   "height": 1.77,
+   "lods": {
+    "hi": {
+     "tris": 9123,
+     "verts": 6713
+    },
+    "md": {
+     "tris": 5301,
+     "verts": 3976
+    },
+    "lo": {
+     "tris": 2704,
+     "verts": 2158
+    }
+   },
+   "gender": 1,
+   "age": 48,
+   "tags": [
+    "island",
+    "town"
+   ],
+   "name": "m48_coverall",
+   "mind": {
+    "name": "Hank",
+    "traits": [
+     "grumpy",
+     "practical",
+     "serious"
+    ],
+    "mood": "tired",
+    "about": "Forty-eight, fixes anything with an engine and complains the whole time.",
+    "voice": "gruff, short",
+    "smarts": 3,
+    "knack": "hands",
+    "values": [
+     "honesty",
+     "loyalty",
+     "independence"
+    ],
+    "likes": [
+     "cars",
+     "food",
+     "sport"
+    ],
+    "job": "mechanic",
+    "from": "Lakeside",
+    "goal": "clear the lot before the next storm",
+    "worry": "parts that never come"
+   },
+   "ultra": {
+    "file": "people/island_m48_coverall.ultra.aa1ae0af74.glb",
+    "bytes": 1760956,
+    "tris": 113007,
+    "verts": 60437
+   },
+   "kind": "human",
+   "bind_box": {
+    "min": [
+     -0.589,
+     -0.012,
+     -0.121
+    ],
+    "max": [
+     0.589,
+     1.845,
+     0.382
+    ]
+   }
+  },
+  {
+   "id": "island_f19_braid",
+   "file": "island_f19_braid.glb",
+   "bytes": 416424,
+   "height": 1.7,
+   "lods": {
+    "hi": {
+     "tris": 13133,
+     "verts": 9317
+    },
+    "md": {
+     "tris": 5963,
+     "verts": 4094
+    },
+    "lo": {
+     "tris": 3197,
+     "verts": 2354
+    }
+   },
+   "gender": 0,
+   "age": 19,
+   "tags": [
+    "island",
+    "town"
+   ],
+   "name": "f19_braid",
+   "mind": {
+    "name": "Ingrid",
+    "traits": [
+     "cheerful",
+     "bold",
+     "curious"
+    ],
+    "mood": "happy",
+    "about": "Nineteen, skates every morning before work.",
+    "voice": "bright, quick",
+    "smarts": 3,
+    "knack": "street",
+    "values": [
+     "fun",
+     "ambition",
+     "family"
+    ],
+    "likes": [
+     "sport",
+     "music",
+     "weather"
+    ],
+    "job": "barista",
+    "from": "Lakeside",
+    "goal": "land a clean jump on the lake",
+    "worry": "thin ice"
+   },
+   "ultra": {
+    "file": "people/island_f19_braid.ultra.6b3d7a65bc.glb",
+    "bytes": 1459740,
+    "tris": 104546,
+    "verts": 58115
+   },
+   "kind": "human",
+   "bind_box": {
+    "min": [
+     -0.517,
+     -0.022,
+     -0.134
+    ],
+    "max": [
+     0.517,
+     1.724,
+     0.318
+    ]
+   }
+  },
+  {
+   "id": "island_m33_plaid",
+   "file": "island_m33_plaid.glb",
+   "bytes": 477464,
+   "height": 1.83,
+   "lods": {
+    "hi": {
+     "tris": 13287,
+     "verts": 9524
+    },
+    "md": {
+     "tris": 6272,
+     "verts": 5075
+    },
+    "lo": {
+     "tris": 2822,
+     "verts": 2569
+    }
+   },
+   "gender": 1,
+   "age": 33,
+   "tags": [
+    "island",
+    "town"
+   ],
+   "name": "m33_plaid",
+   "mind": {
+    "name": "Mateo",
+    "traits": [
+     "warm",
+     "witty",
+     "practical"
+    ],
+    "mood": "happy",
+    "about": "Thirty-three, builds cabins in summer and tends the brewery's fires in winter.",
+    "voice": "easy, teasing",
+    "smarts": 3,
+    "knack": "hands",
+    "values": [
+     "family",
+     "loyalty",
+     "fun"
+    ],
+    "likes": [
+     "food",
+     "weather",
+     "music"
+    ],
+    "job": "carpenter",
+    "from": "Lakeside",
+    "goal": "build a cabin of his own",
+    "worry": "the price of lumber"
+   },
+   "ultra": {
+    "file": "people/island_m33_plaid.ultra.83cf7517d2.glb",
+    "bytes": 1717328,
+    "tris": 117946,
+    "verts": 65474
+   },
+   "kind": "human",
+   "bind_box": {
+    "min": [
+     -0.586,
+     -0.011,
+     -0.158
+    ],
+    "max": [
+     0.586,
+     1.858,
+     0.39
+    ]
+   }
+  },
+  {
+   "id": "island_f40_long",
+   "file": "island_f40_long.glb",
+   "bytes": 394776,
+   "height": 1.72,
+   "lods": {
+    "hi": {
+     "tris": 13527,
+     "verts": 8458
+    },
+    "md": {
+     "tris": 6213,
+     "verts": 4324
+    },
+    "lo": {
+     "tris": 3264,
+     "verts": 2341
+    }
+   },
+   "gender": 0,
+   "age": 40,
+   "tags": [
+    "island",
+    "town"
+   ],
+   "name": "f40_long",
+   "mind": {
+    "name": "Claire",
+    "traits": [
+     "serious",
+     "bold",
+     "warm"
+    ],
+    "mood": "calm",
+    "about": "Forty, runs the lake cleanup and knows every shop owner by name.",
+    "voice": "clear, brisk",
+    "smarts": 4,
+    "knack": "people",
+    "values": [
+     "ambition",
+     "honesty",
+     "kindness"
+    ],
+    "likes": [
+     "books",
+     "weather",
+     "food"
+    ],
+    "job": "town planner",
+    "from": "Minneapolis",
+    "goal": "keep Main Street full of real shops",
+    "worry": "empty windows"
+   },
+   "ultra": {
+    "file": "people/island_f40_long.ultra.2e3ad29488.glb",
+    "bytes": 1550376,
+    "tris": 118000,
+    "verts": 63557
+   },
+   "kind": "human",
+   "bind_box": {
+    "min": [
+     -0.531,
+     -0.023,
+     -0.215
+    ],
+    "max": [
+     0.531,
+     1.75,
+     0.337
+    ]
+   }
+  },
+  {
+   "id": "island_m68_fisher",
+   "file": "island_m68_fisher.glb",
+   "bytes": 450220,
+   "height": 1.75,
+   "lods": {
+    "hi": {
+     "tris": 11030,
+     "verts": 7828
+    },
+    "md": {
+     "tris": 6492,
+     "verts": 4962
+    },
+    "lo": {
+     "tris": 3073,
+     "verts": 2588
+    }
+   },
+   "gender": 1,
+   "age": 68,
+   "tags": [
+    "island",
+    "town"
+   ],
+   "name": "m68_fisher",
+   "mind": {
+    "name": "Arne",
+    "traits": [
+     "calm",
+     "grumpy",
+     "warm"
+    ],
+    "mood": "calm",
+    "about": "Sixty-eight, has fished the same hole since he was nine.",
+    "voice": "slow, long pauses",
+    "smarts": 3,
+    "knack": "hands",
+    "values": [
+     "comfort",
+     "honesty",
+     "independence"
+    ],
+    "likes": [
+     "weather",
+     "food",
+     "history"
+    ],
+    "job": "retired",
+    "from": "Lakeside",
+    "goal": "catch the pike that got away in 1987",
+    "worry": "the ice going out early"
+   },
+   "ultra": {
+    "file": "people/island_m68_fisher.ultra.2de6a3aa7a.glb",
+    "bytes": 1780884,
+    "tris": 122114,
+    "verts": 66432
+   },
+   "kind": "human",
+   "bind_box": {
+    "min": [
+     -0.552,
+     -0.01,
+     -0.167
+    ],
+    "max": [
+     0.552,
+     1.759,
+     0.353
+    ]
+   }
+  },
+  {
+   "id": "island_k11_girl",
+   "file": "island_k11_girl.glb",
+   "bytes": 449608,
+   "height": 1.44,
+   "lods": {
+    "hi": {
+     "tris": 13576,
+     "verts": 10553
+    },
+    "md": {
+     "tris": 6413,
+     "verts": 5425
+    },
+    "lo": {
+     "tris": 2920,
+     "verts": 2595
+    }
+   },
+   "gender": 0,
+   "age": 11,
+   "tags": [
+    "island",
+    "town"
+   ],
+   "name": "k11_girl",
+   "ultra": {
+    "file": "people/island_k11_girl.ultra.e08b2782ed.glb",
+    "bytes": 1377636,
+    "tris": 108138,
+    "verts": 60787
+   },
+   "kind": "human",
+   "bind_box": {
+    "min": [
+     -0.452,
+     -0.022,
+     -0.148
+    ],
+    "max": [
+     0.462,
+     1.508,
+     0.288
+    ]
+   }
+  },
+  {
+   "id": "island_k6_boy",
+   "file": "island_k6_boy.glb",
+   "bytes": 416128,
+   "height": 1.16,
+   "lods": {
+    "hi": {
+     "tris": 10378,
+     "verts": 8068
+    },
+    "md": {
+     "tris": 5975,
+     "verts": 5095
+    },
+    "lo": {
+     "tris": 2948,
+     "verts": 2669
+    }
+   },
+   "gender": 1,
+   "age": 6,
+   "tags": [
+    "island",
+    "town"
+   ],
+   "name": "k6_boy",
+   "ultra": {
+    "file": "people/island_k6_boy.ultra.955d5fcc9f.glb",
+    "bytes": 1536804,
+    "tris": 132776,
+    "verts": 74410
+   },
+   "kind": "human",
+   "bind_box": {
+    "min": [
+     -0.381,
+     -0.012,
+     -0.13
+    ],
+    "max": [
+     0.381,
+     1.228,
+     0.249
+    ]
+   }
+  },
+  {
+   "id": "island_m29_coat",
+   "file": "island_m29_coat.glb",
+   "bytes": 413352,
+   "height": 1.84,
+   "lods": {
+    "hi": {
+     "tris": 12707,
+     "verts": 9351
+    },
+    "md": {
+     "tris": 6092,
+     "verts": 5058
+    },
+    "lo": {
+     "tris": 2744,
+     "verts": 2452
+    }
+   },
+   "gender": 1,
+   "age": 29,
+   "tags": [
+    "island",
+    "town"
+   ],
+   "name": "m29_coat",
+   "mind": {
+    "name": "Owen",
+    "traits": [
+     "shy",
+     "practical",
+     "warm"
+    ],
+    "mood": "calm",
+    "about": "Twenty-nine, new in town and still learning everyone's name.",
+    "voice": "polite, a little stiff",
+    "smarts": 4,
+    "knack": "numbers",
+    "values": [
+     "honesty",
+     "ambition",
+     "kindness"
+    ],
+    "likes": [
+     "books",
+     "coffee",
+     "sport"
+    ],
+    "job": "accountant",
+    "from": "Madison",
+    "goal": "make three real friends before spring",
+    "worry": "forgetting a name again"
+   },
+   "ultra": {
+    "file": "people/island_m29_coat.ultra.7788620eaa.glb",
+    "bytes": 1594284,
+    "tris": 113252,
+    "verts": 62207
+   },
+   "kind": "human",
+   "bind_box": {
+    "min": [
+     -0.6,
+     -0.021,
+     -0.171
+    ],
+    "max": [
+     0.6,
+     1.849,
+     0.395
+    ]
+   }
+  },
+  {
+   "id": "island_f52_wavy",
+   "file": "island_f52_wavy.glb",
+   "bytes": 410212,
+   "height": 1.65,
+   "lods": {
+    "hi": {
+     "tris": 11839,
+     "verts": 8912
+    },
+    "md": {
+     "tris": 5994,
+     "verts": 4909
+    },
+    "lo": {
+     "tris": 3107,
+     "verts": 2704
+    }
+   },
+   "gender": 0,
+   "age": 52,
+   "tags": [
+    "island",
+    "town"
+   ],
+   "name": "f52_wavy",
+   "mind": {
+    "name": "Diane",
+    "traits": [
+     "cheerful",
+     "warm",
+     "nervous"
+    ],
+    "mood": "happy",
+    "about": "Fifty-two, sings in the choir and hears all the news first.",
+    "voice": "confiding, quick",
+    "smarts": 3,
+    "knack": "people",
+    "values": [
+     "family",
+     "kindness",
+     "fun"
+    ],
+    "likes": [
+     "music",
+     "food",
+     "movies"
+    ],
+    "job": "hairdresser",
+    "from": "Lakeside",
+    "goal": "win the pie table at the winter fair",
+    "worry": "a bad perm"
+   },
+   "ultra": {
+    "file": "people/island_f52_wavy.ultra.7eae0936d5.glb",
+    "bytes": 1441388,
+    "tris": 111984,
+    "verts": 60786
+   },
+   "kind": "human",
+   "bind_box": {
+    "min": [
+     -0.503,
+     -0.019,
+     -0.155
+    ],
+    "max": [
+     0.503,
+     1.674,
+     0.339
     ]
    }
   }
@@ -6037,6 +7005,120 @@
      "floor_cm": -0.0,
      "seam_deg": 36.7,
      "mend_deg": 1.7
+    }
+   ]
+  },
+  "standing": {
+   "fps": 12,
+   "ref_hip": 0.9264,
+   "ref_pelvis": 0.9364,
+   "ref_height": 1.7451,
+   "about": "standing about and talking, the weight on one leg",
+   "file": "standing.glb",
+   "clips": [
+    {
+     "name": "stand_easy",
+     "length": 8.0,
+     "speed": 0,
+     "loop": true,
+     "prop": false,
+     "about": "standing, the weight on the left leg, the arms hanging",
+     "arms": {
+      "l": [
+       5.8,
+       0.2,
+       5.8
+      ],
+      "r": [
+       4.0,
+       0.4,
+       3.6
+      ]
+     }
+    },
+    {
+     "name": "stand_easy_r",
+     "length": 9.0,
+     "speed": 0,
+     "loop": true,
+     "prop": false,
+     "about": "standing, the weight on the right leg, the arms hanging",
+     "arms": {
+      "l": [
+       4.0,
+       0.4,
+       3.6
+      ],
+      "r": [
+       5.8,
+       0.2,
+       5.8
+      ]
+     }
+    },
+    {
+     "name": "stand_pockets",
+     "length": 8.0,
+     "speed": 0,
+     "loop": true,
+     "prop": false,
+     "about": "standing, the hands in the pockets"
+    },
+    {
+     "name": "stand_folded",
+     "length": 8.0,
+     "speed": 0,
+     "loop": true,
+     "prop": false,
+     "about": "standing, one hand held in the other in front"
+    },
+    {
+     "name": "stand_crossarms",
+     "length": 9.0,
+     "speed": 0,
+     "loop": true,
+     "prop": false,
+     "about": "standing, the arms crossed"
+    },
+    {
+     "name": "talk_easy",
+     "length": 9.0,
+     "speed": 0,
+     "loop": true,
+     "prop": false,
+     "about": "talking, one hand gesturing now and then",
+     "arms": {
+      "l": [
+       5.8,
+       0.2,
+       5.8
+      ],
+      "r": [
+       4.5,
+       0.5,
+       4.1
+      ]
+     }
+    },
+    {
+     "name": "talk_both",
+     "length": 8.0,
+     "speed": 0,
+     "loop": true,
+     "prop": false,
+     "about": "talking with both hands in front",
+     "arms": {
+      "l": [
+       1.6,
+       0.7,
+       2.1
+      ],
+      "r": [
+       3.6,
+       0.7,
+       7.4
+      ]
+     }
     }
    ]
   }
