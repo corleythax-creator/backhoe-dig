@@ -1,7 +1,7 @@
 // Corley's Island build-time tracking, read as data by build.html and the master dashboard. Add a version entry when one ships.
 window.EFFORT = {
  "project": "Corley's Island",
- "updated": "2026-12-22T23:46:00Z",
+ "updated": "2026-12-23T01:51:00Z",
  "rateUsd": 100,
  "method": {
   "dh": "Developer hours without AI: what one experienced three.js developer would need to build each version's features by hand, judged feature by feature.",
@@ -330,9 +330,9 @@ window.EFFORT = {
   },
   {
    "d": "2026-12-22",
-   "dh": 140,
-   "act": 7.5,
-   "versions": 16
+   "dh": 184,
+   "act": 8,
+   "versions": 17
   }
  ],
  "extra": [
@@ -6381,6 +6381,15 @@ window.EFFORT = {
    "tris": 6244915,
    "chars": 3918367,
    "what": "The Victorian house, Cedar Creek and the skating rink are made ready behind the loading screen, so their first drawing no longer comes while you play. Changing Graphics in play builds far fewer shaders: a level picked in play keeps the lamps and shadows the game loaded with, and gets its own the next time it loads. The waiting picture lifts once frames come easily."
+  },
+  {
+   "v": 672,
+   "asked": "2026-12-22T17:15:00-06:00",
+   "live": "2026-12-22T19:51:58-06:00",
+   "dh": 44,
+   "tris": 6477344,
+   "chars": 3925340,
+   "what": "Fourteen new people in town with their own faces, hair and winter clothes, names and stories; all 46 rebuilt with folds and creases in their clothes, hair in locks, finer brows and clean collars; new ways to stand and talk (hands in pockets, arms folded); people switched off are no longer loaded."
   }
  ]
 };
