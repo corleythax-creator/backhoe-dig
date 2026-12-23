@@ -648,7 +648,7 @@ function shBld(){const S=shBldS,now=performance.now();if(LOADP.done||S.ms>=SH_BL
   if(S.v&&!v&&now-S.t0>500)pfMark('Held while shaders built',S.t0,`${Math.round(S.ms)} ms held in all`);if(v&&!S.v)S.t0=now;S.v=v;return v}
 const shBldS={v:false,last:0,ms:0,t0:0},SH_BLD_MAX=12000;
 function loadHold(){if(gfxHold.dark)return true;if(LOADP.done||bench.on||vrOn())return false;const W=warmAll;return !W||!W.mats||W.pend>0||ltOther.busy||warmFar.busy&&!warmFar.pre&&performance.now()-warmFar.b0<20000||warmNear.busy&&performance.now()-warmNear.b0<20000||shBld()}
-// (v672) whole frames behind the cover come last, once everything else the cover waits for is done (LOADP.rest, start.js). The first
+// (v673) whole frames behind the cover come last, once everything else the cover waits for is done (LOADP.rest, start.js). The first
 // one, some 400 things and 100 pictures new to the card, was drawn as soon as the first shader pass was through, and the card sat over it
 // for about 12 s while every shader asked for after it stood in line: rows 1050, 1051 and 1053 (three times over there, 67 s). LOAD_FRAMES
 // are drawn before the cover lifts, one at a time, each waited for (cardMark), so play starts with nothing in the card's hands. A load that
