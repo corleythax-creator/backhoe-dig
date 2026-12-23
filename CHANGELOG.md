@@ -4,6 +4,7 @@ Every version of Corley's Island, newest first, grouped by the day it went live 
 
 ## Tuesday, December 22, 2026
 
+- **v672** (7:51 PM) Fourteen new people in town with their own faces, hair and winter clothes, names and stories; all 46 rebuilt with folds and creases in their clothes, hair in locks, finer brows and clean collars; new ways to stand and talk (hands in pockets, arms folded); people switched off are no longer loaded.
 - **v671** (5:46 PM) The Victorian house, Cedar Creek and the skating rink are made ready behind the loading screen, so their first drawing no longer comes while you play. Changing Graphics in play builds far fewer shaders: a level picked in play keeps the lamps and shadows the game loaded with, and gets its own the next time it loads. The waiting picture lifts once frames come easily.
 - **v670** (5:27 PM) A page to turn each of the 32 townspeople on or off (the Townspeople switchboard). Anyone turned off now stays out of town everywhere, the shopkeepers and regulars too, and with everyone off the town stands empty, traffic included.
 - **v669** (4:45 PM) Townsfolk after the second PC photos: shoes are whole under wide trouser legs, nothing comes through a coat in a stride, flies stay closed under short sweaters, far fewer shirt slivers through hoodies, calmer brows
