@@ -2637,7 +2637,9 @@ vec3 hfFbSheen(vec3 L, vec3 n, vec3 base) {
         gq(b, _qa);                                     // the bone in the group
         _qb.copy(_qa).multiply(_qc.copy(b.quaternion).conjugate()); // its parent in the group
         _qd.setFromAxisAngle(axis, ang);
-        b.quaternion.copy(_qb.conjugate()).multiply(_qd).multiply(_qa);
+        // (kept a unit rotation: each turn cubes what rounding left in the lengths up the spine, and after a dozen or so in
+        // one frame an arm came out many times its size, its sleeve a sheet across the view for that frame)
+        b.quaternion.copy(_qb.conjugate()).multiply(_qd).multiply(_qa).normalize();
       }
 
       B.before = function (h, dt, actions, info, t, refHip, cur) {

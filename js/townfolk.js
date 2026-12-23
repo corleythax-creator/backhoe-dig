@@ -217,7 +217,10 @@ function tfSkinLook(M,id){if(!M||M.userData.tfLook||!M.isMeshStandardMaterial)re
     sh.fragmentShader=sh.fragmentShader.replace('#include <common>','#include <common>\n'+TF_LOOK_F)
       .replace('#include <roughnessmap_fragment>','#include <roughnessmap_fragment>\nfloat tfSk=tfSkin(diffuseColor.rgb)*min(uTfLook,1.0);'+(cl?'if(vHfFb0.y>0.0)tfSk=0.0;':cw?'tfSk*=1.0-min(vTfCl,1.0);':'')+'roughnessFactor=mix(roughnessFactor,0.55,tfSk);')
       .replace('#include <aomap_fragment>','#include <aomap_fragment>\n{vec3 q=reflectedLight.directDiffuse/max(diffuseColor.rgb,vec3(0.004));float L=max(q.r,max(q.g,q.b)),kn=mix(1.3,0.6,uTfN),L2=L>kn?kn+(L-kn)*mix(0.3,0.12,uTfN):L;float k=L2/max(L,1e-3);reflectedLight.directDiffuse*=k*mix(vec3(1.0),vec3(L)/max(q,vec3(0.3*L+1e-3)),0.6*uTfN);reflectedLight.directSpecular*=k;}\n{float rim=pow(1.0-clamp(abs(dot(normal,normalize(vViewPosition))),0.0,1.0),3.0);vec3 lit=reflectedLight.directDiffuse+reflectedLight.indirectDiffuse;\n'+
-        'reflectedLight.indirectDiffuse+=lit*rim*mix(vec3(0.16),vec3(0.42,0.16,0.09),tfSk)*uTfLook;reflectedLight.directDiffuse*=mix(vec3(1.0),vec3(1.05,0.985,0.96),tfSk*min(uTfLook,1.0));}')
+        'reflectedLight.indirectDiffuse+=lit*rim*mix(vec3(0.16),vec3(0.42,0.16,0.09),tfSk)*uTfLook;reflectedLight.directDiffuse*=mix(vec3(1.0),vec3(1.05,0.985,0.96),tfSk*min(uTfLook,1.0));}\n'+
+        // (clothes: the sky's blue from above and the bricks' red from below, turned by every fold, made grey cloth look stained in
+        // blue and olive patches: most of that light's colour let go, its strength kept)
+        (cl||cw?'{float ck='+(cl?'step(0.001,vHfFb0.y)':'min(vTfCl,1.0)')+'*0.7*min(uTfLook,1.0);vec3 q=reflectedLight.indirectDiffuse/max(diffuseColor.rgb,vec3(0.004));reflectedLight.indirectDiffuse*=mix(vec3(1.0),vec3(dot(q,vec3(0.2126,0.7152,0.0722)))/max(q,vec3(0.004)),ck);}':''))
       // (hair's shine kept to a few times what the hair itself gives back: a lamp close by laid grey bars over black hair)
       .replace('reflectedLight.directSpecular += hs * diffuseColor.a;','{vec3 hd=reflectedLight.directDiffuse+reflectedLight.indirectDiffuse,h3=reflectedLight.directSpecular+hs;float hb=max(hc.r,max(hc.g,hc.b))+1e-4,hk=max(hd.r,max(hd.g,hd.b))/hb*(hb*1.5+0.009)+1e-5,h2=max(h3.r,max(h3.g,h3.b));reflectedLight.directSpecular=h3*mix(1.0,hk/(hk+h2),min(uTfLook,1.0));}');
     // the top's own colour (tfTopMark): a close-up's a uniform; the crowd's per person, its instance colour kept to the top (black: as it was made).
@@ -233,7 +236,7 @@ function tfSkinLook(M,id){if(!M||M.userData.tfLook||!M.isMeshStandardMaterial)re
     // which turned skin and shut eyelids orange, lips red and coats maroon: three.js's own step for these people
     // (the light people of Low and Medium too)
     sh.fragmentShader=sh.fragmentShader.replace('#include <color_fragment>',SC0.color_fragment)};
-  M.customProgramCacheKey=()=>(ck?ck.call(M):'')+'|tfLook5';M.needsUpdate=true;return M}
+  M.customProgramCacheKey=()=>(ck?ck.call(M):'')+'|tfLook6';M.needsUpdate=true;return M}
 // The jacket or sweater of each look, marked on its mesh (the garment that covers most of the chest, by
 // its fabric; a close-up's in the third byte of _CLOTH, a crowd's as 2 added to u, and 4 on other clothes, as a crowd has no attribute to spare), and its mean colour, so it can be given another: more people are about than looks (32), and two
 // of one look side by side were the same person twice (tfTopOf). A suit, or a top whose cloth is the trousers' too, stays.
@@ -404,7 +407,7 @@ function tfFgClip(p,c,dt,hp,die){let k=die?die.k:p.cower>0&&!hp&&c.clips.cower?'
   if(die)p.ct=Math.min(A.duration-0.02,die.t);else if(TF_ONCE.has(k))p.ct=Math.min(A.duration-0.02,p.ct+dt);else if(k==='carry_plate')p.ct=(p.ct+dt*p.spd/(c.stride*p.sc))%A.duration;else if(k==='cower'||k==='point')p.ct=Math.min(A.duration-0.02,k==='point'?0.5:(p.ct||0)+dt);else if(!(p.dead||p.hurt))p.ct=(p.ct+dt*(k==='walk'?p.spd/(c.stride*p.sc):TF_WALKS[k]?p.spd/(c.stride*TF_WALKS[k].k*p.sc):k==='run'?p.spd/(c.runS*p.sc):p.wn?p.wn.rate:1))%A.duration;return k}
 // how someone stands or talks: a few ways of their own (long coats and children keep the hands free of pockets and folds),
 // another one now and then, a hand with something in it left hanging
-const TF_COAT=/^(f45_mom|f60_sherpa|m29_coat|f52_wavy|f40_long|m55_parka|f33_cardigan|f80_jacket|f50_scrubs|f15_pack)$/;
+const TF_COAT=/^(f45_mom|f60_sherpa|m29_coat|f52_wavy|f40_long|m55_parka|f33_cardigan|f80_jacket|f50_scrubs|f15_pack|m68_fisher|f16_teen|f27_waves)$/;
 function tfStand(p,k){if(k==='talk')return p.stT=p.fk==='talk_easy'||p.fk==='talk_both'?p.fk:Math.random()<0.65?'talk_easy':'talk_both';
   const n=performance.now()/1000,full=p.carry||p.cup||p.room&&p.spot&&p.spot.staff;
   if(!p.stK||n>p.stN){const kid=p.body[0]==='k',r=Math.random();p.stN=n+18+Math.random()*40;
