@@ -4,6 +4,7 @@ Every version of Corley's Island, newest first, grouped by the day it went live 
 
 ## Tuesday, December 22, 2026
 
+- **v674** (8:38 PM) Nine long winter coats rebuilt so their belts and pockets stay whole from a few steps away and no shirt shows through; Nora wears a closed coat; frosty breath is thinner and comes from each person's own mouth height.
 - **v673** (8:32 PM) Behind the loading cover, whole pictures are now drawn last, once everything is built: drawn early, they held up the shaders asked for after them, which looks to be why one reload in four took 67 s. After changing Graphics, the clouds are built ahead and the held picture lifts only once the graphics card has kept up for 3 seconds. Load reports name shaders that come late.
 - **v672** (7:51 PM) Fourteen new people in town with their own faces, hair and winter clothes, names and stories; all 46 rebuilt with folds and creases in their clothes, hair in locks, finer brows and clean collars; new ways to stand and talk (hands in pockets, arms folded); people switched off are no longer loaded.
 - **v671** (5:46 PM) The Victorian house, Cedar Creek and the skating rink are made ready behind the loading screen, so their first drawing no longer comes while you play. Changing Graphics in play builds far fewer shaders: a level picked in play keeps the lamps and shadows the game loaded with, and gets its own the next time it loads. The waiting picture lifts once frames come easily.

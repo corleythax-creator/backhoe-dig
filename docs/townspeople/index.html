@@ -2,7 +2,7 @@
 <html lang="en"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Townspeople switchboard</title>
-<meta name="claude:search" content="A switchboard for the townspeople of Corley's Island. Shows a full-length picture of all 32 people with an on/off switch each, plus switches for whole groups. Changes save to the live game. Lit yellow tiles are in town, gray tiles are off. Also called the townsfolk on/off page or character toggles.">
+<meta name="claude:search" content="A switchboard for the townspeople of Corley's Island. Shows a full-length picture of every person with an on/off switch each, plus switches for whole groups. Changes save to the live game. Lit yellow tiles are in town, gray tiles are off. Also called the townsfolk on/off page or character toggles.">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Overpass:wght@400;600;800&display=swap">
 <style>
 :root{color-scheme:light dark;--bg:light-dark(#fff,#151515);--ink:light-dark(#191713,#f4f1ea);--mute:light-dark(#5f5b52,#aaa59a);--line:light-dark(#dcd8cf,#3a3833);--on:light-dark(#f5c451,#d9a430);--off:light-dark(#dddbd6,#2c2b29);--bad:light-dark(#b3261e,#ff8a7d)}
@@ -49,11 +49,14 @@ input:checked+.pic .sw::after{transform:translateX(18px)}
 <main><div id="grid" class="wait"></div><p id="empty" hidden>Nobody is off.</p></main>
 <script>
 {
-// In the order of models/peds/peds.json: a person's place here is their bit in the game's tuning number tfOut (1 = off).
+// In the order of models/peds/peds.json: a person's place here is their bit (1 = off) in the game's tuning numbers: tfOut
+// for the first 32, tfOut2 from the 33rd on. This page holds both as one number, tfOut + tfOut2 * 2^32 (exact up to 53 people).
 const PEOPLE=[['cal_m','Cal',42,'m'],['cal_f','Callie',38,'f'],['cal_k','Boy',10,'k'],['m60_cap','Hank Dubois',62,'m'],['f50_scrubs','Denise',52,'f'],['m25_hoodie','Jayden',25,'m'],['f30_jog','Megan',30,'f'],['m30_tee','Travis',30,'m'],
 ['f70_cardigan','Miss Evelyn',72,'f'],['m40_cargo','Wes',44,'m'],['f16_teen','Teen girl',16,'k'],['m35_office','Nathan',35,'m'],['k8_girl','Girl',8,'k'],['m65_church','Deacon Willis',66,'m'],['f25_capri','Amber',25,'f'],['m35_vest','Brandon',35,'m'],
 ['m15_skate','Teen boy',15,'k'],['f28_maroon','Lacey',28,'f'],['m50_tie','Mr. Gaines',54,'m'],['f45_mom','Heather',45,'f'],['m17_hoops','Teen boy',17,'k'],['f55_teal','Rosalind',55,'f'],['m30_run','Kevin',30,'m'],['k9_girl','Girl',9,'k'],
-['k7_boy','Boy',7,'k'],['f80_jacket','Mrs. Pearl Dubois',80,'f'],['m40_yard','Bobby',42,'m'],['f25_pink','Destiny',25,'f'],['m70_flannel','Walter',72,'m'],['f35_denim','Jolene',35,'f'],['m14_pack','Boy',14,'k'],['f15_pack','Teen girl',15,'k']];
+['k7_boy','Boy',7,'k'],['f80_jacket','Mrs. Pearl Dubois',80,'f'],['m40_yard','Bobby',42,'m'],['f25_pink','Destiny',25,'f'],['m70_flannel','Walter',72,'m'],['f35_denim','Jolene',35,'f'],['m14_pack','Boy',14,'k'],['f15_pack','Teen girl',15,'k'],
+['m55_parka','Russ',55,'m'],['f60_sherpa','Marlene',60,'f'],['f27_waves','Tess',27,'f'],['m22_shag','Eli',22,'m'],['f33_cardigan','Nora',33,'f'],['m48_coverall','Hank',48,'m'],['f19_braid','Ingrid',19,'f'],
+['m33_plaid','Mateo',33,'m'],['f40_long','Claire',40,'f'],['m68_fisher','Arne',68,'m'],['k11_girl','Girl',11,'k'],['k6_boy','Boy',6,'k'],['m29_coat','Owen',29,'m'],['f52_wavy','Diane',52,'f']];
 const ALSO={f70_cardigan:'Ruth Halvorsen',f28_maroon:'Marisol Vega',f55_teal:'Dot Kowalski',m70_flannel:'Earl Pruitt',m50_tie:'Gus Lindqvist',m40_cargo:'Mick O’Rourke',m35_vest:'Owen Brandt',m65_church:'Walt Ames',f35_denim:'Jenna Park'}; // the regulars (TOWN_REGS, js/town.js) who wear a look
 // the game empties the town when every bit is set (tfNone, js/townfolk.js)
 const EMPTY_OK=true;
@@ -96,14 +99,14 @@ async function sql(query){
   const mcp=window.claude&&claude.use?await claude.use('mcp'):null;
   if(!mcp)throw {message:'Open this page on claude.ai, signed in, to reach the game.'};
   return rows(await mcp.callTool('Supabase','execute_sql',{project_id:PROJECT,query},{cache:false}))}
-const READ=`select coalesce((select (g.data::jsonb->'set'->>'tfOut')::numeric::bigint from public.tune_get() g),0) as off`;
-// only this one number changes; every other tuning in the game's row stays as it is
-const write=n=>`select public.tune_set(jsonb_set(coalesce((select g.data::jsonb from public.tune_get() g),'{"v":1,"set":{}}'::jsonb),'{set,tfOut}','${n}'::jsonb)::text) as t`;
+const LO=2**32,READ=`select coalesce((g.set->>'tfOut')::numeric::bigint,0) as a, coalesce((g.set->>'tfOut2')::numeric::bigint,0) as b from (select (select t.data::jsonb->'set' from public.tune_get() t) as set) g`;
+// only these two numbers change; every other tuning in the game's row stays as it is
+const write=n=>`select public.tune_set(jsonb_set(jsonb_set(coalesce((select g.data::jsonb from public.tune_get() g),'{"v":1,"set":{}}'::jsonb),'{set,tfOut}','${n%LO}'::jsonb),'{set,tfOut2}','${Math.floor(n/LO)}'::jsonb)::text) as t`;
 const why=e=>ERR[e&&e.code]||'Supabase said: '+String(e&&e.message||e).slice(0,160);
 
 async function load(){
   failed=false;say('Reading the game’s setting…');draw();
-  try{const v=Number((await sql(READ))[0].off);if(!Number.isInteger(v)||v<0||v>FULL)throw {message:'the saved setting is not one this page knows.'};
+  try{const q=(await sql(READ))[0],v=Number(q.a)+Number(q.b)*LO;if(!Number.isInteger(v)||v<0||v>FULL)throw {message:'the saved setting is not one this page knows.'};
     out=saved=v;undo=[];say('Tap a person to turn them on or off. It saves by itself.')}
   catch(e){failed=true;say(why(e),true)}
   draw()}

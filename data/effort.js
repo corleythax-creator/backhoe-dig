@@ -1,7 +1,7 @@
 // Corley's Island build-time tracking, read as data by build.html and the master dashboard. Add a version entry when one ships.
 window.EFFORT = {
  "project": "Corley's Island",
- "updated": "2026-12-23T02:32:00Z",
+ "updated": "2026-12-23T02:38:00Z",
  "rateUsd": 100,
  "method": {
   "dh": "Developer hours without AI: what one experienced three.js developer would need to build each version's features by hand, judged feature by feature.",
@@ -330,9 +330,9 @@ window.EFFORT = {
   },
   {
    "d": "2026-12-22",
-   "dh": 190,
+   "dh": 198,
    "act": 8.5,
-   "versions": 18
+   "versions": 19
   }
  ],
  "extra": [
@@ -6399,6 +6399,15 @@ window.EFFORT = {
    "tris": 6610975,
    "chars": 3928893,
    "what": "Behind the loading cover, whole pictures are now drawn last, once everything is built: drawn early, they held up the shaders asked for after them, which looks to be why one reload in four took 67 s. After changing Graphics, the clouds are built ahead and the held picture lifts only once the graphics card has kept up for 3 seconds. Load reports name shaders that come late."
+  },
+  {
+   "v": 674,
+   "asked": "2026-12-22T17:15:00-06:00",
+   "live": "2026-12-22T20:38:07-06:00",
+   "dh": 8,
+   "tris": 6401800,
+   "chars": 3929135,
+   "what": "Nine long winter coats rebuilt so their belts and pockets stay whole from a few steps away and no shirt shows through; Nora wears a closed coat; frosty breath is thinner and comes from each person's own mouth height."
   }
  ]
 };
