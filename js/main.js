@@ -577,6 +577,23 @@ function warmFrac(){const W=warmAll;if(!W)return LOADP.warm?1:0;const q=W.q0?1-W
 // (what the few shaders a late pass brought are for, by material, for the load report)
 function warmNew(ms,n0){const P=new Set((renderer.info.programs||[]).slice(n0)),L=new Set();if(!P.size||P.size>12)return '';
   for(const m of ms){const g=m&&renderer.properties.get(m).programs;if(g)for(const p of g.values())if(P.has(p))L.add(m.name||m.type)}return L.size?' · new: '+[...L].slice(0,8).join(', '):''}
+// (v676) the first pass asks for its 200 shaders a few at a time while loading. All at once is quick when the browser has them kept, but on
+// the first load after an update its queue fills and the page stood still for 41.7 s while the graphics process read them one after another
+// (row 1064): the town, the townsfolk and the pictures could not even be asked for meanwhile, and only began coming in after it. Now the next
+// few go once the last have been read (a fence), and everything else loads alongside. A tab in the background asks for all, as before
+const WARM_BIT=6;
+function warmBits(root){const by=new Map(),gl=renderer.getContext(),P=()=>renderer.info.programs.length;
+  root.traverse(o=>{if(o.material)for(const m of [].concat(o.material)){const l=by.get(m);if(l)l.push(o);else by.set(m,[o])}});
+  const Q=[...by.values()],done=[];let i=0;
+  const some=all=>{const n0=P(),t0=performance.now(),objs=[];
+    // (materials are gone through ten at a time till WARM_BIT new shaders have been asked for, or 8 ms have gone by)
+    do{objs.length=0;for(let k=0;k<10&&i<Q.length;k++)objs.push(...Q[i++]);const L=objs.slice(),p=warmCompile({isObject3D:true,traverseVisible(){},traverse(cb){for(const o of L)cb(o)}},scene);if(p&&p.then)done.push(p)}
+    while(i<Q.length&&(all||P()-n0<WARM_BIT&&performance.now()-t0<8))};
+  return new Promise((res,rej)=>{const end=()=>Promise.all(done).then(res,rej);let s=null,t=0;
+    const go=()=>{try{const now=performance.now();
+      if(s&&!gl.isContextLost()&&!document.hidden&&now-t<5000&&gl.getSyncParameter(s,gl.SYNC_STATUS)!==gl.SIGNALED){setTimeout(go,8);return}
+      if(s){gl.deleteSync(s);s=null}some(document.hidden);if(i>=Q.length)return end();
+      s=gl.fenceSync(gl.SYNC_GPU_COMMANDS_COMPLETE,0);gl.flush();t=now;setTimeout(go,0)}catch(e){rej(e)}};go()})}
 function warmAllTick(){const W=warmAll;if(!W||bench.on||vrOn())return;const now=performance.now();W.f=(W.f||0)+1;
   if(!W.at){W.at=WARM_AT.slice();rcWarm()}if(W.at.length&&W.f%8===0&&W.mats&&W.pend===0&&warmQuiet())warmAt(...W.at.pop());
   if(!W.q)warmTexQ(W);
@@ -603,7 +620,7 @@ function warmAllTick(){const W=warmAll;if(!W||bench.on||vrOn())return;const now=
     let root=null;const nw=W.seen&&LOADP.done&&brVer===W.vs?[...ms].filter(m=>!W.seen.has(m)):null;
     if(nw){const N=new Set(nw),R=new THREE.Object3D();scene.traverse(o=>{const m=o.material;if(m&&(Array.isArray(m)?m.some(x=>N.has(x)):N.has(m)))R.children.push(o)});root=R}
     W.seen=new Set(ms);W.vs=brVer;
-    try{const p=warmCompile(root||warmRoot(),scene);if(root)root.children=[];if(p&&p.then)p.then(c1,c1);else c1()}catch(e){if(root)root.children=[];c1()}
+    try{const p=!root&&!LOADP.done&&!document.hidden?warmBits(warmRoot()):warmCompile(root||warmRoot(),scene);if(root)root.children=[];if(p&&p.then)p.then(c1,c1);else c1()}catch(e){if(root)root.children=[];c1()}
     pfMark('Shader pass set-up',pm0,pmN())}
   else W.still++;
   if(now-W.t0>180000&&W.pend===0&&(!W.q.length||help.hidden)&&(!W.at.length||!warmQuiet()))warmAll=null}
@@ -652,10 +669,11 @@ function loadHold(){if(gfxHold.dark)return true;if(LOADP.done||bench.on||vrOn())
 // one, some 400 things and 100 pictures new to the card, was drawn as soon as the first shader pass was through, and the card sat over it
 // for about 12 s while every shader asked for after it stood in line: rows 1050, 1051 and 1053 (three times over there, 67 s). LOAD_FRAMES
 // are drawn before the cover lifts, one at a time, each waited for (cardMark), so play starts with nothing in the card's hands. A load that
-// has not got that far LOAD_DRAW ms after the scripts were in draws as before; a tab in the background draws none (start.js loadBg)
-const LOAD_FRAMES=3,LOAD_DRAW=60000,loadF={n:0,t:0,ok:false};
+// has not got that far LOAD_DRAW ms after the scripts were in draws as before; a tab in the background draws none (start.js loadBg).
+// (v676: 130 s when the browser is making its shaders again: on row 1064 the 60 s ran out with 20 s still to go and that frame held the page 93 s)
+const LOAD_FRAMES=3,LOAD_DRAW=60000,LOAD_DRAW_COLD=130000,loadF={n:0,t:0,ok:false};
 function loadDraw(){if(loadHold())return false;if(LOADP.done||bench.on||vrOn()||edOn)return true;
-  if(!LOADP.rest)return !!LOADP.gameT&&performance.now()-LOADP.gameT>LOAD_DRAW;return loadF.ok||cardDone()}
+  if(!LOADP.rest)return !!LOADP.gameT&&performance.now()-LOADP.gameT>(LOADP.cold?LOAD_DRAW_COLD:LOAD_DRAW);return loadF.ok||cardDone()}
 function loadDrawn(){if(LOADP.done||!LOADP.rest||loadF.ok||bench.on||vrOn())return;if(!loadF.n++)loadF.t=performance.now();cardMark()}
 // what the cover waits for (start.js)
 function loadFrames(){const F=loadF;if(F.ok||document.hidden||bench.on||vrOn()||edOn)return false;
