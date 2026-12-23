@@ -229,7 +229,7 @@ float vhN(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);vec4 h=fract(sin(ve
   const making=()=>{const d=away();return !LOADP.done&&d<300&&S.err<3&&S.step<(d<200?2:1)};
   function wait(){return S.step<2&&S.err<3&&!document.hidden&&away()<NIGH}
   function tick(dt){const c=camera.position,d=away();if(!LOADP.done&&(d>=(PHONE?NIGH:300)||!LOADP.gameT))return;load(d);// (behind the cover it draws only once the game's own shaders are through, main.js loadHold)
-    if(S.ahead){if(!loadHold())drawAhead();if(!S.in.size)return}
+    if(S.ahead){if(!loadHold()&&(LOADP.done||warmFar.done))drawAhead();if(!S.in.size)return}
     if(!S.in.size)return;root.visible=d<420;if(!root.visible)return;
     root.updateMatrixWorld();inv.copy(root.matrixWorld).invert();U.uVhM.value.copy(inv);V.copy(c).applyMatrix4(inv);
     const w=lampWant();L.lamp+=(w-L.lamp)*Math.min(1,dt*1.2);if(Math.abs(w-L.lamp)<.01)L.lamp=w;U.uVhL.value=L.lamp*(TU.vicLamp??1);
