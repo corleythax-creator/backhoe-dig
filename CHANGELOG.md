@@ -2,6 +2,10 @@
 
 Every version of Corley's Island, newest first, grouped by the day it went live (Central time). Made from `data/effort.js` by `tools/changelog.py`; don't edit it by hand. [Play any old version](https://corleys-island.vercel.app/versions/) · [Build log with charts](https://corleys-island.vercel.app/build.html)
 
+## Wednesday, December 23, 2026
+
+- **v676** (12:10 AM) On the first load after an update, shaders are asked for a few at a time, so the town and its people load alongside, and no whole picture is drawn while any are still being made (one held a load for 93 s). The load report names the slowest shaders.
+
 ## Tuesday, December 22, 2026
 
 - **v675** (9:32 PM) The mountains round the lake are real worn-down land now: rock faces, snow in the gullies and on the ledges, forest up to the tree line, the ridges shading the valleys. The wooded hill behind the town is clear of its white haze, snow lies properly on the lake's banks, the lake mirrors the mountains without dark patches, and the train tunnels go into proper hills.

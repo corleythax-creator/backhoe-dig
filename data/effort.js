@@ -1,7 +1,7 @@
 // Corley's Island build-time tracking, read as data by build.html and the master dashboard. Add a version entry when one ships.
 window.EFFORT = {
  "project": "Corley's Island",
- "updated": "2026-12-23T03:32:00Z",
+ "updated": "2026-12-23T06:10:00Z",
  "rateUsd": 100,
  "method": {
   "dh": "Developer hours without AI: what one experienced three.js developer would need to build each version's features by hand, judged feature by feature.",
@@ -333,6 +333,12 @@ window.EFFORT = {
    "dh": 220,
    "act": 9,
    "versions": 20
+  },
+  {
+   "d": "2026-12-23",
+   "dh": 5,
+   "act": 0.5,
+   "versions": 1
   }
  ],
  "extra": [
@@ -6417,6 +6423,15 @@ window.EFFORT = {
    "tris": 6675307,
    "chars": 3934698,
    "what": "The mountains round the lake are real worn-down land now: rock faces, snow in the gullies and on the ledges, forest up to the tree line, the ridges shading the valleys. The wooded hill behind the town is clear of its white haze, snow lies properly on the lake's banks, the lake mirrors the mountains without dark patches, and the train tunnels go into proper hills."
+  },
+  {
+   "v": 676,
+   "asked": "2026-12-22T23:45:00-06:00",
+   "live": "2026-12-23T00:10:10-06:00",
+   "dh": 5,
+   "tris": 6771606,
+   "chars": 3938602,
+   "what": "On the first load after an update, shaders are asked for a few at a time, so the town and its people load alongside, and no whole picture is drawn while any are still being made (one held a load for 93 s). The load report names the slowest shaders."
   }
  ]
 };
