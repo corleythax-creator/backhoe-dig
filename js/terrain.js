@@ -718,6 +718,9 @@ groundMat.onBeforeCompile=sh=>{
   // while it rains, water runs down wet slopes off the dig area too (the ramp, the roads, bare banks; grass drinks it): thin rills that stream
   // downhill, quicker on steeper ground, shining like the sky; uRunoff (rain.js) is how hard it is raining
   sh.vertexShader='varying vec3 vRunN;\n'+sh.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\nvRunN=(modelMatrix*vec4(normal,0.0)).xyz;');
+  // (Dec 22) snow lies by the lie of the land, not by every bump of the sand's relief under it: by the bumps a bank came
+  // out hatched, half bare (materials.js SEASON_GLSL)
+  sh.fragmentShader=sh.fragmentShader.replace('float sgUp=clamp(dot(normalize(normal),sgU),0.0,1.0);','float sgUp=mix(clamp(dot(normalize(normal),sgU),0.0,1.0),normalize(vRunN).y,0.8*uSeason.w);');
   sh.fragmentShader='uniform float uRunoff;\nvarying vec3 vRunN;\n'+(sh.fragmentShader.includes('uniform float uTime')?'':'uniform float uTime;\n')+sh.fragmentShader.replace('#include <dithering_fragment>',
     'if(uRunoff>0.01){vec3 gn=normalize(vRunN);float sl=length(gn.xz);\n'+
     '  float rf=uRunoff*smoothstep(0.3,0.75,rainF)*smoothstep(0.012,0.035,sl)*(1.0-smoothstep(0.55,0.85,sl))*(1.0-smoothstep(0.0,0.05,gl_FragColor.g-max(gl_FragColor.r,gl_FragColor.b)));if(rf>0.01){\n'+

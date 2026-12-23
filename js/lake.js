@@ -72,8 +72,10 @@ vec3 lkUntone(vec3 c){if(uLkRef.x<0.5)return c/uLkRef.y;
   return max(mat3(1.764741,-0.147028,-0.036337,-0.675778,1.160252,-0.162436,-0.088963,-0.013224,1.198773)*r,0.0)*0.6/uLkRef.y;}
 vec4 lkTrace(vec3 p,vec3 d){float t=0.0,st=0.4,prev=0.0;
   for(int i=0;i<34;i++){prev=t;t+=st;st*=1.22;vec4 c=uPrevVP*vec4(p+d*t,1.0);if(c.w<=0.05)break;
-    vec2 uv=c.xy/c.w*0.5+0.5;if(uv.x<0.0||uv.y<0.0||uv.x>1.0||uv.y>1.0)break;float dz=c.w-texture2D(tSsr,uv).a;
-    if(dz>0.0&&dz<1.0+t*0.3){float a=prev,b=t;for(int j=0;j<5;j++){float m=0.5*(a+b);vec4 cm=uPrevVP*vec4(p+d*m,1.0);if(cm.w>texture2D(tSsr,cm.xy/cm.w*0.5+0.5).a)b=m;else a=m;}
+    vec2 uv=c.xy/c.w*0.5+0.5;if(uv.x<0.0||uv.y<0.0||uv.x>1.0||uv.y>1.0)break;float sa=texture2D(tSsr,uv).a,dz=c.w-sa;
+    // (Dec 22) what stands there must stand over the water: the lake's own surface, a pixel of it 30 ft long far out, was
+    // met as if it stood in the way, and hard-edged dark patches lay in the mountains' reflection
+    if(dz>0.0&&dz<1.0+t*0.3&&cameraPosition.y+(p.y+d.y*t-cameraPosition.y)*sa/c.w-p.y>0.7+0.0025*c.w){float a=prev,b=t;for(int j=0;j<5;j++){float m=0.5*(a+b);vec4 cm=uPrevVP*vec4(p+d*m,1.0);if(cm.w>texture2D(tSsr,cm.xy/cm.w*0.5+0.5).a)b=m;else a=m;}
       vec4 cb=uPrevVP*vec4(p+d*b,1.0);uv=cb.xy/cb.w*0.5+0.5;vec2 e=smoothstep(0.0,0.06,uv)*smoothstep(0.0,0.06,1.0-uv);
       // (v609) by night what stands far off drops out of the mirror: the ranges, pale with haze against a darker sky,
       // were mirrored with the dark sky between their peaks standing on the lake like a row of black trees

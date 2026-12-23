@@ -40,7 +40,7 @@ function fwTex(){const W=256,H=128,cv=document.createElement('canvas');cv.width=
 // and not under the near ground (the mainland, foothills and town: baseHeight above it there), nor on the freight line's
 // causeway at the range's foot (train.js: r about 800 m on its arc, its ends curving out to about 890 m into the
 // tunnels); scattered by area with a deterministic seed, thicker in stands and thin in clearings (a slow value noise)
-function fwPlace(){const M=MTN_MESH[0];if(!M)return [];const g=M.geometry,P=g.attributes.position.array,I=g.index.array,out=[];
+function fwPlace(){if(!mtn.g)return [];const P=mtn.g.P,I=mtnTris(),out=[];
   let s=4021;const R=()=>{s=(s*16807)%2147483647;return s/2147483647};
   const vn=(x,z)=>{const i=Math.floor(x),j=Math.floor(z),fx=x-i,fz=z-j,u=fx*fx*(3-2*fx),v=fz*fz*(3-2*fz);
     return (hash(i,j)*(1-u)+hash(i+1,j)*u)*(1-v)+(hash(i,j+1)*(1-u)+hash(i+1,j+1)*u)*v};
@@ -62,7 +62,7 @@ function fwPlace(){const M=MTN_MESH[0];if(!M)return [];const g=M.geometry,P=g.at
   // shuffled, so any first part of the list is an even thinning of the whole (fw.want)
   for(let i=out.length-1;i>0;i--){const j=Math.floor(R()*(i+1)),t=out[i];out[i]=out[j];out[j]=t}
   return out.slice(0,FW_MAX)}
-function fwBuild(){if(fw.im||typeof MTN_MESH==='undefined'||!MTN_MESH[0])return;const L=fwPlace();fw.lf=L;
+function fwBuild(){if(fw.im||typeof mtn==='undefined'||!mtn.g)return;const L=fwPlace();fw.lf=L;
   const g=new THREE.PlaneGeometry(1,1);g.translate(0,0.5,0);
   // which of the four pictures (u offset) and how bare: per card
   const sh=new Float32Array(FW_MAX),bare=new Float32Array(FW_MAX);
@@ -77,19 +77,16 @@ function fwBuild(){if(fw.im||typeof MTN_MESH==='undefined'||!MTN_MESH[0])return;
         vec2 fwR=normalize(vec2(viewMatrix[0][0],viewMatrix[2][0])+vec2(1e-5,0.0));
         vec3 fwW=fwC.xyz+vec3(fwR.x,0.0,fwR.y)*position.x*length(instanceMatrix[0].xyz)+vec3(0.0,position.y*length(instanceMatrix[1].xyz),0.0);
         vMtnP=fwW;vec4 mvPosition=viewMatrix*vec4(fwW,1.0);gl_Position=projectionMatrix*mvPosition;`);
-    s.fragmentShader='uniform vec3 uSun,uSunC,uHaze;uniform float uHzD,uGlow;varying float vFwBare;varying vec3 vMtnP;\n'+s.fragmentShader
+    s.fragmentShader='uniform vec3 uSun,uSunC,uHaze;uniform float uHzD,uHzB,uGlow,uSnowH,uMSn;varying float vFwBare;varying vec3 vMtnP;\n'+s.fragmentShader
       // (a far card's picture is its small copy, where the crown's edge averages toward clear: its alpha is raised a
       // step for each halving, so the crowns keep their size far off). Bare: the outer leaves go first (the picture's
       // alpha falls toward the rim), and what is left turns the grey of bare twigs, which far off reads as the grey-brown haze of a winter wood
-      .replace('#include <alphatest_fragment>','{vec2 fwT=vMapUv*vec2(256.0,128.0);float fwL=max(0.0,log2(max(length(dFdx(fwT)),length(dFdy(fwT)))));\ndiffuseColor.a=diffuseColor.a>0.995?1.0:diffuseColor.a*(1.0-0.6*vFwBare)*(1.0+0.3*fwL);}\n\ndiffuseColor.rgb=mix(diffuseColor.rgb,vec3(0.075,0.068,0.064)*(0.6+0.4*texture2D(map,vMapUv).r),vFwBare);\n#include <alphatest_fragment>')
+      .replace('#include <alphatest_fragment>','{vec2 fwT=vMapUv*vec2(256.0,128.0);float fwL=max(0.0,log2(max(length(dFdx(fwT)),length(dFdy(fwT)))));\ndiffuseColor.a=diffuseColor.a>0.995?1.0:diffuseColor.a*(1.0-0.6*vFwBare)*(1.0+0.3*fwL);}\n\nfloat fwT0=texture2D(map,vMapUv).r;diffuseColor.rgb=mix(diffuseColor.rgb,vec3(0.075,0.068,0.064)*(0.6+0.4*fwT0),vFwBare);\n// snow along the boughs, where the picture is lit from above, from the snow line up (mountains.js)\ndiffuseColor.rgb=mix(diffuseColor.rgb,vec3(0.74,0.79,0.86),smoothstep(0.50,0.80,fwT0)*uMSn*mix(0.62,0.3,vFwBare)*smoothstep(-30.0,60.0,vMtnP.y-('+WATER.toFixed(2)+')-uSnowH));\n#include <alphatest_fragment>')
       // lit as a crown is: mostly from above, a little from the side you see
       .replace('#include <normal_fragment_begin>','#include <normal_fragment_begin>\nnormal=normalize((viewMatrix*vec4(0.0,1.0,0.0,0.0)).xyz*0.75+vec3(0.0,0.0,0.55));')
       // the mountain's haze (scenery.js mtnMat), so the woods sink into the air as the slope under them does
-      .replace('#include <fog_fragment>',`{vec3 mv=vMtnP-cameraPosition;float md=length(mv),mz=max(vMtnP.y-(${WATER.toFixed(2)}),0.0);
-        float hz=1.0-exp(-max(md-150.0,0.0)/uHzD*mix(1.25,0.45,smoothstep(0.0,350.0,mz)));float sg=max(dot(mv/md,uSun),0.0);
-        hz=max(hz,0.9*exp(-mz/65.0)*smoothstep(450.0,820.0,md));
-        gl_FragColor.rgb=mix(gl_FragColor.rgb,uHaze+uSunC*(0.3*pow(sg,6.0)+0.45*pow(sg,40.0))*uGlow,clamp(hz,0.0,1.0));}`)};
-  mat.customProgramCacheKey=()=>'fwoods5';
+      .replace('#include <fog_fragment>',MTN_HAZE('vMtnP'))};
+  mat.customProgramCacheKey=()=>'fwoods6';
   const im=new THREE.InstancedMesh(g,mat,FW_MAX);im.name='farwoods';im.frustumCulled=false;im.castShadow=false;im.receiveShadow=false;
   im.instanceColor=new THREE.InstancedBufferAttribute(new Float32Array(FW_MAX*3),3);im.renderOrder=-0.4;
   const o=new THREE.Object3D();
@@ -109,5 +106,5 @@ function fwSeason(){const im=fw.im;if(!im)return;const d=typeof SEASON_TREE==='o
     C[i*3]=c[0]*0.62;C[i*3+1]=c[1]*0.62;C[i*3+2]=c[2]*0.62;B[i]=c[3]}
   im.instanceColor.needsUpdate=true;im.geometry.attributes.fwBare.needsUpdate=true}
 // Graphics: how many are drawn (fwood, 0 none) and only with the lit mountains
-function fwShow(){const im=fw.im;if(!im)return;im.count=typeof mtnOn!=='undefined'&&mtnOn?Math.round(Math.min(fw.lf.length,FW_MAX)*Math.max(0,Math.min(1,fw.want))):0;im.visible=im.count>0}
+function fwShow(){const im=fw.im;if(!im)return;im.count=mtn.on?Math.round(Math.min(fw.lf.length,FW_MAX)*Math.max(0,Math.min(1,fw.want))):0;im.visible=im.count>0}
 function farWoodsGfx(v){fw.want=v==null?1:+v;if(!fw.im&&fw.want>0)fwBuild();fwShow()}

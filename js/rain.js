@@ -282,7 +282,6 @@ const wxCoolSun=new THREE.Color(0.86,0.9,1.0),wxCoolSky=new THREE.Color(0.47,0.5
 function hzWxTick(dt,v){const u=HZ_U.uHzWx.value,k=Math.min(1.5,TU.wxHaze??1),w=typeof rainWind==='object'?rainWind:{x:0.8,y:0.6};
   u.x+=(Math.min(1,v*k)-u.x)*Math.min(1,dt*0.5);if(u.x<0.002)u.x=0;u.y=Math.min(1.2,u.x*1.1);u.z=(u.z+(w.x+0.6)*dt*2.2)%13333;u.w=(u.w+(w.y+0.4)*dt*2.2)%13333;
   if(u.x>0.002)scene.fog.near=Math.min(scene.fog.near,90*(1-0.85*u.x));
-  mtnWxTick();
   const f=scene.fog.color;rainC.value.setRGB(Math.max(f.r*1.3,f.r+0.07),Math.max(f.g*1.3,f.g+0.07),Math.max(f.b*1.3,f.b+0.08));
   const m=rainC.value,top=Math.max(m.r,m.g,m.b);if(top>0.9)m.multiplyScalar(0.9/top)}
 function rainFxTick(dt){dnTick(dt);const r=weather.r,v=Math.max(ss(0,0.6,r),0.75*ss(0.3,1,weather.c));

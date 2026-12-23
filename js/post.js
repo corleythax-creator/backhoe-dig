@@ -390,7 +390,7 @@ function hzRingBuild(){hzRingEl=skyAtm.el;const d=skyLutD,h=skyAtm.hor,g=skyAtm.
       hzRingR[k][c[j]]=Math.min(3,Math.max(0.3,v/Math.max(base,0.01)))}}}
 function hazeTick(){const u=HZ_U,d=Math.min(1,Math.max(0,(SUN_DIR.y+0.1)/0.15));
   u.uHzSun.value.set(SUN_DIR.x,SUN_DIR.y,SUN_DIR.z,1);u.uHzSunC.value.copy(skyU.uSunC.value).multiplyScalar(0.62*skySunVis.value*d);
-  u.uHzLow.value.set(WATER,1/60,TU.hazeLow);
+  u.uHzLow.value.set(WATER,1/60,TU.hazeLow,u.uHzLow.value.w);
   if(skyAtm.el>-900&&skyAtm.el!==hzRingEl)hzRingBuild();
   const k=skyU.uPhysK.value*TU.hazeSun*skySunVis.value;
   for(let i=0;i<9;i++){const r=hzRingR[i];u.uHzRing.value[i].set(1+(r.r-1)*k,1+(r.g-1)*k,1+(r.b-1)*k)}}
