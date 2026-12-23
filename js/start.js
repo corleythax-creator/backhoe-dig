@@ -83,7 +83,7 @@ function loadStep(bad){if(LOADP.done)return;if(bad){loadEnd();return}const jsN=d
   // the last step, once all of that is done (LOADP.rest, when): the street's reflection takes its first picture
   // (forgetown.js stProbeDraw, six frames), so what it draws for the first time is drawn behind the cover; 15 s at most
   if(rest&&!LOADP.rest)LOADP.rest=now;
-  const done=rest&&(!(typeof stProbeWait==='function'&&stProbeWait())&&!(typeof stBakeWait==='function'&&stBakeWait())&&!(typeof victorian==='object'&&victorian.wait())||now-LOADP.rest>15000)||now>LOADP.cap*1000||LOADP.err&&now-LOADP.errT>4000;
+  const done=rest&&(!(typeof stProbeWait==='function'&&stProbeWait())&&!(typeof stBakeWait==='function'&&stBakeWait())&&!(typeof victorian==='object'&&victorian.wait())&&!(typeof loadFrames==='function'&&loadFrames())||now-LOADP.rest>15000)||now>LOADP.cap*1000||LOADP.err&&now-LOADP.errT>4000;
   if(js>=1&&!LOADP.tJ)LOADP.tJ=now;if(LOADP.goal!==undefined&&al>=at&&!LOADP.tA)LOADP.tA=now;
   let p=45*js+30*a*(game?1:.8)+25*w;
   if(LOADP.pace){const q=LOADP.pace,t=q[0]+q[1]+q[2]+q[3],tail=LOADP.rest?Math.min(1,(now-LOADP.rest)/Math.max(500,LOADP.paceTail||3000)):0;p=100*(q[0]*js+q[1]*a*(game?1:.8)+q[2]*w+q[3]*tail)/t}
@@ -143,7 +143,7 @@ loadBg.ch.port1.onmessage=()=>{if(LOADP.done||!document.hidden){loadBg.on=false;
   try{if(typeof warmAllTick==='function')warmAllTick();if(typeof gpuWarmTick==='function')gpuWarmTick();
     // (and the far world's batches, their first draws and the near world's, v542: only the frame ran them, so a load in
     // a hidden tab did the shaders and then sat until the cover's time cap: 200 s loads on v508, v514, v516 and v527)
-    if(typeof warmDrawTick==='function'){warmDrawTick();warmNearTick();warmFarTick();ltOtherTick()}
+    if(typeof warmDrawTick==='function'){warmDrawTick();loadMadeTick();warmNearTick();warmFarTick();ltOtherTick()}
     // (and the townsfolk's looks and crowds, which the cover waits for and only the frame's tfTick got going)
     if(typeof tfPrep==='function'&&typeof gfxCur==='object'){if(tf.q===undefined)tfGfx(gfxCur.town);if(tf.q)tfPrep(0)}
     if(typeof brQ!=='undefined')while(brQ.length&&performance.now()-t0<25)brTexOne()}catch(e){}

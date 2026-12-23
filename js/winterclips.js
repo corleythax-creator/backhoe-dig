@@ -10,10 +10,10 @@
 
 // (dressed for it: those with a coat, a jacket or a thick sweater)
 const WN_CAST={
-  skate:['cal_k','k7_boy','k9_girl','m14_pack','m15_skate','m17_hoops','m30_run','m30_tee','m40_cargo','f15_pack','f16_teen','f25_pink','f30_jog','f45_mom','cal_f'],
-  sled:['cal_k','k7_boy','k8_girl','k9_girl','m14_pack','m15_skate','f15_pack','f16_teen'],
+  skate:['cal_k','k7_boy','k9_girl','m14_pack','m15_skate','m17_hoops','m30_run','m30_tee','m40_cargo','f15_pack','f16_teen','f25_pink','f30_jog','f45_mom','cal_f','f19_braid','m22_shag','k11_girl','k6_boy','f27_waves','m33_plaid'],
+  sled:['cal_k','k7_boy','k8_girl','k9_girl','m14_pack','m15_skate','f15_pack','f16_teen','k6_boy','k11_girl'],
   fish:['cal_m','m40_cargo','m30_tee','m30_run','f45_mom'],
-  watch:['f80_jacket','f50_scrubs','f45_mom','cal_m','m40_yard','m35_vest'],
+  watch:['f80_jacket','f50_scrubs','f45_mom','cal_m','m40_yard','m35_vest','f60_sherpa','m68_fisher','m29_coat'],
   shovel:['cal_m','m35_vest','m40_cargo','m40_yard','m30_tee','m30_run','f45_mom','f50_scrubs']};
 const WN_KID=/^(cal_k|k\d)/;
 // the cold months, when any of it can happen (the crowds are built once, at the load)

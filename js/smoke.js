@@ -47,7 +47,7 @@ smkGeo.setAttribute('aA',new THREE.BufferAttribute(smo.al,1).setUsage(THREE.Dyna
 smkGeo.setAttribute('aC',new THREE.BufferAttribute(smo.sh,1).setUsage(THREE.DynamicDrawUsage));
 const smkPts=new THREE.Points(smkGeo,smkMat);smkPts.frustumCulled=false;smkPts.renderOrder=3;smkPts.visible=false;scene.add(smkPts);
 // the kinds of puff: [size at birth, size at the end, life s, rise m/s, opacity, shade]
-const SMK_K={smoke:[0.5,4.8,14,0.9,0.8,0.62],flue:[0.35,2.4,5,1.1,0.75,0.95],steam:[0.45,2.8,5,1.2,0.65,0.97],breath:[0.06,0.42,1.3,0.12,0.5,0.97],spray:[0.3,1.8,0.9,0.5,0.45,0.85]};
+const SMK_K={smoke:[0.5,4.8,14,0.9,0.8,0.62],flue:[0.35,2.4,5,1.1,0.75,0.95],steam:[0.45,2.8,5,1.2,0.65,0.97],breath:[0.06,0.42,1.3,0.12,0.26,0.97],spray:[0.3,1.8,0.9,0.5,0.45,0.85]};
 function smkPuff(kind,x,y,z,vx,vz,k){if(smo.n>=SMK_N*(gfxKey==='low'?0.5:1))return;const K=SMK_K[kind],i=smo.n++,j=Math.random();
   smo.p[i*3]=x;smo.p[i*3+1]=y;smo.p[i*3+2]=z;smo.v[i*3]=vx||0;smo.v[i*3+1]=K[3]*(0.8+0.4*j);smo.v[i*3+2]=vz||0;smo.age[i]=0;smo.life[i]=K[2]*(0.75+0.5*j);
   smo.s0[i]=K[0];smo.s1[i]=K[1]*(0.8+0.4*Math.random());smo.a0[i]=K[4]*(k==null?1:k);smo.k[i]=K[5]+(Math.random()-0.5)*0.06}
@@ -65,6 +65,8 @@ function smkSources(){const S=[],T=smo.T,cx=smo.cam.x,cz=smo.cam.z,h=typeof town
       if(hh<0.5&&eve>0.05){S.push({k:'smoke',x:L.roof[0]+0.4,y:L.roof[2]+0.5,z:L.roof[1],r:(0.5+1.6*heat)*eve,a:(0.35+0.45*heat)*Math.max(0.5,eve),t:Math.random()});continue}}
     if(L.area==='homes'&&T<45)S.push({k:'flue',x:L.roof[0],y:L.roof[2]+0.25,z:L.roof[1],r:0.6+0.8*heat*(h<9||h>17?1.4:1),a:smkSS(T,45,20),t:Math.random()})}
   return S}
+// how high someone's mouth is: their own height's (a child's breath hung over their head)
+function smkMouth(p){const c=tf.chars&&tf.chars[p.ci],h=c&&c.folk&&c.folk.h;return h?h*0.905:1.55}
 // every frame (main.js): the air's temperature now and then, new puffs, and every puff moved on
 function smkTick(dt){if(typeof bench==='object'&&bench.on)return;
   if((smo.tT-=dt)<=0){smo.tT=5;smo.T=airTemp()}
@@ -78,7 +80,7 @@ function smkTick(dt){if(typeof bench==='object'&&bench.on)return;
   if(cold>0.02){const B=smo.breath,now=performance.now()/1000,who=[];
     if(typeof mode!=='undefined'&&mode==='walk'&&!wk.inside&&!wk.swim&&!ply.on)who.push(['me',wk.x,wk.y+plyEye()-0.2,wk.z,wk.yaw,wk.spd||0]);// (your mouth at your own height, look.js; none while the creator is up)
     if(typeof tf==='object'&&tf.people){const near=[];for(const p of tf.people){if(p.inside||p.hid)continue;const d=(p.x-smo.cam.x)**2+(p.z-smo.cam.z)**2;if(d<400)near.push([d,p])}
-      near.sort((a,b)=>a[0]-b[0]);for(const [,p] of near.slice(0,8))who.push([p,p.x,(p.y||0)+1.55*(p.sc||1),p.z,p.yaw||0,p.spd||0])}
+      near.sort((a,b)=>a[0]-b[0]);for(const [,p] of near.slice(0,8))who.push([p,p.x,(p.y||0)+smkMouth(p)*(p.sc||1),p.z,p.yaw||0,p.spd||0])}
     for(const [id,x,y,z,yaw,spd] of who){let b=B.get(id);if(!b){b={t:now+Math.random()*3};B.set(id,b)}
       if(now>=b.t){b.t=now+(spd>2?1.6:3.4)*(0.85+Math.random()*0.3);const fx=Math.sin(yaw),fz=Math.cos(yaw);
         // (not indoors: a heated taproom showed everyone's breath, interiors.js rmRoomAt; a roof deck is outdoors)

@@ -319,8 +319,148 @@
    "wz": 0.93,
    "sex": "f",
    "age": "teen"
+  },
+  {
+   "id": "m55_parka",
+   "body": "m",
+   "cell": 32,
+   "h": 1.8,
+   "wx": 1,
+   "wz": 1,
+   "sex": "m",
+   "age": "adult"
+  },
+  {
+   "id": "f60_sherpa",
+   "body": "f",
+   "cell": 33,
+   "h": 1.63,
+   "wx": 1,
+   "wz": 1,
+   "sex": "f",
+   "age": "adult"
+  },
+  {
+   "id": "f27_waves",
+   "body": "f",
+   "cell": 34,
+   "h": 1.69,
+   "wx": 1,
+   "wz": 1,
+   "sex": "f",
+   "age": "adult"
+  },
+  {
+   "id": "m22_shag",
+   "body": "m",
+   "cell": 35,
+   "h": 1.82,
+   "wx": 1,
+   "wz": 1,
+   "sex": "m",
+   "age": "adult"
+  },
+  {
+   "id": "f33_cardigan",
+   "body": "f",
+   "cell": 36,
+   "h": 1.67,
+   "wx": 1,
+   "wz": 1,
+   "sex": "f",
+   "age": "adult"
+  },
+  {
+   "id": "m48_coverall",
+   "body": "m",
+   "cell": 37,
+   "h": 1.77,
+   "wx": 1,
+   "wz": 1,
+   "sex": "m",
+   "age": "adult"
+  },
+  {
+   "id": "f19_braid",
+   "body": "f",
+   "cell": 38,
+   "h": 1.7,
+   "wx": 1,
+   "wz": 1,
+   "sex": "f",
+   "age": "adult"
+  },
+  {
+   "id": "m33_plaid",
+   "body": "m",
+   "cell": 39,
+   "h": 1.83,
+   "wx": 1,
+   "wz": 1,
+   "sex": "m",
+   "age": "adult"
+  },
+  {
+   "id": "f40_long",
+   "body": "f",
+   "cell": 40,
+   "h": 1.72,
+   "wx": 1,
+   "wz": 1,
+   "sex": "f",
+   "age": "adult"
+  },
+  {
+   "id": "m68_fisher",
+   "body": "m",
+   "cell": 41,
+   "h": 1.75,
+   "wx": 1,
+   "wz": 1,
+   "sex": "m",
+   "age": "old"
+  },
+  {
+   "id": "k11_girl",
+   "body": "k",
+   "cell": 42,
+   "h": 1.44,
+   "wx": 1,
+   "wz": 1,
+   "sex": "f",
+   "age": "kid"
+  },
+  {
+   "id": "k6_boy",
+   "body": "k",
+   "cell": 43,
+   "h": 1.16,
+   "wx": 1,
+   "wz": 1,
+   "sex": "m",
+   "age": "kid"
+  },
+  {
+   "id": "m29_coat",
+   "body": "m",
+   "cell": 44,
+   "h": 1.84,
+   "wx": 1,
+   "wz": 1,
+   "sex": "m",
+   "age": "adult"
+  },
+  {
+   "id": "f52_wavy",
+   "body": "f",
+   "cell": 45,
+   "h": 1.65,
+   "wx": 1,
+   "wz": 1,
+   "sex": "f",
+   "age": "adult"
   }
  ],
  "cols": 4,
- "rows": 8
+ "rows": 12
 }

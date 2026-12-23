@@ -233,10 +233,12 @@ const SEASON_GLSL=`{float sgG=clamp((diffuseColor.g-max(diffuseColor.r,diffuseCo
   // wash over the grass, the owner's v604 tour)
   vec3 sgU=normalize((viewMatrix*vec4(0.0,1.0,0.0,0.0)).xyz);float sgUp=clamp(dot(normalize(normal),sgU),0.0,1.0);
   vec3 sgW=cameraPosition+(-vViewPosition)*mat3(viewMatrix);
+  // (Dec 22: a good pack lies on slopes up to about 55 degrees, where it used to give out at 30 and leave the lake's
+  // banks half bare)
   float sgN=0.45*sgVN(sgW.xz*3.1)+0.3*sgVN(sgW.xz*0.9+7.3)+0.25*sgVN(sgW.xz*0.23+3.1);
   float sgF=uSeason.z*sgUp*sgUp*(0.6+0.4*sgN);
   diffuseColor.rgb=mix(diffuseColor.rgb,diffuseColor.rgb*0.4+vec3(0.56,0.6,0.66),sgF*0.75);
-  float sgS=smoothstep(0.62-0.42*uSeason.w,0.8-0.3*uSeason.w,sgN)*smoothstep(0.1,0.38,uSeason.w)*smoothstep(0.45,0.85,sgUp);
+  float sgS=smoothstep(0.62-0.42*uSeason.w,0.8-0.3*uSeason.w,sgN)*smoothstep(0.1,0.38,uSeason.w)*smoothstep(mix(0.45,0.16,uSeason.w),mix(0.85,0.5,uSeason.w),sgUp);
   diffuseColor.rgb=mix(diffuseColor.rgb,vec3(0.9,0.92,0.96),sgS*0.88);
   // (item 220) snow sparkles in low sun: here and there a crystal faces you and flashes, changing as you move
   if(uSnSp>0.001){float spD=length(vViewPosition);if(spD<32.0){float spQ=64.0/exp2(floor(log2(max(1.0,spD*0.3))));vec3 spV=normalize(vViewPosition);

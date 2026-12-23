@@ -89,7 +89,7 @@ function townMake(p,G){const i=tf.chars.findIndex(c=>c.id===G.look);if(i<0)retur
 // their hours), swapped in for a staff member or a walker out of sight; one shot dead is gone till the next game day
 function townRegsTick(){const day=fuelDayNo(),h=townHour();
   for(const G of TOWN_REGS){if(G.p&&(G.p.dead||tf.people.indexOf(G.p)<0)){if(G.p.dead)G.gone=day;G.p.reg=null;G.p=null}
-    if(G.p||G.gone===day)continue;
+    if(G.p||G.gone===day||tfOffId(G.look))continue; // (one the owner left out stays out; someone else minds their shop)
     if(G.id==='walt'&&neighborhood.morning()){neighborhood.regular(G);continue}
     if(G.si!=null||G.nm){const S=tf.people.filter(p=>p.room&&townRegAt(G,p.room)&&p.spot.staff&&!p.spot.band&&!p.reg&&!p.dead&&!p.hurt),
         // (whoever stands there in that look already is them, not a second one beside them)

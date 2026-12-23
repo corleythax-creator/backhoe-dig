@@ -52,7 +52,8 @@ function frame(now){
   if(fleetMeter)fleetMeter(now);
   gfxFrame(now-last);
   matPbrSync();
-  const dt=Math.min(0.05,(now-last)/1000);last=now;crushT-=dt;
+  // (the world all but stands still while a Graphics change gets ready behind the last picture, gfx.js gfxHold)
+  const dt=gfxHold.ph?0.0005:Math.min(0.05,(now-last)/1000);last=now;crushT-=dt;
   // resolution changes and window resizes land here, before anything is drawn this frame
   if(viewDirty&&!renderer.xr.isPresenting){viewDirty=false;const want=bench.on?(bench.pr||maxPR):pr;if(renderer.getPixelRatio()!==want)renderer.setPixelRatio(want);resize()}
   // the map editor has the frame while it is open; the game stands still
@@ -338,7 +339,7 @@ function frame(now){
   const fv=mode==='boat'?btCur():mode==='heavy'?hvCur():mode==='bike'?bk:mode==='truck'?tr:mode==='mow'?mw:mode==='skid'?sk:mode==='walk'?wk:st;sun.position.set(fv.x,fv.y,fv.z).addScaledVector(LIGHT_DIR,SUN_D); sun.target.position.set(fv.x,fv.y,fv.z);
   {const o=groundOcc.value;o[0].set(st.x,st.z,st.yaw,0);o[2].set(tr.x,tr.z,tr.yaw,0)}
   timeU.value=now/1000;
-  if(shNoMap())renderer.shadowMap.needsUpdate=true;shadowProxyTick();if(typeof contactTick==='function')contactTick();slpTick();lawnLod();tuftLod();brushLod();turfLod();rainCover();if(vr.fake)vrFakeHead();stepT(warmAllTick);stepT(warmLaterTick);stepT(warmDrawTick);stepT(warmNearTick);stepT(warmFarTick);stepT(ltOtherTick);loadReportTick();repHudTick();shBenchTick();stepT(gpuWarmTick);stepT(shGateTick);if(!loadHold()){if(typeof inRoomDraw==='function')stepT(inRoomDraw);if(typeof stProbeDraw==='function')stepT(stProbeDraw);if(typeof stBakeDraw==='function')stepT(stBakeDraw);const wm=warmPre(),d0=performance.now(),di=drawInfo();postRender();drawNew.on=false;warmPost(wm);if(performance.now()-d0>80)drawSlow(d0,di);stepT(viewShotTick);photoAfter()}if(vrOn())vrAfter();
+  if(shNoMap())renderer.shadowMap.needsUpdate=true;shadowProxyTick();if(typeof contactTick==='function')contactTick();slpTick();lawnLod();tuftLod();brushLod();turfLod();rainCover();if(vr.fake)vrFakeHead();shLogTick();stepT(warmAllTick);stepT(warmLaterTick);stepT(warmDrawTick);stepT(loadMadeTick);stepT(warmNearTick);stepT(warmFarTick);stepT(ltOtherTick);loadReportTick();repHudTick();shBenchTick();stepT(gpuWarmTick);if(gfxHold.ph!==1)stepT(shGateTick);gfxHold.tick();if(loadDraw()){if(typeof inRoomDraw==='function')stepT(inRoomDraw);if(typeof stProbeDraw==='function')stepT(stProbeDraw);if(typeof stBakeDraw==='function')stepT(stBakeDraw);const wm=warmPre(),d0=performance.now(),di=drawInfo();postRender();gfxHold.drawn();loadDrawn();drawNew.on=false;warmPost(wm);if(performance.now()-d0>80)drawSlow(d0,di);stepT(viewShotTick);photoAfter()}if(vrOn())vrAfter();
   // (Dec 15: and the whole frame, when it took a second or more while loading or just after: the owner's v615 loads still
   // had 5 to 10 s blocks no mark covered, each starting as a shader pass finished)
   if(!stepT.on&&stepT.on!==0)try{stepWrap()}catch(e){}else if(stepT.on&&LOADP.done&&performance.now()-(PF_BOOT.done||0)>60000)stepT.on=0;
@@ -455,7 +456,7 @@ function drawNm(o,m,ms){let q=o,nm='',src='';while(q){if(!nm)nm=q.name;if(q.user
 // (v622: and how full the page's memory is at the first frame and as play starts: a reload after a long session took
 // 52 s on the owner's PC against 25 to 37, every step slower, and the old page's memory still being there is the suspect)
 function heapMark(w){try{const m=performance.memory;if(m)pfMark('JS memory '+w,performance.now(),`${Math.round(m.usedJSHeapSize/1048576)} MB in use, ${Math.round(m.totalJSHeapSize/1048576)} MB held, limit ${Math.round(m.jsHeapSizeLimit/1048576)} MB · ${performance.getEntriesByType('navigation')[0]?.type||'?'}`)}catch(e){}}
-function stepWrap(){stepT.on=true;heapMark('at the first frame');const skip=new Set(['warmAllTick','warmLaterTick','warmDrawTick','warmNearTick','warmFarTick','ltOtherTick','gpuWarmTick','shGateTick','viewShotTick']);
+function stepWrap(){stepT.on=true;heapMark('at the first frame');const skip=new Set(['warmAllTick','warmLaterTick','warmDrawTick','warmNearTick','warmFarTick','ltOtherTick','gpuWarmTick','shLogTick','shGateTick','viewShotTick']);
   for(const n of Object.keys(window)){if(!/Tick$/.test(n)||skip.has(n))continue;const f=window[n];if(typeof f!=='function'||Object.keys(f).length)continue;
     window[n]=function(){if(!stepT.on)return f.apply(this,arguments);const t=performance.now();try{return f.apply(this,arguments)}finally{const d=performance.now()-t;if(d>=50){stepT.ms=(stepT.ms||0)+d;const w=stepT.who||'';if(w.length<300)stepT.who=w+(w?', ':'')+n+' '+(d|0)}}}}}
 function stepT(f){const t=performance.now();f();const d=performance.now()-t;if(d>=50){stepT.ms=(stepT.ms||0)+d;stepT.who=(stepT.who?stepT.who+', ':'')+f.name+' '+Math.round(d)}if(d>=400)try{const W=warmAll;pfMark('Slow step '+f.name,t,`${renderer.info.programs.length} shaders, ${renderer.info.memory.textures} pictures, ${renderer.info.memory.geometries} meshes${gpuQ.length?' · warming '+gpuQ.length:''}${W&&W.pend?' · shader pass':''}${LOADP.done?'':' · behind the cover'}`)}catch(e){}}
@@ -480,7 +481,9 @@ function drawSlow(t0,a){drawNew.slow=performance.now();const P=new Set(drawNew.L
 // for every camera and the shadows), its shaders built in the background (warmCompile, warmShadows), and shown when
 // they are ready: a thing turns up a moment late instead of the whole game stopping. The lamps' other set is still
 // built ahead (ltOtherTick); the effects passes are built with the shader pass
-const shGate={ok:new WeakMap(),wait:new Map(),busy:0,seeded:false,n:0,ms:0,cap:null,checked:0};
+const shGate={ok:new WeakMap(),wait:new Map(),busy:0,seeded:false,n:0,ms:0,cap:null,checked:0,asked:0,
+  // (goes up with each Graphics change in play, gfx.js gfxHold: its lamps, shadows and effects are part of every shader, so all is asked again)
+  era:0};
 // (Dec 16) a see-through two-sided material is drawn by three.js in two passes, back faces then front, and it flips the
 // material's side and marks it changed for each (its version climbs by 2 every time it is drawn or built). Read by its
 // version, such a thing never counted as checked: the shader gate built it again every frame (on Main Street at night
@@ -488,10 +491,10 @@ const shGate={ok:new WeakMap(),wait:new Map(),busy:0,seeded:false,n:0,ms:0,cap:n
 // version is left out for these; any other change to it still shows in its picture slots and the lamp set
 function shVer(m){return m.transparent&&m.side===THREE.DoubleSide&&!m.forceSinglePass?0:m.version}
 function shKind(o,m){const a=o.geometry&&o.geometry.attributes||{};return (o.isInstancedMesh?'i':'')+(o.instanceColor?'c':'')+(o.isSkinnedMesh?'s':'')+(o.isBatchedMesh?'b':'')+
-  (o.isPoints?'p':o.isLine?'l':o.isSprite?'S':'')+(a.color?'v':'')+(a.tangent?'t':'')+(o.morphTargetInfluences?'m':'')+(o.receiveShadow?'r':'')+(ltSl.night?'N':'D')+shVer(m)}
+  (o.isPoints?'p':o.isLine?'l':o.isSprite?'S':'')+(a.color?'v':'')+(a.tangent?'t':'')+(o.morphTargetInfluences?'m':'')+(o.receiveShadow?'r':'')+(ltSl.night?'N':'D')+shGate.era+'.'+shVer(m)}
 // the same as a number, for the every-frame check: a thing passed with this material and this number is passed again
 // without building the text (2.4 ms a frame at the harbor, v461's Profiler)
-function shSig(o,m){const a=o.geometry&&o.geometry.attributes;return ((o.instanceColor?1:0)|(a&&a.color?2:0)|(a&&a.tangent?4:0)|(o.morphTargetInfluences?8:0)|(o.receiveShadow?16:0)|(ltSl.night?32:0))+shVer(m)*64}
+function shSig(o,m){const a=o.geometry&&o.geometry.attributes;return ((o.instanceColor?1:0)|(a&&a.color?2:0)|(a&&a.tangent?4:0)|(o.morphTargetInfluences?8:0)|(o.receiveShadow?16:0)|(ltSl.night?32:0))+(shGate.era%1024)*64+shVer(m)*65536}
 // a thing's pictures not yet on the graphics card (never sent, and not tried before: one sent before and changed since
 // is left to the frame, as a screen or sign repainted every few seconds would otherwise blink): added to TX, and the
 // thing to TH; true if any. Only the material's own picture slots are read (SH_TEX), not every field it has
@@ -509,7 +512,7 @@ function shOk(o,m,add){let s=shGate.ok.get(m);if(!s){if(!add)return false;shGate
 // Only the things that got a NEW shader are kept out of the picture (their layers off, for every camera and the
 // shadows) until it is ready. v443/v445 trusted the loading to have built both lamp sets for everything; the ground
 // and the water had not been, and the dawn switch built theirs in the frame: the 8 and 5.6 s freezes
-function shGateTick(){const G=shGate;if(!LOADP.done||bench.on||vrOn()||TU.shGate===0)return;const t0=performance.now();
+function shGateTick(){const G=shGate;if(!LOADP.done||bench.on||vrOn()||TU.shGate===0)return;const t0=performance.now(),era=G.era;G.asked=0;
   // (what the loading built for the lamps as they are now is trusted)
   if(!G.seeded){G.seeded=true;scene.traverse(o=>{if(!o.material)return;for(const m of [].concat(o.material)){if(!m)continue;const pr=renderer.properties.get(m);if(pr&&pr.programs&&pr.programs.size&&!warmPendM(m))shOk(o,m,true)}});return}
   const L=[],TX=new Set(),TH=[];scene.traverseVisible(o=>{const m1=o.material;if(!m1)return;
@@ -525,7 +528,7 @@ function shGateTick(){const G=shGate;if(!LOADP.done||bench.on||vrOn()||TU.shGate
   // that had come in since the loading cover, 10 to 55 pictures sent in that one frame in the headless runs)
   if(TH.length){G.n+=TH.length;G.busy++;for(const o of TH)G.wait.set(o,o.layers.mask),o.layers.mask=0;
     const end=()=>{G.busy--;for(const o of TH){o.layers.mask|=G.wait.get(o);G.wait.delete(o)}};for(const t of TX)shTexTried.add(t);gpuUp(TX).then(end,end)}
-  if(!L.length){G.ms=performance.now()-t0;return}
+  if(!L.length){G.ms=performance.now()-t0;return}G.asked=L.length;
   G.checked+=L.length;const root={isObject3D:true,traverseVisible(){},traverse(cb){for(const o of L)cb(o)}};let p=null,q=null;
   if(typeof bnWarm==='function')try{bnWarm(L)}catch(e){}
   G.cap=[];try{p=warmCompile(root,scene)}catch(e){}try{q=warmShadows(root)}catch(e){}const nw=new Set(G.cap);G.cap=null;
@@ -539,7 +542,7 @@ function shGateTick(){const G=shGate;if(!LOADP.done||bench.on||vrOn()||TU.shGate
   // just loaded. Passed as "already there", the thing was drawn at once and the frame waited out the build: the 4.9 s
   // freeze half a second after the cover lifted in the owner's v465 report, 0 new shaders in it)
   if(H.length){G.n+=H.length;G.busy++;for(const o of H)G.wait.set(o,o.layers.mask),o.layers.mask=0;
-    const end=()=>{G.busy--;for(const o of H){ok(o);o.layers.mask|=G.wait.get(o);G.wait.delete(o)}};
+    const end=()=>{G.busy--;for(const o of H){if(era===G.era)ok(o);o.layers.mask|=G.wait.get(o);G.wait.delete(o)}};
     Promise.all([p&&p.then?p.catch(()=>{}):null,q&&q.then?q.catch(()=>{}):null]).then(end,end)}
   G.ms=performance.now()-t0}
 // the places a player gets to (where the island tour test goes): the rain cover's top-down pass draws what is there
@@ -571,6 +574,26 @@ function warmTexQ(W){if(!W.q){W.q=[];W.up=new Set();W.q0=0}const inQ=new Set(W.q
   W.q0=Math.max(W.q0,W.up.size+W.q.length);return ms}
 // how far the warming is, 0 to 1, for the loading cover (start.js): texture uploads, the places visited, the shaders
 function warmFrac(){const W=warmAll;if(!W)return LOADP.warm?1:0;const q=W.q0?1-W.q.length/W.q0:0,a=W.at?1-W.at.length/WARM_AT.length:0,c=W.pend===0&&W.still>=1?1:W.mats?.5:0,F=warmFar.done?1:warmFar.n0?1-(warmFar.L?warmFar.L.length:0)/warmFar.n0:0;return (q+a+c+F)/4}
+// (what the few shaders a late pass brought are for, by material, for the load report)
+function warmNew(ms,n0){const P=new Set((renderer.info.programs||[]).slice(n0)),L=new Set();if(!P.size||P.size>12)return '';
+  for(const m of ms){const g=m&&renderer.properties.get(m).programs;if(g)for(const p of g.values())if(P.has(p))L.add(m.name||m.type)}return L.size?' · new: '+[...L].slice(0,8).join(', '):''}
+// (v676) the first pass asks for its 200 shaders a few at a time while loading. All at once is quick when the browser has them kept, but on
+// the first load after an update its queue fills and the page stood still for 41.7 s while the graphics process read them one after another
+// (row 1064): the town, the townsfolk and the pictures could not even be asked for meanwhile, and only began coming in after it. Now the next
+// few go once the last have been read (a fence), and everything else loads alongside. A tab in the background asks for all, as before
+const WARM_BIT=6;
+function warmBits(root){const by=new Map(),gl=renderer.getContext(),P=()=>renderer.info.programs.length;
+  root.traverse(o=>{if(o.material)for(const m of [].concat(o.material)){const l=by.get(m);if(l)l.push(o);else by.set(m,[o])}});
+  const Q=[...by.values()],done=[];let i=0;
+  const some=all=>{const n0=P(),t0=performance.now(),objs=[];
+    // (materials are gone through ten at a time till WARM_BIT new shaders have been asked for, or 8 ms have gone by)
+    do{objs.length=0;for(let k=0;k<10&&i<Q.length;k++)objs.push(...Q[i++]);const L=objs.slice(),p=warmCompile({isObject3D:true,traverseVisible(){},traverse(cb){for(const o of L)cb(o)}},scene);if(p&&p.then)done.push(p)}
+    while(i<Q.length&&(all||P()-n0<WARM_BIT&&performance.now()-t0<8))};
+  return new Promise((res,rej)=>{const end=()=>Promise.all(done).then(res,rej);let s=null,t=0;
+    const go=()=>{try{const now=performance.now();
+      if(s&&!gl.isContextLost()&&!document.hidden&&now-t<5000&&gl.getSyncParameter(s,gl.SYNC_STATUS)!==gl.SIGNALED){setTimeout(go,8);return}
+      if(s){gl.deleteSync(s);s=null}some(document.hidden);if(i>=Q.length)return end();
+      s=gl.fenceSync(gl.SYNC_GPU_COMMANDS_COMPLETE,0);gl.flush();t=now;setTimeout(go,0)}catch(e){rej(e)}};go()})}
 function warmAllTick(){const W=warmAll;if(!W||bench.on||vrOn())return;const now=performance.now();W.f=(W.f||0)+1;
   if(!W.at){W.at=WARM_AT.slice();rcWarm()}if(W.at.length&&W.f%8===0&&W.mats&&W.pend===0&&warmQuiet())warmAt(...W.at.pop());
   if(!W.q)warmTexQ(W);
@@ -586,8 +609,8 @@ function warmAllTick(){const W=warmAll;if(!W||bench.on||vrOn())return;const now=
   if(!LOADP.done&&typeof loadPicsIn==='function'&&!loadPicsIn(1)&&now-W.t0<20000)return;
   // new materials, or the structures' ones whose pictures arrived (that swaps their shaders: brVer, bridges.js)
   if(ms.size>W.mats||brVer!==W.ver){W.mats=Math.max(W.mats||0,ms.size);W.ver=brVer;W.still=0;W.pend++;
-    const pm0=performance.now(),pg0=renderer.info.programs.length,pmN=()=>`${ms.size} materials, shaders ${pg0} to ${renderer.info.programs.length}`;
-    try{warmVm()}catch(e){}try{if(!W.postW){W.postW=1;postWarm()}}catch(e){}
+    const pm0=performance.now(),pg0=renderer.info.programs.length,pmN=()=>`${ms.size} materials, shaders ${pg0} to ${renderer.info.programs.length}`+warmNew(ms,pg0);
+    try{warmVm()}catch(e){}try{if(!W.postW){W.postW=1;postWarm();bnWarmAll()}}catch(e){}
     const c1=()=>{W.pend--;if(!W.c1)W.c1=performance.now();pfMark('Shader pass',pm0,pmN())};
     if(!LOADP.done){W.pend++;const s1=()=>{W.pend--;pfMark('Shadow shaders',pm0)};try{const q=warmShadows(warmRoot());if(q&&q.then)q.then(s1,s1);else W.pend--}catch(e){W.pend--}}
     // (the lamps' other set is built later, a few materials at a time: ltOtherTick)
@@ -597,7 +620,7 @@ function warmAllTick(){const W=warmAll;if(!W||bench.on||vrOn())return;const now=
     let root=null;const nw=W.seen&&LOADP.done&&brVer===W.vs?[...ms].filter(m=>!W.seen.has(m)):null;
     if(nw){const N=new Set(nw),R=new THREE.Object3D();scene.traverse(o=>{const m=o.material;if(m&&(Array.isArray(m)?m.some(x=>N.has(x)):N.has(m)))R.children.push(o)});root=R}
     W.seen=new Set(ms);W.vs=brVer;
-    try{const p=warmCompile(root||warmRoot(),scene);if(root)root.children=[];if(p&&p.then)p.then(c1,c1);else c1()}catch(e){if(root)root.children=[];c1()}
+    try{const p=!root&&!LOADP.done&&!document.hidden?warmBits(warmRoot()):warmCompile(root||warmRoot(),scene);if(root)root.children=[];if(p&&p.then)p.then(c1,c1);else c1()}catch(e){if(root)root.children=[];c1()}
     pfMark('Shader pass set-up',pm0,pmN())}
   else W.still++;
   if(now-W.t0>180000&&W.pend===0&&(!W.q.length||help.hidden)&&(!W.at.length||!warmQuiet()))warmAll=null}
@@ -637,11 +660,36 @@ function ltOtherTick(){const O=ltOther;if(O.busy||bench.on||vrOn()||!warmAll&&!L
 // (v629) behind the cover, while the card is still building shaders already asked for, nothing is drawn: a draw then
 // waits for the ones it needs with the page held (getProgramInfoLog), 1.5 to 5.5 s at a time in the main draw, the warm
 // draws and the rain's cover map on the owner's v627/v628 reloads (rows 742-759). At most SH_BLD_MAX held in all
-function shBld(){const S=shBldS,now=performance.now();if(LOADP.done||S.ms>=SH_BLD_MAX)return false;if(now-S.last<100)return S.v;
+function shBld(){const S=shBldS,now=performance.now();if(LOADP.done||S.ms>=(LOADP.cold?SH_BLD_COLD:SH_BLD_MAX))return false;if(now-S.last<100)return S.v;
   if(S.v)S.ms+=now-S.last;S.last=now;let v=false;for(const p of renderer.info.programs||[])if(p.isReady&&!p.isReady()){v=true;break}
   if(S.v&&!v&&now-S.t0>500)pfMark('Held while shaders built',S.t0,`${Math.round(S.ms)} ms held in all`);if(v&&!S.v)S.t0=now;S.v=v;return v}
-const shBldS={v:false,last:0,ms:0,t0:0},SH_BLD_MAX=12000;
-function loadHold(){if(LOADP.done||bench.on||vrOn())return false;const W=warmAll;return !W||!W.mats||W.pend>0||ltOther.busy||warmFar.busy&&!warmFar.pre&&performance.now()-warmFar.b0<20000||warmNear.busy&&performance.now()-warmNear.b0<20000||shBld()}
+const shBldS={v:false,last:0,ms:0,t0:0},SH_BLD_MAX=12000,SH_BLD_COLD=90000;
+// (v676: 90 s when the browser is making them all again. Holding costs nothing then, everything else goes on loading, while a frame drawn
+// with some unmade stands still for each: row 1064's first picture came with the 12 s used up and took 93 s, single draws of 11 to 24 s)
+// How long each shader took to be made while loading and in the first minute, for the load report (data.sh): looked at four times a second
+const shLog={m:new Map(),t:0};
+function shLogTick(){const S=shLog,now=performance.now();if(now-S.t<250||LOADP.done&&now-PF_BOOT.done>60000)return;S.t=now;
+  for(const p of renderer.info.programs||[]){let e=S.m.get(p);if(!e)S.m.set(p,e={t0:now,ms:0});if(!e.ms&&(!p.isReady||p.isReady()))e.ms=Math.max(1,now-e.t0)}}
+const shLeft=()=>(renderer.info.programs||[]).filter(p=>p.isReady&&!p.isReady()).length;
+function shLogRep(){try{shLog.t=0;const own=new Map();scene.traverse(o=>{for(const m of [].concat(o.material||[])){const g=m&&renderer.properties.get(m).programs;if(g)for(const p of g.values())if(!own.has(p)){let q=o,nm='';while(q&&!nm){nm=q.name;q=q.parent}own.set(p,`${nm||o.type}/${m.name||m.type}${o.isInstancedMesh?' inst':''}${o.isSkinnedMesh?' skin':''}`)}}});
+  const L=[...shLog.m].map(([p,e])=>[own.get(p)||'('+(p.type||'')+' '+(p.name||'')+')',Math.round(e.t0),Math.round(e.ms)]),B=[1000,3000,10000,30000];
+  return {n:L.length,left:L.filter(e=>!e[2]).length,over:B.map(b=>[b,L.filter(e=>e[2]>=b).length]),slow:L.sort((a,b)=>b[2]-a[2]).slice(0,20),cores:navigator.hardwareConcurrency||0,seen:Math.round(tabSeen.t||0)}}catch(e){return null}}
+function loadHold(){if(gfxHold.dark)return true;if(LOADP.done||bench.on||vrOn())return false;const W=warmAll;return !W||!W.mats||W.pend>0||ltOther.busy||warmFar.busy&&!warmFar.pre&&performance.now()-warmFar.b0<20000||warmNear.busy&&performance.now()-warmNear.b0<20000||shBld()}
+// (v673) whole frames behind the cover come last, once everything else the cover waits for is done (LOADP.rest, start.js). The first
+// one, some 400 things and 100 pictures new to the card, was drawn as soon as the first shader pass was through, and the card sat over it
+// for about 12 s while every shader asked for after it stood in line: rows 1050, 1051 and 1053 (three times over there, 67 s). LOAD_FRAMES
+// are drawn before the cover lifts, one at a time, each waited for (cardMark), so play starts with nothing in the card's hands. A load that
+// has not got that far LOAD_DRAW ms after the scripts were in draws as before; a tab in the background draws none (start.js loadBg).
+// (v676: 130 s when the browser is making its shaders again: on row 1064 the 60 s ran out with 20 s still to go and that frame held the page 93 s)
+const LOAD_FRAMES=3,LOAD_DRAW=60000,LOAD_DRAW_COLD=130000,loadF={n:0,t:0,ok:false};
+function loadDraw(){if(loadHold())return false;if(LOADP.done||bench.on||vrOn()||edOn)return true;
+  if(!LOADP.rest){const go=!!LOADP.gameT&&performance.now()-LOADP.gameT>(LOADP.cold?LOAD_DRAW_COLD:LOAD_DRAW);
+    if(go&&!loadF.early){loadF.early=true;pfMark('Slow frame ahead: drawn before the loading was finished',performance.now(),shLeft()+' shaders still being made')}return go}
+  return loadF.ok||cardDone()}
+function loadDrawn(){if(LOADP.done||!LOADP.rest||loadF.ok||bench.on||vrOn())return;if(!loadF.n++)loadF.t=performance.now();cardMark()}
+// what the cover waits for (start.js)
+function loadFrames(){const F=loadF;if(F.ok||document.hidden||bench.on||vrOn()||edOn)return false;
+  if(F.n>=LOAD_FRAMES&&cardDone()){F.ok=true;pfMark('First frames drawn',F.t,F.n+' behind the cover')}return !F.ok}
 // the sun's shadow pass draws every caster with a depth material of three.js's own (WebGLShadowMap getDepthMaterial),
 // whose shaders were only built at the first real frame, one after another (about 15 of them: most of the 9 s freeze
 // at the end of loading on Windows). The same materials are made here, set as three.js would set them (picture, cut-out,
@@ -822,6 +870,19 @@ function aheadStep(A,draw,mesh){const t0=performance.now();if(A.t===undefined)Ob
     if(L.length){for(const p of L)cardSeen.add(p);for(const p of aheadNew(o))cardSeen.add(p);A.f=1;A.held++;A.fn=o.name||(o.material&&o.material.name)||o.type;cardMark();A.ft=cardF.t;return false}
   }while(performance.now()-t0<4);return false}
 const aheadSay=A=>`${A.n} parts, the longest ${Math.round(A.max)} ms, ${renderer.info.programs.length-A.p} new shaders`+(A.held?` · ${A.held} drawn one at a time, the card's longest ${Math.round(A.wait)} ms (${A.who})`:'');
+// (v671) what used to be made in play in the first minute, the Victorian house, Cedar Creek and the rink, each with shaders of its own: their first
+// drawing froze the owner's PC 1.4 to 5.5 s after two of four loads, a 15 s rest before it or not (v668 rows 1028, 1030). They are made as
+// soon as the game's scripts are in, their shaders built beside the rest, and drawn first with the near world behind the loading
+// cover, which waits LOAD_MADE ms for them at most once everything else is ready; what is later than that comes in play as before.
+// Not on a phone, where they stay out of the load
+const LOAD_MADE=8000,loadMadeS={t:0,said:0};
+function loadMadeTick(){if(LOADP.done||PHONE||!LOADP.gameT||bench.on||vrOn())return;
+  if(document.hidden)try{victorian.tick(0);cedar.tick(0)}catch(e){}// (a tab in the background runs no frames: start.js loadBg)
+  if(typeof wnLoad==='function'&&!loadMadeS.err)try{wnLoad()}catch(e){loadMadeS.err=1;wn.job=null;console.warn('The rink:',e)}}
+function loadMade(){if(PHONE)return true;const L=[];if(typeof victorian==='object'&&victorian.making())L.push('the Victorian house');if(typeof cedar==='object'&&cedar.making())L.push('Cedar Creek');if(typeof wnMaking==='function'&&wnMaking())L.push('the rink');
+  const M=loadMadeS,now=performance.now();if(!M.t)M.t=now;const ok=!L.length||now-M.t>LOAD_MADE;if(ok&&!M.said){M.said=1;pfMark('Waited for the places made ahead',M.t,L.length?'left to play: '+L.join(', '):'all in')}return ok}
+// the near world's step has begun: what comes in now is drawn ahead in play
+const loadLate=()=>LOADP.done||!!warmNear.L||warmNear.done;
 function warmNearTick(){const N=warmNear;if(LOADP.done||N.done||vrOn()||edOn)return;
   // (started as soon as the first shader pass is through, while the town is still coming in, v576: after the far world
   // it was 4 to 5 s of the 35 s the owner's v573 and v575 loads took)
@@ -836,6 +897,7 @@ function warmNearTick(){const N=warmNear;if(LOADP.done||N.done||vrOn()||edOn)ret
     if(N.busy){if(performance.now()-N.b0<20000)return;N.busy=false}
     // (v625) not while a background warm is building shaders (6 s at most): a first draw made then waits behind it with
     // the page held, 11 s for one Main Street building on the owner's v624 load (row 719)
+    if(!loadMade())return;
     if(gpuLine.n>0){N.w0=N.w0||performance.now();if(performance.now()-N.w0<6000)return}N.w0=0;
     N.L=[];N.t0=performance.now();
     for(const o of scene.children){if(o.isLight||o.isCamera)continue;let fresh=false,pend=false;o.traverse(m=>{if(m.isMesh||m.isPoints||m.isLine){if(gpuPend.has(m))pend=true;else if(!N.seen.has(m))fresh=true}});if(fresh&&!pend)N.L.push(o)}
@@ -888,7 +950,7 @@ function loadReportTick(){if(!LOADP.done||loadRep===2)return;const at=performanc
       // byte a pixel, the rest at four, a third more with mipmaps, and the six biggest; and the off-screen pictures)
       mem:loadMem(),
       // (when the page itself came, v665 row 1013: the first script ran 11.5 s after a reload, 0.9 s as a rule, and nothing said why)
-      nav:loadNav(),
+      nav:loadNav(),sh:shLogRep(),
       // (what the browser says held each freeze over 0.3 s: prof.js's long animation frames, script and function)
       loaf:typeof PF==='object'?PF.loaf.filter(l=>l.ms>=300).slice(0,150).map(l=>[Math.round(l.t),Math.round(l.ms),l.sc.join(' · ').slice(0,240)]):[]};
     const dev=`${typeof gpuName==='function'?gpuName():''} · ${renderer.domElement.width}×${renderer.domElement.height} px · Graphics ${typeof gfxName==='function'?gfxName():''} · ${navigator.platform||''}`;
@@ -1043,7 +1105,7 @@ async function warmSlow(o,name,near=()=>false,all=false){if(!LOADP.done){await g
   pfMark(name+' shaders built',t0,`${tx.size} pictures, shaders ${n0} to ${P()} in ${made} steps, the longest ${Math.round(max)} ms (${who})`);return R}
 // (a few milliseconds' worth a frame, at least one)
 function gpuWarmTick(){const t0=performance.now();cardTick();if(LOADP.done&&cardF.s&&!cardDone())return;while(gpuQ.length){const j=gpuQ[0],t=j.tx.pop();if(t)try{renderer.initTexture(t)}catch(e){}
-  if(!j.tx.length){gpuQ.shift();j.done()}if(performance.now()-t0>(help.hidden?3:14))break}}// more a frame behind the start card
+  if(!j.tx.length){gpuQ.shift();j.done()}if(performance.now()-t0>(help.hidden&&!gfxHold.ph?3:14))break}}// more a frame behind the start card
 if([texGrass,texDirt,texGrime].every(t=>t.image&&t.image.width))texReady();else texManager.onLoad=texReady;
 // every lit material gets its wet look before anything is drawn, so nothing compiles twice (rain.js)
 wetPatchAll();

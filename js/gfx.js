@@ -214,7 +214,15 @@ function vrGfxSync(){$('#vrGfxRow').hidden=!IS_QUEST;document.querySelectorAll('
 // the preset with the panel's changes on top, put into effect
 const prKeep={v:0,t:0,k:()=>gfxKey+'|'+maxPR};
 function prKept(){try{const o=JSON.parse(localStorage.getItem('bhd_prKeep')||'null');return o&&o.k===prKeep.k()&&o.pr>0?o.pr:0}catch(e){return 0}}
+// (v671) The number of lamps and shadows and drawing by way of the effects' picture are part of every shader. Changed in play, High to
+// Medium was 510 new shaders and a 118 s wait on the owner's PC, Medium to Low the whole 120 s (v668). So a level picked in play keeps
+// those as the game loaded with, and has them all from the next load; everything else changes at once.
+// gfxShape: what the load had of them, null while loading. One of them picked by itself in the panel still changes there and then
+const GFX_SHAPE=['csm','extraLt','propLt','propLtN','propLtSh','headSh','bfLt','inSh','ltOne','filmic'],GFX_POST=['autoExp','aa','ao','bloom','grade','taa'];
+let gfxShape=null;
+function gfxShapeKeep(){const s={};for(const k of GFX_SHAPE)s[k]=gfxCur[k];if(GFX_POST.some(k=>gfxCur[k]))s.autoExp=true;else for(const k of GFX_POST)s[k]=false;s.shOn=gfxCur.sh>0;s.key=gfxKey;s.gun=!!gfxCur.pbr;s.env=skyEnvRT.width;return s}
 function gfxApply(){const g=gfxCur=Object.assign({},GFX[gfxKey],gfxOver);
+  if(gfxShape){for(const k in gfxShape)if(k in g&&!(k in gfxOver))g[k]=gfxShape[k];if(gfxShape.shOn&&!(g.sh>0)&&!('sh' in gfxOver))g.sh=512}
   // resolution cap (the auto resolution works under it); a preset stops at the screen's own, a picked one may go past it
   maxPR='pr' in gfxOver?g.pr:Math.min(devicePixelRatio||1,g.pr);pr=maxPR;viewDirty=true;
   // (Dec 15) the automatic resolution starts where it settled last time on this screen and setting, not at the top:
@@ -299,17 +307,69 @@ let ultraLowN=0,ultraGuardOff=false,gfxStepping=false;
 function ultraGuard(f){ultraLowN=0;if(ultraGuardOff)return;const from=gfxKey,to=GFX_DOWN[from];if(!to)return;
   gfxStepping=true;setGfx(to,true);gfxStepping=false;
   toast(say(from==='ultra'?'ultraSlow':'gfxSlow',{fps:f,from:GFX[from].name,name:GFX[to].name}),'bad')}
-function setGfx(k,picked){gfxKey=GFX[k]?k:gfxGuess();if(picked&&typeof ultraLowN!=='undefined'){ultraLowN=0;if(!gfxStepping)ultraGuardOff=true}
+// A Graphics change while playing (v668). A level has its own number of lamps, shadows and effects, and those are part of every
+// shader: High to Medium asked for about 280 new ones and Medium to Low 200 more, and the next frame drew with them before they
+// were built, the game locked up for 8 to 68 s at a time on the owner's PC (v667). So the last picture stays up with a line saying what is
+// going on, the world stands still behind it with nothing drawn, every shader is asked for in one go and waited out, the first frames are
+// drawn behind the picture, and then it lifts. If that takes over GFX_HOLD_MAX the picture lifts anyway, and the shader gate
+// (main.js shGateTick) keeps back what is not ready.
+// ph: 0 off, 1 the change settling (models, pictures), 2 shaders being built, 3 resting, 4 first frames behind the picture
+const GFX_HOLD_MAX=120000,GFX_SETTLE=3000,gfxHold={ph:0,t:0,t0:0,f:0,n:0,job:0,pend:0,p0:0,cv:null,el:null,said:'',
+  can:()=>typeof LOADP==='object'&&LOADP.done&&!edOn&&!bench.on&&!vrOn(),
+  // (called before anything changes: the picture of the world as it is)
+  grab(){if(this.ph||!this.can())return;try{postRender();const c=renderer.domElement,v=this.cv||(this.cv=document.createElement('canvas'));
+      if(!v.id){v.id='gfxHoldPic';v.style.cssText='position:fixed;inset:0;width:100%;height:100%;pointer-events:none;transition:opacity .25s';c.after(v)}
+      v.width=c.width;v.height=c.height;v.getContext('2d').drawImage(c,0,0);v.hidden=false;v.style.opacity=1}catch(e){}},
+  go(){if(!this.can())return;const now=performance.now();if(!this.ph){this.t0=now;this.p0=renderer.info.programs.length}
+    this.ph=1;this.t=now;this.f=0;this.n=0;this.job++;this.pend=0;shGate.era++;
+    // (the lamps are counted again at once: the last level's lit set was kept 20 s more, and then every shader was built a second time)
+    ltSl.t=ltSl.hold=0;
+    if(!this.el){const e=this.el=document.createElement('div');e.id='gfxHoldSay';e.setAttribute('role','status');
+      e.style.cssText='position:fixed;left:50%;top:34%;transform:translateX(-50%);z-index:9;pointer-events:none;padding:10px 16px;border-left:3px solid var(--machine);border-radius:var(--r);background:rgba(12,15,18,.86);color:#fff;font:600 var(--t2)/1.3 var(--f-display);text-align:center;max-width:80vw';document.body.appendChild(e)}
+    this.el.hidden=true},
+  // (true while nothing is to be drawn: main.js loadHold)
+  get dark(){return this.ph>0&&(this.ph<4||!!cardF.s)},
+  tick(){if(!this.ph)return;const now=performance.now(),d=now-this.t;this.f++;
+    if(this.el.hidden&&now-this.t0>500)this.el.hidden=false;
+    if(!this.el.hidden){const s=say('gfxHold',{name:GFX[gfxKey].name,s:Math.round((now-this.t0)/1000)});if(s!==this.said)this.el.textContent=this.said=s}
+    if(!this.can()||now-this.t0>GFX_HOLD_MAX){this.end(true);return}
+    if(this.ph===1){if(this.f<5||(mdlBusy()||gpuQ.length)&&d<6000)return;
+      this.ph=2;this.t=now;this.f=0;const J=this.job,root=warmRoot(),W=p=>{if(!p||!p.then)return;this.pend++;const e=()=>{if(J===this.job)this.pend--};p.then(e,e)},t=f=>{try{W(f())}catch(e){}};
+      t(()=>warmCompile(root,scene));t(()=>warmShadows(root));t(rcWarm);t(postWarm);t(()=>clWarm());
+      // (and with the lamps the other way, lit or dark, where a level changes sets: or dusk would do all this again)
+      if(!gfxCur.ltOne)t(()=>warmCompile(root,scene,true));return}
+    // (each frame meanwhile the gate goes over what is in view and asks for whatever the pass above left out)
+    if(this.ph===2){this.n=this.pend||shGate.busy||shGate.asked||gpuQ.length||renderer.info.programs.some(p=>p.isReady&&!p.isReady())?0:this.n+1;
+      if(this.n>2){this.ph=3;this.t=now}return}
+    // (a shader just built can still hold up a first draw: main.js aheadStep. Here that is hidden, but shorter after a rest)
+    if(this.ph===3){if(d>1000){this.ph=4;this.t=this.q=now;this.f=this.n=this.ft=0}return}
+    if(cardF.s&&!cardDone())return;if(this.ft){this.n=now-this.ft<150?this.n+1:0;this.ft=0}
+    // (where new shaders were built the picture stays till the card has kept up for GFX_SETTLE ms with nothing left in hand: lifted after three
+    // quick frames, the next thing to be drawn held Medium for 9.9 s, 1.9 s after the lift, v671 row 1054)
+    if(!this.n||this.busy())this.q=now;const made=renderer.info.programs.length>this.p0;
+    if(this.n>2&&(!made||now-this.q>GFX_SETTLE)||d>25000)this.end()},
+  busy(){return !!(shGate.busy||gpuQ.length||gpuLine.n||warmAll&&warmAll.pend||renderer.info.programs.some(p=>p.isReady&&!p.isReady()))},
+  // (after each frame drawn behind the picture: a fence tells when the card is through it, and the picture lifts after three that
+  // took it under 0.15 s: lifted after the first few, the next froze for 8 to 11 s, v668)
+  drawn(){if(this.ph!==4||cardF.s)return;cardMark();this.ft=performance.now()},
+  end(cut){const now=performance.now();pfMark('Graphics changed',this.t0,`to ${gfxName()} · ${this.p0} to ${renderer.info.programs.length} shaders${cut?' · not waited out':''}`);
+    this.ph=0;this.job++;this.el.hidden=true;tabSeen.t=viewShot.t=now;for(const p of renderer.info.programs)cardSeen.add(p);
+    if(this.cv){const v=this.cv;v.style.opacity=0;setTimeout(()=>{if(!this.ph){v.hidden=true;v.width=v.height=1}},300)}}};
+// (one setting: only the ones a shader can depend on. The sliders and the resolution change no shader, the far shadows aside)
+const gfxHoldFor=id=>{const r=GFX_ROWS.find(r=>r.id===id);return id==='csm'||!!(r&&r.opts&&!/^(pr|auto|fps)$/.test(id))};
+function setGfx(k,picked){gfxHold.grab();if(gfxHold.can()&&!gfxShape)gfxShape=gfxShapeKeep();gfxKey=GFX[k]?k:gfxGuess();if(picked&&typeof ultraLowN!=='undefined'){ultraLowN=0;if(!gfxStepping)ultraGuardOff=true}
   if(picked){gfxOver={};try{localStorage.removeItem('bhd_gfxc')}catch(e){}}
-  gfxApply();
+  gfxApply();gfxHold.go();
   // dirt detail follows the setting when picked (or the first time), and stays its own setting after that
   let saved=null;try{saved=localStorage.getItem('bhd_dirt')}catch(e){}
   if(picked||saved===null)setDirtLevel(GFX[gfxKey].dirt,picked);
   if(picked){try{localStorage.setItem('bhd_gfx',gfxKey)}catch(e){}toast(say('gfx',{name:GFX[gfxKey].name}),'good')}}
 // one setting changed in the panel (back to the preset's own value drops it from the changes)
-function gfxSet(id,v){if(JSON.stringify(v)===JSON.stringify(GFX[gfxKey][id]))delete gfxOver[id];else gfxOver[id]=v;
+function gfxSet(id,v){const hold=gfxHoldFor(id);if(hold)gfxHold.grab();
+  if(gfxShape){if(id in gfxShape||GFX_POST.includes(id))gfxShape[id]=v;if(id==='sh')gfxShape.shOn=v>0;if(id==='skyLight')gfxShape.env=0}
+  if(JSON.stringify(v)===JSON.stringify(GFX[gfxKey][id]))delete gfxOver[id];else gfxOver[id]=v;
   try{if(Object.keys(gfxOver).length)localStorage.setItem('bhd_gfxc',JSON.stringify(gfxOver));else localStorage.removeItem('bhd_gfxc')}catch(e){}
-  gfxApply()}
+  gfxApply();if(hold)gfxHold.go()}
 
 // ---------- the panel ----------
 // each row: id, label, a hint, and either choices [value, label] or a slider (min, max, step, how the value reads)

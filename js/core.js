@@ -213,10 +213,13 @@ const LM_U={uLmMap:{value:(()=>{const t=new THREE.DataTexture(new Uint8Array([25
 // haze (post.js hazeTick): uHzSun the way to the sun, uHzSunC the sun's light in the haze (dark at night and under
 // cloud), uHzLow the lake's height, 1 / the height in m over which the haze thins, and how much it thins, uHzRing the
 // haze colour's multiplier at every 22.5° round from the sun's side (0) to the side away from it (8)
+// uHzLow.w (Dec 22, mountains.js mtnTick; 0 without the mountains and in rain): how far land standing over the lake's own
+// mist takes the mountains' thin blue haze (MTN_HAZE's numbers) in place of this one. The wooded hill behind the town
+// went all but white 1,000 ft off with the dark mountains clear behind it, and its snow broke up into specks
 // uHzWx (v611, the haze in rain and its drift; rain.js hzWxTick): x how far the haze has turned from a clear day's,
 // which gathers far off, to wet air's, which starts close and builds steadily (0 to 1, with the rain), y how patchy it
 // is (drifting thicker and thinner banks, 0 none), z w where the banks have drifted to (m)
-const HZ_U={uHzSun:{value:new THREE.Vector4(0,1,0,1)},uHzSunC:{value:new THREE.Color(0)},uHzLow:{value:new THREE.Vector3(-7.3,1/60,0.6)},
+const HZ_U={uHzSun:{value:new THREE.Vector4(0,1,0,1)},uHzSunC:{value:new THREE.Color(0)},uHzLow:{value:new THREE.Vector4(-7.3,1/60,0.6,0)},
   uHzRing:{value:Array.from({length:9},()=>new THREE.Vector3(1,1,1))},uHzWx:{value:new THREE.Vector4(0,0,0,0)}};
 // Lamps that are dark cost nothing: three.js works every spot and point light out at every pixel, lit or not, and the
 // game keeps its night lamps in the scene by day (dark, so no shader is rebuilt when they come on). Each one's work is
@@ -229,7 +232,7 @@ const HZ_U={uHzSun:{value:new THREE.Vector4(0,1,0,1)},uHzSunC:{value:new THREE.C
 (function(){const C=THREE.ShaderChunk;
   C.fog_pars_vertex+='\n#ifdef USE_FOG\n\tvarying vec3 vFogPos;\n#endif';
   C.fog_vertex+='\n#ifdef USE_FOG\n\tvFogPos = mvPosition.xyz;\n#endif';
-  C.fog_pars_fragment+='\n#ifdef USE_FOG\n\tvarying vec3 vFogPos;\n\tuniform vec4 uHzSun;\n\tuniform vec3 uHzSunC, uHzLow, uHzRing[ 9 ];\n\tuniform vec4 uHzWx;\n#endif';
+  C.fog_pars_fragment+='\n#ifdef USE_FOG\n\tvarying vec3 vFogPos;\n\tuniform vec4 uHzSun;\n\tuniform vec3 uHzSunC, uHzRing[ 9 ];\n\tuniform vec4 uHzWx, uHzLow;\n#endif';
   C.fog_fragment=`#ifdef USE_FOG
 	vec3 hzW = transpose( mat3( viewMatrix ) ) * vFogPos;
 	float hzD = length( hzW );
@@ -247,11 +250,16 @@ const HZ_U={uHzSun:{value:new THREE.Vector4(0,1,0,1)},uHzSunC:{value:new THREE.C
 			hzT *= 1.0 + uHzWx.y * ( hzN - 0.5 ) * smoothstep( 0.0, 0.35, hzT ) * ( 1.0 - smoothstep( 0.7, 1.1, hzT ) );
 		}
 		float fogFactor = max( mix( 1.0 - exp( - 2.8 * hzT * hzT ), 1.0 - exp( - 2.6 * hzT ), uHzWx.x ), smoothstep( 0.8 * fogFar, fogFar, hzD ) );
+		float hzM = uHzLow.w * smoothstep( 5.0, 30.0, cameraPosition.y + hzW.y - uHzLow.x );
+		fogFactor = mix( fogFactor, max( min( fogFactor, 1.0 - exp( - max( hzD - 150.0, 0.0 ) / 2230.0 ) ), smoothstep( 0.85 * fogFar, fogFar, hzD ) ), hzM );
 	#endif
 	float hzS = max( dot( hzW / max( hzD, 1e-4 ), uHzSun.xyz ), 0.0 );
 	float hzA = acos( clamp( dot( normalize( hzW.xz + 1e-5 ), normalize( uHzSun.xz + 1e-5 ) ), -1.0, 1.0 ) ) * 2.5464791;
 	int hzI = int( min( hzA, 7.0 ) );
 	vec3 hzColor = fogColor * mix( uHzRing[ hzI ], uHzRing[ hzI + 1 ], hzA - float( hzI ) ) + uHzSunC * 0.32 * pow( hzS, 10.0 );
+	#ifndef FOG_EXP2
+		hzColor *= mix( vec3( 1.0 ), vec3( 0.68, 0.87, 1.10 ), hzM );
+	#endif
 	gl_FragColor.rgb = mix( gl_FragColor.rgb, hzColor, fogFactor );
 #endif`;
 })();

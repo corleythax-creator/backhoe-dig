@@ -347,7 +347,7 @@ function ulMean(top,hor,glow,out){return out.copy(top).multiplyScalar(0.55).add(
 function ulHue(c){const m=Math.max(1e-4,(c.r+c.g+c.b)/3);return c.multiplyScalar(1/m)}
 ulHue(ulMean(new THREE.Color(0x4f86bd),new THREE.Color(0xbfd2dd),new THREE.Color(0),ulRef));
 function ulMix(c,k,lo,hi){c.r=1+(Math.min(hi,Math.max(lo,c.r))-1)*k;c.g=1+(Math.min(hi,Math.max(lo,c.g))-1)*k;c.b=1+(Math.min(hi,Math.max(lo,c.b))-1)*k;return c}
-function ultraGfx(sky,pcss,drops,wetG){ULTRA.sky=!!sky;ULTRA.pcss=!!pcss;ULTRA.drops=!!drops;ULTRA.wetG=!!wetG;if(!sky)skyEnvTint.setRGB(1,1,1);skyEnvSize(sky?256:64);wetDropsSet(drops)}
+function ultraGfx(sky,pcss,drops,wetG){ULTRA.sky=!!sky;ULTRA.pcss=!!pcss;ULTRA.drops=!!drops;ULTRA.wetG=!!wetG;if(!sky)skyEnvTint.setRGB(1,1,1);skyEnvSize(gfxShape&&gfxShape.env||(sky?256:64));wetDropsSet(drops)}
 // every frame before the scene is drawn (postRender)
 function ultraTick(){
   if(ULTRA.sky&&hemiL0){const k=TU.ultraSky;
@@ -390,7 +390,7 @@ function hzRingBuild(){hzRingEl=skyAtm.el;const d=skyLutD,h=skyAtm.hor,g=skyAtm.
       hzRingR[k][c[j]]=Math.min(3,Math.max(0.3,v/Math.max(base,0.01)))}}}
 function hazeTick(){const u=HZ_U,d=Math.min(1,Math.max(0,(SUN_DIR.y+0.1)/0.15));
   u.uHzSun.value.set(SUN_DIR.x,SUN_DIR.y,SUN_DIR.z,1);u.uHzSunC.value.copy(skyU.uSunC.value).multiplyScalar(0.62*skySunVis.value*d);
-  u.uHzLow.value.set(WATER,1/60,TU.hazeLow);
+  u.uHzLow.value.set(WATER,1/60,TU.hazeLow,u.uHzLow.value.w);
   if(skyAtm.el>-900&&skyAtm.el!==hzRingEl)hzRingBuild();
   const k=skyU.uPhysK.value*TU.hazeSun*skySunVis.value;
   for(let i=0;i<9;i++){const r=hzRingR[i];u.uHzRing.value[i].set(1+(r.r-1)*k,1+(r.g-1)*k,1+(r.b-1)*k)}}
@@ -420,8 +420,11 @@ function bnWarm(L){if(!bnOn||!bnRT||!renderer.compileAsync)return;const B=L.filt
   const root={isObject3D:true,traverseVisible(){},traverse(cb){for(const o of B)cb(o)}},t=renderer.getRenderTarget(),lt=!ltSl.hid.length&&!ltSl.night;
   if(lt)ltHide(true);renderer.setRenderTarget(bnRT);bnWait++;const end=()=>{bnWait--};
   try{renderer.compileAsync(root,bnCam,scene).then(end,end)}catch(e){end()}finally{renderer.setRenderTarget(t);if(lt)ltShow()}}
+function bnMake(){if(bnRT)return;const f=renderer.extensions.has('EXT_color_buffer_float');bnRT=new THREE.WebGLRenderTarget(4,4,{type:f?THREE.FloatType:THREE.UnsignedByteType});bnBuf=f?new Float32Array(64):new Uint8Array(64)}
+// (and all it draws, with the loading's first shader pass, main.js warmAllTick: left to the first probe they were built there and then)
+function bnWarmAll(){if(!bnOn)return;bnMake();bnLayers();const L=[];scene.traverse(o=>{if(o.isMesh&&o.layers.test(bnCam.layers))L.push(o)});bnWarm(L)}
 function bnProbe(){const now=performance.now();if(bnBusy||bnWait||now<bnNext||renderer.xr.isPresenting)return;bnNext=now+1500;
-  if(!bnRT){const f=renderer.extensions.has('EXT_color_buffer_float');bnRT=new THREE.WebGLRenderTarget(4,4,{type:f?THREE.FloatType:THREE.UnsignedByteType});bnBuf=f?new Float32Array(64):new Uint8Array(64)}
+  bnMake();
   bnLayers();const c=sun.target.position;bnCam.position.set(c.x,c.y+70,c.z);bnCam.lookAt(c.x,c.y,c.z);bnCam.updateMatrixWorld();
   const rt=renderer.getRenderTarget(),au=renderer.shadowMap.autoUpdate,bg=scene.background;
   renderer.shadowMap.autoUpdate=false;scene.background=null;renderer.setRenderTarget(bnRT);

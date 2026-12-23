@@ -1,7 +1,7 @@
 // Corley's Island build-time tracking, read as data by build.html and the master dashboard. Add a version entry when one ships.
 window.EFFORT = {
  "project": "Corley's Island",
- "updated": "2026-12-22T20:55:00Z",
+ "updated": "2026-12-23T06:37:00Z",
  "rateUsd": 100,
  "method": {
   "dh": "Developer hours without AI: what one experienced three.js developer would need to build each version's features by hand, judged feature by feature.",
@@ -330,9 +330,15 @@ window.EFFORT = {
   },
   {
    "d": "2026-12-22",
-   "dh": 113,
-   "act": 5.5,
-   "versions": 12
+   "dh": 220,
+   "act": 9,
+   "versions": 20
+  },
+  {
+   "d": "2026-12-23",
+   "dh": 12,
+   "act": 1,
+   "versions": 2
   }
  ],
  "extra": [
@@ -6345,6 +6351,96 @@ window.EFFORT = {
    "tris": 6218377,
    "chars": 3905652,
    "what": "Townsfolk after the PC photos: eyes no longer stay shut for seconds after a sideways glance, brows no longer scowl, skin and coats keep their own colour in the headlamp at night, breath thins out up close, and Low and Medium graphics draw the same people as High, in the same winter clothes"
+  },
+  {
+   "v": 668,
+   "asked": "2026-12-22T10:58:00-06:00",
+   "live": "2026-12-22T15:59:34-06:00",
+   "dh": 5,
+   "tris": 6268885,
+   "chars": 3912690,
+   "what": "Changing the Graphics level in play keeps the last view up while the new one gets ready, instead of locking the game up; Cedar Creek's shaders rest longer before they are first drawn; the load report says when the page arrived"
+  },
+  {
+   "v": 669,
+   "asked": "2026-12-22T09:19:00-06:00",
+   "live": "2026-12-22T16:45:28-06:00",
+   "dh": 7,
+   "tris": 6217422,
+   "chars": 3912690,
+   "what": "Townsfolk after the second PC photos: shoes are whole under wide trouser legs, nothing comes through a coat in a stride, flies stay closed under short sweaters, far fewer shirt slivers through hoodies, calmer brows"
+  },
+  {
+   "v": 670,
+   "asked": "2026-12-22T16:33:00-06:00",
+   "live": "2026-12-22T17:27:13-06:00",
+   "dh": 5,
+   "tris": 6202583,
+   "chars": 3913057,
+   "what": "A page to turn each of the 32 townspeople on or off (the Townspeople switchboard). Anyone turned off now stays out of town everywhere, the shopkeepers and regulars too, and with everyone off the town stands empty, traffic included."
+  },
+  {
+   "v": 671,
+   "asked": "2026-12-22T10:58:00-06:00",
+   "live": "2026-12-22T17:46:11-06:00",
+   "dh": 10,
+   "tris": 6244915,
+   "chars": 3918367,
+   "what": "The Victorian house, Cedar Creek and the skating rink are made ready behind the loading screen, so their first drawing no longer comes while you play. Changing Graphics in play builds far fewer shaders: a level picked in play keeps the lamps and shadows the game loaded with, and gets its own the next time it loads. The waiting picture lifts once frames come easily."
+  },
+  {
+   "v": 672,
+   "asked": "2026-12-22T17:15:00-06:00",
+   "live": "2026-12-22T19:51:58-06:00",
+   "dh": 44,
+   "tris": 6477344,
+   "chars": 3925340,
+   "what": "Fourteen new people in town with their own faces, hair and winter clothes, names and stories; all 46 rebuilt with folds and creases in their clothes, hair in locks, finer brows and clean collars; new ways to stand and talk (hands in pockets, arms folded); people switched off are no longer loaded."
+  },
+  {
+   "v": 673,
+   "asked": "2026-12-22T18:05:00-06:00",
+   "live": "2026-12-22T20:32:03-06:00",
+   "dh": 6,
+   "tris": 6610975,
+   "chars": 3928893,
+   "what": "Behind the loading cover, whole pictures are now drawn last, once everything is built: drawn early, they held up the shaders asked for after them, which looks to be why one reload in four took 67 s. After changing Graphics, the clouds are built ahead and the held picture lifts only once the graphics card has kept up for 3 seconds. Load reports name shaders that come late."
+  },
+  {
+   "v": 674,
+   "asked": "2026-12-22T17:15:00-06:00",
+   "live": "2026-12-22T20:38:07-06:00",
+   "dh": 8,
+   "tris": 6401800,
+   "chars": 3929135,
+   "what": "Nine long winter coats rebuilt so their belts and pockets stay whole from a few steps away and no shirt shows through; Nora wears a closed coat; frosty breath is thinner and comes from each person's own mouth height."
+  },
+  {
+   "v": 675,
+   "asked": "2026-12-22T10:58:00-06:00",
+   "live": "2026-12-22T21:32:48-06:00",
+   "dh": 22,
+   "tris": 6675307,
+   "chars": 3934698,
+   "what": "The mountains round the lake are real worn-down land now: rock faces, snow in the gullies and on the ledges, forest up to the tree line, the ridges shading the valleys. The wooded hill behind the town is clear of its white haze, snow lies properly on the lake's banks, the lake mirrors the mountains without dark patches, and the train tunnels go into proper hills."
+  },
+  {
+   "v": 676,
+   "asked": "2026-12-22T23:45:00-06:00",
+   "live": "2026-12-23T00:10:10-06:00",
+   "dh": 5,
+   "tris": 6771606,
+   "chars": 3938602,
+   "what": "On the first load after an update, shaders are asked for a few at a time, so the town and its people load alongside, and no whole picture is drawn while any are still being made (one held a load for 93 s). The load report names the slowest shaders."
+  },
+  {
+   "v": 677,
+   "asked": "2026-12-22T23:45:00-06:00",
+   "live": "2026-12-23T00:37:00-06:00",
+   "dh": 7,
+   "tris": 6583061,
+   "chars": 3939143,
+   "what": "Townspeople's clothes no longer blow up into huge sheets for a single frame (an arm could come out many times its size). Claire's hair is off her eye, four women with long hair no longer lose it at a distance or on Low and Medium, grey jackets no longer look stained, and thick jackets keep their hands out."
   }
  ]
 };
