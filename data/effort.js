@@ -1,7 +1,7 @@
 // Corley's Island build-time tracking, read as data by build.html and the master dashboard. Add a version entry when one ships.
 window.EFFORT = {
  "project": "Corley's Island",
- "updated": "2026-12-23T06:10:00Z",
+ "updated": "2026-12-23T06:37:00Z",
  "rateUsd": 100,
  "method": {
   "dh": "Developer hours without AI: what one experienced three.js developer would need to build each version's features by hand, judged feature by feature.",
@@ -336,9 +336,9 @@ window.EFFORT = {
   },
   {
    "d": "2026-12-23",
-   "dh": 5,
-   "act": 0.5,
-   "versions": 1
+   "dh": 12,
+   "act": 1,
+   "versions": 2
   }
  ],
  "extra": [
@@ -6432,6 +6432,15 @@ window.EFFORT = {
    "tris": 6771606,
    "chars": 3938602,
    "what": "On the first load after an update, shaders are asked for a few at a time, so the town and its people load alongside, and no whole picture is drawn while any are still being made (one held a load for 93 s). The load report names the slowest shaders."
+  },
+  {
+   "v": 677,
+   "asked": "2026-12-22T23:45:00-06:00",
+   "live": "2026-12-23T00:37:00-06:00",
+   "dh": 7,
+   "tris": 6583061,
+   "chars": 3939143,
+   "what": "Townspeople's clothes no longer blow up into huge sheets for a single frame (an arm could come out many times its size). Claire's hair is off her eye, four women with long hair no longer lose it at a distance or on Low and Medium, grey jackets no longer look stained, and thick jackets keep their hands out."
   }
  ]
 };
