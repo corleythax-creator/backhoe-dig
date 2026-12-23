@@ -339,7 +339,7 @@ function frame(now){
   const fv=mode==='boat'?btCur():mode==='heavy'?hvCur():mode==='bike'?bk:mode==='truck'?tr:mode==='mow'?mw:mode==='skid'?sk:mode==='walk'?wk:st;sun.position.set(fv.x,fv.y,fv.z).addScaledVector(LIGHT_DIR,SUN_D); sun.target.position.set(fv.x,fv.y,fv.z);
   {const o=groundOcc.value;o[0].set(st.x,st.z,st.yaw,0);o[2].set(tr.x,tr.z,tr.yaw,0)}
   timeU.value=now/1000;
-  if(shNoMap())renderer.shadowMap.needsUpdate=true;shadowProxyTick();if(typeof contactTick==='function')contactTick();slpTick();lawnLod();tuftLod();brushLod();turfLod();rainCover();if(vr.fake)vrFakeHead();stepT(warmAllTick);stepT(warmLaterTick);stepT(warmDrawTick);stepT(loadMadeTick);stepT(warmNearTick);stepT(warmFarTick);stepT(ltOtherTick);loadReportTick();repHudTick();shBenchTick();stepT(gpuWarmTick);if(gfxHold.ph!==1)stepT(shGateTick);gfxHold.tick();if(!loadHold()){if(typeof inRoomDraw==='function')stepT(inRoomDraw);if(typeof stProbeDraw==='function')stepT(stProbeDraw);if(typeof stBakeDraw==='function')stepT(stBakeDraw);const wm=warmPre(),d0=performance.now(),di=drawInfo();postRender();gfxHold.drawn();drawNew.on=false;warmPost(wm);if(performance.now()-d0>80)drawSlow(d0,di);stepT(viewShotTick);photoAfter()}if(vrOn())vrAfter();
+  if(shNoMap())renderer.shadowMap.needsUpdate=true;shadowProxyTick();if(typeof contactTick==='function')contactTick();slpTick();lawnLod();tuftLod();brushLod();turfLod();rainCover();if(vr.fake)vrFakeHead();stepT(warmAllTick);stepT(warmLaterTick);stepT(warmDrawTick);stepT(loadMadeTick);stepT(warmNearTick);stepT(warmFarTick);stepT(ltOtherTick);loadReportTick();repHudTick();shBenchTick();stepT(gpuWarmTick);if(gfxHold.ph!==1)stepT(shGateTick);gfxHold.tick();if(loadDraw()){if(typeof inRoomDraw==='function')stepT(inRoomDraw);if(typeof stProbeDraw==='function')stepT(stProbeDraw);if(typeof stBakeDraw==='function')stepT(stBakeDraw);const wm=warmPre(),d0=performance.now(),di=drawInfo();postRender();gfxHold.drawn();loadDrawn();drawNew.on=false;warmPost(wm);if(performance.now()-d0>80)drawSlow(d0,di);stepT(viewShotTick);photoAfter()}if(vrOn())vrAfter();
   // (Dec 15: and the whole frame, when it took a second or more while loading or just after: the owner's v615 loads still
   // had 5 to 10 s blocks no mark covered, each starting as a shader pass finished)
   if(!stepT.on&&stepT.on!==0)try{stepWrap()}catch(e){}else if(stepT.on&&LOADP.done&&performance.now()-(PF_BOOT.done||0)>60000)stepT.on=0;
@@ -574,6 +574,9 @@ function warmTexQ(W){if(!W.q){W.q=[];W.up=new Set();W.q0=0}const inQ=new Set(W.q
   W.q0=Math.max(W.q0,W.up.size+W.q.length);return ms}
 // how far the warming is, 0 to 1, for the loading cover (start.js): texture uploads, the places visited, the shaders
 function warmFrac(){const W=warmAll;if(!W)return LOADP.warm?1:0;const q=W.q0?1-W.q.length/W.q0:0,a=W.at?1-W.at.length/WARM_AT.length:0,c=W.pend===0&&W.still>=1?1:W.mats?.5:0,F=warmFar.done?1:warmFar.n0?1-(warmFar.L?warmFar.L.length:0)/warmFar.n0:0;return (q+a+c+F)/4}
+// (what the few shaders a late pass brought are for, by material, for the load report)
+function warmNew(ms,n0){const P=new Set((renderer.info.programs||[]).slice(n0)),L=new Set();if(!P.size||P.size>12)return '';
+  for(const m of ms){const g=m&&renderer.properties.get(m).programs;if(g)for(const p of g.values())if(P.has(p))L.add(m.name||m.type)}return L.size?' · new: '+[...L].slice(0,8).join(', '):''}
 function warmAllTick(){const W=warmAll;if(!W||bench.on||vrOn())return;const now=performance.now();W.f=(W.f||0)+1;
   if(!W.at){W.at=WARM_AT.slice();rcWarm()}if(W.at.length&&W.f%8===0&&W.mats&&W.pend===0&&warmQuiet())warmAt(...W.at.pop());
   if(!W.q)warmTexQ(W);
@@ -589,8 +592,8 @@ function warmAllTick(){const W=warmAll;if(!W||bench.on||vrOn())return;const now=
   if(!LOADP.done&&typeof loadPicsIn==='function'&&!loadPicsIn(1)&&now-W.t0<20000)return;
   // new materials, or the structures' ones whose pictures arrived (that swaps their shaders: brVer, bridges.js)
   if(ms.size>W.mats||brVer!==W.ver){W.mats=Math.max(W.mats||0,ms.size);W.ver=brVer;W.still=0;W.pend++;
-    const pm0=performance.now(),pg0=renderer.info.programs.length,pmN=()=>`${ms.size} materials, shaders ${pg0} to ${renderer.info.programs.length}`;
-    try{warmVm()}catch(e){}try{if(!W.postW){W.postW=1;postWarm()}}catch(e){}
+    const pm0=performance.now(),pg0=renderer.info.programs.length,pmN=()=>`${ms.size} materials, shaders ${pg0} to ${renderer.info.programs.length}`+warmNew(ms,pg0);
+    try{warmVm()}catch(e){}try{if(!W.postW){W.postW=1;postWarm();bnWarmAll()}}catch(e){}
     const c1=()=>{W.pend--;if(!W.c1)W.c1=performance.now();pfMark('Shader pass',pm0,pmN())};
     if(!LOADP.done){W.pend++;const s1=()=>{W.pend--;pfMark('Shadow shaders',pm0)};try{const q=warmShadows(warmRoot());if(q&&q.then)q.then(s1,s1);else W.pend--}catch(e){W.pend--}}
     // (the lamps' other set is built later, a few materials at a time: ltOtherTick)
@@ -645,6 +648,18 @@ function shBld(){const S=shBldS,now=performance.now();if(LOADP.done||S.ms>=SH_BL
   if(S.v&&!v&&now-S.t0>500)pfMark('Held while shaders built',S.t0,`${Math.round(S.ms)} ms held in all`);if(v&&!S.v)S.t0=now;S.v=v;return v}
 const shBldS={v:false,last:0,ms:0,t0:0},SH_BLD_MAX=12000;
 function loadHold(){if(gfxHold.dark)return true;if(LOADP.done||bench.on||vrOn())return false;const W=warmAll;return !W||!W.mats||W.pend>0||ltOther.busy||warmFar.busy&&!warmFar.pre&&performance.now()-warmFar.b0<20000||warmNear.busy&&performance.now()-warmNear.b0<20000||shBld()}
+// (v672) whole frames behind the cover come last, once everything else the cover waits for is done (LOADP.rest, start.js). The first
+// one, some 400 things and 100 pictures new to the card, was drawn as soon as the first shader pass was through, and the card sat over it
+// for about 12 s while every shader asked for after it stood in line: rows 1050, 1051 and 1053 (three times over there, 67 s). LOAD_FRAMES
+// are drawn before the cover lifts, one at a time, each waited for (cardMark), so play starts with nothing in the card's hands. A load that
+// has not got that far LOAD_DRAW ms after the scripts were in draws as before; a tab in the background draws none (start.js loadBg)
+const LOAD_FRAMES=3,LOAD_DRAW=60000,loadF={n:0,t:0,ok:false};
+function loadDraw(){if(loadHold())return false;if(LOADP.done||bench.on||vrOn()||edOn)return true;
+  if(!LOADP.rest)return !!LOADP.gameT&&performance.now()-LOADP.gameT>LOAD_DRAW;return loadF.ok||cardDone()}
+function loadDrawn(){if(LOADP.done||!LOADP.rest||loadF.ok||bench.on||vrOn())return;if(!loadF.n++)loadF.t=performance.now();cardMark()}
+// what the cover waits for (start.js)
+function loadFrames(){const F=loadF;if(F.ok||document.hidden||bench.on||vrOn()||edOn)return false;
+  if(F.n>=LOAD_FRAMES&&cardDone()){F.ok=true;pfMark('First frames drawn',F.t,F.n+' behind the cover')}return !F.ok}
 // the sun's shadow pass draws every caster with a depth material of three.js's own (WebGLShadowMap getDepthMaterial),
 // whose shaders were only built at the first real frame, one after another (about 15 of them: most of the 9 s freeze
 // at the end of loading on Windows). The same materials are made here, set as three.js would set them (picture, cut-out,

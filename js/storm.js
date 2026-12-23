@@ -191,6 +191,12 @@ function clVolRender(){if(!clV.on){clHist.fresh=true;return}const Q=CL_Q[clV.q];
   // this frame's view, turned only, to find its pixels again next frame
   clHist.vr.copy(camera.matrixWorldInverse).setPosition(0,0,0);clHist.pvp.multiplyMatrices(camera.projectionMatrix,clHist.vr);
   renderer.setRenderTarget(t);renderer.xr.enabled=xr}
+// the march's and the blend's shaders asked for in the background, for the clouds' level q: each level has a march of its own, and left to
+// the first frame drawn it was built there and then, behind the loading cover and after every change of Graphics (gfx.js gfxHold)
+const clWarmRT=new THREE.WebGLRenderTarget(1,1,{depthBuffer:false,type:THREE.HalfFloatType});
+function clWarm(q=gfxCur.cloudQ|0){if(!CL_Q[q]||renderer.xr.isPresenting)return null;const was=renderer.getRenderTarget(),m0=clQuad.material,L=[];
+  try{renderer.setRenderTarget(clWarmRT);for(const m of [clV.mat[q]||(clV.mat[q]=clVolMat(q)),clBlend]){clQuad.material=m;L.push(renderer.compileAsync(clScene,clCam))}}
+  finally{clQuad.material=m0;renderer.setRenderTarget(was)}return Promise.all(L)}
 const clSunC=new THREE.Color();let clGen=null;
 // a different sky each day (idea 86): each day of the lake's calendar draws its own kind of sky, by the season, before
 // the weather has its say (the rain's grey deck still closes over any of them): a fair day's heaps; a day of high thin
@@ -206,7 +212,7 @@ function clDay(){const c=typeof isleCal==='function'?isleCal():null;if(c&&c.no!=
   return {k,cov:K.cov*f,top:K.top*f,den:1+(K.den-1)*f,cir:K.cir,lid:K.lid}}
 function clVolTick(dt,cv,off){const q=gfxCur.cloudQ|0;let on=q>0&&!renderer.xr.isPresenting&&!!CL_Q[q];
   // built a few ms a frame (it is about 2.7 s of work, a long freeze on a phone); the flat clouds show until it is done
-  if(on&&!clU.uDetail.value){if(!clGen)clGen=(function*(){CS_U.uCSMap.value=yield* clMakeMap();clU.uShape.value=(yield* clMake3D(128,CL_GEN[0],4)).texture;clU.uDetail.value=(yield* clMake3D(32,CL_GEN[1],8)).texture})();
+  if(on&&!clU.uDetail.value){if(!clGen)clGen=(function*(){try{const p=clWarm(q);if(p)p.catch(()=>{})}catch(e){}CS_U.uCSMap.value=yield* clMakeMap();clU.uShape.value=(yield* clMake3D(128,CL_GEN[0],4)).texture;clU.uDetail.value=(yield* clMake3D(32,CL_GEN[1],8)).texture})();
     const t0=performance.now();let r;do r=clGen.next();while(!r.done&&r.value!=='wait'&&performance.now()-t0<5);if(!r.done)on=false}
   clV.on=on;clV.q=q;clLay.visible=on;clouds.visible=!on;
   if(!on){CS_U.uCSA.value.w=0;clEnv.visible=false;return}
