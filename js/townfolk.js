@@ -404,7 +404,7 @@ function tfFgClip(p,c,dt,hp,die){let k=die?die.k:p.cower>0&&!hp&&c.clips.cower?'
   if(die)p.ct=Math.min(A.duration-0.02,die.t);else if(TF_ONCE.has(k))p.ct=Math.min(A.duration-0.02,p.ct+dt);else if(k==='carry_plate')p.ct=(p.ct+dt*p.spd/(c.stride*p.sc))%A.duration;else if(k==='cower'||k==='point')p.ct=Math.min(A.duration-0.02,k==='point'?0.5:(p.ct||0)+dt);else if(!(p.dead||p.hurt))p.ct=(p.ct+dt*(k==='walk'?p.spd/(c.stride*p.sc):TF_WALKS[k]?p.spd/(c.stride*TF_WALKS[k].k*p.sc):k==='run'?p.spd/(c.runS*p.sc):p.wn?p.wn.rate:1))%A.duration;return k}
 // how someone stands or talks: a few ways of their own (long coats and children keep the hands free of pockets and folds),
 // another one now and then, a hand with something in it left hanging
-const TF_COAT=/^(f45_mom|f60_sherpa|m29_coat|f52_wavy|f40_long|m55_parka)$/;
+const TF_COAT=/^(f45_mom|f60_sherpa|m29_coat|f52_wavy|f40_long|m55_parka|f33_cardigan|f80_jacket|f50_scrubs|f15_pack)$/;
 function tfStand(p,k){if(k==='talk')return p.stT=p.fk==='talk_easy'||p.fk==='talk_both'?p.fk:Math.random()<0.65?'talk_easy':'talk_both';
   const n=performance.now()/1000,full=p.carry||p.cup||p.room&&p.spot&&p.spot.staff;
   if(!p.stK||n>p.stN){const kid=p.body[0]==='k',r=Math.random();p.stN=n+18+Math.random()*40;
