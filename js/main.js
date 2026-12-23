@@ -339,7 +339,7 @@ function frame(now){
   const fv=mode==='boat'?btCur():mode==='heavy'?hvCur():mode==='bike'?bk:mode==='truck'?tr:mode==='mow'?mw:mode==='skid'?sk:mode==='walk'?wk:st;sun.position.set(fv.x,fv.y,fv.z).addScaledVector(LIGHT_DIR,SUN_D); sun.target.position.set(fv.x,fv.y,fv.z);
   {const o=groundOcc.value;o[0].set(st.x,st.z,st.yaw,0);o[2].set(tr.x,tr.z,tr.yaw,0)}
   timeU.value=now/1000;
-  if(shNoMap())renderer.shadowMap.needsUpdate=true;shadowProxyTick();if(typeof contactTick==='function')contactTick();slpTick();lawnLod();tuftLod();brushLod();turfLod();rainCover();if(vr.fake)vrFakeHead();stepT(warmAllTick);stepT(warmLaterTick);stepT(warmDrawTick);stepT(loadMadeTick);stepT(warmNearTick);stepT(warmFarTick);stepT(ltOtherTick);loadReportTick();repHudTick();shBenchTick();stepT(gpuWarmTick);if(gfxHold.ph!==1)stepT(shGateTick);gfxHold.tick();if(loadDraw()){if(typeof inRoomDraw==='function')stepT(inRoomDraw);if(typeof stProbeDraw==='function')stepT(stProbeDraw);if(typeof stBakeDraw==='function')stepT(stBakeDraw);const wm=warmPre(),d0=performance.now(),di=drawInfo();postRender();gfxHold.drawn();loadDrawn();drawNew.on=false;warmPost(wm);if(performance.now()-d0>80)drawSlow(d0,di);stepT(viewShotTick);photoAfter()}if(vrOn())vrAfter();
+  if(shNoMap())renderer.shadowMap.needsUpdate=true;shadowProxyTick();if(typeof contactTick==='function')contactTick();slpTick();lawnLod();tuftLod();brushLod();turfLod();rainCover();if(vr.fake)vrFakeHead();shLogTick();stepT(warmAllTick);stepT(warmLaterTick);stepT(warmDrawTick);stepT(loadMadeTick);stepT(warmNearTick);stepT(warmFarTick);stepT(ltOtherTick);loadReportTick();repHudTick();shBenchTick();stepT(gpuWarmTick);if(gfxHold.ph!==1)stepT(shGateTick);gfxHold.tick();if(loadDraw()){if(typeof inRoomDraw==='function')stepT(inRoomDraw);if(typeof stProbeDraw==='function')stepT(stProbeDraw);if(typeof stBakeDraw==='function')stepT(stBakeDraw);const wm=warmPre(),d0=performance.now(),di=drawInfo();postRender();gfxHold.drawn();loadDrawn();drawNew.on=false;warmPost(wm);if(performance.now()-d0>80)drawSlow(d0,di);stepT(viewShotTick);photoAfter()}if(vrOn())vrAfter();
   // (Dec 15: and the whole frame, when it took a second or more while loading or just after: the owner's v615 loads still
   // had 5 to 10 s blocks no mark covered, each starting as a shader pass finished)
   if(!stepT.on&&stepT.on!==0)try{stepWrap()}catch(e){}else if(stepT.on&&LOADP.done&&performance.now()-(PF_BOOT.done||0)>60000)stepT.on=0;
@@ -456,7 +456,7 @@ function drawNm(o,m,ms){let q=o,nm='',src='';while(q){if(!nm)nm=q.name;if(q.user
 // (v622: and how full the page's memory is at the first frame and as play starts: a reload after a long session took
 // 52 s on the owner's PC against 25 to 37, every step slower, and the old page's memory still being there is the suspect)
 function heapMark(w){try{const m=performance.memory;if(m)pfMark('JS memory '+w,performance.now(),`${Math.round(m.usedJSHeapSize/1048576)} MB in use, ${Math.round(m.totalJSHeapSize/1048576)} MB held, limit ${Math.round(m.jsHeapSizeLimit/1048576)} MB · ${performance.getEntriesByType('navigation')[0]?.type||'?'}`)}catch(e){}}
-function stepWrap(){stepT.on=true;heapMark('at the first frame');const skip=new Set(['warmAllTick','warmLaterTick','warmDrawTick','warmNearTick','warmFarTick','ltOtherTick','gpuWarmTick','shGateTick','viewShotTick']);
+function stepWrap(){stepT.on=true;heapMark('at the first frame');const skip=new Set(['warmAllTick','warmLaterTick','warmDrawTick','warmNearTick','warmFarTick','ltOtherTick','gpuWarmTick','shLogTick','shGateTick','viewShotTick']);
   for(const n of Object.keys(window)){if(!/Tick$/.test(n)||skip.has(n))continue;const f=window[n];if(typeof f!=='function'||Object.keys(f).length)continue;
     window[n]=function(){if(!stepT.on)return f.apply(this,arguments);const t=performance.now();try{return f.apply(this,arguments)}finally{const d=performance.now()-t;if(d>=50){stepT.ms=(stepT.ms||0)+d;const w=stepT.who||'';if(w.length<300)stepT.who=w+(w?', ':'')+n+' '+(d|0)}}}}}
 function stepT(f){const t=performance.now();f();const d=performance.now()-t;if(d>=50){stepT.ms=(stepT.ms||0)+d;stepT.who=(stepT.who?stepT.who+', ':'')+f.name+' '+Math.round(d)}if(d>=400)try{const W=warmAll;pfMark('Slow step '+f.name,t,`${renderer.info.programs.length} shaders, ${renderer.info.memory.textures} pictures, ${renderer.info.memory.geometries} meshes${gpuQ.length?' · warming '+gpuQ.length:''}${W&&W.pend?' · shader pass':''}${LOADP.done?'':' · behind the cover'}`)}catch(e){}}
@@ -660,10 +660,20 @@ function ltOtherTick(){const O=ltOther;if(O.busy||bench.on||vrOn()||!warmAll&&!L
 // (v629) behind the cover, while the card is still building shaders already asked for, nothing is drawn: a draw then
 // waits for the ones it needs with the page held (getProgramInfoLog), 1.5 to 5.5 s at a time in the main draw, the warm
 // draws and the rain's cover map on the owner's v627/v628 reloads (rows 742-759). At most SH_BLD_MAX held in all
-function shBld(){const S=shBldS,now=performance.now();if(LOADP.done||S.ms>=SH_BLD_MAX)return false;if(now-S.last<100)return S.v;
+function shBld(){const S=shBldS,now=performance.now();if(LOADP.done||S.ms>=(LOADP.cold?SH_BLD_COLD:SH_BLD_MAX))return false;if(now-S.last<100)return S.v;
   if(S.v)S.ms+=now-S.last;S.last=now;let v=false;for(const p of renderer.info.programs||[])if(p.isReady&&!p.isReady()){v=true;break}
   if(S.v&&!v&&now-S.t0>500)pfMark('Held while shaders built',S.t0,`${Math.round(S.ms)} ms held in all`);if(v&&!S.v)S.t0=now;S.v=v;return v}
-const shBldS={v:false,last:0,ms:0,t0:0},SH_BLD_MAX=12000;
+const shBldS={v:false,last:0,ms:0,t0:0},SH_BLD_MAX=12000,SH_BLD_COLD=90000;
+// (v676: 90 s when the browser is making them all again. Holding costs nothing then, everything else goes on loading, while a frame drawn
+// with some unmade stands still for each: row 1064's first picture came with the 12 s used up and took 93 s, single draws of 11 to 24 s)
+// How long each shader took to be made while loading and in the first minute, for the load report (data.sh): looked at four times a second
+const shLog={m:new Map(),t:0};
+function shLogTick(){const S=shLog,now=performance.now();if(now-S.t<250||LOADP.done&&now-PF_BOOT.done>60000)return;S.t=now;
+  for(const p of renderer.info.programs||[]){let e=S.m.get(p);if(!e)S.m.set(p,e={t0:now,ms:0});if(!e.ms&&(!p.isReady||p.isReady()))e.ms=Math.max(1,now-e.t0)}}
+const shLeft=()=>(renderer.info.programs||[]).filter(p=>p.isReady&&!p.isReady()).length;
+function shLogRep(){try{shLog.t=0;const own=new Map();scene.traverse(o=>{for(const m of [].concat(o.material||[])){const g=m&&renderer.properties.get(m).programs;if(g)for(const p of g.values())if(!own.has(p)){let q=o,nm='';while(q&&!nm){nm=q.name;q=q.parent}own.set(p,`${nm||o.type}/${m.name||m.type}${o.isInstancedMesh?' inst':''}${o.isSkinnedMesh?' skin':''}`)}}});
+  const L=[...shLog.m].map(([p,e])=>[own.get(p)||'('+(p.type||'')+' '+(p.name||'')+')',Math.round(e.t0),Math.round(e.ms)]),B=[1000,3000,10000,30000];
+  return {n:L.length,left:L.filter(e=>!e[2]).length,over:B.map(b=>[b,L.filter(e=>e[2]>=b).length]),slow:L.sort((a,b)=>b[2]-a[2]).slice(0,20),cores:navigator.hardwareConcurrency||0,seen:Math.round(tabSeen.t||0)}}catch(e){return null}}
 function loadHold(){if(gfxHold.dark)return true;if(LOADP.done||bench.on||vrOn())return false;const W=warmAll;return !W||!W.mats||W.pend>0||ltOther.busy||warmFar.busy&&!warmFar.pre&&performance.now()-warmFar.b0<20000||warmNear.busy&&performance.now()-warmNear.b0<20000||shBld()}
 // (v673) whole frames behind the cover come last, once everything else the cover waits for is done (LOADP.rest, start.js). The first
 // one, some 400 things and 100 pictures new to the card, was drawn as soon as the first shader pass was through, and the card sat over it
@@ -673,7 +683,9 @@ function loadHold(){if(gfxHold.dark)return true;if(LOADP.done||bench.on||vrOn())
 // (v676: 130 s when the browser is making its shaders again: on row 1064 the 60 s ran out with 20 s still to go and that frame held the page 93 s)
 const LOAD_FRAMES=3,LOAD_DRAW=60000,LOAD_DRAW_COLD=130000,loadF={n:0,t:0,ok:false};
 function loadDraw(){if(loadHold())return false;if(LOADP.done||bench.on||vrOn()||edOn)return true;
-  if(!LOADP.rest)return !!LOADP.gameT&&performance.now()-LOADP.gameT>(LOADP.cold?LOAD_DRAW_COLD:LOAD_DRAW);return loadF.ok||cardDone()}
+  if(!LOADP.rest){const go=!!LOADP.gameT&&performance.now()-LOADP.gameT>(LOADP.cold?LOAD_DRAW_COLD:LOAD_DRAW);
+    if(go&&!loadF.early){loadF.early=true;pfMark('Slow frame ahead: drawn before the loading was finished',performance.now(),shLeft()+' shaders still being made')}return go}
+  return loadF.ok||cardDone()}
 function loadDrawn(){if(LOADP.done||!LOADP.rest||loadF.ok||bench.on||vrOn())return;if(!loadF.n++)loadF.t=performance.now();cardMark()}
 // what the cover waits for (start.js)
 function loadFrames(){const F=loadF;if(F.ok||document.hidden||bench.on||vrOn()||edOn)return false;
@@ -938,7 +950,7 @@ function loadReportTick(){if(!LOADP.done||loadRep===2)return;const at=performanc
       // byte a pixel, the rest at four, a third more with mipmaps, and the six biggest; and the off-screen pictures)
       mem:loadMem(),
       // (when the page itself came, v665 row 1013: the first script ran 11.5 s after a reload, 0.9 s as a rule, and nothing said why)
-      nav:loadNav(),
+      nav:loadNav(),sh:shLogRep(),
       // (what the browser says held each freeze over 0.3 s: prof.js's long animation frames, script and function)
       loaf:typeof PF==='object'?PF.loaf.filter(l=>l.ms>=300).slice(0,150).map(l=>[Math.round(l.t),Math.round(l.ms),l.sc.join(' · ').slice(0,240)]):[]};
     const dev=`${typeof gpuName==='function'?gpuName():''} · ${renderer.domElement.width}×${renderer.domElement.height} px · Graphics ${typeof gfxName==='function'?gfxName():''} · ${navigator.platform||''}`;
