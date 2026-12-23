@@ -706,7 +706,7 @@
   {
    "id": "island_f16_teen",
    "file": "island_f16_teen.glb",
-   "bytes": 470744,
+   "bytes": 505432,
    "height": 1.63,
    "lods": {
     "hi": {
@@ -714,12 +714,12 @@
      "verts": 10705
     },
     "md": {
-     "tris": 6498,
-     "verts": 5047
+     "tris": 7532,
+     "verts": 6319
     },
     "lo": {
-     "tris": 3572,
-     "verts": 2776
+     "tris": 4106,
+     "verts": 3491
     }
    },
    "gender": 0,
@@ -2534,20 +2534,20 @@
   {
    "id": "island_f19_braid",
    "file": "island_f19_braid.glb",
-   "bytes": 416424,
+   "bytes": 448968,
    "height": 1.7,
    "lods": {
     "hi": {
-     "tris": 13133,
-     "verts": 9317
+     "tris": 13137,
+     "verts": 9320
     },
     "md": {
-     "tris": 5963,
-     "verts": 4094
+     "tris": 7454,
+     "verts": 5733
     },
     "lo": {
-     "tris": 3197,
-     "verts": 2354
+     "tris": 3386,
+     "verts": 2597
     }
    },
    "gender": 0,
@@ -2585,10 +2585,10 @@
     "worry": "thin ice"
    },
    "ultra": {
-    "file": "people/island_f19_braid.ultra.6b3d7a65bc.glb",
-    "bytes": 1459740,
-    "tris": 104546,
-    "verts": 58115
+    "file": "people/island_f19_braid.ultra.adb8962db3.glb",
+    "bytes": 1460512,
+    "tris": 104610,
+    "verts": 58147
    },
    "kind": "human",
    "bind_box": {
@@ -2680,7 +2680,7 @@
   {
    "id": "island_f40_long",
    "file": "island_f40_long.glb",
-   "bytes": 446320,
+   "bytes": 469808,
    "height": 1.72,
    "lods": {
     "hi": {
@@ -2688,12 +2688,12 @@
      "verts": 10223
     },
     "md": {
-     "tris": 7126,
-     "verts": 5268
+     "tris": 8546,
+     "verts": 5978
     },
     "lo": {
-     "tris": 3463,
-     "verts": 2614
+     "tris": 4383,
+     "verts": 3074
     }
    },
    "gender": 0,
@@ -2731,8 +2731,8 @@
     "worry": "empty windows"
    },
    "ultra": {
-    "file": "people/island_f40_long.ultra.a2e530bbe1.glb",
-    "bytes": 1555884,
+    "file": "people/island_f40_long.ultra.cef5cbe72f.glb",
+    "bytes": 1555972,
     "tris": 118208,
     "verts": 63913
    },
@@ -2991,19 +2991,19 @@
   {
    "id": "island_f52_wavy",
    "file": "island_f52_wavy.glb",
-   "bytes": 410212,
+   "bytes": 418148,
    "height": 1.65,
    "lods": {
     "hi": {
-     "tris": 11839,
-     "verts": 8912
+     "tris": 11837,
+     "verts": 8915
     },
     "md": {
-     "tris": 5994,
-     "verts": 4909
+     "tris": 6519,
+     "verts": 5346
     },
     "lo": {
-     "tris": 3107,
+     "tris": 3108,
      "verts": 2704
     }
    },
@@ -3042,10 +3042,10 @@
     "worry": "a bad perm"
    },
    "ultra": {
-    "file": "people/island_f52_wavy.ultra.7eae0936d5.glb",
-    "bytes": 1441388,
-    "tris": 111984,
-    "verts": 60786
+    "file": "people/island_f52_wavy.ultra.791bc9ffa3.glb",
+    "bytes": 1444416,
+    "tris": 112240,
+    "verts": 60926
    },
    "kind": "human",
    "bind_box": {
