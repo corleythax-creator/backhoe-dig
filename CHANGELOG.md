@@ -4,6 +4,7 @@ Every version of Corley's Island, newest first, grouped by the day it went live 
 
 ## Tuesday, December 22, 2026
 
+- **v675** (9:32 PM) The mountains round the lake are real worn-down land now: rock faces, snow in the gullies and on the ledges, forest up to the tree line, the ridges shading the valleys. The wooded hill behind the town is clear of its white haze, snow lies properly on the lake's banks, the lake mirrors the mountains without dark patches, and the train tunnels go into proper hills.
 - **v674** (8:38 PM) Nine long winter coats rebuilt so their belts and pockets stay whole from a few steps away and no shirt shows through; Nora wears a closed coat; frosty breath is thinner and comes from each person's own mouth height.
 - **v673** (8:32 PM) Behind the loading cover, whole pictures are now drawn last, once everything is built: drawn early, they held up the shaders asked for after them, which looks to be why one reload in four took 67 s. After changing Graphics, the clouds are built ahead and the held picture lifts only once the graphics card has kept up for 3 seconds. Load reports name shaders that come late.
 - **v672** (7:51 PM) Fourteen new people in town with their own faces, hair and winter clothes, names and stories; all 46 rebuilt with folds and creases in their clothes, hair in locks, finer brows and clean collars; new ways to stand and talk (hands in pockets, arms folded); people switched off are no longer loaded.

@@ -1,7 +1,7 @@
 // Corley's Island build-time tracking, read as data by build.html and the master dashboard. Add a version entry when one ships.
 window.EFFORT = {
  "project": "Corley's Island",
- "updated": "2026-12-23T02:38:00Z",
+ "updated": "2026-12-23T03:32:00Z",
  "rateUsd": 100,
  "method": {
   "dh": "Developer hours without AI: what one experienced three.js developer would need to build each version's features by hand, judged feature by feature.",
@@ -330,9 +330,9 @@ window.EFFORT = {
   },
   {
    "d": "2026-12-22",
-   "dh": 198,
-   "act": 8.5,
-   "versions": 19
+   "dh": 220,
+   "act": 9,
+   "versions": 20
   }
  ],
  "extra": [
@@ -6408,6 +6408,15 @@ window.EFFORT = {
    "tris": 6401800,
    "chars": 3929135,
    "what": "Nine long winter coats rebuilt so their belts and pockets stay whole from a few steps away and no shirt shows through; Nora wears a closed coat; frosty breath is thinner and comes from each person's own mouth height."
+  },
+  {
+   "v": 675,
+   "asked": "2026-12-22T10:58:00-06:00",
+   "live": "2026-12-22T21:32:48-06:00",
+   "dh": 22,
+   "tris": 6675307,
+   "chars": 3934698,
+   "what": "The mountains round the lake are real worn-down land now: rock faces, snow in the gullies and on the ledges, forest up to the tree line, the ridges shading the valleys. The wooded hill behind the town is clear of its white haze, snow lies properly on the lake's banks, the lake mirrors the mountains without dark patches, and the train tunnels go into proper hills."
   }
  ]
 };
