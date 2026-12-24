@@ -4,6 +4,7 @@ Every version of Corley's Island, newest first, grouped by the day it went live 
 
 ## Wednesday, December 23, 2026
 
+- **v686** (11:42 PM) Shopkeepers are at their own counters whenever the shop is open: staff get in even when you can see the whole sidewalk or the town's shops are full, and nobody is stuck on another shop's early shift or out fishing; days off no longer come ten in a row
 - **v685** (9:10 PM) The air is warmest in the afternoon and coldest before dawn (it was the other way round), and stays below freezing while snow lies; people's breath no longer shows through their backs or blows back over them in the wind
 - **v684** (9:04 PM) Nothing is drawn behind the loading screen before its shaders are ready (cats, clouds in the reflections, guns), Medium on a computer makes one set of shaders instead of two, and while Chrome rebuilds its shaders the loading screen stays until they are done instead of lifting into a freeze.
 - **v683** (8:51 PM) The townsfolk's coats are shaded smoothly on Medium graphics instead of showing each triangle, and in the cold people's breath shows again, a soft puff below the chin
