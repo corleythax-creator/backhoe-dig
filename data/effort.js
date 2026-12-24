@@ -1,7 +1,7 @@
 // Corley's Island build-time tracking, read as data by build.html and the master dashboard. Add a version entry when one ships.
 window.EFFORT = {
  "project": "Corley's Island",
- "updated": "2026-12-24T07:25:00Z",
+ "updated": "2026-12-24T07:35:00Z",
  "rateUsd": 100,
  "method": {
   "dh": "Developer hours without AI: what one experienced three.js developer would need to build each version's features by hand, judged feature by feature.",
@@ -342,9 +342,9 @@ window.EFFORT = {
   },
   {
    "d": "2026-12-24",
-   "dh": 8,
-   "act": 1,
-   "versions": 2
+   "dh": 10,
+   "act": 1.5,
+   "versions": 3
   }
  ],
  "extra": [
@@ -6555,6 +6555,15 @@ window.EFFORT = {
    "tris": 6456759,
    "chars": 3957401,
    "what": "Changing Graphics while the game loads no longer makes a second set of shaders; clouds wait for theirs; a town building that fails to download no longer holds the loading screen"
+  },
+  {
+   "v": 690,
+   "asked": "2026-12-24T01:22:00-06:00",
+   "live": "2026-12-24T01:35:47-06:00",
+   "dh": 2,
+   "tris": 6905086,
+   "chars": 3957844,
+   "what": "People and things that arrive while Graphics is changing rest before they are first shown; people near you on Medium are built one a frame after the change"
   }
  ]
 };
