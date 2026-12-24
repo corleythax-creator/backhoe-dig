@@ -1,7 +1,7 @@
 // Corley's Island build-time tracking, read as data by build.html and the master dashboard. Add a version entry when one ships.
 window.EFFORT = {
  "project": "Corley's Island",
- "updated": "2026-12-24T01:59:00Z",
+ "updated": "2026-12-24T02:39:00Z",
  "rateUsd": 100,
  "method": {
   "dh": "Developer hours without AI: what one experienced three.js developer would need to build each version's features by hand, judged feature by feature.",
@@ -336,9 +336,9 @@ window.EFFORT = {
   },
   {
    "d": "2026-12-23",
-   "dh": 27,
-   "act": 2,
-   "versions": 6
+   "dh": 30,
+   "act": 2.5,
+   "versions": 7
   }
  ],
  "extra": [
@@ -6477,6 +6477,15 @@ window.EFFORT = {
    "tris": 7075022,
    "chars": 3948136,
    "what": "On Medium graphics the townsfolk near you are the detailed ones, also after switching down from High, and far ones keep their faces; snow footprints and tyre tracks no longer lie on plowed streets; breath goes out and down instead of over faces"
+  },
+  {
+   "v": 682,
+   "asked": "2026-12-23T20:07:00-06:00",
+   "live": "2026-12-23T20:39:55-06:00",
+   "dh": 3,
+   "tris": 6854356,
+   "chars": 3949574,
+   "what": "The guns and the player's body are drawn ahead once their shaders are ready, so the loading screen no longer stands still for up to 6 s waiting for them. The load report no longer calls a stand-still a shader rebuild, and the memory warning is 3,500 MB against the corrected count."
   }
  ]
 };
