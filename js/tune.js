@@ -300,6 +300,7 @@ const TUNE=[
   // the lights of the town's buildings from Building Forge (forgetown.js bfLightTick): how bright the real ones are, how
   // near the camera a light must be to hold one, and how many real lights at once on each Graphics level (Low has none)
   ['bfJoin','Screen effects','Building Forge buildings draw their plain-coloured parts (no picture: furniture frames, trim, doors) joined into one piece per building, with the same colours and shine (far fewer draws in town; 0 off, takes effect on the next load)',1,'n',0,1,1],
+  ['folkHide','Screen effects','Townsfolk inside a building are drawn from the street only where a window or door could show them, and cast no sun shadow under its roof (0 always draws them)',1,'n',0,1,1],
   ['bfSee','Screen effects','Building Forge buildings draw their furniture and insides from outside only while one of their windows or outside doors is in view (0 always draws them)',1,'n',0,1,1],
   ['memBudget','Screen effects','Graphics memory budget: the meter\'s memory figure turns amber past four fifths of this and red over it, and the load report notes when it is passed, in MB (0 no budget)',3500,'n',0,8000,100],
   ['bfCull','Screen effects','Building Forge buildings: only the ones in view are drawn (before, one house of a kind in view drew every house of that kind; 0 off)',1,'n',0,1,1],

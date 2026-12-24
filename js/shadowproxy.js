@@ -131,7 +131,8 @@ let shcDraw=null;
     return clr(c,d,s)};
   // (a small part, under about 8 ft across, is not drawn into the far map at all: core.js sunFarSmall marks it. In town
   // 354 of the far map's 835 draws were such parts, door leaves and fixtures a texel or two across, v495)
-  renderer.renderBufferDirect=function(cam,sc,g,mt,o,gr){if(!shc.in){if(o.userData.farSm&&sunFar.shadow.map&&renderer.getRenderTarget()===sunFar.shadow.map)return;return rbd(cam,sc,g,mt,o,gr)}
+  // (a crowd with nobody casting into this map, townfolk.js tfShOn: nothing to set up either)
+  renderer.renderBufferDirect=function(cam,sc,g,mt,o,gr){if(o.count===0&&o.isInstancedMesh)return;if(!shc.in){if(o.userData.farSm&&sunFar.shadow.map&&renderer.getRenderTarget()===sunFar.shadow.map)return;return rbd(cam,sc,g,mt,o,gr)}
     const s=shcState(o,g);
     if(s.dyn||(!shc.build&&s.pass!==shc.gen)){shc.drawn++;if(shc.build){shc.defer.push([cam,sc,g,mt,o,gr]);return}return rbd(cam,sc,g,mt,o,gr)}
     shc.n++;if(shc.build){s.pass=shc.gen;shc.drawn++;return rbd(cam,sc,g,mt,o,gr)}
