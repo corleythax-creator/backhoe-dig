@@ -93,7 +93,7 @@ function smkTick(dt){if(typeof bench==='object'&&bench.on)return;
         // (out and a little down, as from a mouth and nose, and carried along by whoever is walking: rising straight up, or
         // left hanging for them to walk into, it hid the face of anyone coming toward you; it comes in slowly, smkTick's
         // alpha below, so there is no white dot at the lips)
-        const go=Math.min(spd,4)*0.9,k0=cold*(id==='me'&&Math.hypot(x-smo.cam.x,z-smo.cam.z)<1?0.15:1);// (your own, through your own eyes, only a hint)
+        const go=Math.min(spd,4)*0.9,k0=cold*(id==='me'&&Math.hypot(x-smo.cam.x,z-smo.cam.z)<1?0.4:1);// (your own, through your own eyes, only a hint)
         for(let k=0;k<3;k++)smkPuff('breath',x+fx*0.16,y-0.03,z+fz*0.16,fx*(0.35+0.15*k+go),fz*(0.35+0.15*k+go),k0)}}
     if(B.size>60)B.clear()}
   // move, grow, fade; dead ones swapped out

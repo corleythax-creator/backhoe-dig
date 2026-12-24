@@ -4,7 +4,7 @@
 // the worker, a machine, another car), and park at the General Store or the marina, where the driver gets out, walks in,
 // comes back a while later and drives off.
 // The people are 46 characters (models/peds/peds.json) each built whole from MakeHuman's CC0 bodies, skins, hair and
-// clothes by tools/peds (since v667 from_forge.mjs, out of High's own people; first build_folk.py in Blender, pack_folk.py): its own mesh (models/peds/folk_hi.bin, ~7,000
+// clothes by tools/peds (since v667 from_forge.mjs, out of High's own people; first build_folk.py in Blender, pack_folk.py): its own mesh (models/peds/folk_hi.bin, ~15,000
 // triangles, or folk_lo.bin, ~3,000, below High) and texture (folk/<id>.webp, folk_lo/), skinned to 9 parts and drawn
 // as one instanced mesh per character whose limbs swing in the vertex shader about its own joints (TF_GLSL, from
 // cruise-brandon's PD_GLSL). The traffic cars are cruise-brandon's (the owner's other game, its CREDITS.md):
@@ -1253,7 +1253,7 @@ function tfDraw(dt){const M=tf.M,o3=tf.o,cx=camera.position.x,cz=camera.position
     const hp=p.dead||p.hurt||p.hit?tfHitPose(p):null,kn=hp&&hp.kneel||!hp&&p.cower>0;o3.position.set(p.x,p.y+(p.sit||kn?-0.42*p.sc:Math.abs(Math.cos(p.ph))*0.025*p.amp*p.sc),p.z);
     if(hp){o3.rotation.set(hp.tilt,hp.yaw,hp.roll,'YXZ');o3.position.y+=hp.dy}else o3.rotation.set(0,p.yaw,0,'YXZ');o3.scale.setScalar(p.sc);o3.updateMatrix();
     if(fo){if(!B.fg)tfForgeCrowd(B,p.body);if(B.fg!==1){if(!p.uh)tfFgPose(p,B.fg,dt);else if(!tfUhPose(p,B.fg,dt))tfFgPose(p,B.fg,0);else UL.push(p);continue}}
-    // past gfxCur.folkHi, the light mesh (folk_lo, once its picture is in): about 2,900 triangles to the detailed one's 7,300
+    // past gfxCur.folkHi, the light mesh (folk_lo, once its picture is in): about 3,500 triangles to the detailed one's 15,000
     let D=B;if(B.lo){if(!B.lo.texing)tfTex(B.lo);if(((p.x-cx)**2+(p.z-cz)**2>fh*fh||!B.m.material.map)&&B.lo.n<B.lo.cap&&B.lo.m.material.map)D=B.lo;if(D!==B&&!B.texing&&(p.x-cx)**2+(p.z-cz)**2<=fh*fh)tfTex(B)}if(D===B&&B.n>=B.cap)continue;
     if(!D.texing)tfTex(D);const i=D.n++,w=D.walk.array;D.m.setMatrixAt(i,o3.matrix);w[4*i]=p.ph;const lp=p.dead&&!p.sit?tfLimp(p):0;w[4*i+1]=(kn&&!lp)||p.sit&&!(p.dead||p.hurt)?-1:p.dead||p.hurt?0:p.amp;w[4*i+2]=lp;w[4*i+3]=p.g}
   // (High and Ultra) each crowd's count drawn, then the close-up heroes into their crowds past it (making way reaches
