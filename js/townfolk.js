@@ -678,7 +678,9 @@ function tfCarPaint(u){const W=TF_PAINT.reduce((n,p)=>n+p[2],0);let r=(u??Math.r
 // to whoever their day has there (lifeScore, lives.js: staff in their hours, residents at home, the rest out)
 function tfOff(i){const m=(i<32?TU.tfOut:TU.tfOut2)||0;return i<64&&Math.floor(m/2**(i%32))%2===1}
 const tfOffId=id=>{const i=tf.chars.findIndex(c=>c.id===id);return i>=0&&tfOff(i)},tfNone=()=>!!tf.chars&&tf.chars.length>0&&tf.chars.every((c,i)=>tfOff(i));
-function tfLook(adult,o){const C=tf.chars,all=C.every((c,i)=>tfOff(i));let best=0,bs=1e9;for(let i=0;i<C.length;i++){if(!all&&tfOff(i)||adult&&C[i].body==='k'&&C.some(c=>c.body!=='k'))continue;const sc=tf.use[i]*(C[i].body==='k'?3:1)+Math.random()*0.9+(typeof lifeScore==='function'?lifeScore(C[i].id,o):0)+(typeof dyScore==='function'?dyScore(C[i].id):0)+(typeof rtScore==='function'?rtScore(C[i].id):0);if(sc<bs){bs=sc;best=i}}
+// (a look already worn by someone close by counts against it: two of one face standing together are the same person twice)
+function tfNear(o){const N={};if(o&&isFinite(o.x))for(const q of tf.people){if(q===o||q.inside)continue;const d=Math.hypot(q.x-o.x,q.z-o.z);if(d<45)N[q.body]=(N[q.body]||0)+(d<18?30:8)}return N}
+function tfLook(adult,o,young){const C=tf.chars,near=tfNear(o),all=C.every((c,i)=>tfOff(i));let best=0,bs=1e9;for(let i=0;i<C.length;i++){if(!all&&tfOff(i)||adult&&C[i].body==='k'&&C.some(c=>c.body!=='k')||young!=null&&rtYoung(C[i].id)!==young)continue;const sc=tf.use[i]*(C[i].body==='k'?3:1)+Math.random()*0.9+(typeof lifeScore==='function'?lifeScore(C[i].id,o):0)+(typeof dyScore==='function'?dyScore(C[i].id):0)+(typeof rtScore==='function'?rtScore(C[i].id):0)+(near[C[i].id]||0);if(sc<bs){bs=sc;best=i}}
   const c=C[best];tf.use[best]++;return {ci:best,body:c.id,sc:0.97+Math.random()*0.06,g:0}}
 function tfPerson(o){const p=Object.assign(tfLook(o&&o.drv,o),{x:0,z:0,y:0,yaw:0,ph:Math.random()*6,amp:0,spd:0,vt:TU.tfWalk*(0.82+Math.random()*0.32),side:0.32,wait:0,inside:0,blk:0,look:0},o);
   p.y=baseHeight(p.x,p.z)+tfLift(p.x,p.z);tfTwin(p);tf.people.push(p);return p}
@@ -687,6 +689,13 @@ function tfPerson(o){const p=Object.assign(tfLook(o&&o.drv,o),{x:0,z:0,y:0,yaw:0
 // to memory and reputation as tfWho(p). first: p is that person whoever else has the look (a regular taking it)
 function tfTwin(p,first){const u=new Set();for(const q of tf.people)if(q!==p&&q.body===p.body)u.add(q.tw||0);let n=0;if(!first)while(u.has(n))n++;p.tw=n;
   if(first)for(const q of tf.people)if(q!==p&&q.body===p.body&&!q.tw)tfTwin(q)}
+// and as they walk about: a passer-by out of your sight, or too far off to know, near another of their look, becomes
+// someone else (one at a time, once a second; never the look's own person, tw 0, nor anyone with business on hand)
+function tfApart(dt){if((tf.apT=(tf.apT||0)-dt)>0||typeof rtFree!=='function')return;tf.apT=1;const cx=camera.position.x,cz=camera.position.z;
+  for(const p of tf.people){if(!p.tw||p.uh||p.wn||!rtFree(p)||typeof TALK==='object'&&TALK.with===p||tfSeen(p.x,p.z,2)&&Math.hypot(p.x-cx,p.z-cz)<90)continue;
+    if(!tf.people.some(q=>q!==p&&q.body===p.body&&!q.inside&&Math.hypot(q.x-p.x,q.z-p.z)<30))continue;
+    const n=tfLook(false,p,rtYoung(p.body));if(n.body===p.body){tf.use[n.ci]--;continue}
+    tf.use[p.ci]--;p.ci=n.ci;p.body=n.body;p.ws=null;p.mnA=undefined;p.fk=null;p.bk=null;tfTwin(p);return}}
 function tfWho(p){return p&&p.tw?p.body+'~'+p.tw:p&&p.body}
 // someone run down (tfRunOver): p.dead counts the seconds since; they go over backwards, flat in about 0.7 s
 const tfFall=p=>p.dead?Math.min(1,(p.dead/0.7)**2)*Math.PI/2*0.97:0;
@@ -1208,7 +1217,7 @@ function tfTick(dt){tfLookU.value=TU.tfLook??1;tfFoldU.value=TU.tfFold??1;tfLook
   for(const p of tf.people.slice()){if(p.hit)tfHitStep(p,dt);if(p.hurt&&!p.dead)p.hurt+=dt;
     if(p.dead||p.hurt){const t=p.dead||p.hurt;if(p.dead)p.dead+=dt;if(p.fly)tfFly(p,dt);if(t>TU.gunBody&&(!tfSeen(p.x,p.z,1)||t>TU.gunBody*3))tfDrop(p);continue}if(p.cower>0){p.cower=Math.max(0,p.cower-dt);continue}if(p.wn){wnStep(p,dt);continue}if(p.room){tfRoomStep(p,dt);continue}if(p.go){tfGoStep(p,dt);continue}if(p.rt&&typeof rtCrewStep==='function'&&rtCrewStep(p,dt))continue;if(p.bus){stlPedStep(p,dt);continue}if(p.drv||p.cop)continue;if(p.off){roStep(p,dt);continue}tfWalkStep(p,dt);p.y+=(baseHeight(p.x,p.z)+tfLift(p.x,p.z)-p.y)*Math.min(1,dt*8)}
   if(mode==='walk'&&walker.visible){for(const c of tf.drive)wkPushRound(c,[-c.len*0.3,0,c.len*0.3],c.wid/2);for(const p of tf.people)if(!p.inside&&!p.drv&&!p.dead&&!p.hurt)wkPushRound(p,[0],0.22)}
-  if(typeof wnTick==='function')wnTick(dt);tfDraw(dt);if(typeof wnDraw==='function')wnDraw();tfChip(dt)}
+  tfApart(dt);if(typeof wnTick==='function')wnTick(dt);tfDraw(dt);if(typeof wnDraw==='function')wnDraw();tfChip(dt)}
 function tfShow(on){tf.on=on;if(!on&&typeof wnTick==='function')wnTick(0);for(const k in tf.carM||{})tf.carM[k].visible=false;$('#tfChip').hidden=!on||PHONE;for(const k in tf.M||{}){tf.M[k].m.visible=on;if(tf.M[k].lo)tf.M[k].lo.m.visible=false}for(const k in tf.pkI||{})for(const im of tf.pkI[k].all)im.visible=false;for(const c of tf.drive)c.g.visible=on;tfParkedShow(on);
   if(!on){if(tf.F&&tf.F.uh)tfUhOff();for(const k in tf.M||{}){const c=tf.M[k].fg;if(c&&c.object)c.object.visible=false}for(const c of tf.drive.slice())tfCarDrop(c);for(const p of tf.people.slice())tfDrop(p)}}
 // the breeze (rain.js's rainWind, in gusts, mph) on the townsfolk's loose shirts, skirts and hair (Human Forge 1.14

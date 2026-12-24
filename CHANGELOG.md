@@ -4,6 +4,7 @@ Every version of Corley's Island, newest first, grouped by the day it went live 
 
 ## Wednesday, December 23, 2026
 
+- **v678** (6:02 PM) Skaters carry their skates by the laces on the way to and from the ice; shops no longer have two of the same person behind the counter, and new people in town avoid a face already close by
 - **v677** (12:37 AM) Townspeople's clothes no longer blow up into huge sheets for a single frame (an arm could come out many times its size). Claire's hair is off her eye, four women with long hair no longer lose it at a distance or on Low and Medium, grey jackets no longer look stained, and thick jackets keep their hands out.
 - **v676** (12:10 AM) On the first load after an update, shaders are asked for a few at a time, so the town and its people load alongside, and no whole picture is drawn while any are still being made (one held a load for 93 s). The load report names the slowest shaders.
 

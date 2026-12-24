@@ -1,7 +1,7 @@
 // Corley's Island build-time tracking, read as data by build.html and the master dashboard. Add a version entry when one ships.
 window.EFFORT = {
  "project": "Corley's Island",
- "updated": "2026-12-23T06:37:00Z",
+ "updated": "2026-12-24T00:02:00Z",
  "rateUsd": 100,
  "method": {
   "dh": "Developer hours without AI: what one experienced three.js developer would need to build each version's features by hand, judged feature by feature.",
@@ -336,9 +336,9 @@ window.EFFORT = {
   },
   {
    "d": "2026-12-23",
-   "dh": 12,
-   "act": 1,
-   "versions": 2
+   "dh": 15,
+   "act": 1.5,
+   "versions": 3
   }
  ],
  "extra": [
@@ -6441,6 +6441,15 @@ window.EFFORT = {
    "tris": 6583061,
    "chars": 3939143,
    "what": "Townspeople's clothes no longer blow up into huge sheets for a single frame (an arm could come out many times its size). Claire's hair is off her eye, four women with long hair no longer lose it at a distance or on Low and Medium, grey jackets no longer look stained, and thick jackets keep their hands out."
+  },
+  {
+   "v": 678,
+   "asked": "2026-12-22T12:47:00-06:00",
+   "live": "2026-12-23T18:02:39-06:00",
+   "dh": 3,
+   "tris": 6371659,
+   "chars": 3941856,
+   "what": "Skaters carry their skates by the laces on the way to and from the ice; shops no longer have two of the same person behind the counter, and new people in town avoid a face already close by"
   }
  ]
 };
