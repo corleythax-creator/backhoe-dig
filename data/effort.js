@@ -1,7 +1,7 @@
 // Corley's Island build-time tracking, read as data by build.html and the master dashboard. Add a version entry when one ships.
 window.EFFORT = {
  "project": "Corley's Island",
- "updated": "2026-12-24T02:51:00Z",
+ "updated": "2026-12-24T03:04:00Z",
  "rateUsd": 100,
  "method": {
   "dh": "Developer hours without AI: what one experienced three.js developer would need to build each version's features by hand, judged feature by feature.",
@@ -336,9 +336,9 @@ window.EFFORT = {
   },
   {
    "d": "2026-12-23",
-   "dh": 33,
-   "act": 2.5,
-   "versions": 8
+   "dh": 38,
+   "act": 3,
+   "versions": 9
   }
  ],
  "extra": [
@@ -6495,6 +6495,15 @@ window.EFFORT = {
    "tris": 7035079,
    "chars": 3949689,
    "what": "The townsfolk's coats are shaded smoothly on Medium graphics instead of showing each triangle, and in the cold people's breath shows again, a soft puff below the chin"
+  },
+  {
+   "v": 684,
+   "asked": "2026-12-23T20:37:00-06:00",
+   "live": "2026-12-23T21:04:14-06:00",
+   "dh": 5,
+   "tris": 6956703,
+   "chars": 3951579,
+   "what": "Nothing is drawn behind the loading screen before its shaders are ready (cats, clouds in the reflections, guns), Medium on a computer makes one set of shaders instead of two, and while Chrome rebuilds its shaders the loading screen stays until they are done instead of lifting into a freeze."
   }
  ]
 };
