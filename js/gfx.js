@@ -55,8 +55,10 @@ GFX.low.rmNear=25;GFX.med.rmNear=35;GFX.high.rmNear=45;
 GFX.low.extraLt=false;GFX.med.extraLt=GFX.high.extraLt=true;
 // four real spotlights from the lit lamps nearest the camera, placed ones and the street lamps alike (props.js); the glow and the pools of light are on every level
 GFX.low.propLt=GFX.med.propLt=false;GFX.high.propLt=true;
-// ltOne: one set of shaders for the lamps, the lamps-lit one, day and night (ltTick below). High and Ultra
-GFX.low.ltOne=GFX.med.ltOne=false;GFX.high.ltOne=true;
+// ltOne: one set of shaders for the lamps, the lamps-lit one, day and night (ltTick below). High and Ultra, and Medium on a
+// computer (the owner's v681 row 1110: Medium's first load made 466 shaders, about 100 of them the lamps-dark set, which the
+// loading cover waited for; phones and the headset keep two, their days are lighter without the lamps)
+GFX.low.ltOne=false;GFX.med.ltOne=!PHONE;GFX.high.ltOne=true;
 // propLtN how many of them (up to 8), propLtSh how many of the nearest cast shadows (people, cars, posts in the pool;
 // idea 88: High's starts off until a PC load report shows the extra light kind costs no stall, Graphics Street lamp shadows)
 GFX.low.propLtN=GFX.med.propLtN=GFX.high.propLtN=4;GFX.low.propLtSh=GFX.med.propLtSh=GFX.high.propLtSh=0;
@@ -115,7 +117,7 @@ GFX.low.vrSS=GFX.med.vrSS=1;GFX.high.vrSS=1.25;GFX.ultra.vrSS=1.4;
 // drawn far off, the plain puddle surface and fewer raindrops. Picked for you in the headset, never on a screen
 GFX.quest=Object.assign({},GFX.med,{name:'Quest',fwood:0,pr:1,auto:false,sh:2048,shR:16,tex:'med',aniso:4,dirt:2,lawnFar:8,fog:0.7,wmFine:false,lakeQ:0,cloudQ:0,
   rainN:700,rainSp:180,splashN:260,wakeN:160,brush:0.3,brushR:60,wild:0.35,turf:0.35,turfR:22,model:true,treeR:50,tuft:[0.5,10,30,0.15],vrSS:0.9});
-GFX.quest.town=1;
+GFX.quest.town=1;GFX.quest.ltOne=false;
 GFX.quest.folkHi=0;GFX.quest.extraLt=false;GFX.quest.bfLt=false;GFX.quest.contact=false;
 // Work: for a weaker PC (an office laptop or desktop with built-in graphics), the High look where it is cheap: the
 // detailed machines, the material relief and sheen, filmic light, the weathering, the bridges' detail, and the same
