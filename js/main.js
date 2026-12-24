@@ -1078,7 +1078,7 @@ function gpuWarm1(o){gpuLine.n++;const tx=new Set(),ok=im=>im&&(im.width||im.dat
 // building froze the owner's PC 11.1 s (tour row 704, two 5 to 6 s draws of 52 and 56 vertices, no new shader in
 // them; the dock leg's stalls of 0.6 to 2.8 s since v586 were the same). So the read is made as the warm ends, with
 // nothing else of ours building. Behind the loading cover warms run side by side as before
-const gpuTouched=new WeakMap(),gpuLine={p:Promise.resolve(),n:0};
+const gpuTouched=new WeakMap(),gpuLine={p:Promise.resolve(),n:0,w:0};
 function gpuTouch(){for(const p of renderer.info.programs||[]){if(gpuTouched.has(p))continue;try{if(typeof p.isReady==='function'&&!p.isReady())continue;p.getUniforms();p.getAttributes();gpuTouched.set(p,performance.now())}catch(e){}}}
 // (v665) and what got a new shader in play rests before its caller shows it (AHEAD_REST, as aheadStep): shown the moment it was
 // built, the rink and the winter things held the owner's PC 0.8 to 2.7 s, 80 to 190 ms after their warm ended, in five reloads
@@ -1093,9 +1093,13 @@ function gpuWarm(o,now){if(!LOADP.done||o===scene)return gpuWarm1(o);const was=n
     if(w>0){await new Promise(q=>setTimeout(q,w));pfMark('Rested '+(o.name||o.type),t,`${new Set(L).size} new shaders`)}return r})}
 // (v661: the read waits for whatever the card has in hand, with the page held: 0.76 and 0.87 s on the owner's reloads,
 // rows 950 and 957, behind another thing's first draw. So it is made once the card has caught up)
-function gpuRun(f){const run=()=>Promise.race([f(),new Promise(r=>setTimeout(r,20000))]).then(async r=>{
-    if((renderer.info.programs||[]).some(p=>!gpuTouched.has(p)))await cardCaught();try{gpuTouch()}catch(e){}return r});
-  const p=gpuLine.p.then(run,run);gpuLine.p=p.catch(()=>{});return p}
+// (what joins the line while a Graphics change is making its shaders waits till the change is over, and the change waits only for what was in line before:
+// a dog's four shaders began in the second's rest before the first frame behind the picture, and that frame stood 8.8 s behind them, v690 row 1138)
+async function gpuHeld(late){for(const t=performance.now();late&&gfxHold.ph>1&&performance.now()-t<GFX_HOLD_MAX;)await new Promise(r=>setTimeout(r,100))}
+function gpuRun(f){const late=gfxHold.ph>1,out=()=>{if(!late)gpuLine.w--};if(!late)gpuLine.w++;
+  const run=()=>gpuHeld(late).then(()=>gpuRun1(f));const p=gpuLine.p.then(run,run);gpuLine.p=p.then(out,out);return p}
+function gpuRun1(f){return Promise.race([f(),new Promise(r=>setTimeout(r,20000))]).then(async r=>{
+    if((renderer.info.programs||[]).some(p=>!gpuTouched.has(p)))await cardCaught();try{gpuTouch()}catch(e){}return r})}
 // resolved once the card has done all it was sent, and no first draw is in its hands (aheadStep), 4 s at most
 async function cardCaught(){const gl=renderer.getContext(),t0=performance.now();let s=null;try{s=gl.fenceSync(gl.SYNC_GPU_COMMANDS_COMPLETE,0);gl.flush()}catch(e){}
   if(!s)return;do await new Promise(r=>setTimeout(r,16));while(performance.now()-t0<4000&&!gl.isContextLost()&&(cardF.s||gl.getSyncParameter(s,gl.SYNC_STATUS)!==gl.SIGNALED));
