@@ -21,7 +21,7 @@ const TF_PAINT=[[0xe9e9e6,0,4],[0xf2f0ea,0,2],[0x101113,0,3],[0xa9adb0,1,3],[0x5
 const TF_N=[[0,0],[16,9],[27,15],[78,21]];
 // in the rooms (TF_ROOMS, interiors.js): customers in each shop besides its staff, for the setting; how near the camera
 // must come for a room to fill (it empties again past TF_RFAR); the most drawn in the rooms at once
-const TF_RN=[0,1,2,3],TF_RNEAR=70,TF_RFAR=95,TF_ROOM_CAP=130;
+const TF_RN=[0,1,2,3],TF_RNEAR=70,TF_RFAR=95,TF_ROOM_CAP=130,TF_STAFF_OVER=10;
 const tf={q:2,on:false,parked:[],parkedOn:false,load:0,bodies:null,chars:null,tex:null,M:null,cars:{},people:[],drive:[],t:0,spawnT:0,o:new THREE.Object3D(),fr:new THREE.Frustum(),fm:new THREE.Matrix4(),v:new THREE.Vector3()};
 function tfGfx(q){tf.q=q??2;if(tf.M)for(const k in tf.M){const B=tf.M[k];B.m.castShadow=!!gfxCur.pbr;if(B.lo)B.lo.m.castShadow=!!gfxCur.pbr;if(B.fg&&B.fg.object)B.fg.object.castShadow=!!gfxCur.pbr}}
 // ---------- the walks: sidewalk centre lines, crosswalks (x) and the ways to the store's door ----------
@@ -994,7 +994,7 @@ function tfRoomsTick(dt){tf.rmT=(tf.rmT||0)-dt;if(tf.rmT>0)return;tf.rmT=0.25;if
     if(d>TF_RNEAR&&!R.n&&!(R.live&&R.ent))continue;const E=R.live?tfEnt(R):null;
     const open=townRoomOpen(R),staff=R.spots.filter(sp=>sp.staff).length,cust=R.si===11?Math.max(neighborhood.crowd(),Math.round((R.big?R.big[tf.q]:TF_RN[tf.q])*townBusy(R))):R.grp?(open&&(R.patio||townBusy()>0.35)?R.spots.length:0):Math.max(tf.q&&R.minC&&!R.bfOn?R.minC:0,Math.round((R.big?R.big[tf.q]:TF_RN[tf.q])*townBusy(R))),
       want=open?Math.min(R.spots.length,staff+cust):0;
-    if(E){n+=tfDoorRoom(R,E,open?Math.min(cust,R.spots.length-staff):0,n<cap);continue}
+    if(E){n+=tfDoorRoom(R,E,open?Math.min(cust,R.spots.length-staff):0,cap-n);continue}
     R.live=1;if(R.n>want)townRoomEmpty(R,want);
     while(R.n<want&&(n<cap||R.patio)){const free=neighborhood.places(R).filter(sp=>!sp.who),st=free.filter(sp=>sp.staff),sp=st.length?st[0]:free[(Math.random()*free.length)|0];if(!sp)break;
       tfRoomPut(R,sp);n++}}}
@@ -1115,8 +1115,8 @@ function tfFreeSpot(R,E){const L=R.spots.filter(sp=>!sp.staff&&!sp.who&&!sp.path
 function tfHold(p,R,E,sp){sp.who=p;if(!sp.staff)R.cInc=(R.cInc||0)+1;tf.trans=(tf.trans||0)+1;p.goTo={R,E,sp}}
 function tfGoEnd(p){const G=p.go||p.goTo;p.go=p.goTo=null;if(!G)return;tf.trans=Math.max(0,(tf.trans||0)-1);
   if(!G.out){if(!G.sp.staff)G.R.cInc=Math.max(0,(G.R.cInc||0)-1);if(G.sp.who===p)G.sp.who=null}}
-// a door room's comings and goings (tfRoomsTick); wantC: the customers the hour wants; room: the rooms have room for
-// one more. Returns 1 when someone was sent for
+// a door room's comings and goings (tfRoomsTick); wantC: the customers the hour wants; room: how many more the rooms have
+// room for (below 0: over). Returns 1 when someone was sent for
 function tfDoorRoom(R,E,wantC,room){let sIn=0,sCome=0,cIn=0;const ps=[],cap=TU.tfShopTransit??8,ok=p=>!p.dead&&!p.hurt&&!p.hit&&!(p.cower>0)&&!(p.flee>0);
   for(const sp of R.spots){const q=sp.who;if(!q)continue;if(q.room===R){ps.push(q);if(sp.staff)sIn++;else cIn++}else if(sp.staff)sCome++}
   const wantS=tfStaffOn(R)?R.spots.filter(sp=>sp.staff).length:0;R.wantC=wantC;R.cIn=cIn;
@@ -1124,22 +1124,28 @@ function tfDoorRoom(R,E,wantC,room){let sIn=0,sCome=0,cIn=0;const ps=[],cap=TU.t
   if((R.exT=(R.exT||0)-0.25)<=0){R.exT=1.2+Math.random()*2;let p=null;
     if(cIn>wantC)p=ps.find(p=>!p.spot.staff&&ok(p)&&!(p.reg?.id==="walt"&&neighborhood.morning()));else if(sIn>wantS&&!cIn&&!R.cInc)p=ps.filter(p=>p.spot.staff&&ok(p)).sort((a,b)=>(a.reg?1:0)-(b.reg?1:0))[0];
     if(p&&!tfExit(p)&&!tfSeen(p.x,p.z,1.5))tfDrop(p)}
-  if(!room||(tf.trans||0)>=cap)return 0;
+  // (the staff come even when the town's shops are full, a few past the limit: a shop open with nobody at the counter is
+  // worse than a customer fewer, and customers wait till there is room again)
+  if(room<=-TF_STAFF_OVER||(tf.trans||0)>=cap+(sIn+sCome<wantS?3:0))return 0;
   // coming: the staff to their posts first, then the customers the hour wants (walkers going by turn in too)
-  if(sIn+sCome<wantS){const sp=R.spots.find(sp=>sp.staff&&!sp.who);if(!sp)return 0;if(tfRoute(R,E,sp))return tfCall(R,E,sp)?1:0;
-    if(!tfSeen(sp.x,sp.z,1.5)){tfRoomPut(R,sp);return 1}return 0}
-  if(cIn+(R.cInc||0)<wantC&&(R.callT=(R.callT||0)-0.25)<=0){R.callT=3+Math.random()*6;const sp=tfFreeSpot(R,E);if(sp&&tfCall(R,E,sp))return 1}
+  if(sIn+sCome<wantS){const sp=R.spots.find(sp=>sp.staff&&!sp.who);if(!sp)return 0;if(tfRoute(R,E,sp)&&tfCall(R,E,sp)){R.stW=0;return 1}
+    // (with both ends of a short walk in your sight nobody can set out: on the PC's v685 test the bank had no staff all day.
+    // After a few seconds they are at their post, in by the back, where you can't see it)
+    if(tfHid(sp.x,sp.z,1.5)&&((R.stW=(R.stW||0)+0.25)>4||!tfRoute(R,E,sp))){R.stW=0;tfRoomPut(R,sp);return 1}return 0}
+  if(room>0&&cIn+(R.cInc||0)<wantC&&(R.callT=(R.callT||0)-0.25)<=0){R.callT=3+Math.random()*6;const sp=tfFreeSpot(R,E);if(sp&&tfCall(R,E,sp))return 1}
   return 0}
 // someone sent for: a walker on E's walk headed its way, or someone new along it out of sight (or well off). To a staff
 // post comes whoever works there (lifeDue, lives.js), before it was any passer-by: on the PC's v678 test Dot's diner opened
-// with a stranger at the counter. They come from wherever they are about, unless you can see them there: then someone fills in
+// with a stranger at the counter (nor does another shop's keeper fill in). They come from wherever they are about, unless you can see them there: then someone fills in
+// out of your sight there: behind you, or with a wall between
+function tfHid(x,z,r){if(!tfSeen(x,z,r))return true;const c=camera.position,y=baseHeight(x,z);return typeof gunLos==='function'&&!gunLos(c.x,c.y,c.z,x,y+1.4,z)&&Math.hypot(x-c.x,z-c.z)>5}
 const tfOwn=id=>tf.people.find(q=>q.body===id&&!q.tw);
 function tfDue(R){const id=typeof lifeDue==='function'?lifeDue(R):null,q=id&&tfOwn(id);
   return q&&(q.uh||q.wn||q.reg||q.cop||q.dead||q.hurt||q.hit||typeof TALK==='object'&&TALK.with===q||tfSeen(q.x,q.z,2)&&Math.hypot(q.x-camera.position.x,q.z-camera.position.z)<90)?null:id}
 // (they were out walking: gone from there; at the wheel, at a table or at the bus stop: that was somebody else)
 function tfFrom(id){const q=tfOwn(id);if(q){if(rtFree(q))tfDrop(q);else tfOther(q)}}
 function tfCall(R,E,sp){const w=E.w;const as=sp.staff?tfDue(R):null;
-  for(const q of tf.people)if(!(as?q.body!==as||q.tw:sp.staff&&rtYoung(q.body))&&q.w===w&&!q.room&&!q.go&&!q.goTo&&!q.car&&!q.drv&&!q.cop&&!q.inside&&!q.path&&!q.dead&&!q.hurt&&!q.ord&&!q.off&&!(q.flee>0)&&(E.s-q.s)*q.dir>3&&(E.s-q.s)*q.dir<40){tfHold(q,R,E,sp);return true}
+  for(const q of tf.people)if(!(as?q.body!==as||q.tw:sp.staff&&(rtYoung(q.body)||TOWN_REGS.some(G=>G.look===q.body)))&&q.w===w&&!q.room&&!q.go&&!q.goTo&&!q.car&&!q.drv&&!q.cop&&!q.inside&&!q.path&&!q.dead&&!q.hurt&&!q.ord&&!q.off&&!(q.flee>0)&&(E.s-q.s)*q.dir>3&&(E.s-q.s)*q.dir<40){tfHold(q,R,E,sp);return true}
   const cx=camera.position.x,cz=camera.position.z;
   for(const k of [35,-35,22,-22]){const s=Math.min(w.len,Math.max(0,E.s+k));if(Math.abs(s-E.s)<6)continue;const [x,z]=tfAt(w,s);if(tfSeen(x,z,1)&&Math.hypot(x-cx,z-cz)<55)continue;
     if(as)tfFrom(as);
