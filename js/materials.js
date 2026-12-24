@@ -204,7 +204,7 @@ function matTexUpdate(){if(!MAT_GL2||!texOn||!gfxDetail)return;
   if(ready.length===matLayers.length&&ready.every((m,i)=>m===matLayers[i]))return;
   const layers=ready.filter(m=>!(typeof m==='string'&&m.endsWith('_r')));
   const T=512,L=Math.max(1,layers.length),data=new Uint8Array(T*T*4*L),cv=document.createElement('canvas');cv.width=cv.height=T;
-  const x2=cv.getContext('2d');layers.forEach((m,l)=>{x2.drawImage(matImg[m],0,0,T,T);data.set(x2.getImageData(0,0,T,T).data,l*T*T*4);
+  const x2=cv.getContext('2d',{willReadFrequently:true});layers.forEach((m,l)=>{x2.drawImage(matImg[m],0,0,T,T);data.set(x2.getImageData(0,0,T,T).data,l*T*T*4);
     const d=typeof m==='number'?matDef(m):null,r=d&&d.pbr&&matImg[d.id+'_r'];
     if(r&&r.complete){x2.drawImage(r,0,0,T,T);const q=x2.getImageData(0,0,T,T).data,o=l*T*T*4;for(let i=3;i<q.length;i+=4)data[o+i]=255-q[i-3]}
     // a normal layer's alpha: the height (the colour's brightness, blurred a little and stretched, as tools/pbr.py makes the
