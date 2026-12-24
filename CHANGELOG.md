@@ -4,6 +4,7 @@ Every version of Corley's Island, newest first, grouped by the day it went live 
 
 ## Wednesday, December 23, 2026
 
+- **v681** (7:59 PM) On Medium graphics the townsfolk near you are the detailed ones, also after switching down from High, and far ones keep their faces; snow footprints and tyre tracks no longer lie on plowed streets; breath goes out and down instead of over faces
 - **v680** (7:49 PM) When a shop opens near you, the person who works there walks in and takes the counter, never a passer-by or a teenager; shopkeepers stay off the ice in their shop's hours; no error from a shop bell before the sound starts
 - **v679** (7:43 PM) Making a townsperson's close-up face reads its picture from memory, so it no longer waits for whatever the graphics card is doing (an 11 s freeze after one reload). The memory figure counts packed pictures at their true size. Load reports say what was sent to the card before a freeze.
 - **v678** (6:02 PM) Skaters carry their skates by the laces on the way to and from the ice; shops no longer have two of the same person behind the counter, and new people in town avoid a face already close by

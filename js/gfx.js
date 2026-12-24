@@ -68,6 +68,9 @@ GFX.low.headSh=GFX.med.headSh=GFX.high.headSh=0;
 GFX.low.bfLt=false;GFX.med.bfLt=GFX.high.bfLt=true;
 // the townsfolk from Human Forge (townfolk.js), at that level of detail: the phone keeps the old ones
 GFX.low.forge=GFX.med.forge='';GFX.high.forge='md';
+// (Medium: the detailed one of the game's own meshes within this many metres, the light one past it, as Work below;
+// a phone and the Quest keep to the light one)
+GFX.med.folkHi=PHONE?0:20;
 // far shadows (core.js sunFar): how far either side they reach (m, 0 off) and their map's size
 GFX.low.csm=GFX.med.csm=0;GFX.high.csm=170;GFX.high.csmSh=2048;
 GFX.low.bounce=GFX.med.bounce=false;GFX.high.bounce=true;
@@ -113,7 +116,7 @@ GFX.low.vrSS=GFX.med.vrSS=1;GFX.high.vrSS=1.25;GFX.ultra.vrSS=1.4;
 GFX.quest=Object.assign({},GFX.med,{name:'Quest',fwood:0,pr:1,auto:false,sh:2048,shR:16,tex:'med',aniso:4,dirt:2,lawnFar:8,fog:0.7,wmFine:false,lakeQ:0,cloudQ:0,
   rainN:700,rainSp:180,splashN:260,wakeN:160,brush:0.3,brushR:60,wild:0.35,turf:0.35,turfR:22,model:true,treeR:50,tuft:[0.5,10,30,0.15],vrSS:0.9});
 GFX.quest.town=1;
-GFX.quest.extraLt=false;GFX.quest.bfLt=false;GFX.quest.contact=false;
+GFX.quest.folkHi=0;GFX.quest.extraLt=false;GFX.quest.bfLt=false;GFX.quest.contact=false;
 // Work: for a weaker PC (an office laptop or desktop with built-in graphics), the High look where it is cheap: the
 // detailed machines, the material relief and sheen, filmic light, the weathering, the bridges' detail, and the same
 // town, buildings, roads and trees as every level (the layout never changes with the Graphics setting). What costs the

@@ -2,7 +2,8 @@
 // High's: Human Forge's crowd files (models/people/island_<id>.glb: their winter clothes, hair and skin in one picture),
 // so everyone looks the same on every Graphics level. Each one's 'md' mesh is stood with the arms hanging (the game
 // swings the limbs itself, TF_GLSL), its bones' weights gathered into the game's nine parts, and written in the layout
-// of tools/peds/pack_folk.py: folk.json, folk_hi.bin (md as it is), folk_lo.bin (cut to LO triangles), folk/<id>.webp
+// of tools/peds/pack_folk.py: folk.json, folk_hi.bin (md as it is), folk_lo.bin (cut to about LO triangles, the face
+// apart from the rest, so that it keeps enough of its own to still be a face), folk/<id>.webp
 // (1024 px) and folk_lo/<id>.webp (512 px).
 //   node tools/peds/from_forge.mjs        then  node tools/ktx_people.mjs  (packs the pictures)
 // Run it after new people are copied in from human-forge. (build_folk.py and pack_folk.py made the first ones.)
@@ -12,7 +13,7 @@ const ROOT=path.join(path.dirname(fileURLToPath(import.meta.url)),'..','..'),DEP
 if(!fs.existsSync(path.join(DEPS,'node_modules','@gltf-transform')))
   execSync(`npm install --silent --no-audit --no-fund --prefix "${DEPS}" @gltf-transform/core@4 @gltf-transform/extensions@4 meshoptimizer@0.22 three@0.170.0 sharp@0.34`,{stdio:'inherit'});
 const need=createRequire(path.join(DEPS,'x.js')),{NodeIO}=need('@gltf-transform/core'),{ALL_EXTENSIONS}=need('@gltf-transform/extensions'),{MeshoptDecoder,MeshoptSimplifier}=need('meshoptimizer'),T=need('three'),sharp=need('sharp');
-const LO=2900,OUT=path.join(ROOT,'models/peds'),IN=path.join(ROOT,'models/people');
+const LO=2900,FACE=1000,BODY=2350,OUT=path.join(ROOT,'models/peds'),IN=path.join(ROOT,'models/people');
 await MeshoptDecoder.ready;await MeshoptSimplifier.ready;MeshoptSimplifier.useExperimentalFeatures=true;
 const io=new NodeIO().registerExtensions(ALL_EXTENSIONS).registerDependencies({'meshopt.decoder':MeshoptDecoder});
 const FING=/^(lowerarm|hand|thumb|index|middle|ring|pinky)/;
@@ -25,6 +26,14 @@ function mesh(P,N,U,S,I){// the used corners only, then the bytes
   const out={nv:n,ni:idx.length,u32},parts=[['p',p],['n',o],['uv',u],['sk',k],['i',u32?Uint32Array.from(idx):Uint16Array.from(idx)]],b=[];let len=0;
   for(const [key,a] of parts){out[key]=len;const q=Buffer.from(a.buffer,a.byteOffset,a.byteLength),pad=(4-q.length%4)%4;b.push(q,Buffer.alloc(pad));len+=q.length+pad}
   out.tris=idx.length/3;return [out,Buffer.concat(b)]}
+// a mesh's triangles in two: the connected piece with the most of them at the height of the head (its face, neck and
+// ears) and everything else
+function faceOf(P,I,h){const at=new Map(),id=[],up=[],find=x=>{while(up[x]!==x)x=up[x]=up[up[x]];return x};
+  for(let i=0;i<P.length/3;i++){const k=[0,1,2].map(c=>Math.round(P[i*3+c]*1e4)).join();if(!at.has(k)){at.set(k,up.length);up.push(up.length)}id.push(at.get(k))}
+  for(let i=0;i<I.length;i+=3)for(const j of [1,2])up[find(id[I[i]])]=find(id[I[i+j]]);
+  const n=new Map();for(let i=0;i<I.length;i+=3)if(P[I[i]*3+1]>h*0.87){const k=find(id[I[i]]);n.set(k,(n.get(k)||0)+1)}
+  const top=[...n].sort((a,b)=>b[1]-a[1])[0][0],a=[],b=[];for(let i=0;i<I.length;i+=3)(find(id[I[i]])===top?a:b).push(I[i],I[i+1],I[i+2]);
+  return [Uint32Array.from(a),Uint32Array.from(b)]}
 const chars=JSON.parse(fs.readFileSync(path.join(OUT,'peds.json'))).chars,res={v:1,chars:[]},bins={hi:[],lo:[]},len={hi:0,lo:0};
 for(const c of chars){
   const doc=await io.read(path.join(IN,`island_${c.id}.glb`)),R=doc.getRoot(),me=R.listMeshes().find(m=>/_md$/.test(m.getName())),pr=me.listPrimitives()[0],skin=R.listSkins()[0],J=skin.listJoints();
@@ -43,7 +52,9 @@ for(const c of chars){
     const uv=A('TEXCOORD_0').getElement(i,[]);U[i*2]=uv[0];U[i*2+1]=1-uv[1];
     const o=W.map((x,k)=>[x,k]).sort((a,b)=>b[0]-a[0]),two=o[1][0]>0.02;S[i*3]=o[0][1];S[i*3+1]=two?o[1][1]:o[0][1];S[i*3+2]=two?Math.round(255*o[1][0]/(o[0][0]+o[1][0])):0}
   const I=Uint32Array.from(pr.getIndices().getArray()),at=new Float32Array(n*5);for(let i=0;i<n;i++){at.set(N.subarray(i*3,i*3+3),i*5);at.set(U.subarray(i*2,i*2+2),i*5+3)}
-  const [L]=I.length>LO*3?MeshoptSimplifier.simplifyWithAttributes(I,P,3,at,5,[0.3,0.3,0.3,1,1],null,LO*3,0.05,[]):[I];
+  // the light mesh: the face (the skin's own piece of the mesh, faceOf) cut by itself, else the cut-down spends it on hems and hair
+  const cut=(X,n)=>X.length>n*3?MeshoptSimplifier.simplifyWithAttributes(X,P,3,at,5,[0.3,0.3,0.3,1,1],null,n*3,0.05,[])[0]:X;
+  const [face,rest]=faceOf(P,I,c.h),nf=Math.min(FACE,face.length/3),L=I.length>LO*3?Uint32Array.from([...cut(face,nf),...cut(rest,BODY)]):I;
   const y=b=>+pos(B(b)).y.toFixed(4),rec={id:c.id,h:c.h,joint:{hip:y('thigh_l'),knee:y('calf_l'),shoulder:y('upperarm_l'),elbow:y('lowerarm_l')}};
   for(const [k,X] of [['hi',I],['lo',L]]){const [info,data]=mesh(P,N,U,S,X);for(const q of ['p','n','uv','sk','i'])info[q]+=len[k];len[k]+=data.length;bins[k].push(data);rec[k]=info}
   res.chars.push(rec);
