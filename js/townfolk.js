@@ -1250,11 +1250,45 @@ function tfShow(on){tf.on=on;if(!on&&typeof wnTick==='function')wnTick(0);for(co
 // the breeze (rain.js's rainWind, in gusts, mph) on the townsfolk's loose shirts, skirts and hair (Human Forge 1.14
 // forge.wind, m/s), passed on ten times a second
 function tfWind(dt){const f=tf.F&&tf.F.f;if(!f||!f.wind||typeof rainWind==='undefined'||(tf.windT=(tf.windT||0)-dt)>0)return;tf.windT=0.1;f.wind({x:rainWind.x*0.447,y:0,z:rainWind.y*0.447})}
-function tfDraw(dt){const M=tf.M,o3=tf.o,cx=camera.position.x,cz=camera.position.z,fo=tf.F&&tf.F.st===2&&!!gfxCur.forge,fh=gfxCur.folkHi||40,UL=tf.uhL||(tf.uhL=[]);UL.length=0;for(const k in M){M[k].n=M[k].fn=0;if(M[k].lo)M[k].lo.n=0;const c=M[k].fg;if(c&&c.clear)c.clear()}
+// Who is drawn, and whose shadow (Dec 24: people and their shadows were the most of what Main Street cost on the PC, and
+// most of them stood inside the shops). Someone in a building whose openings are known (interiors.js rmEnc), seen from
+// outside it, is drawn only where one of its windows or outside doors could show them, with room to spare all round;
+// 9 is not drawn. The sun does not reach them under the roof, so like the furniture round them they cast no shadow (2).
+// Out of doors they cast into the near shadow map (0) or, past its edge, only into the far one (1). With you in the
+// building, everyone in it draws and casts as ever. TU.folkHide 0: everyone draws and casts
+const TF_VR=1.4,tfVL=[[],[],[]],tfVm=new THREE.Vector3();
+function tfVis(p,cr){if(p.vx===undefined||Math.abs(p.x-p.vx)+Math.abs(p.z-p.vz)+Math.abs(p.y-p.vy)>0.15||p.vn!==IN_ROOMS.length){p.vx=p.x;p.vz=p.z;p.vy=p.y;p.vn=IN_ROOMS.length;p.vr=p.drv?null:rmRoomAt(p.x,p.z,p.y+0.4)}
+  const r=p.vr;if(r&&r.enc&&r.bfL&&!(cr&&cr.bfL===r.bfL)&&!tfDeck(r.bfL))return tfPortSees(r,p)?2:9;
+  const sh=sun.shadow.camera,v=tfVm.set(p.x,p.y+1,p.z).applyMatrix4(sh.matrixWorldInverse),m=5;return v.x>sh.left-m&&v.x<sh.right+m&&v.y>sh.bottom-m&&v.y<sh.top+m?0:1}
+function tfDeck(L){if(L.deck===undefined){const it=bf.lib[L.id];L.deck=!!(it&&(it.rooms||[]).some(q=>q.open))}return L.deck}
+// could an opening of room r's building show person p (a ball TF_VR about their middle) to the camera outside it: the
+// line between them crosses the opening's plane within the opening, widened by the ball as seen on that plane
+function tfPortSees(r,p){const c=camera.position,f=(x,z)=>r.sf*x+r.cf*z,g=(x,z)=>r.cf*x-r.sf*z,co=f(c.x-r.x,c.z-r.z),cs=g(c.x-r.x,c.z-r.z),cy=c.y-r.y,po=f(p.x-r.x,p.z-r.z),ps=g(p.x-r.x,p.z-r.z),py=p.y-r.y+0.9,b=r.enc.box;
+  if(co>b.o0-1&&co<b.o1+1&&cs>b.s0-1&&cs<b.s1+1&&cy>b.y0-1&&cy<b.y1+1)return true;
+  const D=Math.hypot(po-co,ps-cs,py-cy);
+  for(const q of r.enc.ports){const no=q.n[0],ns=q.n[1],dc=(co-q.a[0])*no+(cs-q.a[1])*ns,dp=(po-q.a[0])*no+(ps-q.a[1])*ns;if(dc<=-0.3)continue;
+    // along the opening (u) and up (y), from its corner a
+    const uo=q.b[0]-q.a[0],us=q.b[1]-q.a[1],l=Math.hypot(uo,us)||1,pu=((po-q.a[0])*uo+(ps-q.a[1])*us)/l;
+    if(dp>-TF_VR){if(pu>-TF_VR&&pu<l+TF_VR&&py>q.y0-TF_VR&&py<q.y1+TF_VR)return true;continue}
+    if(dc<0.3)return true;
+    const t=dc/(dc-dp),R=TF_VR*t*D/(dc-dp)+0.1,cu=((co-q.a[0])*uo+(cs-q.a[1])*us)/l,u=cu+(pu-cu)*t,y=cy+(py-cy)*t;
+    if(u>-R&&u<l+R&&y>q.y0-R&&y<q.y1+R)return true}
+  return false}
+// a crowd's shadow pass draws only those who cast into that map: its first shN people into the near one, shF into the far
+function tfShOn(){const u=this.userData;u.shC=this.count;this.count=Math.min(this.count,arguments[3]===sunFar.shadow.camera?u.shF:u.shN)}
+function tfShOff(){this.count=this.userData.shC}
+function tfShSet(o){const b=o.onBeforeShadow,a=o.onAfterShadow;o.userData.shN=o.userData.shF=1e9;
+  o.onBeforeShadow=function(){tfShOn.apply(this,arguments);b.apply(this,arguments)};o.onAfterShadow=function(){a.apply(this,arguments);tfShOff.call(this)}}
+function tfDraw(dt){const M=tf.M,o3=tf.o,cx=camera.position.x,cy=camera.position.y,cz=camera.position.z,fo=tf.F&&tf.F.st===2&&!!gfxCur.forge,fh=gfxCur.folkHi||40,UL=tf.uhL||(tf.uhL=[]);UL.length=0;for(const k in M){M[k].n=M[k].fn=0;if(M[k].lo)M[k].lo.n=0;const c=M[k].fg;if(c&&c.clear)c.clear()}
   const uh=fo&&tfUhOn()?tfUhPick(cx,cz):null;if(!uh&&tf.F&&tf.F.uh)tfUhOff();
   const CL=tf.carL||(tf.carL=[]),TL=tf.tblL||(tf.tblL=[]);CL.length=TL.length=0;
+  // (sorted by whose shadow falls where, so a crowd's shadow draws take the first of its people: tfVis)
+  // (behind the loading cover everyone draws and casts, so every kind of shader is drawn once there, not first in play)
+  const hide=fo&&TU.folkHide!==0&&LOADP.done&&!renderer.xr.isPresenting&&!edOn,cr=hide?rmRoomAt(cx,cz,cy):null;for(const L of tfVL)L.length=0;
   for(const p of tf.people){if(p.inside)continue;const B=M[p.body];if(!B)continue;
     if((p.x-cx)**2+(p.z-cz)**2>(p.room?TF_RFAR*TF_RFAR:p.drv?TF_CAR_HI*TF_CAR_HI:220*220)||!tfSeen(p.x,p.z,1.3,p.y)||!gfxSees(p.x,p.y+0.9,p.z,0.9*p.sc))continue;
+    const v=hide?tfVis(p,cr):0;if(v<3)tfVL[v].push(p)}
+  for(let v=0;v<3;v++){for(const p of tfVL[v]){const B=M[p.body];
     if(p.carry){if(p.dead||p.hurt||p.hit||p.drv)p.carry=null;else if((p.x-cx)**2+(p.z-cz)**2<3600)CL.push(p)}
     if(p.room&&p.sit&&p.spot.tf&&!(p.dead||p.hurt||p.hit)&&(p.x-cx)**2+(p.z-cz)**2<1600)TL.push(p);
     const hp=p.dead||p.hurt||p.hit?tfHitPose(p):null,kn=hp&&hp.kneel||!hp&&p.cower>0;o3.position.set(p.x,p.y+(p.sit||kn?-0.42*p.sc:Math.abs(Math.cos(p.ph))*0.025*p.amp*p.sc),p.z);
@@ -1263,6 +1297,7 @@ function tfDraw(dt){const M=tf.M,o3=tf.o,cx=camera.position.x,cz=camera.position
     // past gfxCur.folkHi, the light mesh (folk_lo, once its picture is in): about 3,500 triangles to the detailed one's 15,000
     let D=B;if(B.lo){if(!B.lo.texing)tfTex(B.lo);if(((p.x-cx)**2+(p.z-cz)**2>fh*fh||!B.m.material.map)&&B.lo.n<B.lo.cap&&B.lo.m.material.map)D=B.lo;if(D!==B&&!B.texing&&(p.x-cx)**2+(p.z-cz)**2<=fh*fh)tfTex(B)}if(D===B&&B.n>=B.cap)continue;
     if(!D.texing)tfTex(D);const i=D.n++,w=D.walk.array;D.m.setMatrixAt(i,o3.matrix);w[4*i]=p.ph;const lp=p.dead&&!p.sit?tfLimp(p):0;w[4*i+1]=(kn&&!lp)||p.sit&&!(p.dead||p.hurt)?-1:p.dead||p.hurt?0:p.amp;w[4*i+2]=lp;w[4*i+3]=p.g}
+    if(fo&&v<2)for(const k in M){const c=M[k].fg;if(c&&c.object){const u=c.object.userData;if(u.shN===undefined)tfShSet(c.object);if(v===0)u.shN=c.count;u.shF=c.count}}}
   // (High and Ultra) each crowd's count drawn, then the close-up heroes into their crowds past it (making way reaches
   // them; not drawn there), the crowds' making way worked out (c.update: their clocks stand still, every clip given
   // speed 0), and the heroes shown
