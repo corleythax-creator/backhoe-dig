@@ -1,7 +1,7 @@
 // Corley's Island build-time tracking, read as data by build.html and the master dashboard. Add a version entry when one ships.
 window.EFFORT = {
  "project": "Corley's Island",
- "updated": "2026-12-24T05:48:00Z",
+ "updated": "2026-12-24T06:35:00Z",
  "rateUsd": 100,
  "method": {
   "dh": "Developer hours without AI: what one experienced three.js developer would need to build each version's features by hand, judged feature by feature.",
@@ -339,6 +339,12 @@ window.EFFORT = {
    "dh": 50,
    "act": 3.5,
    "versions": 12
+  },
+  {
+   "d": "2026-12-24",
+   "dh": 3,
+   "act": 0.5,
+   "versions": 1
   }
  ],
  "extra": [
@@ -6531,6 +6537,15 @@ window.EFFORT = {
    "tris": 6547501,
    "chars": 3954109,
    "what": "On Medium graphics the townspeople near you wear their detailed clothes, with real pockets, seams and folds; no more red under anyone's eyes; your own breath in the cold is a faint haze"
+  },
+  {
+   "v": 688,
+   "asked": "2026-12-24T00:21:00-06:00",
+   "live": "2026-12-24T00:35:29-06:00",
+   "dh": 3,
+   "tris": 7004043,
+   "chars": 3955716,
+   "what": "Tree trunks stop you on foot, everywhere on the islands and in town; leaves right at the camera fade out instead of filling the view; the oaks' winter leaves are dry tan close by, not black"
   }
  ]
 };
