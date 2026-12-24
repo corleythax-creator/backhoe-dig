@@ -355,7 +355,7 @@ const GFX_HOLD_MAX=120000,GFX_SETTLE=3000,gfxHold={ph:0,t:0,t0:0,f:0,n:0,job:0,p
     // quick frames, the next thing to be drawn held Medium for 9.9 s, 1.9 s after the lift, v671 row 1054)
     if(!this.n||this.busy())this.q=now;const made=renderer.info.programs.length>this.p0;
     if(this.n>2&&(!made||now-this.q>GFX_SETTLE)||d>25000)this.end()},
-  busy(){return !!(shGate.busy||gpuQ.length||gpuLine.n||warmAll&&warmAll.pend||renderer.info.programs.some(p=>p.isReady&&!p.isReady()))},
+  busy(){return !!(shGate.busy||gpuQ.length||gpuLine.n||gpuLine.r||warmAll&&warmAll.pend||renderer.info.programs.some(p=>p.isReady&&!p.isReady()))},
   // (after each frame drawn behind the picture: a fence tells when the card is through it, and the picture lifts after three that
   // took it under 0.15 s: lifted after the first few, the next froze for 8 to 11 s, v668)
   drawn(){if(this.ph!==4||cardF.s)return;cardMark();this.ft=performance.now()},
