@@ -214,10 +214,15 @@ function clDay(){const c=typeof isleCal==='function'?isleCal():null;if(c&&c.no!=
     let a=0;clDayK='fair';for(const [k,p] of P){a+=p;if(r<a){clDayK=k;break}}}
   const k=TU.clDay===0?'fair':clDayK,K=CL_DAYS[k],hr=dnMin(dn.t)/60,f=k==='towers'?ss(10.5,14,hr)*(1-ss(18,21,hr)):1;
   return {k,cov:K.cov*f,top:K.top*f,den:1+(K.den-1)*f,cir:K.cir,lid:K.lid}}
-function clVolTick(dt,cv,off){const q=gfxCur.cloudQ|0;let on=q>0&&!renderer.xr.isPresenting&&!!CL_Q[q];
+const clReady=[];// by level: 1 its shaders asked for, 2 made
+function clVolTick(dt,cv,off){let q=gfxCur.cloudQ|0,on=q>0&&!renderer.xr.isPresenting&&!!CL_Q[q];
   // built a few ms a frame (it is about 2.7 s of work, a long freeze on a phone); the flat clouds show until it is done
   if(on&&!clU.uDetail.value){if(!clGen)clGen=(function*(){try{const p=clWarm(q);if(p)p.catch(()=>{})}catch(e){}CS_U.uCSMap.value=yield* clMakeMap();clU.uShape.value=(yield* clMake3D(128,CL_GEN[0],4)).texture;clU.uDetail.value=(yield* clMake3D(32,CL_GEN[1],8)).texture})();
     const t0=performance.now();let r;do r=clGen.next();while(!r.done&&r.value!=='wait'&&performance.now()-t0<5);if(!r.done)on=false}
+  // each level's march is a shader of its own, drawn only once it is made; till then the clouds stay at the level they had, or flat (Medium
+  // picked during a load stood still 1.8 s at its first draw, v688 row 1135)
+  if(on&&clReady[q]!==2){if(!clReady[q]){const k=q,ok=()=>{clReady[k]=2};clReady[k]=1;let p=null;try{p=clWarm(k)}catch(e){}if(p)p.then(ok,ok);else ok()}
+    if(clReady[q]!==2){if(clReady[clV.q]===2)q=clV.q;else on=false}}
   clV.on=on;clV.q=q;clLay.visible=on;clouds.visible=!on;
   if(!on){CS_U.uCSA.value.w=0;clEnv.visible=false;return}
   // the share of sky covered: a few fair-weather heaps on a dry day, a solid grey deck before a shower

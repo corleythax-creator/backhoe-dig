@@ -1084,7 +1084,10 @@ function gpuTouch(){for(const p of renderer.info.programs||[]){if(gpuTouched.has
 // built, the rink and the winter things held the owner's PC 0.8 to 2.7 s, 80 to 190 ms after their warm ended, in five reloads
 // (rows 967, 969, 986, 988, 1000). Not for what the player is waiting for (now: the player's own look, a gun)
 function gpuWarm(o,now){if(!LOADP.done||o===scene)return gpuWarm1(o);const was=new WeakSet(renderer.info.programs||[]);
-  return gpuRun(()=>gpuWarm1(o)).then(async r=>{if(now||!(o instanceof THREE.Object3D)||!AHEAD_REST)return r;const L=aheadNew(o),t=performance.now();
+  // (its new shaders are listed before the wait for the card: a Graphics change ending in that wait counts every shader there is as drawn (gfxHold.end),
+  // and a close-up townsperson then showed with no rest, 2.4 s before a 4.1 s freeze, row 1136)
+  let L=[];const own=o instanceof THREE.Object3D;
+  return gpuRun(()=>gpuWarm1(o).then(r=>{if(own)L=aheadNew(o);return r})).then(async r=>{if(now||!own||!AHEAD_REST)return r;const t=performance.now();
     for(const p of renderer.info.programs||[])if(!was.has(p)&&/Depth|Distance/.test(p.type||''))L.push(p);
     let w=0;for(const p of L)w=Math.max(w,(gpuTouched.get(p)??t)+AHEAD_REST-t);
     if(w>0){await new Promise(q=>setTimeout(q,w));pfMark('Rested '+(o.name||o.type),t,`${new Set(L).size} new shaders`)}return r})}

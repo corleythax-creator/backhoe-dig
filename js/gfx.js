@@ -362,19 +362,24 @@ const GFX_HOLD_MAX=120000,GFX_SETTLE=3000,gfxHold={ph:0,t:0,t0:0,f:0,n:0,job:0,p
     if(this.cv){const v=this.cv;v.style.opacity=0;setTimeout(()=>{if(!this.ph){v.hidden=true;v.width=v.height=1}},300)}}};
 // (one setting: only the ones a shader can depend on. The sliders and the resolution change no shader, the far shadows aside)
 const gfxHoldFor=id=>{const r=GFX_ROWS.find(r=>r.id===id);return id==='csm'||!!(r&&r.opts&&!/^(pr|auto|fps)$/.test(id))};
-function setGfx(k,picked){gfxHold.grab();if(gfxHold.can()&&!gfxShape)gfxShape=gfxShapeKeep();gfxKey=GFX[k]?k:gfxGuess();if(picked&&typeof ultraLowN!=='undefined'){ultraLowN=0;if(!gfxStepping)ultraGuardOff=true}
+// A change picked while the game is still loading (Dec 24): as one in play, it keeps the lamps, shadows and effects the load began with, whose
+// shaders are being made already; the few it does need are asked for by one more shader pass, which the loading cover waits for. Before, the new
+// level's whole set was met as things were first drawn (the owner's v688 row 1135: Medium picked 5.8 s into a load, 48.6 s)
+const gfxLoading=()=>typeof LOADP==='object'&&!LOADP.done&&!!LOADP.gameT&&!bench.on&&!vrOn();
+function gfxLoadPass(){const W=warmAll;if(W){W.mats=0;W.postW=0;W.still=0;W.next=0}try{rcWarm()}catch(e){}}
+function setGfx(k,picked){gfxHold.grab();const ld=!!picked&&gfxLoading();if((gfxHold.can()||ld)&&!gfxShape)gfxShape=gfxShapeKeep();gfxKey=GFX[k]?k:gfxGuess();if(picked&&typeof ultraLowN!=='undefined'){ultraLowN=0;if(!gfxStepping)ultraGuardOff=true}
   if(picked){gfxOver={};try{localStorage.removeItem('bhd_gfxc')}catch(e){}}
-  gfxApply();gfxHold.go();
+  gfxApply();gfxHold.go();if(ld)gfxLoadPass();
   // dirt detail follows the setting when picked (or the first time), and stays its own setting after that
   let saved=null;try{saved=localStorage.getItem('bhd_dirt')}catch(e){}
   if(picked||saved===null)setDirtLevel(GFX[gfxKey].dirt,picked);
   if(picked){try{localStorage.setItem('bhd_gfx',gfxKey)}catch(e){}toast(say('gfx',{name:GFX[gfxKey].name}),'good')}}
 // one setting changed in the panel (back to the preset's own value drops it from the changes)
-function gfxSet(id,v){const hold=gfxHoldFor(id);if(hold)gfxHold.grab();
+function gfxSet(id,v){const hold=gfxHoldFor(id),ld=hold&&gfxLoading();if(hold)gfxHold.grab();if(ld&&!gfxShape)gfxShape=gfxShapeKeep();
   if(gfxShape){if(id in gfxShape||GFX_POST.includes(id))gfxShape[id]=v;if(id==='sh')gfxShape.shOn=v>0;if(id==='skyLight')gfxShape.env=0}
   if(JSON.stringify(v)===JSON.stringify(GFX[gfxKey][id]))delete gfxOver[id];else gfxOver[id]=v;
   try{if(Object.keys(gfxOver).length)localStorage.setItem('bhd_gfxc',JSON.stringify(gfxOver));else localStorage.removeItem('bhd_gfxc')}catch(e){}
-  gfxApply();if(hold)gfxHold.go()}
+  gfxApply();if(hold)gfxHold.go();if(ld)gfxLoadPass()}
 
 // ---------- the panel ----------
 // each row: id, label, a hint, and either choices [value, label] or a slider (min, max, step, how the value reads)
