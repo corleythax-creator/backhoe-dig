@@ -546,13 +546,13 @@ function tfUhBoot(){const F=tf.F;if(!tfUhOn()||F.uhBoot||!tf.chars||!tf.chars.le
   // showed no gain, the wait moving to whatever shader was asked for last, for 64 MB more pictures; taken out in v641)
   const U=F.uh||(F.uh={free:[],res:[],busy:0});if(U.busy)return;F.uhBoot=1;tfUhLoad(tf.chars[0].id,()=>{F.uhBoot=2})}
 function tfUhUse(id){const U=tf.F.uh,i=U.res.indexOf(id);if(i>=0)U.res.splice(i,1);U.res.push(id)}
-function tfUhLoad(body,done){const F=tf.F,U=F.uh,id='island_'+body,fin=()=>{if(done)done()};U.busy=1;tfUhUse(id);
+function tfUhLoad(body,done){const F=tf.F,U=F.uh,id='island_'+body,fin=()=>{if(done)done()};U.busy=1;tfUhUse(id);const t0=performance.now();
   F.f.hero(id,{ultra:true,autoLod:false,castShadow:!!gfxCur.pbr,receiveShadow:true}).then(h=>{U.busy=0;if(!h.ultra){h.dispose();fin();return}
     if(window.HumanForgeFace)try{HumanForgeFace.rig(THREE,h)}catch(e){console.warn('townsfolk face:',e)}
     h.object.traverse(o=>{if(o.isMesh){const M=o.material;if(o.geometry.attributes.hfCloth){tfTopMark(o.geometry,h.type.height||1.75);h._tfTop=M.userData.tfTop={value:new THREE.Vector3(0,0,0)}}M.userData.tfTall=h.type.height||1.75;M.envMap=skyEnv;M.envMapIntensity=0.5;tfSkinLook(M,body);o.castShadow=!!gfxCur.pbr}});h.object.visible=false;
     // (only their ultra level is ever drawn: the others off, or their shaders and pictures are made for nothing)
     for(const k of ['hi','md','lo']){const m=h.object.getObjectByName('body_'+k);if(m)m.removeFromParent()}
-    scene.add(h.object);(U.types||(U.types={}))[id]=h.type;
+    scene.add(h.object);(U.types||(U.types={}))[id]=h.type;pfMark('Close-up made '+id,t0,'');
     U.busy=1;return gpuWarm(h.object).then(()=>{U.busy=0;tfUhPool(h);fin()})})
     .catch(e=>{U.busy=0;fin();console.warn('townsfolk ultra:',id,e)})}
 function tfUhFree(p){const h=p.uh;p.uh=null;h.object.visible=false;tfUhHold(null,h);tfUhReach(null,h);tfUhPool(h)}
@@ -688,10 +688,11 @@ function tfOff(i){const m=(i<32?TU.tfOut:TU.tfOut2)||0;return i<64&&Math.floor(m
 const tfOffId=id=>{const i=tf.chars.findIndex(c=>c.id===id);return i>=0&&tfOff(i)},tfNone=()=>!!tf.chars&&tf.chars.length>0&&tf.chars.every((c,i)=>tfOff(i));
 // (a look already worn by someone close by counts against it: two of one face standing together are the same person twice)
 function tfNear(o){const N={};if(o&&isFinite(o.x))for(const q of tf.people){if(q===o||q.inside)continue;const d=Math.hypot(q.x-o.x,q.z-o.z);if(d<45)N[q.body]=(N[q.body]||0)+(d<18?30:8)}return N}
-function tfLook(adult,o,young){const C=tf.chars,near=tfNear(o),all=C.every((c,i)=>tfOff(i));let best=0,bs=1e9;for(let i=0;i<C.length;i++){if(!all&&tfOff(i)||adult&&C[i].body==='k'&&C.some(c=>c.body!=='k')||young!=null&&rtYoung(C[i].id)!==young)continue;const sc=tf.use[i]*(C[i].body==='k'?3:1)+Math.random()*0.9+(typeof lifeScore==='function'?lifeScore(C[i].id,o):0)+(typeof dyScore==='function'?dyScore(C[i].id):0)+(typeof rtScore==='function'?rtScore(C[i].id):0)+(near[C[i].id]||0);if(sc<bs){bs=sc;best=i}}
+function tfLook(adult,o,young){const C=tf.chars,as=o&&o.as?C.findIndex(c=>c.id===o.as):-1;if(as>=0){tf.use[as]++;return {ci:as,body:C[as].id,sc:0.97+Math.random()*0.06,g:0}}
+  const near=tfNear(o),all=C.every((c,i)=>tfOff(i));let best=0,bs=1e9;for(let i=0;i<C.length;i++){if(!all&&tfOff(i)||adult&&C[i].body==='k'&&C.some(c=>c.body!=='k')||young!=null&&rtYoung(C[i].id)!==young)continue;const sc=tf.use[i]*(C[i].body==='k'?3:1)+Math.random()*0.9+(typeof lifeScore==='function'?lifeScore(C[i].id,o):0)+(typeof dyScore==='function'?dyScore(C[i].id):0)+(typeof rtScore==='function'?rtScore(C[i].id):0)+(near[C[i].id]||0);if(sc<bs){bs=sc;best=i}}
   const c=C[best];tf.use[best]++;return {ci:best,body:c.id,sc:0.97+Math.random()*0.06,g:0}}
-function tfPerson(o){const p=Object.assign(tfLook(o&&o.drv,o),{x:0,z:0,y:0,yaw:0,ph:Math.random()*6,amp:0,spd:0,vt:TU.tfWalk*(0.82+Math.random()*0.32),side:0.32,wait:0,inside:0,blk:0,look:0},o);
-  p.y=baseHeight(p.x,p.z)+tfLift(p.x,p.z);tfTwin(p);tf.people.push(p);return p}
+function tfPerson(o){const cr=o&&(o.crew||o.spot&&o.spot.staff),p=Object.assign(tfLook(o&&o.drv||cr,o,cr?false:null),{x:0,z:0,y:0,yaw:0,ph:Math.random()*6,amp:0,spd:0,vt:TU.tfWalk*(0.82+Math.random()*0.32),side:0.32,wait:0,inside:0,blk:0,look:0},o);
+  delete p.as;delete p.crew;p.y=baseHeight(p.x,p.z)+tfLift(p.x,p.z);tfTwin(p);tf.people.push(p);return p}
 // more people than looks (32): the first of a look in town is the person the library made, with their name, life,
 // memory and what they think of him; anyone else in that look is someone else (p.tw 1, 2...: talk.js talkTwin), known
 // to memory and reputation as tfWho(p). first: p is that person whoever else has the look (a regular taking it)
@@ -702,8 +703,10 @@ function tfTwin(p,first){const u=new Set();for(const q of tf.people)if(q!==p&&q.
 function tfApart(dt){if((tf.apT=(tf.apT||0)-dt)>0||typeof rtFree!=='function')return;tf.apT=1;const cx=camera.position.x,cz=camera.position.z;
   for(const p of tf.people){if(!p.tw||p.uh||p.wn||!rtFree(p)||typeof TALK==='object'&&TALK.with===p||tfSeen(p.x,p.z,2)&&Math.hypot(p.x-cx,p.z-cz)<90)continue;
     if(!tf.people.some(q=>q!==p&&q.body===p.body&&!q.inside&&Math.hypot(q.x-p.x,q.z-p.z)<30))continue;
-    const n=tfLook(false,p,rtYoung(p.body));if(n.body===p.body){tf.use[n.ci]--;continue}
-    tf.use[p.ci]--;p.ci=n.ci;p.body=n.body;p.ws=null;p.mnA=undefined;p.fk=null;p.bk=null;tfTwin(p);return}}
+    if(tfOther(p))return}}
+// p becomes someone else of about their age (true), where nobody sees it
+function tfOther(p){const n=tfLook(!!p.drv,p,rtYoung(p.body));if(n.body===p.body){tf.use[n.ci]--;return false}
+  tf.use[p.ci]--;p.ci=n.ci;p.body=n.body;p.ws=null;p.mnA=undefined;p.fk=null;p.bk=null;tfTwin(p);return true}
 function tfWho(p){return p&&p.tw?p.body+'~'+p.tw:p&&p.body}
 // someone run down (tfRunOver): p.dead counts the seconds since; they go over backwards, flat in about 0.7 s
 const tfFall=p=>p.dead?Math.min(1,(p.dead/0.7)**2)*Math.PI/2*0.97:0;
@@ -995,7 +998,7 @@ function tfRoomsTick(dt){tf.rmT=(tf.rmT||0)-dt;if(tf.rmT>0)return;tf.rmT=0.25;if
     while(R.n<want&&(n<cap||R.patio)){const free=neighborhood.places(R).filter(sp=>!sp.who),st=free.filter(sp=>sp.staff),sp=st.length?st[0]:free[(Math.random()*free.length)|0];if(!sp)break;
       tfRoomPut(R,sp);n++}}}
 // someone put straight at a spot in a room (a seated one outdoors now and then with a drink in hand)
-function tfRoomPut(R,sp){const p=tfPerson({room:R,spot:sp,x:sp.x,z:sp.z,yaw:sp.yaw,sit:sp.sit?1:0,t:6+Math.random()*30,look:0,s:sp.at||0});p.y=sp.path&&R.ground?baseHeight(sp.x,sp.z):sp.y;sp.who=p;R.n++;
+function tfRoomPut(R,sp){const as=sp.staff?tfDue(R):null;if(as)tfFrom(as);const p=tfPerson({as,room:R,spot:sp,x:sp.x,z:sp.z,yaw:sp.yaw,sit:sp.sit?1:0,t:6+Math.random()*30,look:0,s:sp.at||0});p.y=sp.path&&R.ground?baseHeight(sp.x,sp.z):sp.y;sp.who=p;R.n++;
   if(sp.sit&&R.ground&&Math.random()<0.4)p.carry='cup';return p}
 function tfRoomStep(p,dt){const sp=p.spot,R=p.room;if(typeof acRoom==='function'&&acRoom(p,dt))return;
   if(sp.path){// walking the aisles, stopping at a table now and then
@@ -1126,12 +1129,20 @@ function tfDoorRoom(R,E,wantC,room){let sIn=0,sCome=0,cIn=0;const ps=[],cap=TU.t
     if(!tfSeen(sp.x,sp.z,1.5)){tfRoomPut(R,sp);return 1}return 0}
   if(cIn+(R.cInc||0)<wantC&&(R.callT=(R.callT||0)-0.25)<=0){R.callT=3+Math.random()*6;const sp=tfFreeSpot(R,E);if(sp&&tfCall(R,E,sp))return 1}
   return 0}
-// someone sent for: a walker on E's walk headed its way, or someone new along it out of sight (or well off)
-function tfCall(R,E,sp){const w=E.w;
-  for(const q of tf.people)if(q.w===w&&!q.room&&!q.go&&!q.goTo&&!q.car&&!q.drv&&!q.cop&&!q.inside&&!q.path&&!q.dead&&!q.hurt&&!q.ord&&!q.off&&!(q.flee>0)&&(E.s-q.s)*q.dir>3&&(E.s-q.s)*q.dir<40){tfHold(q,R,E,sp);return true}
+// someone sent for: a walker on E's walk headed its way, or someone new along it out of sight (or well off). To a staff
+// post comes whoever works there (lifeDue, lives.js), before it was any passer-by: on the PC's v678 test Dot's diner opened
+// with a stranger at the counter. They come from wherever they are about, unless you can see them there: then someone fills in
+const tfOwn=id=>tf.people.find(q=>q.body===id&&!q.tw);
+function tfDue(R){const id=typeof lifeDue==='function'?lifeDue(R):null,q=id&&tfOwn(id);
+  return q&&(q.uh||q.wn||q.reg||q.cop||q.dead||q.hurt||q.hit||typeof TALK==='object'&&TALK.with===q||tfSeen(q.x,q.z,2)&&Math.hypot(q.x-camera.position.x,q.z-camera.position.z)<90)?null:id}
+// (they were out walking: gone from there; at the wheel, at a table or at the bus stop: that was somebody else)
+function tfFrom(id){const q=tfOwn(id);if(q){if(rtFree(q))tfDrop(q);else tfOther(q)}}
+function tfCall(R,E,sp){const w=E.w;const as=sp.staff?tfDue(R):null;
+  for(const q of tf.people)if(!(as?q.body!==as||q.tw:sp.staff&&rtYoung(q.body))&&q.w===w&&!q.room&&!q.go&&!q.goTo&&!q.car&&!q.drv&&!q.cop&&!q.inside&&!q.path&&!q.dead&&!q.hurt&&!q.ord&&!q.off&&!(q.flee>0)&&(E.s-q.s)*q.dir>3&&(E.s-q.s)*q.dir<40){tfHold(q,R,E,sp);return true}
   const cx=camera.position.x,cz=camera.position.z;
   for(const k of [35,-35,22,-22]){const s=Math.min(w.len,Math.max(0,E.s+k));if(Math.abs(s-E.s)<6)continue;const [x,z]=tfAt(w,s);if(tfSeen(x,z,1)&&Math.hypot(x-cx,z-cz)<55)continue;
-    const p=tfPerson({w,s,dir:s<E.s?1:-1,x,z});p.side=0.32;tfHold(p,R,E,sp);return true}
+    if(as)tfFrom(as);
+    const p=tfPerson({w,s,dir:s<E.s?1:-1,x,z,as,crew:sp.staff});p.side=0.32;tfHold(p,R,E,sp);return true}
   return false}
 // a walker on a walk going from s0 to p.s: past an entrance, the one headed for it turns in, anyone else may
 function tfEntCross(p,s0){if(p.s===s0||p.car||p.drv||p.cop||p.go||p.flee>0)return;for(const E of p.w.ents){if((s0-E.s)*(p.s-E.s)>0)continue;if(p.nd&&p.nd.R){if(p.nd.R===E.R&&ndIn(p,E))return;continue}if(p.ord){if(ordShopIn(p,E))return;continue}

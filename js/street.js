@@ -236,7 +236,7 @@ function stlOut(x,y,z,g){const c=actx,dx=x-camera.position.x,dy=y-camera.positio
 function stlRing(dest,t,f,P,len,g){for(const [r,a] of P){const o=actx.createOscillator(),e=sndGain(0,dest);o.type='sine';o.frequency.value=f*r;e.gain.setValueAtTime(0,t);
   e.gain.linearRampToValueAtTime(g*a,t+0.004);e.gain.exponentialRampToValueAtTime(0.0005,t+len*(1.1-r*0.08));o.connect(e);o.start(t);o.stop(t+len+0.1);o.onended=()=>e.disconnect()}}
 // the bell over a shop door, jangling twice as the door swings
-function stlBell(x,y,z){const g=sndVol(sndCfg.fx)*(TU.stlBell??0.5)*0.5/(1+(Math.hypot(x-camera.position.x,z-camera.position.z)/9)**2);if(g<0.003)return;
+function stlBell(x,y,z){if(!snd)return;const g=sndVol(sndCfg.fx)*(TU.stlBell??0.5)*0.5/(1+(Math.hypot(x-camera.position.x,z-camera.position.z)/9)**2);if(g<0.003)return;
   const O=stlOut(x,y,z,1),f=1900+Math.random()*500,P=[[1,1],[2.76,0.45],[5.4,0.2],[8.9,0.08]];stlRing(O.out,O.t,f,P,0.9,g);stlRing(O.out,O.t+0.13+Math.random()*0.05,f*1.02,P,0.7,g*0.55);
   stlRing(O.out,O.t+0.3+Math.random()*0.08,f*0.99,P,0.5,g*0.25)}
 // how near the town's busy streets are (Main Street's north block to the store, the cross street), and on which side

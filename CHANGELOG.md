@@ -4,6 +4,8 @@ Every version of Corley's Island, newest first, grouped by the day it went live 
 
 ## Wednesday, December 23, 2026
 
+- **v680** (7:49 PM) When a shop opens near you, the person who works there walks in and takes the counter, never a passer-by or a teenager; shopkeepers stay off the ice in their shop's hours; no error from a shop bell before the sound starts
+- **v679** (7:43 PM) Making a townsperson's close-up face reads its picture from memory, so it no longer waits for whatever the graphics card is doing (an 11 s freeze after one reload). The memory figure counts packed pictures at their true size. Load reports say what was sent to the card before a freeze.
 - **v678** (6:02 PM) Skaters carry their skates by the laces on the way to and from the ice; shops no longer have two of the same person behind the counter, and new people in town avoid a face already close by
 - **v677** (12:37 AM) Townspeople's clothes no longer blow up into huge sheets for a single frame (an arm could come out many times its size). Claire's hair is off her eye, four women with long hair no longer lose it at a distance or on Low and Medium, grey jackets no longer look stained, and thick jackets keep their hands out.
 - **v676** (12:10 AM) On the first load after an update, shaders are asked for a few at a time, so the town and its people load alongside, and no whole picture is drawn while any are still being made (one held a load for 93 s). The load report names the slowest shaders.

@@ -53,22 +53,34 @@ const gpuMem=(function(){const gl=renderer.getContext(),tex=new Map(),buf=new Ma
   // what is put in the places drawfast.js keeps for the sun's shadow maps)
   const in2=[],inC=[],T2=gl.TEXTURE_2D,SH0=gl.TEXTURE0+28,AB=gl.ARRAY_BUFFER,EB=gl.ELEMENT_ARRAY_BUFFER;let bA=null,bE=null;
   const cur=t=>{t=tgt(t);const i=unit-gl.TEXTURE0;return t===T2?in2[i]:t===CUBE?inC[i]:(units.get(unit)||{})[t]};
-  const setLevel=(t,key,b)=>{const o=cur(t);if(!o)return;const e=tex.get(o)||{};tot.tex+=b-(e[key]||0);e[key]=b;tex.set(o,e)};
+  // (v679) what was sent to the card lately, in half seconds: [when, picture MB, mesh MB, how many]. The load report puts what came in the 4 s
+  // before and during a long freeze beside it (upNear), for the ones with no shader and no code to blame
+  const log=[],sent=(b,k)=>{const t=Math.floor(performance.now()/500)*500;let e=log[log.length-1];if(!e||e[0]!==t){log.push(e=[t,0,0,0]);if(log.length>900)log.shift()}e[k==='mesh'?2:1]+=b/1048576;e[3]++};
+  const upNear=(t,ms)=>{const L=log.filter(e=>e[0]>=t-4000&&e[0]<=t+ms);const s=i=>Math.round(L.reduce((a,e)=>a+e[i],0)*10)/10;return [s(1),s(2),s(3)]};
+  const setLevel=(t,key,b)=>{const o=cur(t);if(!o)return;sent(b,'picture');const e=tex.get(o)||{};tot.tex+=b-(e[key]||0);e[key]=b;tex.set(o,e)};
   const w=(name,f)=>{const g=gl[name];if(g)gl[name]=function(){f.apply(null,arguments);return g.apply(gl,arguments)}};
   {const g=gl.activeTexture;gl.activeTexture=function(u){unit=u;g.call(gl,u)}}
   {const g=gl.bindTexture;gl.bindTexture=function(t,o){if(unit>=SH0)api.hi++;if(t===T2)in2[unit-gl.TEXTURE0]=o;else if(t===CUBE)inC[unit-gl.TEXTURE0]=o;else{const u=units.get(unit)||{};u[t]=o;units.set(unit,u)}g.call(gl,t,o)}}
   w('texImage2D',function(t,l,ifmt){const a=arguments;let W,H,fmt,type;
     if(a.length>=8){W=a[3];H=a[4];fmt=a[6];type=a[7]}else{const src=a[5]||{};W=src.naturalWidth||src.videoWidth||src.width||0;H=src.naturalHeight||src.videoHeight||src.height||0;fmt=a[3];type=a[4]}
     setLevel(t,t+':'+l,W*H*bpp(fmt,type))});
-  w('texStorage2D',(t,levels,ifmt,W,H)=>{let b=0;for(let l=0;l<levels;l++)b+=Math.max(1,W>>l)*Math.max(1,H>>l)*(ifmt===0x881A?8:ifmt===0x8814?16:4);setLevel(t,'store',b*(t===CUBE?6:1))});
+  // (v679) by what each kind really takes: the packed pictures were counted at four bytes a pixel, four times what BC7 holds (eight times BC1), and
+  // read 4.7 GB on the owner's PC. Half a byte: BC1, ETC2 RGB; one: the other packed ones and R8; two: RG8, R16F, 565, 4444, depth 16
+  const BPP={0x881A:8,0x8814:16,0x8229:1,0x822B:2,0x822D:2,0x822F:4,0x822E:4,0x8230:8,0x81A5:2,0x8D62:2,0x8056:2,0x8057:2,0x83F0:.5,0x83F1:.5,0x8C4C:.5,0x8C4D:.5,0x9274:.5,0x9275:.5,0x9276:.5,0x9277:.5,0x8D64:.5,0x9270:.5,0x9271:.5,0x8E8E:1,0x8E8F:1},
+    PACK=f=>f>=0x83F2&&f<=0x83F3||f>=0x8C4E&&f<=0x8C4F||f>=0x8DBB&&f<=0x8DBE||f>=0x8E8C&&f<=0x8E8F||f>=0x9272&&f<=0x9279||f===0x93B0||f===0x93D0,
+    ifB=f=>BPP[f]??(PACK(f)?1:4),T3=gl.TEXTURE_3D;
+  const chain=(levels,W,H,D,ifmt,deep)=>{let b=0;for(let l=0;l<levels;l++)b+=Math.max(1,W>>l)*Math.max(1,H>>l)*(deep?Math.max(1,D>>l):D);return b*ifB(ifmt)};
+  w('texStorage2D',(t,levels,ifmt,W,H)=>setLevel(t,'store',chain(levels,W,H,t===CUBE?6:1,ifmt)));
+  w('texStorage3D',(t,levels,ifmt,W,H,D)=>setLevel(t,'store',chain(levels,W,H,D,ifmt,t===T3)));
+  w('compressedTexImage2D',function(t,l){const d=arguments[6];if(d&&d.byteLength)setLevel(t,t+':'+l,d.byteLength)});
   w('generateMipmap',t=>{const o=cur(t),e=o&&tex.get(o);if(!e)return;let b0=0;for(const k in e)if(/:0$/.test(k))b0+=e[k];setLevel(t,'mip',Math.round(b0/3))});
   w('deleteTexture',o=>{const e=tex.get(o);if(e){for(const k in e)tot.tex-=e[k];tex.delete(o)}});
   {const g=gl.bindBuffer;gl.bindBuffer=function(t,o){if(t===AB)bA=o;else if(t===EB)bE=o;else bBuf.set(t,o);g.call(gl,t,o)}}
-  w('bufferData',(t,d)=>{const o=t===AB?bA:t===EB?bE:bBuf.get(t);if(!o)return;const b=typeof d==='number'?d:d?d.byteLength:0;tot.buf+=b-(buf.get(o)||0);buf.set(o,b)});
+  w('bufferData',(t,d)=>{const o=t===AB?bA:t===EB?bE:bBuf.get(t);if(!o)return;const b=typeof d==='number'?d:d?d.byteLength:0;sent(b,'mesh');tot.buf+=b-(buf.get(o)||0);buf.set(o,b)});
   w('deleteBuffer',o=>{tot.buf-=buf.get(o)||0;buf.delete(o)});
   w('bindRenderbuffer',(t,o)=>{bRb=o});
-  w('renderbufferStorage',(t,f,W,H)=>{if(!bRb)return;const b=W*H*4;tot.rb+=b-(rb.get(bRb)||0);rb.set(bRb,b)});
-  w('renderbufferStorageMultisample',(t,s,f,W,H)=>{if(!bRb)return;const b=W*H*4*Math.max(1,s);tot.rb+=b-(rb.get(bRb)||0);rb.set(bRb,b)});
+  w('renderbufferStorage',(t,f,W,H)=>{if(!bRb)return;const b=W*H*ifB(f);tot.rb+=b-(rb.get(bRb)||0);rb.set(bRb,b)});
+  w('renderbufferStorageMultisample',(t,s,f,W,H)=>{if(!bRb)return;const b=W*H*ifB(f)*Math.max(1,s);tot.rb+=b-(rb.get(bRb)||0);rb.set(bRb,b)});
   w('deleteRenderbuffer',o=>{tot.rb-=rb.get(o)||0;rb.delete(o)});
   // the screen: front and back colour, depth, and with antialiasing a 4x multisampled colour and depth copy
   canvas.addEventListener('webglcontextlost',()=>{
@@ -76,7 +88,7 @@ const gpuMem=(function(){const gl=renderer.getContext(),tex=new Map(),buf=new Ma
     in2.length=inC.length=0;bA=bE=null;tot.tex=tot.buf=tot.rb=0;unit=gl.TEXTURE0;bRb=null;
   });
   const screen=()=>{const W=gl.drawingBufferWidth,H=gl.drawingBufferHeight,aa=gl.getContextAttributes()?.antialias;return W*H*(4+4+4+(aa?4*8:0))};
-  const api=()=>({textures:tot.tex,geometry:tot.buf,targets:tot.rb,screen:screen(),texCount:tex.size,bufCount:buf.size});api.hi=0;return api})();
+  const api=()=>({textures:tot.tex,geometry:tot.buf,targets:tot.rb,screen:screen(),texCount:tex.size,bufCount:buf.size});api.hi=0;api.tex=tex;api.upNear=upNear;return api})();
 // phones (touch-first, short side 1000 CSS px or less) are held back by pixels, not triangles (speed test, Oct 17: 43 fps
 // at 1x scene load and still 39 at three times the triangles): cap them at 1.5x and give them cheaper shadows
 const PHONE=matchMedia('(pointer: coarse)').matches&&Math.min(screen.width,screen.height)<=1000;

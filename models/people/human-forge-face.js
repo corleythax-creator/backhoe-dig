@@ -472,7 +472,9 @@
   function sampler(mat) {
     const img = mat && mat.map && mat.map.image; if (!img || typeof document === 'undefined') return null;
     try {
-      const W = 256, c = document.createElement('canvas'); c.width = c.height = W; const g = c.getContext('2d'); g.drawImage(img, 0, 0, W, W);
+      // (willReadFrequently: read back from memory. A canvas kept on the graphics card made the page wait for whatever else
+      // the card had in hand: 5.2 and 8.0 s in the owner's play, 2026-12-23)
+      const W = 256, c = document.createElement('canvas'); c.width = c.height = W; const g = c.getContext('2d', { willReadFrequently: true }); g.drawImage(img, 0, 0, W, W);
       const D = g.getImageData(0, 0, W, W).data, fy = mat.map.flipY;
       return (u, v) => { const x = Math.min(W - 1, Math.max(0, Math.floor((u - Math.floor(u)) * W))), y0 = v - Math.floor(v), y = Math.min(W - 1, Math.max(0, Math.floor((fy ? 1 - y0 : y0) * W))), o = (y * W + x) * 4; return [D[o], D[o + 1], D[o + 2]]; };
     } catch (e) { return null; }
@@ -490,7 +492,7 @@
     try {
       const Wi = img.width, Hi = img.height, N = Math.max(16, Math.min(96, Math.round(0.028 * Wi))), fy = mat.map.flipY;
       const cx = uv[0] * Wi, cy = (fy ? 1 - uv[1] : uv[1]) * Hi, c = document.createElement('canvas'); c.width = c.height = N;
-      const g = c.getContext('2d'); g.drawImage(img, cx - N / 2, cy - N / 2, N, N, 0, 0, N, N);
+      const g = c.getContext('2d', { willReadFrequently: true }); g.drawImage(img, cx - N / 2, cy - N / 2, N, N, 0, 0, N, N);
       const D = g.getImageData(0, 0, N, N).data, lum = (x, y) => { const o = (y * N + x) * 4; return D[o] * 0.3 + D[o + 1] * 0.59 + D[o + 2] * 0.11; };
       // the pupil: the darkest 3x3 near the middle
       let bx = N >> 1, by = N >> 1, bl = 1e9;
