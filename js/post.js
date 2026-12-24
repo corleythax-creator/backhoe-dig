@@ -423,7 +423,9 @@ function bnWarm(L){if(!bnOn||!bnRT||!renderer.compileAsync)return;const B=L.filt
 function bnMake(){if(bnRT)return;const f=renderer.extensions.has('EXT_color_buffer_float');bnRT=new THREE.WebGLRenderTarget(4,4,{type:f?THREE.FloatType:THREE.UnsignedByteType});bnBuf=f?new Float32Array(64):new Uint8Array(64)}
 // (and all it draws, with the loading's first shader pass, main.js warmAllTick: left to the first probe they were built there and then)
 function bnWarmAll(){if(!bnOn)return;bnMake();bnLayers();const L=[];scene.traverse(o=>{if(o.isMesh&&o.layers.test(bnCam.layers))L.push(o)});bnWarm(L)}
-function bnProbe(){const now=performance.now();if(bnBusy||bnWait||now<bnNext||renderer.xr.isPresenting)return;bnNext=now+1500;
+// (never while a Graphics change is getting ready: Medium has no probe, so the first change to High drew the island and the lake with two shaders
+// nothing had asked for, in the one second's rest before the first frame, and the owner's PC stood still 8.8 s, v690 row 1138. gfxHold asks for them now)
+function bnProbe(){const now=performance.now();if(bnBusy||bnWait||now<bnNext||renderer.xr.isPresenting||gfxHold.dark||!LOADP.done&&shBld())return;bnNext=now+1500;
   bnMake();
   bnLayers();const c=sun.target.position;bnCam.position.set(c.x,c.y+70,c.z);bnCam.lookAt(c.x,c.y,c.z);bnCam.updateMatrixWorld();
   const rt=renderer.getRenderTarget(),au=renderer.shadowMap.autoUpdate,bg=scene.background;
