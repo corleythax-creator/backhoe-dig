@@ -1141,9 +1141,9 @@ function tfDoorRoom(R,E,wantC,room){let sIn=0,sCome=0,cIn=0;const ps=[],cap=TU.t
 function tfHid(x,z,r){if(!tfSeen(x,z,r))return true;const c=camera.position,y=baseHeight(x,z);return typeof gunLos==='function'&&!gunLos(c.x,c.y,c.z,x,y+1.4,z)&&Math.hypot(x-c.x,z-c.z)>5}
 const tfOwn=id=>tf.people.find(q=>q.body===id&&!q.tw);
 function tfDue(R){const id=typeof lifeDue==='function'?lifeDue(R):null,q=id&&tfOwn(id);
-  return q&&(q.uh||q.wn||q.reg||q.cop||q.dead||q.hurt||q.hit||typeof TALK==='object'&&TALK.with===q||tfSeen(q.x,q.z,2)&&Math.hypot(q.x-camera.position.x,q.z-camera.position.z)<90)?null:id}
+  return q&&(q.uh||q.reg||q.cop||q.dead||q.hurt||q.hit||typeof TALK==='object'&&TALK.with===q||!tfHid(q.x,q.z,2)&&Math.hypot(q.x-camera.position.x,q.z-camera.position.z)<90)?null:id}
 // (they were out walking: gone from there; at the wheel, at a table or at the bus stop: that was somebody else)
-function tfFrom(id){const q=tfOwn(id);if(q){if(rtFree(q))tfDrop(q);else tfOther(q)}}
+function tfFrom(id){const q=tfOwn(id);if(q){if(q.wn)wnGone(q);else if(rtFree(q))tfDrop(q);else tfOther(q)}}
 function tfCall(R,E,sp){const w=E.w;const as=sp.staff?tfDue(R):null;
   for(const q of tf.people)if(!(as?q.body!==as||q.tw:sp.staff&&(rtYoung(q.body)||TOWN_REGS.some(G=>G.look===q.body)))&&q.w===w&&!q.room&&!q.go&&!q.goTo&&!q.car&&!q.drv&&!q.cop&&!q.inside&&!q.path&&!q.dead&&!q.hurt&&!q.ord&&!q.off&&!(q.flee>0)&&(E.s-q.s)*q.dir>3&&(E.s-q.s)*q.dir<40){tfHold(q,R,E,sp);return true}
   const cx=camera.position.x,cz=camera.position.z;
