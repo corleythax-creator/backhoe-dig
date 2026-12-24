@@ -1,7 +1,7 @@
 // Corley's Island build-time tracking, read as data by build.html and the master dashboard. Add a version entry when one ships.
 window.EFFORT = {
  "project": "Corley's Island",
- "updated": "2026-12-24T07:58:00Z",
+ "updated": "2026-12-24T08:44:00Z",
  "rateUsd": 100,
  "method": {
   "dh": "Developer hours without AI: what one experienced three.js developer would need to build each version's features by hand, judged feature by feature.",
@@ -342,9 +342,9 @@ window.EFFORT = {
   },
   {
    "d": "2026-12-24",
-   "dh": 15,
-   "act": 1.5,
-   "versions": 4
+   "dh": 19,
+   "act": 2,
+   "versions": 5
   }
  ],
  "extra": [
@@ -6573,6 +6573,15 @@ window.EFFORT = {
    "tris": 6921516,
    "chars": 3962671,
    "what": "On Main Street the game no longer sends the graphics card lists of places and poses it already has (60% fewer a frame), sorts the trees only when they need it while the haze changes, and throws away a third less memory each frame. The picture is the same"
+  },
+  {
+   "v": 692,
+   "asked": "2026-12-24T02:32:00-06:00",
+   "live": "2026-12-24T02:44:42-06:00",
+   "dh": 4,
+   "tris": 6994744,
+   "chars": 3963918,
+   "what": "Changing Graphics to High asks for the bounced light shaders ahead of time, and nothing is drawn behind the held picture while a shader is being made"
   }
  ]
 };
