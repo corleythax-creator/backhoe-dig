@@ -933,6 +933,8 @@ function loadMem(){try{const seen=new Set(),big=[];let raw=0,cmp=0,n=0;
     const c=!!t.isCompressedTexture,b=w*h*(c?1:4)*(c?(t.mipmaps&&t.mipmaps.length>1?1.33:1):(t.generateMipmaps?1.33:1));n++;if(c)cmp+=b;else{raw+=b;let q=o,src='';while(q&&!src){src=q.userData&&q.userData.pfSrc||'';q=q.parent}big.push([Math.round(b/1048576),w+'×'+h,(src?src+'.js:':'')+(m.name||o.name||m.type)+'.'+k])}}});
   const v=new THREE.Vector2();renderer.getDrawingBufferSize(v);
   return {pictures:n,packedMB:Math.round(cmp/1048576),plainMB:Math.round(raw/1048576),biggest:big.sort((a,b)=>b[0]-a[0]).slice(0,6),screenMB:Math.round(v.x*v.y*(8*4+8+8+4*5)/1048576),px:v.x+'×'+v.y,meshes:renderer.info.memory.geometries,cardPictures:renderer.info.memory.textures}}catch(e){return null}}
+// what the graphics card holds for the game, MB (core.js gpuMem)
+function loadCard(){const m=gpuMem(),r=x=>Math.round(x/1048576);return {pictures:r(m.textures),meshes:r(m.geometry),targets:r(m.targets),screen:r(m.screen)}}
 // the page's own arrival, ms since the reload: the old page let go, sw.js woken, the page asked for and here, and the last of its first scripts here
 function loadNav(){try{const n=performance.getEntriesByType('navigation')[0],core=(PF_BOOT.tl.find(r=>r[0]==='Graphics context made')||[])[1]||0,o={type:n.type};
   for(const k of ['unloadEventStart','unloadEventEnd','workerStart','fetchStart','requestStart','responseStart','responseEnd','domInteractive'])o[k]=Math.round(n[k]);
@@ -945,14 +947,14 @@ function loadReportTick(){if(!LOADP.done||loadRep===2)return;const at=performanc
   try{const E=window.EFFORT,v=E&&E.versions?+E.versions[E.versions.length-1].v||0:0,gl=renderer.getContext();
     const d={at:loadRep===2?300:60,cover:Math.round(PF_BOOT.done),steps:PF_BOOT.steps,shWait:Math.round(shBusy.max),cold:!!LOADP.cold,sum:repHud.sum||'',programs:renderer.info.programs.length,
       parallel:!!gl.getExtension('KHR_parallel_shader_compile'),long:PF_BOOT.long.filter(l=>l[1]>=200).slice(0,200).map(l=>[Math.round(l[0]),Math.round(l[1])]),
-      tl:PF_BOOT.tl.filter(r=>r[2]>=200||/Far world|Near world|Shader pass|Slow frame|Street|Lamps|Resolution|JS memory|Graphics context|Sky shaders|Town (kind|near|all)|Shaders being/.test(r[0])).slice(0,400),
+      tl:PF_BOOT.tl.filter(r=>r[2]>=200||/Far world|Near world|Shader pass|Slow frame|Street|Lamps|Resolution|JS memory|Graphics context|Sky shaders|Town (kind|near|all)|Shaders being|Graphics memory/.test(r[0])).slice(0,400),
       // (how much picture memory the game asks of the graphics card, v492: every texture in the scene, packed ones at a
       // byte a pixel, the rest at four, a third more with mipmaps, and the six biggest; and the off-screen pictures)
-      mem:loadMem(),
+      mem:loadMem(),card:loadCard(),
       // (when the page itself came, v665 row 1013: the first script ran 11.5 s after a reload, 0.9 s as a rule, and nothing said why)
-      nav:loadNav(),sh:shLogRep(),
+      nav:loadNav(),origin:Math.round(performance.timeOrigin),sh:shLogRep(),
       // (what the browser says held each freeze over 0.3 s: prof.js's long animation frames, script and function)
-      loaf:typeof PF==='object'?PF.loaf.filter(l=>l.ms>=300).slice(0,150).map(l=>[Math.round(l.t),Math.round(l.ms),l.sc.join(' · ').slice(0,240)]):[]};
+      loaf:typeof PF==='object'?PF.loaf.filter(l=>l.ms>=300).slice(0,150).map(l=>[Math.round(l.t),Math.round(l.ms),l.sc.join(' · ').slice(0,240)].concat(l.ms>=1000&&l.t>PF_BOOT.done?[gpuMem.upNear(l.t,l.ms)]:[])):[]};
     const dev=`${typeof gpuName==='function'?gpuName():''} · ${renderer.domElement.width}×${renderer.domElement.height} px · Graphics ${typeof gfxName==='function'?gfxName():''} · ${navigator.platform||''}`;
     syncRpc('island_tour_put',{p_v:v,p_device:dev,p_gfx:typeof gfxKey!=='undefined'?gfxKey:'',p_kind:'load',p_fps:null,p_data:d}).then(()=>{repHud.st='sent'},()=>{repHud.st='fail'})}catch(e){repHud.st='fail'}}
 // the report's readout (owner, Nov 19: he wants to see it go): across the top for 5 minutes after the cover lifts, the

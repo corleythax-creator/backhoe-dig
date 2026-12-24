@@ -538,13 +538,13 @@ function tfUhBoot(){const F=tf.F;if(!tfUhOn()||F.uhBoot||!tf.chars||!tf.chars.le
   // showed no gain, the wait moving to whatever shader was asked for last, for 64 MB more pictures; taken out in v641)
   const U=F.uh||(F.uh={free:[],res:[],busy:0});if(U.busy)return;F.uhBoot=1;tfUhLoad(tf.chars[0].id,()=>{F.uhBoot=2})}
 function tfUhUse(id){const U=tf.F.uh,i=U.res.indexOf(id);if(i>=0)U.res.splice(i,1);U.res.push(id)}
-function tfUhLoad(body,done){const F=tf.F,U=F.uh,id='island_'+body,fin=()=>{if(done)done()};U.busy=1;tfUhUse(id);
+function tfUhLoad(body,done){const F=tf.F,U=F.uh,id='island_'+body,fin=()=>{if(done)done()};U.busy=1;tfUhUse(id);const t0=performance.now();
   F.f.hero(id,{ultra:true,autoLod:false,castShadow:!!gfxCur.pbr,receiveShadow:true}).then(h=>{U.busy=0;if(!h.ultra){h.dispose();fin();return}
     if(window.HumanForgeFace)try{HumanForgeFace.rig(THREE,h)}catch(e){console.warn('townsfolk face:',e)}
     h.object.traverse(o=>{if(o.isMesh){const M=o.material;if(o.geometry.attributes.hfCloth){tfTopMark(o.geometry,h.type.height||1.75);h._tfTop=M.userData.tfTop={value:new THREE.Vector3(0,0,0)}}M.userData.tfTall=h.type.height||1.75;M.envMap=skyEnv;M.envMapIntensity=0.5;tfSkinLook(M,body);o.castShadow=!!gfxCur.pbr}});h.object.visible=false;
     // (only their ultra level is ever drawn: the others off, or their shaders and pictures are made for nothing)
     for(const k of ['hi','md','lo']){const m=h.object.getObjectByName('body_'+k);if(m)m.removeFromParent()}
-    scene.add(h.object);(U.types||(U.types={}))[id]=h.type;
+    scene.add(h.object);(U.types||(U.types={}))[id]=h.type;pfMark('Close-up made '+id,t0,'');
     U.busy=1;return gpuWarm(h.object).then(()=>{U.busy=0;tfUhPool(h);fin()})})
     .catch(e=>{U.busy=0;fin();console.warn('townsfolk ultra:',id,e)})}
 function tfUhFree(p){const h=p.uh;p.uh=null;h.object.visible=false;tfUhHold(null,h);tfUhReach(null,h);tfUhPool(h)}
