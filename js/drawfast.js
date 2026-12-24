@@ -1,7 +1,7 @@
 // Corley's Island: the same picture with less said to the graphics card. On Main Street the frame waits on the game's
 // own code, and two thirds of that is three.js handing each material its numbers and pictures (Dec 22: 310 changes of
 // material a frame, about 9,800 numbers looked at, 6,000 calls, most of them saying again what the card already knew).
-// Three savings, none of which changes what is drawn (Tuning drawFast 0 turns them all off):
+// Four savings, none of which changes what is drawn (Tuning drawFast 0 turns them all off):
 //  - the numbers every material shares (the haze's ring, the street lamps, the sun's shadow matrix...) are read once a
 //    drawing and sent to a shader only when they differ from what that shader was last sent. three.js sends every list
 //    of numbers again at each change of material;
@@ -9,6 +9,10 @@
 //    places of their own on the card, past the 16 three.js hands out in turn, so they are not put back each time;
 //  - see-through two-sided things (glass, signs) are drawn in two passes, back faces then front, and three.js worked out
 //    which shader each pass needs from nothing, every time. Here each pass's shader is remembered.
+//  - (Dec 24) a mesh's lists (where each copy stands, a townsperson's pose) are sent only when they differ from what was
+//    last sent: of the 230 sent every frame on Main Street 130 were the same again, five or six for each kind of
+//    townsperson in view. And a list with nothing in it sends nothing: three.js asks for 0 numbers, which WebGL takes to
+//    mean all the rest of it (150 KB each time for the empty tree lists). Tuning sameSkip 0 sends them all.
 // It works through three.js r186's own renderer objects (uniform lists and texture units): check it again when three.js
 // is upgraded (dfOk stays false and three's own way is used if they are not where they are expected).
 // Game scripts share one global scope and load in index.html order; see CLAUDE.md.
@@ -104,3 +108,25 @@ THREE.Material.prototype.onBeforeRender=function(){if(this.transparent===true&&t
         if(!hit||p.currentProgram!==e.p)force=i===0;
         e.p=p.currentProgram;e.l=p.uniformsList;e.ver=m.version;e.lv=p.lightsStateVersion;e.un=p.uniforms}}
     finally{m.side=THREE.DoubleSide;m.forceSinglePass=false}}}
+// ---------- lists sent again unchanged ----------
+// one record a buffer: the last piece sent to it and a copy. A list that keeps changing is let by for a while rather than
+// compared and copied each time; anything over 64 KB always is
+const DF_S={recs:new WeakMap(),skip:0,sent:0,max:65536};
+{const gl=renderer.getContext(),AB=gl.ARRAY_BUFFER,sub=gl.bufferSubData,data=gl.bufferData;
+  gl.bufferData=function(t){if(t===AB){const b=gpuMem.ab();if(b)DF_S.recs.delete(b)}return data.apply(gl,arguments)};
+  gl.bufferSubData=function(t,off,a,from,len){const S=DF_S;
+    if(t!==AB||from===undefined&&arguments.length>3||!ArrayBuffer.isView(a)||typeof TU!=='undefined'&&(TU.sameSkip??1)<=0){
+      if(t===AB){const b=gpuMem.ab();if(b)S.recs.delete(b)}return sub.apply(gl,arguments)}
+    if(len===0&&arguments.length===5)return;
+    const b=gpuMem.ab(),u=a.BYTES_PER_ELEMENT,f=from||0,bytes=(len||a.length-f)*u,p=a.byteOffset+f*u;
+    if(!b||bytes>S.max||(bytes|p)&3){if(b)S.recs.delete(b);S.sent++;return sub.apply(gl,arguments)}
+    let r=S.recs.get(b);if(r===undefined)S.recs.set(b,r={src:null,v:null,c:null,off:-1,p:-1,n:0,miss:0,rest:0});
+    if(r.rest>0){r.rest--;r.off=-1;S.sent++;return sub.apply(gl,arguments)}
+    const n=bytes>>2;if(r.src!==a.buffer){r.src=a.buffer;r.v=new Int32Array(a.buffer,0,a.buffer.byteLength>>2);r.off=-1}
+    const v=r.v,q=p>>2;
+    if(r.off===off&&r.n===n){const c=r.c;let i=0;while(i<n&&c[i]===v[q+i])i++;
+      if(i===n){r.miss=0;S.skip++;return}
+      if(++r.miss>=8){r.miss=0;r.rest=40;r.off=-1;S.sent++;return sub.apply(gl,arguments)}
+      for(;i<n;i++)c[i]=v[q+i]}
+    else{if(r.c===null||r.c.length<n)r.c=new Int32Array(n);const c=r.c;for(let i=0;i<n;i++)c[i]=v[q+i];r.off=off;r.n=n}
+    S.sent++;return sub.apply(gl,arguments)}}

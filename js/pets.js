@@ -13,10 +13,15 @@ const PET_CATS=[{id:'cat_tuxedo_01',n:'Milo'},{id:'maine_coon_brown_tabby_01',n:
 // what a cat does standing still: [clip, weight, shortest and longest seconds]
 const PET_REST=[['idle',3,4,9],['sit',4,8,20],['groom',3,7,14],['graze',2,5,8],['stretch',1,5,5],['lie',2,10,25],['loaf',2,12,30],['lounge',2,12,30],['curl',1,12,25],['sleep',1,25,60]];
 const pets={zoo:null,st:0,cats:[]};
+// the solids by the bar, looked up again every second or when one is added or taken (all 4,000 were read at every half metre
+// of every walk a cat thought of)
+const petSol={L:[],n:-1,t:0};
+function petSolids(){const P=petSol,H=PET_HOME,now=performance.now();if(P.n!==SOLIDS.length||now-P.t>1000){P.n=SOLIDS.length;P.t=now;
+    P.L=SOLIDS.filter(s=>Math.abs(s.x-H.x)<s.hx+H.hx+H.out+5&&Math.abs(s.z-H.z)<s.hz+H.hz+H.out+5)}return P.L}
 // is x, z a place a cat can be: in the ring round the bar, off the water, out of every solid, on ground or a low floor
 function petOk(x,z){const H=PET_HOME,dx=Math.abs(x-H.x)-H.hx,dz=Math.abs(z-H.z)-H.hz;if(Math.max(dx,dz)>H.out||(dx<0.6&&dz<0.6))return false;
   const y=surfAt(x,z);if(y<WATER+0.25||y-baseHeight(x,z)>0.5)return false;
-  for(const s of SOLIDS)if(Math.abs(s.x-x)<s.hx+0.4&&Math.abs(s.z-z)<s.hz+0.4&&solidOut(s,x,z,0.3))return false;return true}
+  for(const s of petSolids())if(Math.abs(s.x-x)<s.hx+0.4&&Math.abs(s.z-z)<s.hz+0.4&&solidOut(s,x,z,0.3))return false;return true}
 // a straight walk from a to b a cat can make: every half metre of it a place it can be, with no step over 10 in
 function petWay(ax,az,bx,bz){const n=Math.max(1,Math.ceil(Math.hypot(bx-ax,bz-az)/0.5));let y0=surfAt(ax,az);
   for(let i=1;i<=n;i++){const x=ax+(bx-ax)*i/n,z=az+(bz-az)*i/n;if(!petOk(x,z))return false;const y=surfAt(x,z);if(Math.abs(y-y0)>0.25)return false;y0=y}return true}

@@ -217,7 +217,9 @@ function keepBuild(){digKeep.fill(0);const m=0.6;
     for(let j=j0;j<=j1;j++)for(let i=i0;i<=i1;i++)if(Math.hypot(gX(i)-x,gZ(j)-z)<=R)digKeep[j*V+i]=1}
   keepSig=solidSig()}
 function solidSig(){let a=0;for(const s of SOLIDS)a+=s.x*1.3+s.z*0.7+(s.hx||s.lx||0);return SOLIDS.length+':'+a.toFixed(2)}
-function keepCheck(){if(solidSig()!==keepSig)keepBuild()}
+// (four times a second, or at once when one is added or taken: every solid was read every frame)
+let keepT=0,keepN=-1;
+function keepCheck(){const now=performance.now();if(SOLIDS.length===keepN&&now-keepT<250)return;keepT=now;keepN=SOLIDS.length;if(solidSig()!==keepSig)keepBuild()}
 
 // ---------- trees on dug ground fall ----------
 // once the ground round a trunk is dug out more than about 16 in, the tree tips over towards the hole and lies where it

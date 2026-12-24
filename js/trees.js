@@ -355,7 +355,9 @@ function treeEntry(t,x,z,yaw,s,c,sy){const w=hash(x*1.3+0.7,z*2.1+0.3),w2=hash(z
 // so it can turn a little before the next sort, which comes when it has turned about 10 degrees. In a headset, which
 // looks every way, they all draw. The shadows come from the hulls (shadowproxy.js), so they stay
 const treeFr=new THREE.Frustum(),treeFrM=new THREE.Matrix4(),treeSph=new THREE.Sphere(),treeLodF=new THREE.Vector3(),treeCamF=new THREE.Vector3(),TREE_CULL=0.27;
-let treeLodV=0,treeLodFog=0;
+// (Dec 24: the haze's far edge creeps the whole time the weather or the hour is changing it, and each step of it sorted and
+// sent every tree again, every frame. They are drawn 30 m past that edge, so it may move this many metres first)
+const TREE_FOG=12;let treeLodV=0,treeLodFog=0;
 // every frame: the breeze, and when the camera has moved a few metres or turned, which trees are drawn and which get the
 // full model
 function treesTick(dt){const sw=TU.treeSway===undefined?1:TU.treeSway;
@@ -364,7 +366,7 @@ function treesTick(dt){const sw=TU.treeSway===undefined?1:TU.treeSway;
   treeWindU.value+=dt*(0.6+0.4*Math.min(2,sw))*(0.8+0.2*treeGustU.value);treeSwayU.value=sw;treeGlowU.value=TU.treeGlow;
   treeSunV.value.copy(SUN_DIR).transformDirection(camera.matrixWorldInverse);
   const cx=camera.position.x,cz=camera.position.z,cull=!vrOn(),fv=cull?camera.fov*camera.aspect:0;camera.getWorldDirection(treeCamF);
-  if(!treeLodDirty&&Math.hypot(cx-treeLodX,cz-treeLodZ)<Math.max(4,treeNearR*0.06)&&(!cull||treeCamF.dot(treeLodF)>0.985)&&fv===treeLodV&&scene.fog.far===treeLodFog)return;
+  if(!treeLodDirty&&Math.hypot(cx-treeLodX,cz-treeLodZ)<Math.max(4,treeNearR*0.06)&&(!cull||treeCamF.dot(treeLodF)>0.985)&&fv===treeLodV&&Math.abs(scene.fog.far-treeLodFog)<TREE_FOG)return;
   treeLodDirty=false;treeLodX=cx;treeLodZ=cz;treeLodF.copy(treeCamF);treeLodV=fv;treeLodFog=scene.fog.far;const R2=treeNearR*treeNearR,FR=treeFarR(),F2=FR*FR,mk=TU.treeMidK==null?0.45:TU.treeMidK,M2=R2*mk*mk;
   // past the haze's far edge a tree is all haze colour: not drawn (its shadow hull stays)
   const H2=(scene.fog.far+30)*(scene.fog.far+30);

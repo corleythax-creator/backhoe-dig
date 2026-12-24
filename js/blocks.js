@@ -86,6 +86,12 @@ function blkHit(x,y,z){for(const b of blocks)if(Math.abs(x-b.x)<b.w/2&&Math.abs(
 function blkCircleD(o,lz,b){const cx=o.x+Math.sin(o.yaw)*lz,cz=o.z+Math.cos(o.yaw)*lz,hx=b.w/2,hz=b.d/2;
   return Math.hypot(cx-Math.max(b.x-hx,Math.min(b.x+hx,cx)),cz-Math.max(b.z-hz,Math.min(b.z+hz,cz)))}
 const blkNear=new WeakMap();
+// every solid's place and reach as plain numbers, x, z, reach, foot (Dec 24): read off the 4,000 things themselves, of a
+// dozen shapes, each number was a small thing to throw away, a tenth of all a frame in town throws away. Read again once
+// a quarter second or when one is added or taken, for everyone who asks (blkPush, walker.js wkSolidsNear)
+const solT={A:new Float64Array(0),n:-1,t:0};
+function solTable(now){const T=solT,n=SOLIDS.length;if(T.n===n&&now-T.t<=250&&now>=T.t)return T.A;T.n=n;T.t=now;if(T.A.length<n*4)T.A=new Float64Array(n*4+400);const A=T.A;
+  for(let i=0,k=0;i<n;i++){const s=SOLIDS[i];A[k++]=s.x;A[k++]=s.z;A[k++]=s.sn!==undefined?Math.hypot(s.lx,s.lz):Math.max(s.hx,s.hz)*1.42;A[k++]=s.foot?1:0}return A}
 function blkPush(o,lzs,r,over,P){let hit=false,ov=false,px0=o.x,pz0=o.z,lzS=0,lzN=0;const up=(over||0)*TU.overH,climb=Math.max(BLK_CLIMB,up);o.crStep=climb;
   // the islands' buildings and the things placed in the map editor; the ones nowhere near (beyond the machine's reach
   // plus the solid's own) are skipped first: there are a few thousand and this runs for every machine every frame
@@ -94,7 +100,7 @@ function blkPush(o,lzs,r,over,P){let hit=false,ov=false,px0=o.x,pz0=o.z,lzS=0,lz
   // or taken: six parked machines each read all 4,000 every frame, 1.8 ms at the harbor, v461's Profiler)
   let N=blkNear.get(o);const now=performance.now();
   if(!N||N.n!==SOLIDS.length||N.R<R||now-N.t>250||Math.abs(o.x-N.x)>4||Math.abs(o.z-N.z)>4){if(!N)blkNear.set(o,N={L:[],W:[]});N.n=SOLIDS.length;N.R=R;N.t=now;N.x=o.x;N.z=o.z;N.L.length=0;N.W.length=0;
-    for(const s of SOLIDS){if(s.foot)continue;const e=R+10+(s.sn!==undefined?Math.hypot(s.lx,s.lz):Math.max(s.hx,s.hz)*1.42);if(Math.abs(o.x-s.x)>e||Math.abs(o.z-s.z)>e)continue;N.L.push(s)}
+    const A=solTable(now),ox=o.x,oz=o.z;for(let i=0,k=0,n=SOLIDS.length;i<n;i++,k+=4){const e=R+10+A[k+2];if(A[k+3]===1||Math.abs(ox-A[k])>e||Math.abs(oz-A[k+1])>e)continue;N.L.push(SOLIDS[i])}
     // and the raised floors near (walk pads: porches, slabs, steps, decks of things), as turned boxes
     const seen=new Set(),e=R+10;for(let a=Math.floor((o.x-e)/WP_C);a<=Math.floor((o.x+e)/WP_C);a++)for(let b=Math.floor((o.z-e)/WP_C);b<=Math.floor((o.z+e)/WP_C);b++){const L=WP_G.get(wpKey(a,b));
       if(L)for(const q of L){if(q.up||seen.has(q))continue;seen.add(q);N.W.push({p:q,x:q.x,z:q.z,lx:q.hx,lz:q.hz,cs:q.c,sn:q.s,hx:Math.abs(q.c)*q.hx+Math.abs(q.s)*q.hz,hz:Math.abs(q.s)*q.hx+Math.abs(q.c)*q.hz})}}}
