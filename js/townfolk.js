@@ -134,7 +134,8 @@ function tfHiLater(){if(tf.hiT||tf.load!==2||!tf.M||!tfHiWant()||Object.values(t
   fetch('models/peds/folk_hi.bin').then(r=>{if(!r.ok)throw new Error('folk_hi.bin');return r.arrayBuffer()}).then(b=>{for(const c of tf.chars){const B=tf.M[c.id];if(!B||B.lo)continue;
     const lo={m:B.m,walk:B.walk,n:0,cap:B.cap,tex:B.tex,texing:B.texing};Object.assign(B,tfMeshOne(c,b,'hi','models/peds/folk/',B.cap),{texing:0,lo})}tfGfx(tf.q)})
     .catch(e=>{tf.hiT=0;console.warn('townsfolk hi:',e)})}
-// each character's mesh (folk_hi.bin near you on Medium and Work graphics, folk_lo.bin on Low and past gfxCur.folkHi) and texture (folk/<id>.webp, folk_lo/), loaded
+// each character's mesh (folk_hi.bin near you on Medium and Work graphics, folk_lo.bin on Low and past gfxCur.folkHi)
+// and texture (folk/<id>.webp, folk_lo/), loaded
 // when someone first wears that look. Where Human Forge draws the people (gfxCur.forge), these meshes only stand in
 // until a character's crowd is built (or if it fails), so the light ones do: 4 MB less to fetch at the start
 function tfLoad(){if(tf.load)return;tf.load=1;const B='models/peds/',lod=tfHiWant()?'hi':'lo',j=u=>fetch(B+u).then(r=>{if(!r.ok)throw new Error(u);return r});
