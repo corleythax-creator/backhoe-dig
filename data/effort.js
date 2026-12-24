@@ -1,7 +1,7 @@
 // Corley's Island build-time tracking, read as data by build.html and the master dashboard. Add a version entry when one ships.
 window.EFFORT = {
  "project": "Corley's Island",
- "updated": "2026-12-24T01:43:00Z",
+ "updated": "2026-12-24T01:49:00Z",
  "rateUsd": 100,
  "method": {
   "dh": "Developer hours without AI: what one experienced three.js developer would need to build each version's features by hand, judged feature by feature.",
@@ -336,9 +336,9 @@ window.EFFORT = {
   },
   {
    "d": "2026-12-23",
-   "dh": 19,
+   "dh": 22,
    "act": 2,
-   "versions": 4
+   "versions": 5
   }
  ],
  "extra": [
@@ -6459,6 +6459,15 @@ window.EFFORT = {
    "tris": 7113453,
    "chars": 3944002,
    "what": "Making a townsperson's close-up face reads its picture from memory, so it no longer waits for whatever the graphics card is doing (an 11 s freeze after one reload). The memory figure counts packed pictures at their true size. Load reports say what was sent to the card before a freeze."
+  },
+  {
+   "v": 680,
+   "asked": "2026-12-23T19:32:00-06:00",
+   "live": "2026-12-23T19:49:59-06:00",
+   "dh": 3,
+   "tris": 6953980,
+   "chars": 3946301,
+   "what": "When a shop opens near you, the person who works there walks in and takes the counter, never a passer-by or a teenager; shopkeepers stay off the ice in their shop's hours; no error from a shop bell before the sound starts"
   }
  ]
 };
