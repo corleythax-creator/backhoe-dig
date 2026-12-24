@@ -299,7 +299,7 @@ function mainIn(x,z,lim){return Math.abs(x)<=430-lim&&(z<0?z<=mainRimN(x)-lim&&z
 // metres along a deck and out from its centreline
 function deckLocal(b,x,z){const dx=x-b.x0,dz=z-b.z0;return [dx*b.ux+dz*b.uz,dz*b.ux-dx*b.uz]}
 // the deck height at x,z, or -1e9 off every deck
-function deckAt(x,z){let y=-1e9;for(const b of BRIDGES){const [t,u]=deckLocal(b,x,z);if(t>=0&&t<=b.len&&Math.abs(u)<=b.hw+0.3){const h=b.y+(b.y1-b.y)*t/b.len;if(h>y)y=h}}return y}
+function deckAt(x,z){let y=-1e9;for(const b of BRIDGES){const dx=x-b.x0,dz=z-b.z0,t=dx*b.ux+dz*b.uz,u=dz*b.ux-dx*b.uz;if(t>=0&&t<=b.len&&Math.abs(u)<=b.hw+0.3){const h=b.y+(b.y1-b.y)*t/b.len;if(h>y)y=h}}return y}
 // ground a machine or the worker (walk: foot bridges too) can stand on, at least lim in from a cliff edge (side: from a
 // deck's railings): the mesa, the Family Island, Jessica's Island or a bridge deck
 // Corley's bank and beach, down to the water: the ground here and lim further out from the island's middle above the lake

@@ -130,7 +130,7 @@ function wkFloorAlong(ax,az,bx,bz,y){const n=Math.min(16,Math.max(1,Math.ceil(Ma
 const wkSolN={L:[],T:[],n:-1,t:0,x:1e9,z:1e9};
 function wkSolidsNear(){const N=wkSolN,now=performance.now();
   if(N.n!==SOLIDS.length||now-N.t>250||now<N.t||Math.abs(wk.x-N.x)>4||Math.abs(wk.z-N.z)>4){N.n=SOLIDS.length;N.t=now;N.x=wk.x;N.z=wk.z;N.L.length=0;
-    for(const s of SOLIDS){const e=WK_R+10+(s.sn!==undefined?Math.hypot(s.lx,s.lz):Math.max(s.hx,s.hz)*1.42);if(Math.abs(wk.x-s.x)>e||Math.abs(wk.z-s.z)>e)continue;N.L.push(s)}
+    const A=solTable(now),X=wk.x,Z=wk.z;for(let i=0,k=0,n=SOLIDS.length;i<n;i++,k+=4){const e=WK_R+10+A[k+2];if(Math.abs(X-A[k])>e||Math.abs(Z-A[k+1])>e)continue;N.L.push(SOLIDS[i])}
     treeTrunks(wk.x,wk.z,6,N.T)}
   return N.L}
 function wkPushBlocks(){let bump=false;

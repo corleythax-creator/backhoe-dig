@@ -1,6 +1,9 @@
 // Corley's Island: shared helpers, renderer, scene, sky, camera, lights and the flat-shaded material maker M().
 // Game scripts share one global scope and load in index.html order; see CLAUDE.md.
 const $=s=>document.querySelector(s);
+// distances (Dec 24): a frame in town asks Math.hypot some 28,000 times, and the browser's own makes a call out and three
+// small things to throw away each time. For two or three sides this is the square root itself, folded into the code that asks
+{const h0=Math.hypot;Math.hypot=function(a,b,c){const n=arguments.length;return n===2?Math.sqrt(a*a+b*b):n===3?Math.sqrt(a*a+b*b+c*c):h0.apply(Math,arguments)}}
 // the sound mixer (sound.js fills these in): declared here, first, so a check like snd&&snd.ready in a script that runs
 // before sound.js has arrived reads null instead of failing with "snd is not defined" on the loading screen
 let actx=null,snd=null;
@@ -88,7 +91,7 @@ const gpuMem=(function(){const gl=renderer.getContext(),tex=new Map(),buf=new Ma
     in2.length=inC.length=0;bA=bE=null;tot.tex=tot.buf=tot.rb=0;unit=gl.TEXTURE0;bRb=null;
   });
   const screen=()=>{const W=gl.drawingBufferWidth,H=gl.drawingBufferHeight,aa=gl.getContextAttributes()?.antialias;return W*H*(4+4+4+(aa?4*8:0))};
-  const api=()=>({textures:tot.tex,geometry:tot.buf,targets:tot.rb,screen:screen(),texCount:tex.size,bufCount:buf.size});api.hi=0;api.tex=tex;api.upNear=upNear;return api})();
+  const api=()=>({textures:tot.tex,geometry:tot.buf,targets:tot.rb,screen:screen(),texCount:tex.size,bufCount:buf.size});api.hi=0;api.tex=tex;api.ab=()=>bA;api.upNear=upNear;return api})();
 // phones (touch-first, short side 1000 CSS px or less) are held back by pixels, not triangles (speed test, Oct 17: 43 fps
 // at 1x scene load and still 39 at three times the triangles): cap them at 1.5x and give them cheaper shadows
 const PHONE=matchMedia('(pointer: coarse)').matches&&Math.min(screen.width,screen.height)<=1000;

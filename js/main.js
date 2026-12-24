@@ -512,12 +512,15 @@ function shOk(o,m,add){let s=shGate.ok.get(m);if(!s){if(!add)return false;shGate
 // Only the things that got a NEW shader are kept out of the picture (their layers off, for every camera and the
 // shadows) until it is ready. v443/v445 trusted the loading to have built both lamp sets for everything; the ground
 // and the water had not been, and the dawn switch built theirs in the frame: the 8 and 5.6 s freezes
+// what is shown and not yet passed with the material it has (item 171: a thing already passed is let by before anything else
+// is asked of it): all the scene's shown things are walked each frame, so this only looks and writes down
+const shNew=[];
+function shLook(o){if(o.visible===false)return;const m=o.material;if(m&&!(o.shM===m&&o.shS===shSig(o,m)))shNew.push(o);
+  const c=o.children;for(let i=0,n=c.length;i<n;i++)shLook(c[i])}
 function shGateTick(){const G=shGate;if(!LOADP.done||bench.on||vrOn()||TU.shGate===0)return;const t0=performance.now(),era=G.era;G.asked=0;
   // (what the loading built for the lamps as they are now is trusted)
   if(!G.seeded){G.seeded=true;scene.traverse(o=>{if(!o.material)return;for(const m of [].concat(o.material)){if(!m)continue;const pr=renderer.properties.get(m);if(pr&&pr.programs&&pr.programs.size&&!warmPendM(m))shOk(o,m,true)}});return}
-  const L=[],TX=new Set(),TH=[];scene.traverseVisible(o=>{const m1=o.material;if(!m1)return;
-    // (item 171: a thing already passed with this material is let by before anything else is asked of it)
-    if(o.shM===m1&&o.shS===shSig(o,m1))return;
+  const L=[],TX=new Set(),TH=[];shNew.length=0;shLook(scene);shNew.forEach(o=>{const m1=o.material;
     if(G.wait.has(o)||!(o.isMesh||o.isPoints||o.isLine||o.isSprite)||!o.layers.mask)return;
     if(!Array.isArray(m1)){const g=shSig(o,m1);if(m1.visible===false)return;if(shTex(o,m1,TX,TH))return;if(shOk(o,m1)){o.shM=m1;o.shS=g}else L.push(o);return}
     for(const m of m1)if(m&&shTex(o,m,TX,TH))return;
