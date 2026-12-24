@@ -4,6 +4,7 @@ Every version of Corley's Island, newest first, grouped by the day it went live 
 
 ## Thursday, December 24, 2026
 
+- **v691** (1:58 AM) On Main Street the game no longer sends the graphics card lists of places and poses it already has (60% fewer a frame), sorts the trees only when they need it while the haze changes, and throws away a third less memory each frame. The picture is the same
 - **v690** (1:35 AM) People and things that arrive while Graphics is changing rest before they are first shown; people near you on Medium are built one a frame after the change
 - **v689** (1:25 AM) Changing Graphics while the game loads no longer makes a second set of shaders; clouds wait for theirs; a town building that fails to download no longer holds the loading screen
 - **v688** (12:35 AM) Tree trunks stop you on foot, everywhere on the islands and in town; leaves right at the camera fade out instead of filling the view; the oaks' winter leaves are dry tan close by, not black
