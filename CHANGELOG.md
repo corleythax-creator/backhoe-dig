@@ -4,6 +4,7 @@ Every version of Corley's Island, newest first, grouped by the day it went live 
 
 ## Thursday, December 24, 2026
 
+- **v689** (1:25 AM) Changing Graphics while the game loads no longer makes a second set of shaders; clouds wait for theirs; a town building that fails to download no longer holds the loading screen
 - **v688** (12:35 AM) Tree trunks stop you on foot, everywhere on the islands and in town; leaves right at the camera fade out instead of filling the view; the oaks' winter leaves are dry tan close by, not black
 
 ## Wednesday, December 23, 2026
