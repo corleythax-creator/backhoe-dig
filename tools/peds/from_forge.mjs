@@ -34,6 +34,18 @@ function faceOf(P,I,h){const at=new Map(),id=[],up=[],find=x=>{while(up[x]!==x)x
   const n=new Map();for(let i=0;i<I.length;i+=3)if(P[I[i]*3+1]>h*0.87){const k=find(id[I[i]]);n.set(k,(n.get(k)||0)+1)}
   const top=[...n].sort((a,b)=>b[1]-a[1])[0][0],a=[],b=[];for(let i=0;i<I.length;i+=3)(find(id[I[i]])===top?a:b).push(I[i],I[i+1],I[i+2]);
   return [Uint32Array.from(a),Uint32Array.from(b)]}
+// smoother normals for a mesh cut down to few triangles: at each point, the average of the fullest mesh's (its 'hi'
+// level: Q, M) round it, nearer ones counting more, and only those that face much the same way (so a lapel or a pocket
+// keeps its edge). rad: how far to look (m), wide for cloth, whose big triangles showed one by one, small for the face
+function smoothN(P,N,Q,M,rad){const c=0.04,G=new Map(),key=(x,y,z)=>x*73856093^y*19349663^z*83492791,cell=v=>Math.floor(v/c),out=new Float32Array(N.length);
+  for(let i=0;i<Q.length/3;i++){const k=key(cell(Q[i*3]),cell(Q[i*3+1]),cell(Q[i*3+2]));if(!G.has(k))G.set(k,[]);G.get(k).push(i)}
+  for(let i=0;i<P.length/3;i++){const [x,y,z]=P.subarray(i*3,i*3+3),n=N.subarray(i*3,i*3+3),r=rad(i),R=Math.ceil(2*r/c),seen=new Set();let a=n[0]*0.02,b=n[1]*0.02,d=n[2]*0.02;
+    for(let u=-R;u<=R;u++)for(let v=-R;v<=R;v++)for(let w=-R;w<=R;w++){const k=key(cell(x)+u,cell(y)+v,cell(z)+w);if(seen.has(k))continue;seen.add(k);
+      for(const j of G.get(k)||[]){const q=((Q[j*3]-x)**2+(Q[j*3+1]-y)**2+(Q[j*3+2]-z)**2)/(r*r);if(q>4)continue;
+        const f=n[0]*M[j*3]+n[1]*M[j*3+1]+n[2]*M[j*3+2];if(f<0.3)continue;const g=Math.exp(-q)*(f-0.3);a+=M[j*3]*g;b+=M[j*3+1]*g;d+=M[j*3+2]*g}}
+    const l=Math.hypot(a,b,d)||1;out[i*3]=a/l;out[i*3+1]=b/l;out[i*3+2]=d/l}
+  return out}
+const all=a=>{const n=a.getCount(),k=a.getElementSize(),o=new Float32Array(n*k),e=[];for(let i=0;i<n;i++)o.set(a.getElement(i,e),i*k);return o};
 const chars=JSON.parse(fs.readFileSync(path.join(OUT,'peds.json'))).chars,res={v:1,chars:[]},bins={hi:[],lo:[]},len={hi:0,lo:0};
 for(const c of chars){
   const doc=await io.read(path.join(IN,`island_${c.id}.glb`)),R=doc.getRoot(),me=R.listMeshes().find(m=>/_md$/.test(m.getName())),pr=me.listPrimitives()[0],skin=R.listSkins()[0],J=skin.listJoints();
@@ -46,9 +58,11 @@ for(const c of chars){
   for(const [s,x] of [['l',1],['r',-1]]){aim('upperarm_'+s,'lowerarm_'+s,[x*Math.sin(7*Math.PI/180),-1,-0.02]);aim('lowerarm_'+s,'hand_'+s,[x*Math.sin(6*Math.PI/180),-1,-0.02+0.06])}
   const inv=skin.getInverseBindMatrices(),M=J.map((n,i)=>obj.get(n).matrixWorld.clone().multiply(new T.Matrix4().fromArray(inv.getElement(i,[])))),part=J.map(n=>partOf(n.getName()));
   const A=k=>pr.getAttribute(k),n=A('POSITION').getCount(),P=new Float32Array(n*3),N=new Float32Array(n*3),U=new Float32Array(n*2),S=new Uint8Array(n*3),v=new T.Vector3(),w=new T.Vector3(),m=new T.Matrix4();
+  const P0=all(A('POSITION')),I0=Uint32Array.from(pr.getIndices().getArray()),onFace=new Uint8Array(n);for(const i of faceOf(P0,I0,c.h)[0])onFace[i]=1;
+  const full=R.listMeshes().find(m=>/_hi$/.test(m.getName())).listPrimitives()[0],N0=smoothN(P0,all(A('NORMAL')),all(full.getAttribute('POSITION')),all(full.getAttribute('NORMAL')),i=>onFace[i]?0.006:0.03);
   for(let i=0;i<n;i++){const j=A('JOINTS_0').getElement(i,[]),g=A('WEIGHTS_0').getElement(i,[]),t=g[0]+g[1]+g[2]+g[3]||1,W=new Array(9).fill(0);m.elements.fill(0);
     for(let k=0;k<4;k++)if(g[k]){for(let e=0;e<16;e++)m.elements[e]+=M[j[k]].elements[e]*g[k]/t;W[part[j[k]]]+=g[k]/t}
-    v.fromArray(A('POSITION').getElement(i,[])).applyMatrix4(m).toArray(P,i*3);w.fromArray(A('NORMAL').getElement(i,[])).transformDirection(m).toArray(N,i*3);
+    v.fromArray(A('POSITION').getElement(i,[])).applyMatrix4(m).toArray(P,i*3);w.fromArray(N0,i*3).transformDirection(m).toArray(N,i*3);
     const uv=A('TEXCOORD_0').getElement(i,[]);U[i*2]=uv[0];U[i*2+1]=1-uv[1];
     const o=W.map((x,k)=>[x,k]).sort((a,b)=>b[0]-a[0]),two=o[1][0]>0.02;S[i*3]=o[0][1];S[i*3+1]=two?o[1][1]:o[0][1];S[i*3+2]=two?Math.round(255*o[1][0]/(o[0][0]+o[1][0])):0}
   const I=Uint32Array.from(pr.getIndices().getArray()),at=new Float32Array(n*5);for(let i=0;i<n;i++){at.set(N.subarray(i*3,i*3+3),i*5);at.set(U.subarray(i*2,i*2+2),i*5+3)}

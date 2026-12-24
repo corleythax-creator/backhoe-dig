@@ -34,7 +34,7 @@ const smkMat=new THREE.ShaderMaterial({uniforms:smkU,transparent:true,depthWrite
   vertexShader:`attribute float aS,aA,aC;uniform float uH;uniform vec2 uLamp;varying float vA,vC,vL;
     void main(){vec4 mv=modelViewMatrix*vec4(position,1.0);float d=-mv.z;vA=aA*clamp(1.6-d/300.0,0.0,1.0);vC=aC;vL=uLamp.x*(1.0-smoothstep(uLamp.y+3.0,uLamp.y+14.0,position.y));
       // (a breath a step or two from your eyes is thinned out: it hid the face you were looking at)
-      if(aS<0.6)vA*=0.25+0.75*smoothstep(1.0,4.0,d);
+      if(aS<0.6)vA*=0.6+0.4*smoothstep(1.0,4.0,d);
       gl_PointSize=aA>0.001?min(512.0,aS*uH/max(0.3,d)):0.0;gl_Position=projectionMatrix*mv;
       // (a small puff is drawn as if half a metre nearer: cut off where it met someone's coat, a breath left a hard-edged pale patch on it)
       if(aS<0.6){vec4 q=projectionMatrix*vec4(mv.xyz*max(0.2,1.0-0.5/max(0.5,d)),1.0);gl_Position.z=q.z/q.w*gl_Position.w;}}`,
@@ -47,7 +47,7 @@ smkGeo.setAttribute('aA',new THREE.BufferAttribute(smo.al,1).setUsage(THREE.Dyna
 smkGeo.setAttribute('aC',new THREE.BufferAttribute(smo.sh,1).setUsage(THREE.DynamicDrawUsage));
 const smkPts=new THREE.Points(smkGeo,smkMat);smkPts.frustumCulled=false;smkPts.renderOrder=3;smkPts.visible=false;scene.add(smkPts);
 // the kinds of puff: [size at birth, size at the end, life s, rise m/s, opacity, shade]
-const SMK_K={smoke:[0.5,4.8,14,0.9,0.8,0.62],flue:[0.35,2.4,5,1.1,0.75,0.95],steam:[0.45,2.8,5,1.2,0.65,0.97],breath:[0.05,0.34,1.3,-0.14,0.26,0.97],spray:[0.3,1.8,0.9,0.5,0.45,0.85]};
+const SMK_K={smoke:[0.5,4.8,14,0.9,0.8,0.62],flue:[0.35,2.4,5,1.1,0.75,0.95],steam:[0.45,2.8,5,1.2,0.65,0.97],breath:[0.05,0.34,1.3,-0.14,0.75,0.97],spray:[0.3,1.8,0.9,0.5,0.45,0.85]};
 function smkPuff(kind,x,y,z,vx,vz,k){if(smo.n>=SMK_N*(gfxKey==='low'?0.5:1))return;const K=SMK_K[kind],i=smo.n++,j=Math.random();
   smo.p[i*3]=x;smo.p[i*3+1]=y;smo.p[i*3+2]=z;smo.v[i*3]=vx||0;smo.v[i*3+1]=K[3]*(0.8+0.4*j);smo.v[i*3+2]=vz||0;smo.age[i]=0;smo.life[i]=K[2]*(0.75+0.5*j);
   smo.s0[i]=K[0];smo.s1[i]=K[1]*(0.8+0.4*Math.random());smo.a0[i]=K[4]*(k==null?1:k);smo.k[i]=K[5]+(Math.random()-0.5)*0.06}
@@ -86,8 +86,9 @@ function smkTick(dt){if(typeof bench==='object'&&bench.on)return;
         // (not indoors: a heated taproom showed everyone's breath, interiors.js rmRoomAt; a roof deck is outdoors)
         if(typeof rmRoomAt==='function'&&rmRoomAt(x,z,y-1.25))continue;
         // (out and a little down, as from a mouth and nose, and carried along by whoever is walking: rising straight up, or
-        // left hanging for them to walk into, it hid the face of anyone coming toward you)
-        const go=Math.min(spd,4)*0.9;for(let k=0;k<3;k++)smkPuff('breath',x+fx*0.16,y-0.03,z+fz*0.16,fx*(0.5+0.2*k+go)+wx*0.15,fz*(0.5+0.2*k+go)+wz*0.15,cold)}}
+        // left hanging for them to walk into, it hid the face of anyone coming toward you; it comes in slowly, smkTick's
+        // alpha below, so there is no white dot at the lips)
+        const go=Math.min(spd,4)*0.9;for(let k=0;k<3;k++)smkPuff('breath',x+fx*0.16,y-0.03,z+fz*0.16,fx*(0.35+0.15*k+go)+wx*0.15,fz*(0.35+0.15*k+go)+wz*0.15,cold)}}
     if(B.size>60)B.clear()}
   // move, grow, fade; dead ones swapped out
   for(let i=0;i<smo.n;i++){smo.age[i]+=dt;const t=smo.age[i]/smo.life[i];
@@ -95,7 +96,7 @@ function smkTick(dt){if(typeof bench==='object'&&bench.on)return;
         for(const A of [smo.age,smo.life,smo.s0,smo.s1,smo.a0,smo.k])A[i]=A[l]}i--;continue}
     const e=Math.min(1,dt*0.7);smo.v[i*3]+=(wx-smo.v[i*3])*e;smo.v[i*3+2]+=(wz-smo.v[i*3+2])*e;smo.v[i*3+1]*=1-Math.min(1,dt*0.25);
     for(let c=0;c<3;c++)smo.p[i*3+c]+=smo.v[i*3+c]*dt;
-    smo.sz[i]=smo.s0[i]+(smo.s1[i]-smo.s0[i])*Math.sqrt(t);smo.al[i]=smo.a0[i]*Math.min(1,t*8)*Math.pow(1-t,1.2);smo.sh[i]=smo.k[i]}
+    smo.sz[i]=smo.s0[i]+(smo.s1[i]-smo.s0[i])*Math.sqrt(t);smo.al[i]=smo.a0[i]*Math.min(1,t*(smo.s0[i]<0.1?4:8))*Math.pow(1-t,1.2);smo.sh[i]=smo.k[i]}
   smkPts.visible=smo.n>0;if(!smo.n)return;
   smkGeo.setDrawRange(0,smo.n);for(const k of ['position','aS','aA','aC']){const a=smkGeo.attributes[k];a.needsUpdate=true;a.clearUpdateRanges&&a.clearUpdateRanges();a.addUpdateRange&&a.addUpdateRange(0,smo.n*a.itemSize)}
   smkU.uLum.value=typeof DAY==='object'?0.08+0.92*DAY.lum:1;

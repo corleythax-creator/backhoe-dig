@@ -4,6 +4,7 @@ Every version of Corley's Island, newest first, grouped by the day it went live 
 
 ## Wednesday, December 23, 2026
 
+- **v683** (8:51 PM) The townsfolk's coats are shaded smoothly on Medium graphics instead of showing each triangle, and in the cold people's breath shows again, a soft puff below the chin
 - **v682** (8:39 PM) The guns and the player's body are drawn ahead once their shaders are ready, so the loading screen no longer stands still for up to 6 s waiting for them. The load report no longer calls a stand-still a shader rebuild, and the memory warning is 3,500 MB against the corrected count.
 - **v681** (7:59 PM) On Medium graphics the townsfolk near you are the detailed ones, also after switching down from High, and far ones keep their faces; snow footprints and tyre tracks no longer lie on plowed streets; breath goes out and down instead of over faces
 - **v680** (7:49 PM) When a shop opens near you, the person who works there walks in and takes the counter, never a passer-by or a teenager; shopkeepers stay off the ice in their shop's hours; no error from a shop bell before the sound starts
