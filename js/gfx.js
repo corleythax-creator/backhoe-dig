@@ -319,7 +319,7 @@ function ultraGuard(f){ultraLowN=0;if(ultraGuardOff)return;const from=gfxKey,to=
 // drawn behind the picture, and then it lifts. If that takes over GFX_HOLD_MAX the picture lifts anyway, and the shader gate
 // (main.js shGateTick) keeps back what is not ready.
 // ph: 0 off, 1 the change settling (models, pictures), 2 shaders being built, 3 resting, 4 first frames behind the picture
-const GFX_HOLD_MAX=120000,GFX_SETTLE=3000,gfxHold={ph:0,t:0,t0:0,f:0,n:0,job:0,pend:0,p0:0,cv:null,el:null,said:'',
+const GFX_HOLD_MAX=120000,GFX_SETTLE=3000,gfxHold={ph:0,t:0,t0:0,f:0,n:0,job:0,pend:0,p0:0,unmade:false,cv:null,el:null,said:'',
   can:()=>typeof LOADP==='object'&&LOADP.done&&!edOn&&!bench.on&&!vrOn(),
   // (called before anything changes: the picture of the world as it is)
   grab(){if(this.ph||!this.can())return;try{postRender();const c=renderer.domElement,v=this.cv||(this.cv=document.createElement('canvas'));
@@ -333,18 +333,20 @@ const GFX_HOLD_MAX=120000,GFX_SETTLE=3000,gfxHold={ph:0,t:0,t0:0,f:0,n:0,job:0,p
       e.style.cssText='position:fixed;left:50%;top:34%;transform:translateX(-50%);z-index:9;pointer-events:none;padding:10px 16px;border-left:3px solid var(--machine);border-radius:var(--r);background:rgba(12,15,18,.86);color:#fff;font:600 var(--t2)/1.3 var(--f-display);text-align:center;max-width:80vw';document.body.appendChild(e)}
     this.el.hidden=true},
   // (true while nothing is to be drawn: main.js loadHold)
-  get dark(){return this.ph>0&&(this.ph<4||!!cardF.s)},
+  get dark(){return this.ph>0&&(this.ph<4||!!cardF.s||this.unmade)},
   tick(){if(!this.ph)return;const now=performance.now(),d=now-this.t;this.f++;
+    // (nor in the first frames behind the picture while any shader is being made: a draw stands behind it with the page held, as behind the loading cover, main.js shBld)
+    this.unmade=this.ph===4&&renderer.info.programs.some(p=>p.isReady&&!p.isReady());
     if(this.el.hidden&&now-this.t0>500)this.el.hidden=false;
     if(!this.el.hidden){const s=say('gfxHold',{name:GFX[gfxKey].name,s:Math.round((now-this.t0)/1000)});if(s!==this.said)this.el.textContent=this.said=s}
     if(!this.can()||now-this.t0>GFX_HOLD_MAX){this.end(true);return}
     if(this.ph===1){if(this.f<5||(mdlBusy()||gpuQ.length)&&d<6000)return;
       this.ph=2;this.t=now;this.f=0;const J=this.job,root=warmRoot(),W=p=>{if(!p||!p.then)return;this.pend++;const e=()=>{if(J===this.job)this.pend--};p.then(e,e)},t=f=>{try{W(f())}catch(e){}};
-      t(()=>warmCompile(root,scene));t(()=>warmShadows(root));t(rcWarm);t(postWarm);t(()=>clWarm());
+      t(()=>warmCompile(root,scene));t(()=>warmShadows(root));t(rcWarm);t(postWarm);t(()=>clWarm());t(bnWarmAll);
       // (and with the lamps the other way, lit or dark, where a level changes sets: or dusk would do all this again)
       if(!gfxCur.ltOne)t(()=>warmCompile(root,scene,true));return}
     // (each frame meanwhile the gate goes over what is in view and asks for whatever the pass above left out)
-    if(this.ph===2){this.n=this.pend||shGate.busy||shGate.asked||gpuQ.length||renderer.info.programs.some(p=>p.isReady&&!p.isReady())?0:this.n+1;
+    if(this.ph===2){this.n=this.pend||gpuLine.w||shGate.busy||shGate.asked||gpuQ.length||renderer.info.programs.some(p=>p.isReady&&!p.isReady())?0:this.n+1;
       if(this.n>2){this.ph=3;this.t=now}return}
     // (a shader just built can still hold up a first draw: main.js aheadStep. Here that is hidden, but shorter after a rest)
     if(this.ph===3){if(d>1000){this.ph=4;this.t=this.q=now;this.f=this.n=this.ft=0}return}
