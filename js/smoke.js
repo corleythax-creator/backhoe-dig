@@ -15,11 +15,16 @@ const SMK_N=1200,smo={n:0,t:0,src:[],srcT:0,cam:new THREE.Vector3(),breath:new M
   s0:new Float32Array(SMK_N),s1:new Float32Array(SMK_N),a0:new Float32Array(SMK_N),k:new Float32Array(SMK_N),
   sz:new Float32Array(SMK_N),al:new Float32Array(SMK_N),sh:new Float32Array(SMK_N)};
 const smkSS=(x,a,b)=>{const t=Math.min(1,Math.max(0,(x-a)/(b-a)));return t*t*(3-2*t)};
-// the air's temperature now, degrees F
+// how far through the day's warmth it is, 0 (coldest, half past five, before dawn) to 1 (warmest, three in the afternoon)
+const airDay=h=>{const up=9.5,u=(h-5.5+24)%24;return 0.5-0.5*Math.cos(Math.PI*(u<up?u/up:1-(u-up)/(24-up)))};
+// the air's temperature now, degrees F: the season, the time of day, the day's own luck and the weather. While the snow
+// lies or the lake is frozen over it stays winter through the afternoon (a snowfield keeps the air over it cold), so
+// the icicles, the frozen puddles and people's breath last as long as the snow does
 function airTemp(){const d=typeof seasonDay==='function'?seasonDay():340,h=typeof townHour==='function'?townHour():12,
-    no=typeof isleCal==='function'?isleCal().no:d;
-  let T=55-26*Math.cos(2*Math.PI*(d-20)/365)-9*Math.cos(2*Math.PI*(h-15.5)/24)+(isleR(no,21)-0.5)*14;
-  if(typeof seasonColdDay==='function'&&seasonColdDay(d,no).snow)T=Math.min(T,30+5*smkSS(h,8,15));
+    no=typeof isleCal==='function'?isleCal().no:d,w=airDay(h),pack=typeof snowPack==='function'?smkSS(snowPack(),0.05,0.35):0,ice=typeof lkSheetDay==='function'?lkSheetDay():0;
+  let T=55-26*Math.cos(2*Math.PI*(d-20)/365)+18*(w-0.5)+(isleR(no,21)-0.5)*14;
+  if(typeof seasonColdDay==='function'&&seasonColdDay(d,no).snow)T=Math.min(T,30+5*w);
+  T=Math.min(T,T+(36-T)*ice,T+(24+5*w-T)*pack);
   if(typeof weather==='object')T-=5*(weather.r||0);
   return T+(TU.airTemp||0)}
 // a soft, lumpy puff
@@ -36,8 +41,8 @@ const smkMat=new THREE.ShaderMaterial({uniforms:smkU,transparent:true,depthWrite
       // (a breath a step or two from your eyes is thinned out: it hid the face you were looking at)
       if(aS<0.6)vA*=0.6+0.4*smoothstep(1.0,4.0,d);
       gl_PointSize=aA>0.001?min(512.0,aS*uH/max(0.3,d)):0.0;gl_Position=projectionMatrix*mv;
-      // (a small puff is drawn as if half a metre nearer: cut off where it met someone's coat, a breath left a hard-edged pale patch on it)
-      if(aS<0.6){vec4 q=projectionMatrix*vec4(mv.xyz*max(0.2,1.0-0.5/max(0.5,d)),1.0);gl_Position.z=q.z/q.w*gl_Position.w;}}`,
+      // (a small puff is drawn as if 15 cm nearer (half a metre showed it through the back of whoever breathed it): cut off where it met someone's coat, a breath left a hard-edged pale patch on it)
+      if(aS<0.6){vec4 q=projectionMatrix*vec4(mv.xyz*max(0.2,1.0-0.15/max(0.3,d)),1.0);gl_Position.z=q.z/q.w*gl_Position.w;}}`,
   fragmentShader:`uniform sampler2D map;uniform float uLum;uniform vec3 uTint;varying float vA,vC,vL;
     void main(){float a=texture2D(map,gl_PointCoord).a*vA;if(a<0.004)discard;gl_FragColor=vec4(vec3(vC)*uLum*uTint+vec3(1.0,0.62,0.32)*vL,a);}`});
 const smkGeo=new THREE.BufferGeometry();
@@ -88,15 +93,17 @@ function smkTick(dt){if(typeof bench==='object'&&bench.on)return;
         // (out and a little down, as from a mouth and nose, and carried along by whoever is walking: rising straight up, or
         // left hanging for them to walk into, it hid the face of anyone coming toward you; it comes in slowly, smkTick's
         // alpha below, so there is no white dot at the lips)
-        const go=Math.min(spd,4)*0.9;for(let k=0;k<3;k++)smkPuff('breath',x+fx*0.16,y-0.03,z+fz*0.16,fx*(0.35+0.15*k+go)+wx*0.15,fz*(0.35+0.15*k+go)+wz*0.15,cold)}}
+        const go=Math.min(spd,4)*0.9,k0=cold*(id==='me'&&Math.hypot(x-smo.cam.x,z-smo.cam.z)<1?0.15:1);// (your own, through your own eyes, only a hint)
+        for(let k=0;k<3;k++)smkPuff('breath',x+fx*0.16,y-0.03,z+fz*0.16,fx*(0.35+0.15*k+go),fz*(0.35+0.15*k+go),k0)}}
     if(B.size>60)B.clear()}
   // move, grow, fade; dead ones swapped out
   for(let i=0;i<smo.n;i++){smo.age[i]+=dt;const t=smo.age[i]/smo.life[i];
     if(t>=1){const l=--smo.n;if(i!==l){for(const A of [smo.p,smo.v])for(let c=0;c<3;c++)A[i*3+c]=A[l*3+c];
         for(const A of [smo.age,smo.life,smo.s0,smo.s1,smo.a0,smo.k])A[i]=A[l]}i--;continue}
-    const e=Math.min(1,dt*0.7);smo.v[i*3]+=(wx-smo.v[i*3])*e;smo.v[i*3+2]+=(wz-smo.v[i*3+2])*e;smo.v[i*3+1]*=1-Math.min(1,dt*0.25);
+    // (the wind takes a breath slowly: at the rate it takes smoke, anyone facing it had theirs blown back through their head)
+    const br=smo.s0[i]<0.1,e=Math.min(1,dt*(br?0.15:0.7));smo.v[i*3]+=(wx-smo.v[i*3])*e;smo.v[i*3+2]+=(wz-smo.v[i*3+2])*e;smo.v[i*3+1]*=1-Math.min(1,dt*0.25);
     for(let c=0;c<3;c++)smo.p[i*3+c]+=smo.v[i*3+c]*dt;
-    smo.sz[i]=smo.s0[i]+(smo.s1[i]-smo.s0[i])*Math.sqrt(t);smo.al[i]=smo.a0[i]*Math.min(1,t*(smo.s0[i]<0.1?4:8))*Math.pow(1-t,1.2);smo.sh[i]=smo.k[i]}
+    smo.sz[i]=smo.s0[i]+(smo.s1[i]-smo.s0[i])*Math.sqrt(t);smo.al[i]=smo.a0[i]*Math.min(1,t*(br?4:8))*Math.pow(1-t,1.2);smo.sh[i]=smo.k[i]}
   smkPts.visible=smo.n>0;if(!smo.n)return;
   smkGeo.setDrawRange(0,smo.n);for(const k of ['position','aS','aA','aC']){const a=smkGeo.attributes[k];a.needsUpdate=true;a.clearUpdateRanges&&a.clearUpdateRanges();a.addUpdateRange&&a.addUpdateRange(0,smo.n*a.itemSize)}
   smkU.uLum.value=typeof DAY==='object'?0.08+0.92*DAY.lum:1;

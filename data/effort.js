@@ -1,7 +1,7 @@
 // Corley's Island build-time tracking, read as data by build.html and the master dashboard. Add a version entry when one ships.
 window.EFFORT = {
  "project": "Corley's Island",
- "updated": "2026-12-24T03:04:00Z",
+ "updated": "2026-12-24T03:10:00Z",
  "rateUsd": 100,
  "method": {
   "dh": "Developer hours without AI: what one experienced three.js developer would need to build each version's features by hand, judged feature by feature.",
@@ -336,9 +336,9 @@ window.EFFORT = {
   },
   {
    "d": "2026-12-23",
-   "dh": 38,
+   "dh": 41,
    "act": 3,
-   "versions": 9
+   "versions": 10
   }
  ],
  "extra": [
@@ -6504,6 +6504,15 @@ window.EFFORT = {
    "tris": 6956703,
    "chars": 3951579,
    "what": "Nothing is drawn behind the loading screen before its shaders are ready (cats, clouds in the reflections, guns), Medium on a computer makes one set of shaders instead of two, and while Chrome rebuilds its shaders the loading screen stays until they are done instead of lifting into a freeze."
+  },
+  {
+   "v": 685,
+   "asked": "2026-12-23T20:48:00-06:00",
+   "live": "2026-12-23T21:10:11-06:00",
+   "dh": 3,
+   "tris": 7020326,
+   "chars": 3952543,
+   "what": "The air is warmest in the afternoon and coldest before dawn (it was the other way round), and stays below freezing while snow lies; people's breath no longer shows through their backs or blows back over them in the wind"
   }
  ]
 };
