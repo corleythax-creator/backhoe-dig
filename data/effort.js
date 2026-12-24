@@ -1,7 +1,7 @@
 // Corley's Island build-time tracking, read as data by build.html and the master dashboard. Add a version entry when one ships.
 window.EFFORT = {
  "project": "Corley's Island",
- "updated": "2026-12-24T05:42:00Z",
+ "updated": "2026-12-24T05:48:00Z",
  "rateUsd": 100,
  "method": {
   "dh": "Developer hours without AI: what one experienced three.js developer would need to build each version's features by hand, judged feature by feature.",
@@ -336,9 +336,9 @@ window.EFFORT = {
   },
   {
    "d": "2026-12-23",
-   "dh": 45,
+   "dh": 50,
    "act": 3.5,
-   "versions": 11
+   "versions": 12
   }
  ],
  "extra": [
@@ -6522,6 +6522,15 @@ window.EFFORT = {
    "tris": 6911996,
    "chars": 3954108,
    "what": "Shopkeepers are at their own counters whenever the shop is open: staff get in even when you can see the whole sidewalk or the town's shops are full, and nobody is stuck on another shop's early shift or out fishing; days off no longer come ten in a row"
+  },
+  {
+   "v": 687,
+   "asked": "2026-12-23T23:22:00-06:00",
+   "live": "2026-12-23T23:48:59-06:00",
+   "dh": 5,
+   "tris": 6547501,
+   "chars": 3954109,
+   "what": "On Medium graphics the townspeople near you wear their detailed clothes, with real pockets, seams and folds; no more red under anyone's eyes; your own breath in the cold is a faint haze"
   }
  ]
 };
