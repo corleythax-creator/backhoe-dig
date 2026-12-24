@@ -4,6 +4,7 @@ Every version of Corley's Island, newest first, grouped by the day it went live 
 
 ## Thursday, December 24, 2026
 
+- **v694** (3:16 AM) People inside the shops are drawn from the street only where a window or door shows them, and no longer cast sun shadows under the roof: about a dozen fewer people draws and nearly all of their shadow draws gone on Main Street
 - **v693** (3:03 AM) After a Graphics change, townspeople and their shadows are made ready behind the held picture, and a new shadow shader rests before its first draw
 - **v692** (2:44 AM) Changing Graphics to High asks for the bounced light shaders ahead of time, and nothing is drawn behind the held picture while a shader is being made
 - **v691** (1:58 AM) On Main Street the game no longer sends the graphics card lists of places and poses it already has (60% fewer a frame), sorts the trees only when they need it while the haze changes, and throws away a third less memory each frame. The picture is the same
