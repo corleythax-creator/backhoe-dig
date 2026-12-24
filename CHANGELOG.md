@@ -2,6 +2,10 @@
 
 Every version of Corley's Island, newest first, grouped by the day it went live (Central time). Made from `data/effort.js` by `tools/changelog.py`; don't edit it by hand. [Play any old version](https://corleys-island.vercel.app/versions/) · [Build log with charts](https://corleys-island.vercel.app/build.html)
 
+## Thursday, December 24, 2026
+
+- **v688** (12:35 AM) Tree trunks stop you on foot, everywhere on the islands and in town; leaves right at the camera fade out instead of filling the view; the oaks' winter leaves are dry tan close by, not black
+
 ## Wednesday, December 23, 2026
 
 - **v687** (11:48 PM) On Medium graphics the townspeople near you wear their detailed clothes, with real pockets, seams and folds; no more red under anyone's eyes; your own breath in the cold is a faint haze
