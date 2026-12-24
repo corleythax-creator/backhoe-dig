@@ -195,7 +195,10 @@ function wnY(x,z){const i=lkIceTop(x,z);return Math.max(baseHeight(x,z)+(z>562?t
 // someone new, in one of the looks that can do it (k: WN_CAST) least seen in town just now
 function wnPerson(k,x,z,not){const C=tf.chars,ids=WN_CAST[k].filter(id=>!(not&&not.test(id)));let b=-1,bs=1e9;for(let i=0;i<C.length;i++){if(!ids.includes(C[i].id)||tfOff(i))continue;const c=tf.M[C[i].id]&&tf.M[C[i].id].fg;if(!c||c===1||!c.clips)continue;
     // (never two of a look near each other: a face seen twice is nobody's)
-    if(wn.people.some(p=>p.body===C[i].id&&Math.hypot(p.x-x,p.z-z)<120))continue;const s=tf.use[i]+Math.random();if(s<bs){bs=s;b=i}}
+    if(wn.people.some(p=>p.body===C[i].id&&Math.hypot(p.x-x,p.z-z)<120))continue;
+    // (nobody on the ice while they are due at work: a shopkeeper never, Mick fished through his pub's hours; the rest seldom)
+    const at=typeof lifeNow==='function'?lifeNow(C[i].id).s:'',on=at==='work'||at==='away';if(on&&TOWN_REGS.some(G=>G.look===C[i].id))continue;
+    const s=tf.use[i]+(on?3:0)+Math.random();if(s<bs){bs=s;b=i}}
   if(b<0)return null;const p=tfPerson({x,z});tf.use[p.ci]--;p.ci=b;p.body=C[b].id;tf.use[b]++;tfTwin(p);p.path=[[x,z]];p.y=wnY(x,z);p.vt=1.15+Math.random()*0.25;p.wn={k,st:'',t:0,clip:null,rate:1,tilt:0,roll:0};wn.people.push(p);return p}
 function wnFree(p){const w=p.wn;if(!w)return;if(w.seat)w.seat.who=null;if(w.h!=null)WN_HOLES[w.h].who=null;if(w.J&&w.J.who===p)w.J.who=null;p.sit=false;p.wn=null;p.path=null;p.carry=null;const i=wn.people.indexOf(p);if(i>=0)wn.people.splice(i,1)}
 function wnGone(p){wnFree(p);if(tf.people.includes(p))tfDrop(p)}

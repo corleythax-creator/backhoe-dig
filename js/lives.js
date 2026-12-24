@@ -68,6 +68,13 @@ function lifeNow(id){const L=lifeOf(id);if(!L)return {s:'out',w:'out and about'}
   if(h<6||h>=23.5)return {s:'home',w:'at home asleep'};
   if(h<8&&rest<0.6||h>=20&&rest<0.55||h>=17.5&&h<19&&rest<0.3)return {s:'home',w:'at home'};
   return {s:'out',w:J?(on?'off work':'having a day off'):'out and about'}}
+// who works at room R today and is due there now (their shift, and the hour before it: staff come in early) but is not there
+// yet nor on their way, a regular first; or null (townfolk.js sends for them when the staff walk in)
+function lifeDue(R){if(!LIFE.ok&&!lifeInit())return null;const h=townHour(),day=fuelDayNo();let one=null;
+  for(const id in LIFE.who){const L=LIFE.who[id],J=L.job;if(L.room!==R||!L.shift||tfOffId(id)||J.wk&&townWeekend()||lifeH(id+day)<=0.08||J.reg&&J.reg.gone===day)continue;
+    if(!(h>=L.shift[0]-1&&h<L.shift[1])||tf.people.some(q=>q.body===id&&(q.room===R||(q.go||q.goTo)&&(q.go||q.goTo).R===R)))continue;
+    if(J.reg)return id;one=one||id}
+  return one}
 // tfLook's lean (townfolk.js): lower draws them. A counter's staff spot: whoever works it in their hours; a house: its
 // people while they are home; the streets, a car, a customer: those out and about. Never a hard no.
 function lifeScore(id,o){const L=lifeOf(id);if(!L||!o)return 0;const n=lifeNow(id).s,R=o.room;
