@@ -1,7 +1,7 @@
 // Corley's Island build-time tracking, read as data by build.html and the master dashboard. Add a version entry when one ships.
 window.EFFORT = {
  "project": "Corley's Island",
- "updated": "2026-12-24T08:44:00Z",
+ "updated": "2026-12-24T09:03:00Z",
  "rateUsd": 100,
  "method": {
   "dh": "Developer hours without AI: what one experienced three.js developer would need to build each version's features by hand, judged feature by feature.",
@@ -342,9 +342,9 @@ window.EFFORT = {
   },
   {
    "d": "2026-12-24",
-   "dh": 19,
-   "act": 2,
-   "versions": 5
+   "dh": 23,
+   "act": 2.5,
+   "versions": 6
   }
  ],
  "extra": [
@@ -6582,6 +6582,15 @@ window.EFFORT = {
    "tris": 6994744,
    "chars": 3963918,
    "what": "Changing Graphics to High asks for the bounced light shaders ahead of time, and nothing is drawn behind the held picture while a shader is being made"
+  },
+  {
+   "v": 693,
+   "asked": "2026-12-24T02:51:00-06:00",
+   "live": "2026-12-24T03:03:18-06:00",
+   "dh": 4,
+   "tris": 6951558,
+   "chars": 3964464,
+   "what": "After a Graphics change, townspeople and their shadows are made ready behind the held picture, and a new shadow shader rests before its first draw"
   }
  ]
 };
