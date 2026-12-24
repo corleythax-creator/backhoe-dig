@@ -61,7 +61,9 @@ function lifeInit(){if(LIFE.ok||typeof tf!=='object'||!tf.chars||!tf.chars.lengt
 function lifeOf(id){if(!LIFE.ok&&!lifeInit())return null;return LIFE.who[id]||null}
 // where they are in their day by the game clock: { s: work | away | out | home, w: in words }
 function lifeNow(id){const L=lifeOf(id);if(!L)return {s:'out',w:'out and about'};const h=townHour(),J=L.job;
-  const R=L.room,rest=lifeH(id+fuelDayNo()),on=J&&L.shift&&!(J.wk&&townWeekend())&&!(R&&R.kind==='office'&&R.si!==7&&R.si!==23&&townWeekend())&&rest>0.08;
+  // (the day before the name: the other way round the numbers of days in a row come out alike, and a day off lasted ten;
+  // the shopkeepers have none: townRegsTick, town.js, has them at their post every day)
+  const R=L.room,rest=lifeH(fuelDayNo()+id),on=J&&L.shift&&!(J.wk&&townWeekend())&&!(R&&R.kind==='office'&&R.si!==7&&R.si!==23&&townWeekend())&&(J.reg||rest>0.08);
   if(on){const [a,b]=L.shift,inn=x=>b>24?x>=a||x<b-24:x>=a&&x<b,at=J.away||J.at||J.out;
     if(inn(h)){if(J.out)return {s:'out',w:J.out};if(h>=12&&h<12.75&&b-a>=7&&!J.reg)return {s:'out',w:'on their lunch break from '+at};return {s:J.away?'away':'work',w:'at work at '+at}}
     if(inn((h+0.6)%24))return {s:'out',w:'on the way to work at '+at}}
@@ -71,7 +73,7 @@ function lifeNow(id){const L=lifeOf(id);if(!L)return {s:'out',w:'out and about'}
 // who works at room R today and is due there now (their shift, and the hour before it: staff come in early) but is not there
 // yet nor on their way, a regular first; or null (townfolk.js sends for them when the staff walk in)
 function lifeDue(R){if(!LIFE.ok&&!lifeInit())return null;const h=townHour(),day=fuelDayNo();let one=null;
-  for(const id in LIFE.who){const L=LIFE.who[id],J=L.job;if(L.room!==R||!L.shift||tfOffId(id)||J.wk&&townWeekend()||lifeH(id+day)<=0.08||J.reg&&J.reg.gone===day)continue;
+  for(const id in LIFE.who){const L=LIFE.who[id],J=L.job;if(L.room!==R||!L.shift||tfOffId(id)||J.wk&&townWeekend()||!J.reg&&lifeH(day+id)<=0.08||J.reg&&J.reg.gone===day)continue;
     if(!(h>=L.shift[0]-1&&h<L.shift[1])||tf.people.some(q=>q.body===id&&(q.room===R||(q.go||q.goTo)&&(q.go||q.goTo).R===R)))continue;
     if(J.reg)return id;one=one||id}
   return one}
@@ -80,6 +82,8 @@ function lifeDue(R){if(!LIFE.ok&&!lifeInit())return null;const h=townHour(),day=
 function lifeScore(id,o){const L=lifeOf(id);if(!L||!o)return 0;const n=lifeNow(id).s,R=o.room;
   // (once: there already, the next behind that counter or at that table is someone else, not them again)
   if(R&&L[R.home?'home':'room']===R&&tf.people.some(q=>q.body===id&&(q.room===R||(q.go||q.goTo)&&(q.go||q.goTo).R===R)))return 60;
+  // (a shopkeeper helps out at nobody else's counter: at the diner from six, Gus was not at his bank at nine)
+  if((o.crew||o.spot&&o.spot.staff)&&L.job&&L.job.reg&&(!R||L.room!==R))return 90;
   if(R&&!R.home&&o.spot&&o.spot.staff)return L.room===R&&n==='work'?-100:n==='out'?0:60;
   if(R&&R.home)return L.home===R&&n==='home'?-100:n==='out'?20:60;
   return n==='out'?0:60}

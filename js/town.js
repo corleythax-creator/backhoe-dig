@@ -91,6 +91,8 @@ function townRegsTick(){const day=fuelDayNo(),h=townHour();
   for(const G of TOWN_REGS){if(G.p&&(G.p.dead||tf.people.indexOf(G.p)<0)){if(G.p.dead)G.gone=day;G.p.reg=null;G.p=null}
     if(G.p||G.gone===day||tfOffId(G.look))continue; // (one the owner left out stays out; someone else minds their shop)
     if(G.id==='walt'&&neighborhood.morning()){neighborhood.regular(G);continue}
+    // (nor while they are on their way in to it: the clerk there before them is not them)
+    if(tf.people.some(q=>q.body===G.look&&(q.go||q.goTo)&&!(q.go&&q.go.out)&&(q.go||q.goTo).sp.staff&&townRegAt(G,(q.go||q.goTo).R)))continue;
     if(G.si!=null||G.nm){const S=tf.people.filter(p=>p.room&&townRegAt(G,p.room)&&p.spot.staff&&!p.spot.band&&!p.reg&&!p.dead&&!p.hurt),
         // (whoever stands there in that look already is them, not a second one beside them)
         p=S.find(p=>p.body===G.look)||S.find(p=>!tfSeen(p.x,p.z,1.5)||Math.hypot(p.x-wk.x,p.z-wk.z)>30);if(p)townMake(p,G)}
