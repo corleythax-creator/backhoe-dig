@@ -33,8 +33,10 @@ function prMesh(){const g=new THREE.PlaneGeometry(1,1);g.rotateX(-Math.PI/2);
 function prHard(x,z,y){const g=hAt(x,z);if(y>g+0.3||Math.abs(y-deckAt(x,z))<0.15)return true;if(lakeY(x,z)>y-0.05)return false;
   const m=paintAt(x,z),id=m?MAT_LIST[m-1].id:'';if(id)return!/grass|sod|lawn|moss|clover|meadow|dirt|mud|soil|sand|gravel/.test(id);
   return!(Math.abs(g-h0At(x,z))<0.04&&roadAmt(x,z)<0.5)}
-// whether x, z (the worker at height y) is open ground that shows the snow: the ground itself, not a pad, deck or the lake
-function prSnowy(x,z,y){const g=hAt(x,z);if(y>g+0.3||lakeY(x,z)>g-0.05)return false;return padAt(x,z)<g-0.05&&deckAt(x,z)<g-0.05}
+// whether x, z (the worker at height y) is open ground that shows the snow: the ground itself, not a pad, deck or the lake,
+// nor a road or the town's two streets, plowed bare (a print there lay on the bricks as a grey patch, like worn paint)
+const prStreet=(x,z)=>roadAmt(x,z)>0.3||Math.abs(x)<MST.x+MST.curb&&z>MST.z0&&z<MST.z1||Math.abs(z-MST.cz)<MST.cw+MST.curb&&Math.abs(x)<140;
+function prSnowy(x,z,y){const g=hAt(x,z);if(y>g+0.3||lakeY(x,z)>g-0.05||prStreet(x,z))return false;return padAt(x,z)<g-0.05&&deckAt(x,z)<g-0.05}
 const PR_FOLK_R=70;
 // the townsfolk's steps in snow (townfolk.js tf.people: outdoors, on their feet and walking), one print a stride
 function prFolk(){if(typeof tf!=='object'||!tf.on||!tf.people)return;const cx=camera.position.x,cz=camera.position.z,R2=PR_FOLK_R*PR_FOLK_R;

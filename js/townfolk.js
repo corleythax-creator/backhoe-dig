@@ -126,10 +126,18 @@ void pdPart(float pP,inout vec3 p,inout vec3 n){pP=floor(pP+0.5);if(pP<0.5)retur
     else{float e=-0.22-am*0.5*max(0.,-sin(aWalk.x)*sg);p=pdRx(p,e,uJ.z);n=pdRot(e)*n;}}
   float a=leg>0.5?sw:sw*0.85;p=pdRx(p,a,leg>0.5?uJ.y:uJ.w);n=pdRot(a)*n;}
 void pdSkin(inout vec3 p,inout vec3 n){vec3 p1=p,n1=n,p2=p,n2=n;pdPart(aSk.x,p1,n1);pdPart(aSk.y,p2,n2);p=mix(p1,p2,aSk.z);n=normalize(mix(n1,n2,aSk.z));}`;
-// each character's mesh (folk_hi.bin on High graphics, folk_lo.bin below) and texture (folk/<id>.webp, folk_lo/), loaded
+// whether the people near you are drawn on the detailed mesh of these: Medium and Work, where Human Forge's are not
+const tfHiWant=()=>!gfxCur.forge&&(gfxCur.pbr||!!gfxCur.folkHi);
+// the detailed mesh brought in after Graphics went down to such a level from one that had loaded the light one only: it
+// becomes each character's own (B.m), and the light one the far one (B.lo), as if it had loaded so
+function tfHiLater(){if(tf.hiT||tf.load!==2||!tf.M||!tfHiWant()||Object.values(tf.M).some(B=>B.lo))return;tf.hiT=1;
+  fetch('models/peds/folk_hi.bin').then(r=>{if(!r.ok)throw new Error('folk_hi.bin');return r.arrayBuffer()}).then(b=>{for(const c of tf.chars){const B=tf.M[c.id];if(!B||B.lo)continue;
+    const lo={m:B.m,walk:B.walk,n:0,cap:B.cap,tex:B.tex,texing:B.texing};Object.assign(B,tfMeshOne(c,b,'hi','models/peds/folk/',B.cap),{texing:0,lo})}tfGfx(tf.q)})
+    .catch(e=>{tf.hiT=0;console.warn('townsfolk hi:',e)})}
+// each character's mesh (folk_hi.bin near you on Medium and Work graphics, folk_lo.bin on Low and past gfxCur.folkHi) and texture (folk/<id>.webp, folk_lo/), loaded
 // when someone first wears that look. Where Human Forge draws the people (gfxCur.forge), these meshes only stand in
 // until a character's crowd is built (or if it fails), so the light ones do: 4 MB less to fetch at the start
-function tfLoad(){if(tf.load)return;tf.load=1;const B='models/peds/',lod=gfxCur.pbr&&!gfxCur.forge?'hi':'lo',j=u=>fetch(B+u).then(r=>{if(!r.ok)throw new Error(u);return r});
+function tfLoad(){if(tf.load)return;tf.load=1;const B='models/peds/',lod=tfHiWant()?'hi':'lo',j=u=>fetch(B+u).then(r=>{if(!r.ok)throw new Error(u);return r});
   Promise.all([j('peds.json').then(r=>r.json()),j('folk.json').then(r=>r.json()),j('folk_'+lod+'.bin').then(r=>r.arrayBuffer())]).then(([ch,fk,buf])=>{
     const by={};for(const f of fk.chars)by[f.id]=f;tf.chars=ch.chars.filter(c=>by[c.id]);for(const c of tf.chars)c.folk=by[c.id];
     tf.use=new Array(tf.chars.length).fill(0);tfMeshes(buf,lod,B+(lod==='hi'?'folk/':'folk_lo/'));tf.load=2;
@@ -270,8 +278,8 @@ function tfMat(uJ){const mat=new THREE.MeshStandardMaterial({roughness:0.86,envM
 // the card for a light one, about a sixth of that packed), else the WebP as before
 const tfPd={idx:null};
 function tfPdIdx(){return tfPd.idx||(tfPd.idx=!KTX_ON?Promise.resolve({}):fetch('models/peds/ktx.json').then(r=>r.ok?r.json():null).then(j=>j&&j.format==='island-peds-tex/1'&&j.tex||{}).catch(()=>({})))}
-function tfTex(B){if(B.texing)return;B.texing=1;const put=t=>{t.colorSpace=THREE.SRGBColorSpace;t.anisotropy=4;
-    gpuUp([t]).then(()=>{const M=B.m.material;M.map=t;M.color.set(0xffffff);M.needsUpdate=true})},webp=()=>new THREE.TextureLoader().load(B.tex,put,undefined,()=>{}),
+function tfTex(B){if(B.texing)return;B.texing=1;const M=B.m.material;const put=t=>{t.colorSpace=THREE.SRGBColorSpace;t.anisotropy=4;
+    gpuUp([t]).then(()=>{M.map=t;M.color.set(0xffffff);M.needsUpdate=true})},webp=()=>new THREE.TextureLoader().load(B.tex,put,undefined,()=>{}),
     k=B.tex.replace(/^models\/peds\//,'').replace(/\.webp$/,'');
   tfPdIdx().then(T=>{if(!T[k])return webp();ktxReady().then(L=>L.loadAsync(B.tex.replace(/\.webp$/,'.ktx2'))).then(put,webp)})}
 // ---------- Human Forge (High and Ultra graphics, gfxCur.forge): the same 46 people rigged with a skeleton and real
@@ -323,7 +331,7 @@ function tfForgeCrowd(B,id){B.fg=1;const F=tf.F,pm0=performance.now();tf.fgBusy=
 const tfPh=[];
 function tfPhoneOut(c,i){const e=tfPh.find(e=>e.m===c.object);if(!e)return false;const A=e.a.array;return i*2+1<A.length&&(A[i*2]>0||A[i*2+1]>0)}
 setInterval(()=>{if(typeof LOADP==='undefined'||!LOADP.done)return;for(const e of tfPh){const A=e.a.array,n=Math.min(e.m.count,A.length>>1);let any=false;for(let i=0;i<n&&!any;i++)if(A[i*2]>0||A[i*2+1]>0)any=true;e.ph.visible=any}},200);
-function tfPrep(dt){if(!tf.load)tfLoad();if(tf.load!==2)return;if(gfxCur.forge&&!(tf.F&&tf.F.st))tfForge();
+function tfPrep(dt){if(!tf.load)tfLoad();if(tf.load!==2)return;if(tfHiWant())tfHiLater();if(gfxCur.forge&&!(tf.F&&tf.F.st))tfForge();
   if((tf.prepT=(tf.prepT||0)-dt)>0)return;tf.prepT=LOADP.done?0.25:0;const M=tf.M;
   for(const k in M)if(!M[k].texing&&!tfOffId(k)){tfTex(M[k]);break}
   if(tf.F&&tf.F.st===2&&gfxCur.forge&&!tf.fgBusy)for(const k in M)if(!M[k].fg&&!tfOffId(k)){tfForgeCrowd(M[k],k);break}
@@ -1203,7 +1211,7 @@ function tfParkedShow(on){if(on===tf.parkedOn)return;tf.parkedOn=on;const ks=Obj
 function tfTick(dt){tfLookU.value=TU.tfLook??1;tfFoldU.value=TU.tfFold??1;tfLookN.value=1-clamp(DAY.lum,0,1);if(!tf.q){if(tf.on)tfShow(false);return}tfPrep(dt);if(tfNone()){if(tf.on)tfShow(false);return}
   const cx=camera.position.x,cz=camera.position.z,B=TF_BOX,dd=Math.hypot(Math.max(B[0]-cx,0,cx-B[1]),Math.max(B[2]-cz,0,cz-B[3]));
   if(dd>TF_NEAR){if(tf.on)tfShow(false);return}
-  if(!tf.load)tfLoad();if(tf.load!==2)return;if(gfxCur.forge&&!(tf.F&&tf.F.st))tfForge();
+  if(!tf.load)tfLoad();if(tf.load!==2)return;if(tfHiWant())tfHiLater();if(gfxCur.forge&&!(tf.F&&tf.F.st))tfForge();
   dt=Math.min(dt,0.1);tf.t+=dt;camera.updateMatrixWorld();tf.fm.multiplyMatrices(camera.projectionMatrix,camera.matrixWorldInverse);tf.fr.setFromProjectionMatrix(tf.fm);
   const night=townBusy(),[np,nc]=TF_N[tf.q],left=tfLeft(),wantP=Math.min(left,Math.round(np*night*(typeof dressOut==="function"?dressOut():1))),wantC=Math.min(Math.max(0,left-wantP),Math.round(nc*night)),walkers=tf.people.filter(p=>!p.car&&!p.room&&!p.wn);
   if(!tf.on){tfShow(true);while(walkers.length<wantP){const p=tfSpawnWalker(true);if(!p)break;walkers.push(p)}}
@@ -1234,7 +1242,7 @@ function tfDraw(dt){const M=tf.M,o3=tf.o,cx=camera.position.x,cz=camera.position
     if(hp){o3.rotation.set(hp.tilt,hp.yaw,hp.roll,'YXZ');o3.position.y+=hp.dy}else o3.rotation.set(0,p.yaw,0,'YXZ');o3.scale.setScalar(p.sc);o3.updateMatrix();
     if(fo){if(!B.fg)tfForgeCrowd(B,p.body);if(B.fg!==1){if(!p.uh)tfFgPose(p,B.fg,dt);else if(!tfUhPose(p,B.fg,dt))tfFgPose(p,B.fg,0);else UL.push(p);continue}}
     // past gfxCur.folkHi, the light mesh (folk_lo, once its picture is in): about 2,900 triangles to the detailed one's 7,300
-    let D=B;if(B.lo){if(!B.lo.texing)tfTex(B.lo);if((p.x-cx)**2+(p.z-cz)**2>fh*fh&&B.lo.n<B.lo.cap&&B.lo.m.material.map)D=B.lo}if(D===B&&B.n>=B.cap)continue;
+    let D=B;if(B.lo){if(!B.lo.texing)tfTex(B.lo);if(((p.x-cx)**2+(p.z-cz)**2>fh*fh||!B.m.material.map)&&B.lo.n<B.lo.cap&&B.lo.m.material.map)D=B.lo;if(D!==B&&!B.texing&&(p.x-cx)**2+(p.z-cz)**2<=fh*fh)tfTex(B)}if(D===B&&B.n>=B.cap)continue;
     if(!D.texing)tfTex(D);const i=D.n++,w=D.walk.array;D.m.setMatrixAt(i,o3.matrix);w[4*i]=p.ph;const lp=p.dead&&!p.sit?tfLimp(p):0;w[4*i+1]=(kn&&!lp)||p.sit&&!(p.dead||p.hurt)?-1:p.dead||p.hurt?0:p.amp;w[4*i+2]=lp;w[4*i+3]=p.g}
   // (High and Ultra) each crowd's count drawn, then the close-up heroes into their crowds past it (making way reaches
   // them; not drawn there), the crowds' making way worked out (c.update: their clocks stand still, every clip given

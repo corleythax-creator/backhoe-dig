@@ -47,7 +47,7 @@ smkGeo.setAttribute('aA',new THREE.BufferAttribute(smo.al,1).setUsage(THREE.Dyna
 smkGeo.setAttribute('aC',new THREE.BufferAttribute(smo.sh,1).setUsage(THREE.DynamicDrawUsage));
 const smkPts=new THREE.Points(smkGeo,smkMat);smkPts.frustumCulled=false;smkPts.renderOrder=3;smkPts.visible=false;scene.add(smkPts);
 // the kinds of puff: [size at birth, size at the end, life s, rise m/s, opacity, shade]
-const SMK_K={smoke:[0.5,4.8,14,0.9,0.8,0.62],flue:[0.35,2.4,5,1.1,0.75,0.95],steam:[0.45,2.8,5,1.2,0.65,0.97],breath:[0.06,0.42,1.3,0.12,0.26,0.97],spray:[0.3,1.8,0.9,0.5,0.45,0.85]};
+const SMK_K={smoke:[0.5,4.8,14,0.9,0.8,0.62],flue:[0.35,2.4,5,1.1,0.75,0.95],steam:[0.45,2.8,5,1.2,0.65,0.97],breath:[0.05,0.34,1.3,-0.14,0.26,0.97],spray:[0.3,1.8,0.9,0.5,0.45,0.85]};
 function smkPuff(kind,x,y,z,vx,vz,k){if(smo.n>=SMK_N*(gfxKey==='low'?0.5:1))return;const K=SMK_K[kind],i=smo.n++,j=Math.random();
   smo.p[i*3]=x;smo.p[i*3+1]=y;smo.p[i*3+2]=z;smo.v[i*3]=vx||0;smo.v[i*3+1]=K[3]*(0.8+0.4*j);smo.v[i*3+2]=vz||0;smo.age[i]=0;smo.life[i]=K[2]*(0.75+0.5*j);
   smo.s0[i]=K[0];smo.s1[i]=K[1]*(0.8+0.4*Math.random());smo.a0[i]=K[4]*(k==null?1:k);smo.k[i]=K[5]+(Math.random()-0.5)*0.06}
@@ -85,7 +85,9 @@ function smkTick(dt){if(typeof bench==='object'&&bench.on)return;
       if(now>=b.t){b.t=now+(spd>2?1.6:3.4)*(0.85+Math.random()*0.3);const fx=Math.sin(yaw),fz=Math.cos(yaw);
         // (not indoors: a heated taproom showed everyone's breath, interiors.js rmRoomAt; a roof deck is outdoors)
         if(typeof rmRoomAt==='function'&&rmRoomAt(x,z,y-1.25))continue;
-        for(let k=0;k<3;k++)smkPuff('breath',x+fx*0.16,y,z+fz*0.16,fx*(0.5+0.2*k)+wx*0.15,fz*(0.5+0.2*k)+wz*0.15,cold)}}
+        // (out and a little down, as from a mouth and nose, and carried along by whoever is walking: rising straight up, or
+        // left hanging for them to walk into, it hid the face of anyone coming toward you)
+        const go=Math.min(spd,4)*0.9;for(let k=0;k<3;k++)smkPuff('breath',x+fx*0.16,y-0.03,z+fz*0.16,fx*(0.5+0.2*k+go)+wx*0.15,fz*(0.5+0.2*k+go)+wz*0.15,cold)}}
     if(B.size>60)B.clear()}
   // move, grow, fade; dead ones swapped out
   for(let i=0;i<smo.n;i++){smo.age[i]+=dt;const t=smo.age[i]/smo.life[i];
