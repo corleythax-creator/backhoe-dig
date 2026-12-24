@@ -67,9 +67,14 @@ function treeSwayShader(mat,flutter,base,lean,fl){base=base===undefined?1:base;l
   if(vBare>0.001){vec2 bq=vMapUv*vec2(46.0,23.0),bi=floor(bq),bf=fract(bq);bf=bf*bf*(3.0-2.0*bf);
     float bn=mix(mix(tbH(bi),tbH(bi+vec2(1.0,0.0)),bf.x),mix(tbH(bi+vec2(0.0,1.0)),tbH(bi+1.0),bf.x),bf.y);
     diffuseColor.a*=clamp((bn-vBare)*6.0+0.5,0.0,1.0);
-    float bg=dot(diffuseColor.rgb,vec3(0.3,0.59,0.11));diffuseColor.rgb=mix(diffuseColor.rgb,vec3(bg*0.98,bg*0.86,bg*0.74),smoothstep(0.35,0.9,vBare));}
+    float bg=dot(diffuseColor.rgb,vec3(0.3,0.59,0.11));
+    // (close by, what still hangs on is dry tan leaves, not twigs: grey they were near black in full sun)
+    float nr=1.0-smoothstep(10.0,40.0,length(vLfV));diffuseColor.rgb=mix(diffuseColor.rgb,bg*mix(vec3(0.98,0.86,0.74),vec3(2.7,1.95,1.25),nr),smoothstep(0.35,0.9,vBare));}
 #endif`);
-  if(TREE_A2C)sh.fragmentShader=sh.fragmentShader.replace('#include <alphatest_fragment>','diffuseColor.a=clamp((diffuseColor.a-0.45)/max(fwidth(diffuseColor.a)*1.4,1e-4)+0.5,0.0,1.0);\n#include <alphatest_fragment>')}}
+  // and the leaves right at the eye fade out (gone within 3 ft, whole from 8 ft): walking under a low street
+  // tree they filled the view as big black shapes
+  const near='diffuseColor.a*=smoothstep(1.0,2.4,length(vLfV));\n';
+  sh.fragmentShader=sh.fragmentShader.replace('#include <alphatest_fragment>',(TREE_A2C?'diffuseColor.a=clamp((diffuseColor.a-0.45)/max(fwidth(diffuseColor.a)*1.4,1e-4)+0.5,0.0,1.0);\n':'')+near+'#include <alphatest_fragment>')}}
 // the leaf material: the photo cards, cut out on the sharpened edge (real alpha to coverage, which three.js has applied
 // since r163, leaves the crowns see-through); base, lean and flutter as
 // treeSwayShader takes them (the undergrowth has its own, brush.js)
@@ -316,6 +321,13 @@ function seasonLeaf(k,a,w,w2){const id=TREE_SP[k].id,S=TREE_SEASON[id],G=TREE_GR
 function treeBareHulls(){for(const sp of TREE_SP){if(sp.t!=='leafy')continue;let s=0;for(let i=0;i<sp.all.count;i++)s+=sp.bare[i];
   const bare=sp.all.count?s/sp.all.count:0,want=bare>0.6?(sp.hullB||(sp.hullB=treeHull([sp.hull[0],sp.hull[1]*0.5,sp.hull[2]*0.55,sp.hull[3]]))):sp.hull0;
   if(sp.all.geometry===want)continue;sp.all.geometry=want;if(typeof shpTrees!=='undefined')for(const T of shpTrees)if(T.im===sp.all){T.near.geometry=want;T.far.geometry=want}}}
+// the trunks standing within d of x, z that whoever is on foot goes round (walker.js): [{x, z, y, r}], r how thick at the
+// knee for each species (the birch's two stems together). Not in SOLIDS: they come and go with the trees (felled, moved in the map editor), and what is
+// placed or routed by SOLIDS stays as it was
+const TREE_TRUNK={spruce:0.23,redpine:0.27,oak:0.27,maple:0.22,birch:0.28};
+function treeTrunks(x,z,d,out){out.length=0;for(const g in treeGroups)for(const a of treeGroups[g]){if(Math.abs(a.x-x)>d||Math.abs(a.z-z)>d||treeFallen.size&&treeFallen.has(treeKey(a.x,a.z)))continue;
+    out.push({x:a.x,z:a.z,y:a.y,r:Math.max(0.1,TREE_TRUNK[TREE_SP[treeSpecies(a.t,a.x,a.z)].id]*a.s)})}
+  return out}
 // one island's trees: [{t:'pine'|'leafy', x, z, y (ground), yaw, s, sy (height scale), c:[r,g,b] foliage tint}]
 function treeGroup(name,list){treeGroups[name]=list;treeLayout()}
 // all the groups' trees into the species' hull meshes (which treesTick shares out to the drawn ones), grown to the date
