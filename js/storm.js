@@ -76,7 +76,9 @@ function* clMake3D(n,frag,k){const rt=new THREE.WebGL3DRenderTarget(n,n,n,{depth
   // (v629) its shader asked for in the background first and waited for between steps: drawn at once, the page sat
   // 2.3 to 2.7 s here on the owner's reloads while the card built it (v627/v628 tests, rows 753 and 759)
   {let ok=false;const was=renderer.getRenderTarget();try{clQuad.material=m;renderer.setRenderTarget(rt,0);const q=renderer.compileAsync(clScene,clCam);q.then(()=>ok=true,()=>ok=true)}catch(e){ok=true}
-    finally{renderer.setRenderTarget(was)}const t0=performance.now();while(!ok&&performance.now()-t0<15000)yield 'wait'}
+    finally{renderer.setRenderTarget(was)}// (behind the loading cover for as long as it takes: 15 s in, with Chrome making all its shaders again, the page stood
+    // still 21 s for this one on the owner's v681 row 1110)
+    const t0=performance.now();while(!ok&&(!LOADP.done||performance.now()-t0<15000))yield 'wait'}
   for(let z=0;z<n;z++){if(z%k===0)yield;const was=renderer.getRenderTarget(),xr=renderer.xr.enabled;renderer.xr.enabled=false;
     clQuad.material=m;m.uniforms.uZ.value=(z+0.5)/n;renderer.setRenderTarget(rt,z);renderer.render(clScene,clCam);renderer.setRenderTarget(was);renderer.xr.enabled=xr}
   m.dispose();return rt}
@@ -195,7 +197,9 @@ function clVolRender(){if(!clV.on){clHist.fresh=true;return}const Q=CL_Q[clV.q];
 // the first frame drawn it was built there and then, behind the loading cover and after every change of Graphics (gfx.js gfxHold)
 const clWarmRT=new THREE.WebGLRenderTarget(1,1,{depthBuffer:false,type:THREE.HalfFloatType});
 function clWarm(q=gfxCur.cloudQ|0){if(!CL_Q[q]||renderer.xr.isPresenting)return null;const was=renderer.getRenderTarget(),m0=clQuad.material,L=[];
-  try{renderer.setRenderTarget(clWarmRT);for(const m of [clV.mat[q]||(clV.mat[q]=clVolMat(q)),clBlend]){clQuad.material=m;L.push(renderer.compileAsync(clScene,clCam))}}
+  try{renderer.setRenderTarget(clWarmRT);for(const m of [clV.mat[q]||(clV.mat[q]=clVolMat(q)),clBlend]){clQuad.material=m;L.push(renderer.compileAsync(clScene,clCam))}
+    // (and the clouds as the sky's reflection shows them, clEnv: met first when the sky was next caught, in dnTick, 21 s on row 1110)
+    renderer.setRenderTarget(skyEnvRT,0);L.push(renderer.compileAsync(skyEnvScene,skyEnvCam.children[0]))}
   finally{clQuad.material=m0;renderer.setRenderTarget(was)}return Promise.all(L)}
 const clSunC=new THREE.Color();let clGen=null;
 // a different sky each day (idea 86): each day of the lake's calendar draws its own kind of sky, by the season, before

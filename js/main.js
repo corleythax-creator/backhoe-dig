@@ -663,8 +663,9 @@ function ltOtherTick(){const O=ltOther;if(O.busy||bench.on||vrOn()||!warmAll&&!L
 function shBld(){const S=shBldS,now=performance.now();if(LOADP.done||S.ms>=(LOADP.cold?SH_BLD_COLD:SH_BLD_MAX))return false;if(now-S.last<100)return S.v;
   if(S.v)S.ms+=now-S.last;S.last=now;let v=false;for(const p of renderer.info.programs||[])if(p.isReady&&!p.isReady()){v=true;break}
   if(S.v&&!v&&now-S.t0>500)pfMark('Held while shaders built',S.t0,`${Math.round(S.ms)} ms held in all`);if(v&&!S.v)S.t0=now;S.v=v;return v}
-const shBldS={v:false,last:0,ms:0,t0:0},SH_BLD_MAX=12000,SH_BLD_COLD=90000;
-// (v676: 90 s when the browser is making them all again. Holding costs nothing then, everything else goes on loading, while a frame drawn
+const shBldS={v:false,last:0,ms:0,t0:0},SH_BLD_MAX=16000,SH_BLD_COLD=280000;
+// (16 s: past the 14 s at which start.js calls it a rebuild, or frames were drawn in between, each waiting on its shaders)
+// (v676: 90 s, now the whole loading, when the browser is making them all again. Holding costs nothing then, everything else goes on loading, while a frame drawn
 // with some unmade stands still for each: row 1064's first picture came with the 12 s used up and took 93 s, single draws of 11 to 24 s)
 // How long each shader took to be made while loading and in the first minute, for the load report (data.sh): looked at four times a second
 const shLog={m:new Map(),t:0};
@@ -680,8 +681,8 @@ function loadHold(){if(gfxHold.dark)return true;if(LOADP.done||bench.on||vrOn())
 // for about 12 s while every shader asked for after it stood in line: rows 1050, 1051 and 1053 (three times over there, 67 s). LOAD_FRAMES
 // are drawn before the cover lifts, one at a time, each waited for (cardMark), so play starts with nothing in the card's hands. A load that
 // has not got that far LOAD_DRAW ms after the scripts were in draws as before; a tab in the background draws none (start.js loadBg).
-// (v676: 130 s when the browser is making its shaders again: on row 1064 the 60 s ran out with 20 s still to go and that frame held the page 93 s)
-const LOAD_FRAMES=3,LOAD_DRAW=60000,LOAD_DRAW_COLD=130000,loadF={n:0,t:0,ok:false};
+// (v676: 130 s, now nearly the whole loading, when the browser is making its shaders again: on row 1064 the 60 s ran out with 20 s still to go and that frame held the page 93 s)
+const LOAD_FRAMES=3,LOAD_DRAW=60000,LOAD_DRAW_COLD=250000,loadF={n:0,t:0,ok:false};
 function loadDraw(){if(loadHold())return false;if(LOADP.done||bench.on||vrOn()||edOn)return true;
   if(!LOADP.rest){const go=!!LOADP.gameT&&performance.now()-LOADP.gameT>(LOADP.cold?LOAD_DRAW_COLD:LOAD_DRAW);
     if(go&&!loadF.early){loadF.early=true;pfMark('Slow frame ahead: drawn before the loading was finished',performance.now(),shLeft()+' shaders still being made')}return go}
@@ -1037,16 +1038,17 @@ function warmVmNew(o){let n=false;o.traverse(m=>{if(m.isMesh&&!warmVmSeen.has(m)
 // shaders behind everything else the card was building, with the page standing still 0.4 to 5.8 s in most of the owner's
 // loads and the other 200 shaders not yet asked for, "Slow step warmAllTick". The loading cover waits for it, W.pend)
 function warmVm(){if(typeof gunVm!=='function')return;gunMdl.traverse(gunVm);
-  const gun=warmVmNew(gunMdl),g=wkMdl.g,body=!!g&&warmVmNew(g),L=[];
-  if(gun)try{L.push(warmCompile(gunMdl,scene))}catch(e){}
-  if(g)try{L.push(warmVmBody(()=>warmCompile(g,scene)))}catch(e){}
-  if(!gun&&!body)return;
-  const t0=performance.now(),W=warmAll,draw=()=>{const t1=performance.now();
-    if(gun)try{warmCompile(gunMdl,scene);warmDraw(gunMdl,true)}catch(e){}
-    if(body&&wkMdl.g===g)try{warmVmBody(()=>{warmCompile(g,scene);const hid=[];for(let p=g.parent;p&&p!==scene;p=p.parent)if(!p.visible){p.visible=true;hid.push(p)}
+  const gun=warmVmNew(gunMdl),g=wkMdl.g,body=!!g&&warmVmNew(g),W=warmAll,t0=performance.now();
+  const ask=()=>{const L=[];if(gun)try{L.push(warmCompile(gunMdl,scene))}catch(e){}if(g)try{L.push(warmVmBody(()=>warmCompile(g,scene)))}catch(e){}return Promise.all(L).catch(()=>{})};
+  const draw=()=>{const t1=performance.now();
+    if(gun)try{warmDraw(gunMdl,true)}catch(e){}
+    if(body&&wkMdl.g===g)try{warmVmBody(()=>{const hid=[];for(let p=g.parent;p&&p!==scene;p=p.parent)if(!p.visible){p.visible=true;hid.push(p)}
       try{warmDraw(g,true)}finally{for(const p of hid)p.visible=false}})}catch(e){}
     if(W)W.pend--;pfMark('Gun and body drawn ahead',t0,`waited ${Math.round(t1-t0)} ms for their shaders, drawn in ${Math.round(performance.now()-t1)} ms`)};
-  if(W)W.pend++;Promise.all(L).then(draw,draw)}
+  // (and behind the loading cover once no shader at all is being made: the draw may still want one more, seen from behind or in another
+  // light, which is then made alone in a moment and not behind the hundreds of a browser making them all again)
+  const next=()=>{if(!LOADP.done&&shBld())setTimeout(next,60);else draw()};
+  const p=ask();if(!gun&&!body)return;if(W)W.pend++;p.then(next)}
 // the worker's materials see-through while f runs, as first person has them
 function warmVmBody(f){const flip=[];wkMdl.g.traverse(o=>{if(o.isMesh)for(const m of [].concat(o.material))if(!m.transparent){m.transparent=true;flip.push(m)}});
   try{return f()}finally{for(const m of flip)m.transparent=false}}

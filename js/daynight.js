@@ -242,7 +242,8 @@ function dnTick(dt){
   const ff=night*(1-ss(0.05,0.3,weather.r));dnFF.visible=ff>0.01;if(dnFF.visible){dnFF.material.uniforms.uA.value=ff;dnFF.material.uniforms.uT.value=timeU.value%1000;dnFF.material.uniforms.uPx.value=renderer.getPixelRatio();dnFFTick()}
   dnSndTick(dt,night);
   // the reflections catch the sky again when it has changed enough to see
-  dn.envT-=dt;if(dn.envT<=0){const sig=[skyU.uTop.value.getHexString(),skyU.uHor.value.getHexString(),skyU.uGlow.value.getHexString(),sky.material.color.getHexString(),Math.round(SUN_DIR.x*50),Math.round(SUN_DIR.y*50),Math.round(SUN_DIR.z*50),clEnvSig()].join();
+  // (behind the loading cover, not while shaders are being made: the picture would wait for its own behind all the others)
+  dn.envT-=dt;if(dn.envT<=0&&!(typeof LOADP==='object'&&!LOADP.done&&typeof shBld==='function'&&shBld())){const sig=[skyU.uTop.value.getHexString(),skyU.uHor.value.getHexString(),skyU.uGlow.value.getHexString(),sky.material.color.getHexString(),Math.round(SUN_DIR.x*50),Math.round(SUN_DIR.y*50),Math.round(SUN_DIR.z*50),clEnvSig()].join();
     if(sig!==dn.envSig){dn.envSig=sig;skyEnvUpdate(DAY.lum)}dn.envT=0.4}
   if(Math.abs(dn.t-dn.saved)>600000||(dn.run&&performance.now()-dn.saveT>20000)){dn.saveT=performance.now();dnSave()}
   if((dn.uiT-=dt)<=0){dn.uiT=0.5;dnUI()}}
