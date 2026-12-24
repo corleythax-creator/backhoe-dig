@@ -1033,12 +1033,23 @@ function warmLaterTick(){const L=warmLater;if(L.done||!L.list||!LOADP.done||L.bu
 // pistol and the body behind the loading cover, a gun that loads later, the rifle, when it arrives)
 const warmVmSeen=new WeakSet();
 function warmVmNew(o){let n=false;o.traverse(m=>{if(m.isMesh&&!warmVmSeen.has(m)){warmVmSeen.add(m);n=true}});return n}
+// (and drawn only when their shaders are ready: drawn straight after asking, as till v681, the draw waited for its twelve
+// shaders behind everything else the card was building, with the page standing still 0.4 to 5.8 s in most of the owner's
+// loads and the other 200 shaders not yet asked for, "Slow step warmAllTick". The loading cover waits for it, W.pend)
 function warmVm(){if(typeof gunVm!=='function')return;gunMdl.traverse(gunVm);
-  if(warmVmNew(gunMdl))try{warmDraw(gunMdl,true)}catch(e){}
-  const g=wkMdl.g;if(!g)return;const flip=[],hid=[],draw=warmVmNew(g);
-  g.traverse(o=>{if(o.isMesh)for(const m of [].concat(o.material))if(!m.transparent){m.transparent=true;flip.push(m)}});
-  try{warmCompile(g,scene);if(draw){for(let p=g.parent;p&&p!==scene;p=p.parent)if(!p.visible){p.visible=true;hid.push(p)}warmDraw(g,true)}}
-  finally{for(const m of flip)m.transparent=false;for(const p of hid)p.visible=false}}
+  const gun=warmVmNew(gunMdl),g=wkMdl.g,body=!!g&&warmVmNew(g),L=[];
+  if(gun)try{L.push(warmCompile(gunMdl,scene))}catch(e){}
+  if(g)try{L.push(warmVmBody(()=>warmCompile(g,scene)))}catch(e){}
+  if(!gun&&!body)return;
+  const t0=performance.now(),W=warmAll,draw=()=>{const t1=performance.now();
+    if(gun)try{warmCompile(gunMdl,scene);warmDraw(gunMdl,true)}catch(e){}
+    if(body&&wkMdl.g===g)try{warmVmBody(()=>{warmCompile(g,scene);const hid=[];for(let p=g.parent;p&&p!==scene;p=p.parent)if(!p.visible){p.visible=true;hid.push(p)}
+      try{warmDraw(g,true)}finally{for(const p of hid)p.visible=false}})}catch(e){}
+    if(W)W.pend--;pfMark('Gun and body drawn ahead',t0,`waited ${Math.round(t1-t0)} ms for their shaders, drawn in ${Math.round(performance.now()-t1)} ms`)};
+  if(W)W.pend++;Promise.all(L).then(draw,draw)}
+// the worker's materials see-through while f runs, as first person has them
+function warmVmBody(f){const flip=[];wkMdl.g.traverse(o=>{if(o.isMesh)for(const m of [].concat(o.material))if(!m.transparent){m.transparent=true;flip.push(m)}});
+  try{return f()}finally{for(const m of flip)m.transparent=false}}
 // warming one thing before it first shows (the town's cars, a townsperson's look or crowd, a close-up hero), at any
 // time in the game: its shaders built in the background (compileAsync, hidden parts too) and its textures uploaded one
 // a frame (gpuWarmTick), then the promise resolves and the caller shows it. Without it the frame it first appears in
