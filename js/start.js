@@ -95,7 +95,10 @@ function loadStep(bad){if(LOADP.done)return;if(bad){loadEnd();return}const jsN=d
   // (the graphics card's shader building going 14 s without a break: Chrome is making its kept shaders again, as it
   // does after an update of the game or the browser, or a crash. That load takes 2 to 3 minutes and the next is quick
   // again, so the cover says so rather than leave it looking like a new fault; LOADP.cold goes in the load report)
-  if(!LOADP.cold&&!document.hidden&&typeof shBusy==='object'&&shBusy.n>0&&now-shBusy.t0>14000){LOADP.cold=true;pfMark('Shaders being rebuilt (browser cache cold)',shBusy.t0)}
+  // (time the page itself stood still is left out: the shaders finish meanwhile and are only seen to when it moves again;
+  // the owner's v680 row 1100 was called cold for a 5.8 s stand-still, its shaders all there at once after it)
+  if(typeof shBusy==='object'){if(LOADP.shT!==shBusy.t0){LOADP.shT=shBusy.t0;LOADP.shOff=0}else if(shBusy.n>0&&now-LOADP.shAt>1000)LOADP.shOff+=now-LOADP.shAt;LOADP.shAt=now}
+  if(!LOADP.cold&&!document.hidden&&typeof shBusy==='object'&&shBusy.n>0&&now-shBusy.t0-LOADP.shOff>14000){LOADP.cold=true;pfMark('Shaders being rebuilt (browser cache cold)',shBusy.t0)}
   document.getElementById('startLoadWhat').textContent=LOADP.err?'Hit a problem: '+LOADP.err.slice(0,120):(!game?'Loading the game':al<at?`Loading pictures and models: ${al} of ${at}`:LOADP.cold&&typeof shBusy==='object'&&shBusy.n>0?'Chrome is rebuilding the shaders it keeps (slower this once, quick again next time)':'Getting the island ready')+sec;
   try{loadSteps(js,jsN,al,at,done)}catch(e){}
   if(done)loadEnd()}
