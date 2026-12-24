@@ -876,7 +876,7 @@ function bfFlush(){for(const F of FX_MESH)if(F.bfDirty){F.bfDirty=0;fxSphere(F.m
 // wanted, then every building laid again whose setting changed. bf.done: every wanted building is in
 async function bfSync(){try{await bfSync1()}finally{bf.ready=true}}
 async function bfSync1(){if(typeof FX==='undefined'||!FX.length)return;const gen=++bf.gen;
-  if(!bfWant('town')&&!bfWant('homes')&&!bf.lots.length)return;
+  if(!bfWant('town')&&!bfWant('homes')&&!bf.lots.length){bf.done=true;return}
   try{if(!bf.lib){const get=async u=>{const r=await fetch(BF_SITE+u);if(!r.ok)throw new Error(u+' '+r.status);return r.json()};
       const [lib,pl]=await Promise.all([get('library.json'),get(BF_PLACES)]);bf.lib=Object.fromEntries(lib.buildings.map(b=>[b.id,b]));bf.places=pl.places.filter(p=>bf.lib[p.id])}
     // nearest the player first (as the game opens, nearest where it will put him: controls.js START_AT); the buildings round him (the nearest at least) all at once, then the cover can lift
@@ -886,12 +886,15 @@ async function bfSync1(){if(typeof FX==='undefined'||!FX.length)return;const gen
       ps.forEach((p,i)=>{if(p.built)return;p.built=1;const L=Object.assign({},p),item=bfItem(L);if(!item||item.bf)return;bfBuild(L,K[i],item);bf.lots.push(L)});bfLay();return true};
     bf.done=false;const first=todo.filter((p,i)=>!i||d2(p)<BF_FIRST*BF_FIRST);
     bfAhead(todo.slice(first.length));
-    if(first.length&&!await put(first))return;
+    // (one that does not download is left out and the rest go in: it used to end the whole town there, and with bf.done never set the loading
+    // cover stayed to its limit, 200 to 300 s)
+    try{if(first.length&&!await put(first))return}catch(e){console.warn('Building Forge: a near building not loaded',e);
+      for(const p of first)try{if(!await put([p]))return}catch(x){console.warn('Building Forge: '+p.id+' not loaded',x)}}
     bfLay();bf.ready=true;if(!LOADP.done)pfMark('Town near buildings in',performance.now(),first.length+' of '+todo.length);
     for(const p of todo.slice(first.length)){await bfGap();if(gen!==bf.gen)return;
       try{if(!await put([p]))return}catch(e){console.warn('Building Forge: '+p.id+' not loaded',e)}}
     bf.done=true;if(!LOADP.done)pfMark('Town all in',performance.now(),`${bf.lots.length} buildings, ${bfTx.n} pictures packed, ${bfTx.plain} plain`)}
-  catch(e){console.warn('Building Forge: the town not loaded',e);bfLay();return}}
+  catch(e){console.warn('Building Forge: the town not loaded',e);if(gen===bf.gen)bf.done=true;bfLay();return}}
 // A first visit (most of the game's files downloaded, not from the device: loadFiles) asks for the rest of the town's
 // files ahead, two at a time, while the nearest buildings are read and built: they were fetched one by one, each only
 // once the one before was built, so the network stood idle most of the load. Only the download: the browser keeps each
