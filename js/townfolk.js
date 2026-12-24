@@ -130,10 +130,11 @@ void pdSkin(inout vec3 p,inout vec3 n){vec3 p1=p,n1=n,p2=p,n2=n;pdPart(aSk.x,p1,
 const tfHiWant=()=>!gfxCur.forge&&(gfxCur.pbr||!!gfxCur.folkHi);
 // the detailed mesh brought in after Graphics went down to such a level from one that had loaded the light one only: it
 // becomes each character's own (B.m), and the light one the far one (B.lo), as if it had loaded so
-function tfHiLater(){if(tf.hiT||tf.load!==2||!tf.M||!tfHiWant()||Object.values(tf.M).some(B=>B.lo))return;tf.hiT=1;
-  fetch('models/peds/folk_hi.bin').then(r=>{if(!r.ok)throw new Error('folk_hi.bin');return r.arrayBuffer()}).then(b=>{for(const c of tf.chars){const B=tf.M[c.id];if(!B||B.lo)continue;
-    const lo={m:B.m,walk:B.walk,n:0,cap:B.cap,tex:B.tex,texing:B.texing};Object.assign(B,tfMeshOne(c,b,'hi','models/peds/folk/',B.cap),{texing:0,lo})}tfGfx(tf.q)})
-    .catch(e=>{tf.hiT=0;console.warn('townsfolk hi:',e)})}
+// (one person a frame: all 46 in one go held a frame 0.2 s on the test machine)
+function tfHiLater(){if(tf.hiQ){const Q=tf.hiQ,c=Q.L.pop(),B=c&&tf.M[c.id];if(!Q.L.length)tf.hiQ=null;if(!B||B.lo)return;
+    const lo={m:B.m,walk:B.walk,n:0,cap:B.cap,tex:B.tex,texing:B.texing};Object.assign(B,tfMeshOne(c,Q.b,'hi','models/peds/folk/',B.cap),{texing:0,lo});return}
+  if(tf.hiT||tf.load!==2||!tf.M||!tfHiWant()||Object.values(tf.M).some(B=>B.lo))return;tf.hiT=1;
+  fetch('models/peds/folk_hi.bin').then(r=>{if(!r.ok)throw new Error('folk_hi.bin');return r.arrayBuffer()}).then(b=>{tf.hiQ={b,L:tf.chars.slice()}}).catch(e=>{tf.hiT=0;console.warn('townsfolk hi:',e)})}
 // each character's mesh (folk_hi.bin near you on Medium and Work graphics, folk_lo.bin on Low and past gfxCur.folkHi)
 // and texture (folk/<id>.webp, folk_lo/), loaded
 // when someone first wears that look. Where Human Forge draws the people (gfxCur.forge), these meshes only stand in
