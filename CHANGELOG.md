@@ -2,6 +2,10 @@
 
 Every version of Corley's Island, newest first, grouped by the day it went live (Central time). Made from `data/effort.js` by `tools/changelog.py`; don't edit it by hand. [Play any old version](https://corleys-island.vercel.app/versions/) · [Build log with charts](https://corleys-island.vercel.app/build.html)
 
+## Friday, December 25, 2026
+
+- **v695** (12:27 PM) Seven of the townspeople are rebuilt with tops, collars and trousers that follow the body more smoothly, close up and on every Graphics level
+
 ## Thursday, December 24, 2026
 
 - **v694** (3:16 AM) People inside the shops are drawn from the street only where a window or door shows them, and no longer cast sun shadows under the roof: about a dozen fewer people draws and nearly all of their shadow draws gone on Main Street
