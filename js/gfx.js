@@ -542,3 +542,13 @@ gfxBox.addEventListener('pointerdown',e=>{if(e.target===gfxBox)showGfx(false)});
 // the saved setting (or the device's guess) and any changes made to it
 {let k=null;try{k=localStorage.getItem('bhd_gfx');gfxOver=JSON.parse(localStorage.getItem('bhd_gfxc')||'{}')||{}}catch(e){gfxOver={}}
   setGfx(k||gfxGuess(),false)}
+// ---------- the Look panel (look-kit.js, the same panel as the owner's other games) ----------
+// Each switch shows and flips a row of the Graphics panel above, back to the level's own value where it has one. Motion
+// blur is the only new effect, off until asked for: off, a frame is drawn exactly as before.
+const LOOK_ROWS={noise:['macro',true],normal:['pbr',true],rough:['wetGround',true],ao:['ao',true],hdri:['skyLight',true],soft:['shSoft',true],planar:['lkRef',true],rays:['shafts',true],clouds:['cloudQ',2],eye:['autoExp',true],grade:['grade',true]};
+const LOOK=typeof lookKit==='function'?lookKit(THREE,renderer,{id:'island',materials:false,button:false,key:false,clouds:0,still:9,ao:false,rays:false,eye:false,grade:false,def:{blur:false},k:{blur:.8},sun:()=>sun,
+  words:{noise:'Soft light and dark patches, so no field is one flat color',normal:'Bumps on gravel, brick and concrete that catch the light',rough:'Soaked dirt and mud shine, dry ground stays dull',hdri:'Shade and reflections take their color from the sky',soft:'Shadows are sharp at the foot and softer further off',
+    planar:'The lake mirrors the shore, the town and the boats',rays:'Sunbeams through the trees when the sun is low',clouds:'Real 3D clouds. Off, painted ones',blur:'The land smears as you drive past. Works on High and Ultra',eye:'The picture brightens in shade, as your eyes would'},
+  does:Object.fromEntries(Object.entries(LOOK_ROWS).map(([k,[id,dv]])=>[k,{get:()=>!!gfxGet(id),set:v=>{gfxSet(id,v?GFX[gfxKey][id]||dv:typeof dv==='number'?0:false);gfxPanelSync()}}]))}):null;
+function lookRender(){if(LOOK&&LOOK.on.blur&&postOn())LOOK.compose(scene,camera,postRender,()=>postRT.depthTexture);else postRender()}
+if(LOOK){const b=document.createElement('button');b.id='lookBtn';b.className='ghost';b.textContent='Look';b.title='What makes the picture, as switches';b.onclick=()=>{showGfx(false);LOOK.show(true)};$('#gfxDone').parentNode.appendChild(b)}
