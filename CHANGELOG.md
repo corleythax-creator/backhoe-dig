@@ -2,6 +2,10 @@
 
 Every version of Corley's Island, newest first, grouped by the day it went live (Central time). Made from `data/effort.js` by `tools/changelog.py`; don't edit it by hand. [Play any old version](https://corleys-island.vercel.app/versions/) · [Build log with charts](https://corleys-island.vercel.app/build.html)
 
+## Monday, December 28, 2026
+
+- **v696** (7:59 PM) Look panel in the Graphics settings: bumps, reflections, sunbeams, soft shadows, motion blur, color grade and more, each one a switch
+
 ## Friday, December 25, 2026
 
 - **v695** (12:27 PM) Seven of the townspeople are rebuilt with tops, collars and trousers that follow the body more smoothly, close up and on every Graphics level
