@@ -3,20 +3,20 @@
   {
    "id": "island_cal_m",
    "file": "island_cal_m.glb",
-   "bytes": 390432,
+   "bytes": 407548,
    "height": 1.78,
    "lods": {
     "hi": {
-     "tris": 10187,
-     "verts": 6620
+     "tris": 11881,
+     "verts": 7339
     },
     "md": {
-     "tris": 5744,
-     "verts": 4077
+     "tris": 6457,
+     "verts": 4334
     },
     "lo": {
-     "tris": 2525,
-     "verts": 2005
+     "tris": 2798,
+     "verts": 2064
     }
    },
    "gender": 1,
@@ -64,7 +64,7 @@
     "min": [
      -0.597,
      -0.011,
-     -0.142
+     -0.144
     ],
     "max": [
      0.597,
@@ -76,20 +76,20 @@
   {
    "id": "island_cal_f",
    "file": "island_cal_f.glb",
-   "bytes": 380712,
+   "bytes": 392916,
    "height": 1.64,
    "lods": {
     "hi": {
-     "tris": 13667,
-     "verts": 8254
+     "tris": 14584,
+     "verts": 8756
     },
     "md": {
-     "tris": 6342,
-     "verts": 4203
+     "tris": 6686,
+     "verts": 4480
     },
     "lo": {
-     "tris": 2618,
-     "verts": 1903
+     "tris": 2778,
+     "verts": 2066
     }
    },
    "gender": 0,
@@ -137,7 +137,7 @@
     "min": [
      -0.512,
      -0.018,
-     -0.109
+     -0.111
     ],
     "max": [
      0.512,
@@ -149,20 +149,20 @@
   {
    "id": "island_cal_k",
    "file": "island_cal_k.glb",
-   "bytes": 442020,
+   "bytes": 455452,
    "height": 1.38,
    "lods": {
     "hi": {
-     "tris": 9930,
-     "verts": 8570
+     "tris": 10436,
+     "verts": 9213
     },
     "md": {
-     "tris": 5803,
-     "verts": 5299
+     "tris": 5913,
+     "verts": 5436
     },
     "lo": {
-     "tris": 2743,
-     "verts": 2909
+     "tris": 2831,
+     "verts": 3033
     }
    },
    "gender": 1,
@@ -182,8 +182,8 @@
    "bind_box": {
     "min": [
      -0.432,
-     -0.011,
-     -0.126
+     -0.012,
+     -0.129
     ],
     "max": [
      0.432,
@@ -195,20 +195,20 @@
   {
    "id": "island_m60_cap",
    "file": "island_m60_cap.glb",
-   "bytes": 406428,
+   "bytes": 421244,
    "height": 1.77,
    "lods": {
     "hi": {
-     "tris": 11576,
-     "verts": 7351
+     "tris": 12754,
+     "verts": 7970
     },
     "md": {
-     "tris": 6243,
-     "verts": 4365
+     "tris": 6506,
+     "verts": 4571
     },
     "lo": {
-     "tris": 2782,
-     "verts": 2243
+     "tris": 2845,
+     "verts": 2299
     }
    },
    "gender": 1,
@@ -256,7 +256,7 @@
     "min": [
      -0.555,
      -0.01,
-     -0.118
+     -0.112
     ],
     "max": [
      0.555,
@@ -268,20 +268,20 @@
   {
    "id": "island_f50_scrubs",
    "file": "island_f50_scrubs.glb",
-   "bytes": 449188,
+   "bytes": 477448,
    "height": 1.65,
    "lods": {
     "hi": {
-     "tris": 16569,
-     "verts": 11030
+     "tris": 17426,
+     "verts": 11749
     },
     "md": {
-     "tris": 7388,
-     "verts": 5797
+     "tris": 7622,
+     "verts": 6064
     },
     "lo": {
-     "tris": 2888,
-     "verts": 2567
+     "tris": 3662,
+     "verts": 3344
     }
    },
    "gender": 0,
@@ -328,8 +328,8 @@
    "bind_box": {
     "min": [
      -0.521,
-     -0.019,
-     -0.125
+     -0.015,
+     -0.128
     ],
     "max": [
      0.521,
@@ -341,20 +341,20 @@
   {
    "id": "island_m25_hoodie",
    "file": "island_m25_hoodie.glb",
-   "bytes": 396576,
+   "bytes": 417328,
    "height": 1.8,
    "lods": {
     "hi": {
-     "tris": 11124,
-     "verts": 7099
+     "tris": 12719,
+     "verts": 7908
     },
     "md": {
-     "tris": 6266,
-     "verts": 4336
+     "tris": 6987,
+     "verts": 4771
     },
     "lo": {
-     "tris": 2796,
-     "verts": 2170
+     "tris": 3022,
+     "verts": 2381
     }
    },
    "gender": 1,
@@ -401,8 +401,8 @@
    "bind_box": {
     "min": [
      -0.605,
-     -0.001,
-     -0.122
+     -0.003,
+     -0.12
     ],
     "max": [
      0.605,
@@ -414,20 +414,20 @@
   {
    "id": "island_f30_jog",
    "file": "island_f30_jog.glb",
-   "bytes": 453904,
+   "bytes": 515032,
    "height": 1.62,
    "lods": {
     "hi": {
-     "tris": 12786,
-     "verts": 9580
+     "tris": 14611,
+     "verts": 10970
     },
     "md": {
-     "tris": 6555,
-     "verts": 5465
+     "tris": 7483,
+     "verts": 6275
     },
     "lo": {
-     "tris": 2969,
-     "verts": 2613
+     "tris": 4306,
+     "verts": 4015
     }
    },
    "gender": 0,
@@ -474,11 +474,11 @@
    "bind_box": {
     "min": [
      -0.493,
-     -0.022,
-     -0.143
+     -0.015,
+     -0.142
     ],
     "max": [
-     0.496,
+     0.497,
      1.645,
      0.305
     ]
@@ -487,20 +487,20 @@
   {
    "id": "island_m30_tee",
    "file": "island_m30_tee.glb",
-   "bytes": 416584,
+   "bytes": 420256,
    "height": 1.85,
    "lods": {
     "hi": {
-     "tris": 10282,
-     "verts": 7872
+     "tris": 10413,
+     "verts": 7961
     },
     "md": {
-     "tris": 5704,
-     "verts": 4676
+     "tris": 5684,
+     "verts": 4631
     },
     "lo": {
-     "tris": 2807,
-     "verts": 2606
+     "tris": 2930,
+     "verts": 2715
     }
    },
    "gender": 1,
@@ -560,20 +560,20 @@
   {
    "id": "island_f70_cardigan",
    "file": "island_f70_cardigan.glb",
-   "bytes": 360028,
+   "bytes": 369900,
    "height": 1.6,
    "lods": {
     "hi": {
-     "tris": 13671,
-     "verts": 8265
+     "tris": 14558,
+     "verts": 8767
     },
     "md": {
-     "tris": 6175,
-     "verts": 4202
+     "tris": 6519,
+     "verts": 4474
     },
     "lo": {
-     "tris": 2425,
-     "verts": 1899
+     "tris": 2596,
+     "verts": 2056
     }
    },
    "gender": 0,
@@ -621,7 +621,7 @@
     "min": [
      -0.509,
      -0.019,
-     -0.115
+     -0.117
     ],
     "max": [
      0.509,
@@ -633,20 +633,20 @@
   {
    "id": "island_m40_cargo",
    "file": "island_m40_cargo.glb",
-   "bytes": 439544,
+   "bytes": 432752,
    "height": 1.79,
    "lods": {
     "hi": {
-     "tris": 11645,
-     "verts": 8378
+     "tris": 11532,
+     "verts": 8201
     },
     "md": {
-     "tris": 6498,
-     "verts": 5097
+     "tris": 6353,
+     "verts": 4897
     },
     "lo": {
-     "tris": 2877,
-     "verts": 2585
+     "tris": 3015,
+     "verts": 2644
     }
    },
    "gender": 1,
@@ -694,7 +694,7 @@
     "min": [
      -0.604,
      -0.011,
-     -0.163
+     -0.165
     ],
     "max": [
      0.604,
@@ -706,20 +706,20 @@
   {
    "id": "island_f16_teen",
    "file": "island_f16_teen.glb",
-   "bytes": 505432,
+   "bytes": 556840,
    "height": 1.63,
    "lods": {
     "hi": {
-     "tris": 13473,
-     "verts": 10705
+     "tris": 15048,
+     "verts": 11901
     },
     "md": {
-     "tris": 7532,
-     "verts": 6319
+     "tris": 8204,
+     "verts": 6911
     },
     "lo": {
-     "tris": 4106,
-     "verts": 3491
+     "tris": 5483,
+     "verts": 4908
     }
    },
    "gender": 0,
@@ -739,11 +739,11 @@
    "bind_box": {
     "min": [
      -0.502,
-     -0.023,
+     -0.024,
      -0.147
     ],
     "max": [
-     0.505,
+     0.507,
      1.655,
      0.317
     ]
@@ -752,20 +752,20 @@
   {
    "id": "island_m35_office",
    "file": "island_m35_office.glb",
-   "bytes": 368040,
+   "bytes": 403680,
    "height": 1.74,
    "lods": {
     "hi": {
-     "tris": 12435,
-     "verts": 7701
+     "tris": 14766,
+     "verts": 9002
     },
     "md": {
-     "tris": 6020,
-     "verts": 4176
+     "tris": 6853,
+     "verts": 4795
     },
     "lo": {
-     "tris": 2523,
-     "verts": 1901
+     "tris": 2752,
+     "verts": 2102
     }
    },
    "gender": 1,
@@ -812,7 +812,7 @@
    "bind_box": {
     "min": [
      -0.558,
-     -0.017,
+     -0.018,
      -0.129
     ],
     "max": [
@@ -825,20 +825,20 @@
   {
    "id": "island_k8_girl",
    "file": "island_k8_girl.glb",
-   "bytes": 484404,
+   "bytes": 507376,
    "height": 1.28,
    "lods": {
     "hi": {
-     "tris": 15541,
-     "verts": 11181
+     "tris": 15897,
+     "verts": 11575
     },
     "md": {
-     "tris": 7268,
-     "verts": 5908
+     "tris": 7307,
+     "verts": 6115
     },
     "lo": {
-     "tris": 2904,
-     "verts": 2583
+     "tris": 3768,
+     "verts": 3430
     }
    },
    "gender": 0,
@@ -857,12 +857,12 @@
    "kind": "human",
    "bind_box": {
     "min": [
-     -0.424,
-     -0.021,
+     -0.426,
+     -0.023,
      -0.125
     ],
     "max": [
-     0.424,
+     0.426,
      1.34,
      0.262
     ]
@@ -871,20 +871,20 @@
   {
    "id": "island_m65_church",
    "file": "island_m65_church.glb",
-   "bytes": 458460,
+   "bytes": 471656,
    "height": 1.76,
    "lods": {
     "hi": {
-     "tris": 12507,
-     "verts": 9133
+     "tris": 13323,
+     "verts": 9709
     },
     "md": {
-     "tris": 5851,
-     "verts": 4813
+     "tris": 6097,
+     "verts": 5035
     },
     "lo": {
-     "tris": 2486,
-     "verts": 2226
+     "tris": 2656,
+     "verts": 2381
     }
    },
    "gender": 1,
@@ -931,7 +931,7 @@
    "bind_box": {
     "min": [
      -0.56,
-     -0.021,
+     -0.02,
      -0.127
     ],
     "max": [
@@ -944,20 +944,20 @@
   {
    "id": "island_f25_capri",
    "file": "island_f25_capri.glb",
-   "bytes": 358196,
+   "bytes": 370556,
    "height": 1.68,
    "lods": {
     "hi": {
-     "tris": 13423,
-     "verts": 8255
+     "tris": 14450,
+     "verts": 8842
     },
     "md": {
-     "tris": 6065,
-     "verts": 4148
+     "tris": 6462,
+     "verts": 4465
     },
     "lo": {
-     "tris": 2459,
-     "verts": 1913
+     "tris": 2568,
+     "verts": 2021
     }
    },
    "gender": 0,
@@ -1017,20 +1017,20 @@
   {
    "id": "island_m35_vest",
    "file": "island_m35_vest.glb",
-   "bytes": 376900,
+   "bytes": 402144,
    "height": 1.75,
    "lods": {
     "hi": {
-     "tris": 12265,
-     "verts": 7396
+     "tris": 13867,
+     "verts": 8185
     },
     "md": {
-     "tris": 6372,
-     "verts": 4224
+     "tris": 6913,
+     "verts": 4549
     },
     "lo": {
-     "tris": 2860,
-     "verts": 2173
+     "tris": 3119,
+     "verts": 2367
     }
    },
    "gender": 1,
@@ -1090,20 +1090,20 @@
   {
    "id": "island_m15_skate",
    "file": "island_m15_skate.glb",
-   "bytes": 444544,
+   "bytes": 457728,
    "height": 1.7,
    "lods": {
     "hi": {
-     "tris": 10632,
-     "verts": 8405
+     "tris": 11253,
+     "verts": 9096
     },
     "md": {
-     "tris": 6049,
-     "verts": 5219
+     "tris": 6188,
+     "verts": 5385
     },
     "lo": {
-     "tris": 2941,
-     "verts": 2930
+     "tris": 3012,
+     "verts": 3002
     }
    },
    "gender": 1,
@@ -1123,8 +1123,8 @@
    "bind_box": {
     "min": [
      -0.534,
-     -0.014,
-     -0.151
+     -0.015,
+     -0.155
     ],
     "max": [
      0.534,
@@ -1136,20 +1136,20 @@
   {
    "id": "island_f28_maroon",
    "file": "island_f28_maroon.glb",
-   "bytes": 410576,
+   "bytes": 423372,
    "height": 1.66,
    "lods": {
     "hi": {
-     "tris": 14263,
-     "verts": 9704
+     "tris": 15217,
+     "verts": 10245
     },
     "md": {
-     "tris": 6279,
-     "verts": 4598
+     "tris": 6641,
+     "verts": 4889
     },
     "lo": {
-     "tris": 2597,
-     "verts": 2101
+     "tris": 2766,
+     "verts": 2267
     }
    },
    "gender": 0,
@@ -1196,7 +1196,7 @@
    "bind_box": {
     "min": [
      -0.505,
-     -0.019,
+     -0.018,
      -0.109
     ],
     "max": [
@@ -1209,20 +1209,20 @@
   {
    "id": "island_m50_tie",
    "file": "island_m50_tie.glb",
-   "bytes": 433004,
+   "bytes": 448672,
    "height": 1.8,
    "lods": {
     "hi": {
-     "tris": 12477,
-     "verts": 8618
+     "tris": 13389,
+     "verts": 9281
     },
     "md": {
-     "tris": 5862,
-     "verts": 4578
+     "tris": 6117,
+     "verts": 4833
     },
     "lo": {
-     "tris": 2503,
-     "verts": 2177
+     "tris": 2687,
+     "verts": 2354
     }
    },
    "gender": 1,
@@ -1269,7 +1269,7 @@
    "bind_box": {
     "min": [
      -0.562,
-     -0.021,
+     -0.019,
      -0.151
     ],
     "max": [
@@ -1282,20 +1282,20 @@
   {
    "id": "island_f45_mom",
    "file": "island_f45_mom.glb",
-   "bytes": 433280,
+   "bytes": 456104,
    "height": 1.63,
    "lods": {
     "hi": {
-     "tris": 15762,
-     "verts": 10322
+     "tris": 16055,
+     "verts": 10655
     },
     "md": {
-     "tris": 7199,
-     "verts": 5488
+     "tris": 7337,
+     "verts": 5664
     },
     "lo": {
-     "tris": 2855,
-     "verts": 2396
+     "tris": 3810,
+     "verts": 3293
     }
    },
    "gender": 0,
@@ -1342,8 +1342,8 @@
    "bind_box": {
     "min": [
      -0.501,
-     -0.022,
-     -0.127
+     -0.023,
+     -0.129
     ],
     "max": [
      0.501,
@@ -1355,20 +1355,20 @@
   {
    "id": "island_m17_hoops",
    "file": "island_m17_hoops.glb",
-   "bytes": 450880,
+   "bytes": 464736,
    "height": 1.83,
    "lods": {
     "hi": {
-     "tris": 10682,
-     "verts": 8888
+     "tris": 11118,
+     "verts": 9444
     },
     "md": {
-     "tris": 5990,
-     "verts": 5397
+     "tris": 6225,
+     "verts": 5722
     },
     "lo": {
-     "tris": 2609,
-     "verts": 2838
+     "tris": 2661,
+     "verts": 2902
     }
    },
    "gender": 1,
@@ -1388,7 +1388,7 @@
    "bind_box": {
     "min": [
      -0.588,
-     -0.014,
+     -0.015,
      -0.156
     ],
     "max": [
@@ -1401,20 +1401,20 @@
   {
    "id": "island_f55_teal",
    "file": "island_f55_teal.glb",
-   "bytes": 396524,
+   "bytes": 409232,
    "height": 1.6,
    "lods": {
     "hi": {
-     "tris": 14000,
-     "verts": 8787
+     "tris": 14912,
+     "verts": 9298
     },
     "md": {
-     "tris": 6442,
-     "verts": 4452
+     "tris": 6795,
+     "verts": 4731
     },
     "lo": {
-     "tris": 2652,
-     "verts": 2071
+     "tris": 2845,
+     "verts": 2251
     }
    },
    "gender": 0,
@@ -1462,7 +1462,7 @@
     "min": [
      -0.493,
      -0.019,
-     -0.107
+     -0.112
     ],
     "max": [
      0.493,
@@ -1474,20 +1474,20 @@
   {
    "id": "island_m30_run",
    "file": "island_m30_run.glb",
-   "bytes": 434688,
+   "bytes": 446216,
    "height": 1.78,
    "lods": {
     "hi": {
-     "tris": 10360,
-     "verts": 8459
+     "tris": 11257,
+     "verts": 8993
     },
     "md": {
-     "tris": 5689,
-     "verts": 5061
+     "tris": 5962,
+     "verts": 5276
     },
     "lo": {
-     "tris": 2785,
-     "verts": 2712
+     "tris": 2876,
+     "verts": 2820
     }
    },
    "gender": 1,
@@ -1534,11 +1534,11 @@
    "bind_box": {
     "min": [
      -0.597,
-     -0.03,
+     -0.023,
      -0.149
     ],
     "max": [
-     0.597,
+     0.598,
      1.859,
      0.396
     ]
@@ -1547,20 +1547,20 @@
   {
    "id": "island_k9_girl",
    "file": "island_k9_girl.glb",
-   "bytes": 469372,
+   "bytes": 495132,
    "height": 1.33,
    "lods": {
     "hi": {
-     "tris": 14217,
-     "verts": 9825
+     "tris": 14741,
+     "verts": 10285
     },
     "md": {
-     "tris": 7114,
-     "verts": 5710
+     "tris": 7253,
+     "verts": 5907
     },
     "lo": {
-     "tris": 2879,
-     "verts": 2581
+     "tris": 3880,
+     "verts": 3455
     }
    },
    "gender": 0,
@@ -1580,7 +1580,7 @@
    "bind_box": {
     "min": [
      -0.438,
-     -0.023,
+     -0.025,
      -0.141
     ],
     "max": [
@@ -1593,20 +1593,20 @@
   {
    "id": "island_k7_boy",
    "file": "island_k7_boy.glb",
-   "bytes": 458540,
+   "bytes": 465780,
    "height": 1.22,
    "lods": {
     "hi": {
-     "tris": 11067,
-     "verts": 9204
+     "tris": 11400,
+     "verts": 9738
     },
     "md": {
-     "tris": 6232,
-     "verts": 5501
+     "tris": 6214,
+     "verts": 5585
     },
     "lo": {
-     "tris": 2720,
-     "verts": 2805
+     "tris": 2713,
+     "verts": 2862
     }
    },
    "gender": 1,
@@ -1626,8 +1626,8 @@
    "bind_box": {
     "min": [
      -0.399,
-     -0.013,
-     -0.131
+     -0.012,
+     -0.133
     ],
     "max": [
      0.399,
@@ -1639,20 +1639,20 @@
   {
    "id": "island_f80_jacket",
    "file": "island_f80_jacket.glb",
-   "bytes": 415984,
+   "bytes": 437140,
    "height": 1.58,
    "lods": {
     "hi": {
-     "tris": 15714,
-     "verts": 10268
+     "tris": 16225,
+     "verts": 10575
     },
     "md": {
-     "tris": 7151,
-     "verts": 5464
+     "tris": 7340,
+     "verts": 5583
     },
     "lo": {
-     "tris": 2852,
-     "verts": 2402
+     "tris": 3641,
+     "verts": 3111
     }
    },
    "gender": 0,
@@ -1700,7 +1700,7 @@
     "min": [
      -0.505,
      -0.019,
-     -0.125
+     -0.127
     ],
     "max": [
      0.505,
@@ -1712,20 +1712,20 @@
   {
    "id": "island_m40_yard",
    "file": "island_m40_yard.glb",
-   "bytes": 363924,
+   "bytes": 389788,
    "height": 1.76,
    "lods": {
     "hi": {
-     "tris": 11317,
-     "verts": 6813
+     "tris": 12981,
+     "verts": 7647
     },
     "md": {
-     "tris": 6366,
-     "verts": 4130
+     "tris": 6920,
+     "verts": 4473
     },
     "lo": {
-     "tris": 2838,
-     "verts": 2092
+     "tris": 3125,
+     "verts": 2288
     }
    },
    "gender": 1,
@@ -1773,7 +1773,7 @@
     "min": [
      -0.568,
      -0.009,
-     -0.119
+     -0.122
     ],
     "max": [
      0.568,
@@ -1785,20 +1785,20 @@
   {
    "id": "island_f25_pink",
    "file": "island_f25_pink.glb",
-   "bytes": 429672,
+   "bytes": 444848,
    "height": 1.6,
    "lods": {
     "hi": {
-     "tris": 14223,
-     "verts": 9574
+     "tris": 15123,
+     "verts": 10136
     },
     "md": {
-     "tris": 6275,
-     "verts": 4495
+     "tris": 6659,
+     "verts": 4836
     },
     "lo": {
-     "tris": 2610,
-     "verts": 2079
+     "tris": 2826,
+     "verts": 2276
     }
    },
    "gender": 0,
@@ -1858,20 +1858,20 @@
   {
    "id": "island_m70_flannel",
    "file": "island_m70_flannel.glb",
-   "bytes": 392292,
+   "bytes": 403532,
    "height": 1.74,
    "lods": {
     "hi": {
-     "tris": 10697,
-     "verts": 6819
+     "tris": 11850,
+     "verts": 7385
     },
     "md": {
-     "tris": 6138,
-     "verts": 4239
+     "tris": 6380,
+     "verts": 4422
     },
     "lo": {
-     "tris": 2860,
-     "verts": 2303
+     "tris": 2888,
+     "verts": 2312
     }
    },
    "gender": 1,
@@ -1919,7 +1919,7 @@
     "min": [
      -0.545,
      -0.01,
-     -0.122
+     -0.123
     ],
     "max": [
      0.545,
@@ -1931,20 +1931,20 @@
   {
    "id": "island_f35_denim",
    "file": "island_f35_denim.glb",
-   "bytes": 367232,
+   "bytes": 378780,
    "height": 1.7,
    "lods": {
     "hi": {
-     "tris": 14065,
-     "verts": 8601
+     "tris": 14989,
+     "verts": 9094
     },
     "md": {
-     "tris": 6080,
-     "verts": 4103
+     "tris": 6451,
+     "verts": 4414
     },
     "lo": {
-     "tris": 2571,
-     "verts": 1934
+     "tris": 2744,
+     "verts": 2104
     }
    },
    "gender": 0,
@@ -1992,7 +1992,7 @@
     "min": [
      -0.522,
      -0.018,
-     -0.116
+     -0.119
     ],
     "max": [
      0.522,
@@ -2004,20 +2004,20 @@
   {
    "id": "island_m14_pack",
    "file": "island_m14_pack.glb",
-   "bytes": 391296,
+   "bytes": 415160,
    "height": 1.62,
    "lods": {
     "hi": {
-     "tris": 9420,
-     "verts": 6132
+     "tris": 11415,
+     "verts": 7101
     },
     "md": {
-     "tris": 5482,
-     "verts": 3799
+     "tris": 6095,
+     "verts": 4266
     },
     "lo": {
-     "tris": 2616,
-     "verts": 2045
+     "tris": 2794,
+     "verts": 2192
     }
    },
    "gender": 1,
@@ -2037,7 +2037,7 @@
    "bind_box": {
     "min": [
      -0.507,
-     -0.017,
+     -0.016,
      -0.119
     ],
     "max": [
@@ -2050,20 +2050,20 @@
   {
    "id": "island_f15_pack",
    "file": "island_f15_pack.glb",
-   "bytes": 472620,
+   "bytes": 494972,
    "height": 1.6,
    "lods": {
     "hi": {
-     "tris": 14869,
-     "verts": 10275
+     "tris": 15210,
+     "verts": 10596
     },
     "md": {
-     "tris": 7051,
-     "verts": 5693
+     "tris": 7190,
+     "verts": 5868
     },
     "lo": {
-     "tris": 2870,
-     "verts": 2533
+     "tris": 3805,
+     "verts": 3400
     }
    },
    "gender": 0,
@@ -2082,12 +2082,12 @@
    "kind": "human",
    "bind_box": {
     "min": [
-     -0.515,
-     -0.022,
+     -0.524,
+     -0.023,
      -0.149
     ],
     "max": [
-     0.515,
+     0.524,
      1.663,
      0.315
     ]
@@ -2096,20 +2096,20 @@
   {
    "id": "island_m55_parka",
    "file": "island_m55_parka.glb",
-   "bytes": 404676,
+   "bytes": 453920,
    "height": 1.8,
    "lods": {
     "hi": {
-     "tris": 13548,
-     "verts": 8881
+     "tris": 14781,
+     "verts": 9935
     },
     "md": {
-     "tris": 6247,
-     "verts": 4581
+     "tris": 6991,
+     "verts": 5205
     },
     "lo": {
-     "tris": 2830,
-     "verts": 2222
+     "tris": 4012,
+     "verts": 3446
     }
    },
    "gender": 1,
@@ -2157,7 +2157,7 @@
     "min": [
      -0.566,
      -0.01,
-     -0.168
+     -0.17
     ],
     "max": [
      0.566,
@@ -2169,20 +2169,20 @@
   {
    "id": "island_f60_sherpa",
    "file": "island_f60_sherpa.glb",
-   "bytes": 437256,
+   "bytes": 455864,
    "height": 1.63,
    "lods": {
     "hi": {
-     "tris": 14116,
-     "verts": 9657
+     "tris": 14549,
+     "verts": 9971
     },
     "md": {
-     "tris": 7534,
-     "verts": 5858
+     "tris": 7603,
+     "verts": 5957
     },
     "lo": {
-     "tris": 3066,
-     "verts": 2666
+     "tris": 3875,
+     "verts": 3420
     }
    },
    "gender": 0,
@@ -2230,7 +2230,7 @@
     "min": [
      -0.503,
      -0.019,
-     -0.128
+     -0.132
     ],
     "max": [
      0.503,
@@ -2242,20 +2242,20 @@
   {
    "id": "island_f27_waves",
    "file": "island_f27_waves.glb",
-   "bytes": 453808,
+   "bytes": 500712,
    "height": 1.69,
    "lods": {
     "hi": {
-     "tris": 13407,
-     "verts": 9115
+     "tris": 14618,
+     "verts": 10058
     },
     "md": {
-     "tris": 8791,
-     "verts": 6062
+     "tris": 9382,
+     "verts": 6589
     },
     "lo": {
-     "tris": 5886,
-     "verts": 3788
+     "tris": 7187,
+     "verts": 5156
     }
    },
    "gender": 0,
@@ -2302,11 +2302,11 @@
    "bind_box": {
     "min": [
      -0.521,
-     -0.022,
+     -0.023,
      -0.154
     ],
     "max": [
-     0.524,
+     0.525,
      1.716,
      0.314
     ]
@@ -2315,20 +2315,20 @@
   {
    "id": "island_m22_shag",
    "file": "island_m22_shag.glb",
-   "bytes": 447404,
+   "bytes": 466460,
    "height": 1.82,
    "lods": {
     "hi": {
-     "tris": 12989,
-     "verts": 9639
+     "tris": 13672,
+     "verts": 10394
     },
     "md": {
-     "tris": 5875,
-     "verts": 4963
+     "tris": 6218,
+     "verts": 5379
     },
     "lo": {
-     "tris": 2573,
-     "verts": 2652
+     "tris": 2642,
+     "verts": 2764
     }
    },
    "gender": 1,
@@ -2375,8 +2375,8 @@
    "bind_box": {
     "min": [
      -0.583,
-     -0.015,
-     -0.155
+     -0.014,
+     -0.159
     ],
     "max": [
      0.583,
@@ -2388,20 +2388,20 @@
   {
    "id": "island_f33_cardigan",
    "file": "island_f33_cardigan.glb",
-   "bytes": 440604,
+   "bytes": 462840,
    "height": 1.67,
    "lods": {
     "hi": {
-     "tris": 16557,
-     "verts": 10942
+     "tris": 16754,
+     "verts": 11263
     },
     "md": {
-     "tris": 7212,
-     "verts": 5597
+     "tris": 7316,
+     "verts": 5756
     },
     "lo": {
-     "tris": 2867,
-     "verts": 2429
+     "tris": 3700,
+     "verts": 3258
     }
    },
    "gender": 0,
@@ -2449,7 +2449,7 @@
     "min": [
      -0.504,
      -0.019,
-     -0.126
+     -0.127
     ],
     "max": [
      0.504,
@@ -2461,20 +2461,20 @@
   {
    "id": "island_m48_coverall",
    "file": "island_m48_coverall.glb",
-   "bytes": 425196,
+   "bytes": 419480,
    "height": 1.77,
    "lods": {
     "hi": {
-     "tris": 9123,
-     "verts": 6713
+     "tris": 9500,
+     "verts": 6477
     },
     "md": {
-     "tris": 5301,
-     "verts": 3976
+     "tris": 5464,
+     "verts": 3867
     },
     "lo": {
-     "tris": 2704,
-     "verts": 2158
+     "tris": 2859,
+     "verts": 2150
     }
    },
    "gender": 1,
@@ -2521,7 +2521,7 @@
    "bind_box": {
     "min": [
      -0.589,
-     -0.012,
+     -0.011,
      -0.121
     ],
     "max": [
@@ -2534,20 +2534,20 @@
   {
    "id": "island_f19_braid",
    "file": "island_f19_braid.glb",
-   "bytes": 448968,
+   "bytes": 463424,
    "height": 1.7,
    "lods": {
     "hi": {
-     "tris": 13137,
-     "verts": 9320
+     "tris": 13774,
+     "verts": 9764
     },
     "md": {
-     "tris": 7454,
-     "verts": 5733
+     "tris": 7782,
+     "verts": 5987
     },
     "lo": {
-     "tris": 3386,
-     "verts": 2597
+     "tris": 3718,
+     "verts": 2885
     }
    },
    "gender": 0,
@@ -2607,20 +2607,20 @@
   {
    "id": "island_m33_plaid",
    "file": "island_m33_plaid.glb",
-   "bytes": 477464,
+   "bytes": 479468,
    "height": 1.83,
    "lods": {
     "hi": {
-     "tris": 13287,
-     "verts": 9524
+     "tris": 13401,
+     "verts": 9617
     },
     "md": {
-     "tris": 6272,
-     "verts": 5075
+     "tris": 6172,
+     "verts": 4989
     },
     "lo": {
-     "tris": 2822,
-     "verts": 2569
+     "tris": 2894,
+     "verts": 2608
     }
    },
    "gender": 1,
@@ -2668,7 +2668,7 @@
     "min": [
      -0.586,
      -0.011,
-     -0.158
+     -0.16
     ],
     "max": [
      0.586,
@@ -2680,20 +2680,20 @@
   {
    "id": "island_f40_long",
    "file": "island_f40_long.glb",
-   "bytes": 469808,
+   "bytes": 490560,
    "height": 1.72,
    "lods": {
     "hi": {
-     "tris": 16183,
-     "verts": 10223
+     "tris": 16326,
+     "verts": 10456
     },
     "md": {
-     "tris": 8546,
-     "verts": 5978
+     "tris": 8584,
+     "verts": 6146
     },
     "lo": {
-     "tris": 4383,
-     "verts": 3074
+     "tris": 5302,
+     "verts": 3972
     }
    },
    "gender": 0,
@@ -2740,7 +2740,7 @@
    "bind_box": {
     "min": [
      -0.531,
-     -0.023,
+     -0.024,
      -0.215
     ],
     "max": [
@@ -2753,20 +2753,20 @@
   {
    "id": "island_m68_fisher",
    "file": "island_m68_fisher.glb",
-   "bytes": 450220,
+   "bytes": 506952,
    "height": 1.75,
    "lods": {
     "hi": {
-     "tris": 11030,
-     "verts": 7828
+     "tris": 12513,
+     "verts": 9024
     },
     "md": {
-     "tris": 6492,
-     "verts": 4962
+     "tris": 7258,
+     "verts": 5602
     },
     "lo": {
-     "tris": 3073,
-     "verts": 2588
+     "tris": 4258,
+     "verts": 3783
     }
    },
    "gender": 1,
@@ -2814,7 +2814,7 @@
     "min": [
      -0.552,
      -0.01,
-     -0.167
+     -0.169
     ],
     "max": [
      0.552,
@@ -2826,20 +2826,20 @@
   {
    "id": "island_k11_girl",
    "file": "island_k11_girl.glb",
-   "bytes": 449608,
+   "bytes": 503744,
    "height": 1.44,
    "lods": {
     "hi": {
-     "tris": 13576,
-     "verts": 10553
+     "tris": 15061,
+     "verts": 11668
     },
     "md": {
-     "tris": 6413,
-     "verts": 5425
+     "tris": 7057,
+     "verts": 5997
     },
     "lo": {
-     "tris": 2920,
-     "verts": 2595
+     "tris": 4289,
+     "verts": 3952
     }
    },
    "gender": 0,
@@ -2859,11 +2859,11 @@
    "bind_box": {
     "min": [
      -0.452,
-     -0.022,
+     -0.023,
      -0.148
     ],
     "max": [
-     0.462,
+     0.46,
      1.508,
      0.288
     ]
@@ -2872,20 +2872,20 @@
   {
    "id": "island_k6_boy",
    "file": "island_k6_boy.glb",
-   "bytes": 416128,
+   "bytes": 470896,
    "height": 1.16,
    "lods": {
     "hi": {
-     "tris": 10378,
-     "verts": 8068
+     "tris": 11691,
+     "verts": 9577
     },
     "md": {
-     "tris": 5975,
-     "verts": 5095
+     "tris": 6551,
+     "verts": 5712
     },
     "lo": {
-     "tris": 2948,
-     "verts": 2669
+     "tris": 3995,
+     "verts": 3872
     }
    },
    "gender": 1,
@@ -2906,7 +2906,7 @@
     "min": [
      -0.381,
      -0.012,
-     -0.13
+     -0.131
     ],
     "max": [
      0.381,
@@ -2918,20 +2918,20 @@
   {
    "id": "island_m29_coat",
    "file": "island_m29_coat.glb",
-   "bytes": 413352,
+   "bytes": 474532,
    "height": 1.84,
    "lods": {
     "hi": {
-     "tris": 12707,
-     "verts": 9351
+     "tris": 14782,
+     "verts": 10833
     },
     "md": {
-     "tris": 6092,
-     "verts": 5058
+     "tris": 7010,
+     "verts": 5883
     },
     "lo": {
-     "tris": 2744,
-     "verts": 2452
+     "tris": 4014,
+     "verts": 3759
     }
    },
    "gender": 1,
@@ -2978,8 +2978,8 @@
    "bind_box": {
     "min": [
      -0.6,
-     -0.021,
-     -0.171
+     -0.018,
+     -0.174
     ],
     "max": [
      0.6,
@@ -2991,20 +2991,20 @@
   {
    "id": "island_f52_wavy",
    "file": "island_f52_wavy.glb",
-   "bytes": 418148,
+   "bytes": 466940,
    "height": 1.65,
    "lods": {
     "hi": {
-     "tris": 11837,
-     "verts": 8915
+     "tris": 13267,
+     "verts": 9939
     },
     "md": {
-     "tris": 6519,
-     "verts": 5346
+     "tris": 7245,
+     "verts": 6008
     },
     "lo": {
-     "tris": 3108,
-     "verts": 2704
+     "tris": 4417,
+     "verts": 4037
     }
    },
    "gender": 0,
@@ -3052,7 +3052,7 @@
     "min": [
      -0.503,
      -0.019,
-     -0.155
+     -0.157
     ],
     "max": [
      0.503,
